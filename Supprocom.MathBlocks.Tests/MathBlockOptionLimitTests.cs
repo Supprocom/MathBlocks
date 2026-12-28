@@ -64,7 +64,7 @@ public sealed class MathBlockOptionLimitTests
                 .Where(property => property.PropertyType == typeof(int) || property.PropertyType == typeof(long) || property.PropertyType == typeof(float))
                 .Select(property => $"{owner.Item1}.{property.Name}"))
             .Order(StringComparer.Ordinal);
-        var covered = RaisedOptions.Select(row => (string)row[0]).Concat(DefaultIsTheMaximum).Order(StringComparer.Ordinal);
+        var covered = ((IEnumerable<string>)RaisedOptions).Concat(DefaultIsTheMaximum).Order(StringComparer.Ordinal);
 
         Assert.Equal(numeric, covered);
         Assert.Equal(int.MaxValue, MathBlockOpenMathImportOptions.Default.MaximumNodes);
@@ -82,7 +82,7 @@ public sealed class MathBlockOptionLimitTests
     public void AValueAboveTheDefaultIsAcceptedAndHasItsEffect(string option)
     {
         ArgumentException.ThrowIfNullOrEmpty(option);
-        var name = option[(option.IndexOf('.') + 1)..];
+        var name = option[(option.IndexOf('.', StringComparison.Ordinal) + 1)..];
         switch (option)
         {
             case "Domain.MaximumExplicitSubsetSize":
@@ -128,7 +128,8 @@ public sealed class MathBlockOptionLimitTests
             case "Domain.JacobiRotationMultiplier":
                 InDeviceSource(new() { JacobiRotationMultiplier = 128 }, "128");
                 Assert.NotEqual(MathBlockCudaDeviceModule.GetSourceFingerprint(MathBlockDomainOptions.Default),
-                    MathBlockCudaDeviceModule.GetSourceFingerprint(new MathBlockDomainOptions { JacobiRotationMultiplier = 128 }));
+                    MathBlockCudaDeviceModule.GetSourceFingerprint(new MathBlockDomainOptions { JacobiRotationMultiplier = 128 }),
+                    StringComparer.Ordinal);
                 break;
             case "Cuda.BlockSize":
                 BlockSize();

@@ -212,11 +212,11 @@ public sealed class MathBlockCaughtFailureTests
         var marker = Environment.GetEnvironmentVariable(ChildVariable);
         if (marker is not null)
         {
-            await ExpectUnavailable(marker);
+            await ExpectUnavailableAsync(marker);
             return;
         }
 
-        await RunInChild(nameof(WithNoVisibleDeviceCudaIsNotAvailable), "CUDA_VISIBLE_DEVICES", string.Empty);
+        await RunInChildAsync(nameof(WithNoVisibleDeviceCudaIsNotAvailable), "CUDA_VISIBLE_DEVICES", string.Empty);
     }
 
     /// <summary>Verifies the probe answers no where the driver library lacks the functions: a system library stands in for it.</summary>
@@ -226,7 +226,7 @@ public sealed class MathBlockCaughtFailureTests
         var marker = Environment.GetEnvironmentVariable(ChildVariable);
         if (marker is not null)
         {
-            await ExpectUnavailable(marker);
+            await ExpectUnavailableAsync(marker);
             return;
         }
 
@@ -240,7 +240,7 @@ public sealed class MathBlockCaughtFailureTests
         try
         {
             File.Copy(mathematics, Path.Combine(folder.FullName, "libcuda.so.1"));
-            await RunInChild(nameof(WithADriverLibraryWithoutTheFunctionsCudaIsNotAvailable), "LD_LIBRARY_PATH", folder.FullName);
+            await RunInChildAsync(nameof(WithADriverLibraryWithoutTheFunctionsCudaIsNotAvailable), "LD_LIBRARY_PATH", folder.FullName);
         }
         finally
         {
@@ -264,18 +264,19 @@ public sealed class MathBlockCaughtFailureTests
         Assert.Equal(taken, (bool)filter.Invoke(null, [Activator.CreateInstance(failure)])!);
     }
 
-    private static async Task ExpectUnavailable(string marker)
+    private static async Task ExpectUnavailableAsync(string marker)
     {
         Assert.False(MathBlocksCUDAWorker.IsAvailable);
         await File.WriteAllTextAsync(marker, "done");
     }
 
     // Runs one test of this class again in a new process with one environment variable set; the test writes the marker file.
-    private static async Task RunInChild(string test, string variable, string value)
+    private static async Task RunInChildAsync(string test, string variable, string value)
     {
         var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
         {
+            UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };

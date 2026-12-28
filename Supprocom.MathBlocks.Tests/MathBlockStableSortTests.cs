@@ -45,6 +45,7 @@ public sealed class MathBlockStableSortTests
     [MemberData(nameof(ScratchDoubles))]
     public void CUDAScratchHoldsTheMergeSortBuffer(string identity, int rows, long expected)
     {
+        ArgumentNullException.ThrowIfNull(identity);
         var separator = identity.IndexOf('@', StringComparison.Ordinal);
         var operation = MathBlockCatalog.Standard.Get(
             identity[..separator],

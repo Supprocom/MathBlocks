@@ -39,10 +39,10 @@ public sealed class MathBlockOverrideSupportTests
     // A null member means every method of the type; a null expected value means that only the presence of a default is checked.
     private static void AssertDefault(Type type, string? member, string parameter, object? expected)
     {
-        var members = member == ".ctor"
+        var members = string.Equals(member, ".ctor", StringComparison.Ordinal)
             ? type.GetConstructors(All).Cast<MethodBase>()
-            : type.GetMethods(All).Where(method => member is null || method.Name == member);
-        var named = members.SelectMany(static method => method.GetParameters()).Where(item => item.Name == parameter).ToArray();
+            : type.GetMethods(All).Where(method => member is null || string.Equals(method.Name, member, StringComparison.Ordinal));
+        var named = members.SelectMany(static method => method.GetParameters()).Where(item => string.Equals(item.Name, parameter, StringComparison.Ordinal)).ToArray();
         var defaulted = named.Where(static item => item.HasDefaultValue).ToArray();
         Assert.NotEmpty(defaulted);
         if (expected is null)

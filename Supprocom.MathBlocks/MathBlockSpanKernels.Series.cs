@@ -666,6 +666,8 @@ internal static partial class MathBlockSpanKernels
             var values = inputs[0].AsVector().Span;
             if (width > values.Length)
                 return Invalid(context);
+            // UGG override: UGG7001
+            // Why: a quantile probability is defined on the closed unit interval [0, 1].
             if (!median && !(probability is >= 0f and <= 1f))
                 return Invalid(context);
             var rows = values.Length - width + 1;

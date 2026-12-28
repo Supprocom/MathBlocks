@@ -684,31 +684,31 @@ __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e
 #line 9 "Shared/MathBlockBitCount.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(unsigned long long value);
 
-#line 61 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 69 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Add_f9aee319a006c9b4(unsigned long long* low, unsigned long long* high, long long product);
 
-#line 222 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 236 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Begin_5a4474c4d888063e(long long* totals, unsigned int* sums, int width, int exponentX, int exponentY);
 
-#line 25 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 29 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Bits_096528a7d237b0f9(int width);
 
-#line 187 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 199 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Correlation_f417a74ee02ec46f(long long* totals, int width);
 
-#line 99 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 109 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Distance_30d8afddc9716922(long long left, long long right);
 
-#line 38 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 44 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Exponent_9b7c86ca8f588c46(unsigned long long pattern);
 
-#line 203 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 215 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ unsigned long long cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Moment_3d21e2828d9cbcdd(unsigned long long square, unsigned long long twice, long long pairs, long long low, long long high, unsigned long long first, unsigned long long second);
 
-#line 160 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Moments_7d5091d6a1549baa(int width, long long* totals, unsigned int* sums);
 
-#line 236 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 252 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Pairs_1404200dab337086(
     float* x,
     float* y,
@@ -719,76 +719,76 @@ __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Pairs_140420
     int row,
     long long limit);
 
-#line 72 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Quantise_0d6037b195a5e9d3(float value, int exponent);
 
-#line 287 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 303 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Slide_eaf5b9cd31c0b966(float* x, float* y, int end, int width, int exponentX, int exponentY, long long* totals, unsigned int* sums);
 
-#line 154 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Slides_0043ccab8a7a7eaf(long long* totals, int exponentX, int exponentY);
 
-#line 45 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 53 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Unit_8f26e0f086cc2787(float low, float high, int bits);
 
-#line 127 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 137 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Units_0b382cb50ce7e39c(float* x, float* y, int end, int width, int bits, long long* totals, int* exponentX, int* exponentY);
 
-#line 212 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 224 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ unsigned long long cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Wide_cd5bf30253fea7aa(unsigned long long low, long long high);
 
-#line 55 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 63 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ unsigned long long cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Widen_f1e5b0f4b9b7120c(float value);
 
 #line 7 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_IsAdmissible_1989fd809817ef90(bool lastPresent, int width, int count, int maxMissing);
 
-#line 248 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 254 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Deviation_44f02818f1246434(unsigned long long* words, int* counts, int capacity, float* sorted, int width, float median);
 
-#line 238 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 244 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Distance_30d8afddc9716922(unsigned long long* words, int* counts, int capacity, float* sorted, int k, float median);
 
-#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 223 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_FirstMaximum_eff31c8c83c05e95(unsigned long long* words, int* counts, int capacity, float* sorted, int width);
 
-#line 28 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_GroupRows_046a0de07462e6e1(long long width, long long lanes);
 
-#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Interpolate_988dee368cd25490(unsigned long long* words, float* sorted, int rank, int width, float probability);
 
-#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ unsigned long long cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Key_506b6a19d12f414c(float value, int position);
 
-#line 188 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_LastRank_a74026f270174b83(unsigned long long* words, int* counts, int capacity, float* sorted, int rank);
 
-#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 143 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Place_13b3f5afa0862d1c(int kind, int side, int width, float probability);
 
-#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_PoolBytes_75503171c0bfa4b6(long long rows, long long width, int lanes);
 
-#line 93 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_PseudomedianOfSamples_85147f585c3661cb(unsigned long long* words, int* counts, int capacity, float* sorted, int width);
 
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_ScratchValues_c0017f4fb8193d2b(long long rows, long long width, int lanes);
 
-#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Seek_5788d924d55d3ff1(unsigned long long* words, int* cursor, int side, int place, int width);
 
-#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_SetBytes_e58becfa0b562696(long long capacity);
 
-#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Start_ae1c7f13b7c0c47f(int kind, unsigned long long* words, int* counts, int capacity, int width, float probability, int* cursor);
 
-#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Track_9e85800d3700e31c(int* cursor, int changed, int change);
 
-#line 74 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Value_41f7dca46d3f1b4a(
     int kind,
     unsigned long long* words,
@@ -799,34 +799,34 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Value_41f7
     float probability,
     int* cursor);
 
-#line 204 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 222 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Average_467b030b9a34b3c8(float left, float right);
 
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Count_71a5c9f4b68ef4d4(int width);
 
-#line 199 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_FromOrdinal_f910c9d945ae77b2(int ordinal);
 
-#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 160 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Middle_4101ada154a1b958(float lower, float upper);
 
-#line 193 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 211 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Ordinal_1770927dd6118482(float value);
 
-#line 26 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 28 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Rank_9841212bd35bac27(int index, int count, int width);
 
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Read_740d542bbe696de5(float* samples, int count, int lower, int upper);
 
-#line 152 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Select_fc63e31ac7c956ed(float* samples, int count, int rank);
 
-#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Value_41f7dca46d3f1b4a(float* samples, int count, int width, float* sorted, unsigned long long* words, int first, int last);
 
-#line 86 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Walk_8904bd022d8e7e10(
     float* sorted,
     unsigned long long* words,
@@ -837,40 +837,40 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Walk_8904bd02
     long long* tally,
     float* nearest);
 
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Before_1788737137ec6d9e(unsigned int* table, int end);
 
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ unsigned int cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Below_85934ac4f10f0932(int* rank, int size, int word, int bound);
 
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 76 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Bound_e275ef18f06cf8eb(float* sorted, int size, float value, bool after);
 
-#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_DoubledRank_e3cc6222de64c77a(unsigned int* table, int start, int width);
 
-#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 35 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_FixedWords_db9cb1d342c23c4e(int size);
 
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_MemberWords_352410e8a121ece4(int size);
 
-#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Member_751678adb0aa2b23(float* sorted, int* order, unsigned int* stored, int size, int rank, unsigned int* table);
 
-#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_ScratchValues_c0017f4fb8193d2b(long long rows, long long width, int lanes);
 
-#line 85 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 93 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Set_9844a719fa9b1a83(unsigned int* stored, int* order, int size, int bound, unsigned int* table);
 
-#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_StoredWords_985382fa6759f36b(int size);
 
-#line 20 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Stride_58d6b1ecd5084538(int size);
 
-#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Words_0f350bc4e538e3ea(int size);
 
 #line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
@@ -882,7 +882,7 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Clear_b4f1dffbb6be
 #line 15 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CoarseLength_57503cc394678e48(int capacity);
 
-#line 133 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CountBelow_6925fd6819eed9a1(unsigned long long* words, int* counts, int capacity, int rank);
 
 #line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
@@ -891,10 +891,10 @@ __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CountLength_5aa741d
 #line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Kth_509e7519d15aad96(unsigned long long* words, int* counts, int capacity, int k);
 
-#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Next_0fbf6dc6a1966408(unsigned long long* words, int rank);
 
-#line 114 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Previous_f3ff78cc329d3528(unsigned long long* words, int rank);
 
 #line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
@@ -903,73 +903,73 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Remove_ea4f08110bb
 #line 13 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_WordCount_a65a66bb09eb825c(int capacity);
 
-#line 48 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_CollectSlopes_ced7f8d1e55e2035(float* x, float* y, int first, int width, float* slopes);
 
-#line 212 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 238 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_HeapSortRange_a3486ea1c7220d4c(float* values, int offset, int length);
 
-#line 93 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_LagNumerator_1b93d71a4f9855be(int index);
 
-#line 199 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 221 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_Log2Floor_8086634dd9eedb49(int value);
 
-#line 185 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 207 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_MedianOfThree_2cf73653cb596b8a(float a, float b, float c);
 
-#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 133 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_Median_ac94bb71f7737997(float* values, int count);
 
-#line 81 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_NextLag_30e5fb46b164ae70(int width, int index, int previous);
 
-#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_Row_a013e119fec906fb(float* x, float* y, int end, int width, float* scratch, float* value);
 
-#line 15 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_ScratchValues_c0017f4fb8193d2b(long long width);
 
-#line 136 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 158 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_Select_fc63e31ac7c956ed(float* values, int count, int target);
 
-#line 226 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 252 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_SiftDown_fc63b694d5ff9eaf(float* values, int root, int length);
 
-#line 515 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-__device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddPairs_df043a2a4fdc4ef1(float ah, float al, float bh, float bl, float* high, float* low);
+#line 559 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddPairs_df043a2a4fdc4ef1(float ah, float al, float bh, float bl, float* low);
 
-#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 303 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddParts_06702929d52e39c6(unsigned int* state, unsigned int* other);
 
-#line 415 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 459 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddTerm_902ce9426128e18e(float* triple, float term);
 
-#line 244 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 268 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddValue_a59bd915ed12a62d(unsigned int* state, float value);
 
-#line 398 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 442 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Add_f9aee319a006c9b4(float* state, float value, float anchor, float shrink);
 
-#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 68 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Chunk_cf4368dcf951e082(int width);
 
-#line 224 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 248 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_ClearParts_34eebab1a3ea0330(unsigned int* state);
 
-#line 371 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 415 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Clear_b4f1dffbb6be6302(float* state);
 
-#line 531 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 577 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_DivideByInteger_03b14c8e996a312d(float h, float l, int width, float* qh, float* ql);
 
-#line 236 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 260 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_LoadParts_169e4eae143372c9(unsigned int* held, int stride, int entry, unsigned int* state);
 
-#line 383 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 427 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Load_4f20edb48a6287c9(float* scratch, int stride, int entry, float* state);
 
-#line 159 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 175 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Moments_7d5091d6a1549baa(
     float* x,
     int count,
@@ -980,13 +980,13 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Mome
     int stride,
     float* rows);
 
-#line 430 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 474 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Read_740d542bbe696de5(float* suffix, float* prefix, int width, int divisor, float anchor, int shift);
 
-#line 290 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 318 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Round_43f1ffa8263b3f7b(unsigned int* state, int divisor);
 
-#line 77 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Run_9fbbc819fe7e66aa(
     float* x,
     int count,
@@ -998,19 +998,19 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Run_
     int stride,
     float* rows);
 
-#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 77 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_ScratchValues_c0017f4fb8193d2b(int kind, int width);
 
-#line 390 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 434 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Shift_e93a3eaf86201ae7(float anchor);
 
-#line 230 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 254 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_StoreParts_cab8aa0cf423dd1c(unsigned int* held, int stride, int entry, unsigned int* state);
 
-#line 377 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 421 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Store_04ae3c13e8c60fee(float* scratch, int stride, int entry, float* state);
 
-#line 94 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Sums_e1628125233bf401(
     float* x,
     int count,
@@ -1021,67 +1021,67 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Sums
     int stride,
     float* rows);
 
-#line 500 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 544 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoProduct_afc55e7c3a3d5178(float a, float b, float* p, float* e);
 
-#line 489 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 533 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoSum_b642bcae84590204(float a, float b, float* s, float* e);
 
-#line 355 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 353 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_Add_f9aee319a006c9b4(unsigned long long a, unsigned long long b);
 
-#line 71 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 69 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ int cs2cuda_global_namespace_MathBlockSoftDouble_Clz64_a706a6fb1d768a62(unsigned long long x);
 
-#line 417 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 415 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_Div_e0b15a19922764e8(unsigned long long a, unsigned long long b);
 
-#line 244 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 242 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_FromInt64_6c9a7bee6ca7eed4(long long v);
 
-#line 216 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_FromSingle_b6df1c6fa35ace59(unsigned int f);
 
-#line 137 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ bool cs2cuda_global_namespace_MathBlockSoftDouble_IsNaN_a6736261f8d8936a(unsigned long long x);
 
-#line 191 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 189 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ bool cs2cuda_global_namespace_MathBlockSoftDouble_Less_a5ef80b4bb9b39f8(unsigned long long a, unsigned long long b);
 
-#line 111 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 109 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_MulHiOnly_bf04bc65973caa70(unsigned long long a, unsigned long long b);
 
-#line 128 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_MulHiWords_6ff3435abdfde073(unsigned long long a, unsigned long long b, unsigned long long* lo);
 
-#line 391 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 389 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(unsigned long long a, unsigned long long b);
 
-#line 442 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 440 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_QuotientNewton_803b3f729f6878e7(unsigned long long qa, unsigned long long b);
 
-#line 496 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_RootNewton_f1c525ed628ec4da(unsigned long long mp);
 
-#line 153 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned int cs2cuda_global_namespace_MathBlockSoftDouble_RoundPackSingle_15aba7f2111485ce(unsigned int sign, int ex, unsigned long long sig);
 
-#line 140 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 138 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_RoundPack_3a442927819d4ba6(unsigned long long sign, int ex, unsigned long long sig);
 
-#line 84 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_ShiftRightJam_89da0b2437ea95e9(unsigned long long x, int d);
 
-#line 476 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 474 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_Sqrt_bd3bd0250e546faf(unsigned long long a);
 
-#line 388 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 386 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_Sub_987abd19fac8cf55(unsigned long long a, unsigned long long b);
 
-#line 232 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 230 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned int cs2cuda_global_namespace_MathBlockSoftDouble_ToSingle_beb6890c164566a0(unsigned long long a);
 
-#line 207 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 205 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ long long cs2cuda_global_namespace_MathBlockSoftDouble_TotalOrderKey_4c3a3c576a0c3176(unsigned long long a);
 
 #line 2286 "WindowModule.cs"
@@ -1497,247 +1497,250 @@ __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e
 #line 9 "Shared/MathBlockBitCount.cs"
 }
 
-#line 61 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 69 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Add_f9aee319a006c9b4(unsigned long long* low, unsigned long long* high, long long product)
-#line 62 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 {
     unsigned long long csharp2cuda_temp_0 = *(low);
-#line 63 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long sum = ((csharp2cuda_temp_0) + (((unsigned long long)(product))));
     unsigned long long* csharp2cuda_temp_1 = high;
-#line 64 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long csharp2cuda_temp_2 = *(csharp2cuda_temp_1);
-#line 64 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long csharp2cuda_temp_3 = *(low);
-#line 64 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long csharp2cuda_temp_4;
-#line 64 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     if (((sum) < (csharp2cuda_temp_3)))
-#line 64 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 64 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_4 = 1ull;
-#line 64 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 64 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     else
-#line 64 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 64 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_4 = 0ull;
-#line 64 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 64 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_1) = ((csharp2cuda_temp_2) + (csharp2cuda_temp_4)));
     unsigned long long* csharp2cuda_temp_5 = low;
-#line 65 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_5) = sum);
-#line 62 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 }
 
-#line 222 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 236 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Begin_5a4474c4d888063e(long long* totals, unsigned int* sums, int width, int exponentX, int exponentY)
-#line 223 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 {
+#line 240 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 224 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 240 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         int place = 0;
-#line 224 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 240 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         while (true)
-#line 224 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 240 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         {
-#line 224 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 240 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             if (!(((place) < (csharp2cuda_i32_mul(2, width)))))
-#line 224 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 240 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 break;
             unsigned int* csharp2cuda_temp_1 = &((sums)[place]);
-#line 225 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 241 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             (*(csharp2cuda_temp_1) = 0u);
-#line 224 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 240 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             int* csharp2cuda_temp_0 = &(place);
-#line 224 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 240 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 224 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 240 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         }
-#line 224 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 240 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 226 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 242 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long* csharp2cuda_temp_2 = &((totals)[0]);
-#line 226 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 242 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_2) = 0LL);
     long long* csharp2cuda_temp_3 = &((totals)[1]);
-#line 227 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 243 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_3) = ((long long)(exponentX)));
     long long* csharp2cuda_temp_4 = &((totals)[2]);
-#line 228 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 244 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_4) = ((long long)(exponentY)));
     long long* csharp2cuda_temp_5 = &((totals)[3]);
-#line 229 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 245 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_5) = 0LL);
     long long* csharp2cuda_temp_6 = &((totals)[4]);
-#line 230 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_6) = 0LL);
     long long* csharp2cuda_temp_7 = &((totals)[5]);
-#line 231 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_7) = 0LL);
-#line 223 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 }
 
-#line 25 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 29 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Bits_096528a7d237b0f9(int width)
-#line 26 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 30 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 {
     long long pairs = csharp2cuda_i64_mul(((long long)(width)), ((long long)(csharp2cuda_i32_sub(width, 1))));
     int length = 0;
     while (true)
-#line 29 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 33 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 29 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 33 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         if (!(((pairs) > (0LL))))
-#line 29 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 33 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             break;
         {
             int* csharp2cuda_temp_0 = &(length);
-#line 31 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 35 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
+#line 38 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             long long* csharp2cuda_temp_1 = &(pairs);
-#line 32 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 38 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             long long csharp2cuda_temp_2 = *(csharp2cuda_temp_1);
-#line 32 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 38 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             (*(csharp2cuda_temp_1) = csharp2cuda_i64_shr(csharp2cuda_temp_2, 1));
-#line 30 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
-        }
-#line 29 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
-    }
 #line 34 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+        }
+#line 33 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+    }
+#line 40 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     return csharp2cuda_i32_div(csharp2cuda_i32_sub(63, length), 2);
-#line 26 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 30 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 }
 
-#line 187 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 199 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Correlation_f417a74ee02ec46f(long long* totals, int width)
-#line 188 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 200 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 {
     unsigned long long square = cs2cuda_global_namespace_MathBlockSoftDouble_FromInt64_6c9a7bee6ca7eed4(csharp2cuda_i64_mul(((long long)(width)), ((long long)(width))));
     unsigned long long twice = cs2cuda_global_namespace_MathBlockSoftDouble_FromInt64_6c9a7bee6ca7eed4(csharp2cuda_i64_mul(2LL, ((long long)(width))));
     long long csharp2cuda_temp_0 = (totals)[6];
-#line 191 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 203 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long sa = cs2cuda_global_namespace_MathBlockSoftDouble_FromInt64_6c9a7bee6ca7eed4(csharp2cuda_temp_0);
     long long csharp2cuda_temp_1 = (totals)[7];
-#line 192 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 204 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long sb = cs2cuda_global_namespace_MathBlockSoftDouble_FromInt64_6c9a7bee6ca7eed4(csharp2cuda_temp_1);
     long long csharp2cuda_temp_2 = (totals)[3];
-#line 193 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 205 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long csharp2cuda_temp_3 = (totals)[8];
-#line 193 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 205 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long csharp2cuda_temp_4 = (totals)[9];
-#line 193 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 205 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long covariance = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Moment_3d21e2828d9cbcdd(square, twice, csharp2cuda_temp_2, csharp2cuda_temp_3, csharp2cuda_temp_4, sa, sb);
     long long csharp2cuda_temp_5 = (totals)[4];
-#line 194 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 206 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long csharp2cuda_temp_6 = (totals)[10];
-#line 194 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 206 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long csharp2cuda_temp_7 = (totals)[11];
-#line 194 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 206 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long varianceX = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Moment_3d21e2828d9cbcdd(square, twice, csharp2cuda_temp_5, csharp2cuda_temp_6, csharp2cuda_temp_7, sa, sa);
     long long csharp2cuda_temp_8 = (totals)[5];
-#line 195 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 207 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long csharp2cuda_temp_9 = (totals)[12];
-#line 195 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 207 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long csharp2cuda_temp_10 = (totals)[13];
-#line 195 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 207 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long varianceY = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Moment_3d21e2828d9cbcdd(square, twice, csharp2cuda_temp_8, csharp2cuda_temp_9, csharp2cuda_temp_10, sb, sb);
     unsigned long long* csharp2cuda_temp_11 = &(covariance);
-#line 196 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 208 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     bool csharp2cuda_temp_12 = cs2cuda_global_namespace_MathBlockSoftDouble_Less_a5ef80b4bb9b39f8(0ull, covariance);
-#line 196 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 208 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long csharp2cuda_temp_13;
-#line 196 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 208 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     if (csharp2cuda_temp_12)
-#line 196 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 208 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 196 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 208 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_13 = covariance;
-#line 196 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 208 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 196 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 208 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     else
-#line 196 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 208 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 196 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 208 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_13 = 0ull;
-#line 196 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 208 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 196 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 208 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_11) = csharp2cuda_temp_13);
-#line 198 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 210 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long csharp2cuda_temp_14 = cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(varianceX, varianceY);
-#line 198 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 210 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long csharp2cuda_temp_15 = cs2cuda_global_namespace_MathBlockSoftDouble_Div_e0b15a19922764e8(covariance, cs2cuda_global_namespace_MathBlockSoftDouble_Sqrt_bd3bd0250e546faf(csharp2cuda_temp_14));
-#line 197 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 209 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long ratio = cs2cuda_global_namespace_MathBlockSoftDouble_Sqrt_bd3bd0250e546faf(csharp2cuda_temp_15);
-#line 199 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 211 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     return __int_as_float(csharp2cuda_i32_from_bits(cs2cuda_global_namespace_MathBlockSoftDouble_ToSingle_beb6890c164566a0(ratio)));
-#line 188 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 200 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 }
 
-#line 99 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 109 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Distance_30d8afddc9716922(long long left, long long right)
-#line 100 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 {
     long long csharp2cuda_temp_0;
-#line 101 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     if (((left) > (right)))
-#line 101 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 101 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_0 = csharp2cuda_i64_sub(left, right);
-#line 101 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 101 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     else
-#line 101 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 101 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_0 = csharp2cuda_i64_sub(right, left);
-#line 101 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 101 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     return csharp2cuda_temp_0;
-#line 100 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 }
 
-#line 38 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 44 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Exponent_9b7c86ca8f588c46(unsigned long long pattern)
-#line 39 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 {
+#line 48 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     return csharp2cuda_i32_sub(csharp2cuda_i32_from_bits(((csharp2cuda_u64_shr(pattern, 52)) & (2047ull))), 1023);
-#line 39 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 }
 
-#line 203 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 215 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ unsigned long long cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Moment_3d21e2828d9cbcdd(unsigned long long square, unsigned long long twice, long long pairs, long long low, long long high, unsigned long long first, unsigned long long second)
-#line 204 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 216 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 {
     unsigned long long doubled = cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(cs2cuda_global_namespace_MathBlockSoftDouble_FromInt64_6c9a7bee6ca7eed4(2LL), cs2cuda_global_namespace_MathBlockSoftDouble_FromInt64_6c9a7bee6ca7eed4(pairs));
-#line 207 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 219 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long csharp2cuda_temp_0 = cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(square, doubled);
-#line 207 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 219 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long csharp2cuda_temp_1 = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Wide_cd5bf30253fea7aa(((unsigned long long)(low)), high);
-#line 207 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 219 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long csharp2cuda_temp_2 = cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(twice, csharp2cuda_temp_1);
-#line 206 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long difference = cs2cuda_global_namespace_MathBlockSoftDouble_Sub_987abd19fac8cf55(csharp2cuda_temp_0, csharp2cuda_temp_2);
-#line 208 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 220 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long csharp2cuda_temp_3 = cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(first, second);
-#line 208 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 220 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     return cs2cuda_global_namespace_MathBlockSoftDouble_Add_f9aee319a006c9b4(difference, csharp2cuda_temp_3);
-#line 204 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 216 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 }
 
-#line 160 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Moments_7d5091d6a1549baa(int width, long long* totals, unsigned int* sums)
-#line 161 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 173 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 {
     unsigned int* a = sums;
     unsigned int* b = csharp2cuda_pointer_add(sums, width);
@@ -1748,77 +1751,77 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Moments_7d5
     unsigned long long squaresBLow = 0ull;
     unsigned long long squaresBHigh = 0ull;
     {
-#line 170 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 182 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         int place = 0;
-#line 170 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 182 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         while (true)
-#line 170 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 182 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         {
-#line 170 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 182 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             if (!(((place) < (width))))
-#line 170 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 182 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 break;
             {
                 unsigned long long* csharp2cuda_temp_1 = &(productsLow);
-#line 172 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 184 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 unsigned long long* csharp2cuda_temp_2 = &(productsHigh);
-#line 172 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 184 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 unsigned int csharp2cuda_temp_3 = (a)[place];
-#line 172 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 184 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 unsigned int csharp2cuda_temp_4 = (b)[place];
-#line 172 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 184 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Add_f9aee319a006c9b4(csharp2cuda_temp_1, csharp2cuda_temp_2, csharp2cuda_i64_mul(((long long)(csharp2cuda_temp_3)), ((long long)(csharp2cuda_temp_4))));
                 unsigned long long* csharp2cuda_temp_5 = &(squaresALow);
-#line 173 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 185 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 unsigned long long* csharp2cuda_temp_6 = &(squaresAHigh);
-#line 173 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 185 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 unsigned int csharp2cuda_temp_7 = (a)[place];
-#line 173 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 185 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 unsigned int csharp2cuda_temp_8 = (a)[place];
-#line 173 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 185 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Add_f9aee319a006c9b4(csharp2cuda_temp_5, csharp2cuda_temp_6, csharp2cuda_i64_mul(((long long)(csharp2cuda_temp_7)), ((long long)(csharp2cuda_temp_8))));
                 unsigned long long* csharp2cuda_temp_9 = &(squaresBLow);
-#line 174 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 186 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 unsigned long long* csharp2cuda_temp_10 = &(squaresBHigh);
-#line 174 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 186 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 unsigned int csharp2cuda_temp_11 = (b)[place];
-#line 174 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 186 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 unsigned int csharp2cuda_temp_12 = (b)[place];
-#line 174 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 186 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Add_f9aee319a006c9b4(csharp2cuda_temp_9, csharp2cuda_temp_10, csharp2cuda_i64_mul(((long long)(csharp2cuda_temp_11)), ((long long)(csharp2cuda_temp_12))));
-#line 171 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             }
-#line 170 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 182 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             int* csharp2cuda_temp_0 = &(place);
-#line 170 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 182 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 170 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 182 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         }
-#line 170 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 182 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 176 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 188 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long* csharp2cuda_temp_13 = &((totals)[8]);
-#line 176 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 188 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_13) = csharp2cuda_i64_from_bits(productsLow));
     long long* csharp2cuda_temp_14 = &((totals)[9]);
-#line 177 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 189 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_14) = csharp2cuda_i64_from_bits(productsHigh));
     long long* csharp2cuda_temp_15 = &((totals)[10]);
-#line 178 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 190 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_15) = csharp2cuda_i64_from_bits(squaresALow));
     long long* csharp2cuda_temp_16 = &((totals)[11]);
-#line 179 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 191 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_16) = csharp2cuda_i64_from_bits(squaresAHigh));
     long long* csharp2cuda_temp_17 = &((totals)[12]);
-#line 180 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 192 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_17) = csharp2cuda_i64_from_bits(squaresBLow));
     long long* csharp2cuda_temp_18 = &((totals)[13]);
-#line 181 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 193 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_18) = csharp2cuda_i64_from_bits(squaresBHigh));
-#line 161 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 173 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 }
 
-#line 236 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 252 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Pairs_1404200dab337086(
     float* x,
     float* y,
@@ -1828,345 +1831,346 @@ __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Pairs_140420
     unsigned int* sums,
     int row,
     long long limit)
-#line 238 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 254 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 {
     unsigned int* a = sums;
     unsigned int* b = csharp2cuda_pointer_add(sums, width);
     int first = csharp2cuda_i32_add(csharp2cuda_i32_sub(end, width), 1);
     long long csharp2cuda_temp_0 = (totals)[1];
-#line 242 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 258 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     int exponentX = csharp2cuda_i32_from_bits(csharp2cuda_temp_0);
     long long csharp2cuda_temp_1 = (totals)[2];
-#line 243 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 259 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     int exponentY = csharp2cuda_i32_from_bits(csharp2cuda_temp_1);
     long long p = (totals)[3];
     long long tx = (totals)[4];
     long long ty = (totals)[5];
     {
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         long long added = 0LL;
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         while (true)
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         {
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             bool csharp2cuda_temp_3;
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             if (((row) <= (end)))
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             {
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 csharp2cuda_temp_3 = ((added) < (limit));
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             }
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             else
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             {
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 csharp2cuda_temp_3 = false;
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             }
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             if (!(csharp2cuda_temp_3))
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 break;
             {
                 float csharp2cuda_temp_4 = (x)[row];
-#line 249 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 265 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 long long rowX = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Quantise_0d6037b195a5e9d3(csharp2cuda_temp_4, exponentX);
                 float csharp2cuda_temp_5 = (y)[row];
-#line 250 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 266 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 long long rowY = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Quantise_0d6037b195a5e9d3(csharp2cuda_temp_5, exponentY);
                 int place = csharp2cuda_i32_rem(row, width);
                 {
-#line 252 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 268 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     int other = first;
-#line 252 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 268 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     while (true)
-#line 252 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 268 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     {
-#line 252 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 268 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                         if (!(((other) < (row))))
-#line 252 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 268 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             break;
                         {
                             float csharp2cuda_temp_7 = (x)[other];
-#line 254 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 270 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             long long dx = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Distance_30d8afddc9716922(rowX, cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Quantise_0d6037b195a5e9d3(csharp2cuda_temp_7, exponentX));
                             float csharp2cuda_temp_8 = (y)[other];
-#line 255 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 271 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             long long dy = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Distance_30d8afddc9716922(rowY, cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Quantise_0d6037b195a5e9d3(csharp2cuda_temp_8, exponentY));
                             int slot = csharp2cuda_i32_rem(other, width);
                             unsigned int* csharp2cuda_temp_9 = &((a)[place]);
-#line 257 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 273 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             unsigned int csharp2cuda_temp_10 = *(csharp2cuda_temp_9);
-#line 257 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 273 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             (*(csharp2cuda_temp_9) = ((csharp2cuda_temp_10) + (((unsigned int)(dx)))));
                             unsigned int* csharp2cuda_temp_11 = &((a)[slot]);
-#line 258 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 274 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             unsigned int csharp2cuda_temp_12 = *(csharp2cuda_temp_11);
-#line 258 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 274 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             (*(csharp2cuda_temp_11) = ((csharp2cuda_temp_12) + (((unsigned int)(dx)))));
                             unsigned int* csharp2cuda_temp_13 = &((b)[place]);
-#line 259 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             unsigned int csharp2cuda_temp_14 = *(csharp2cuda_temp_13);
-#line 259 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             (*(csharp2cuda_temp_13) = ((csharp2cuda_temp_14) + (((unsigned int)(dy)))));
                             unsigned int* csharp2cuda_temp_15 = &((b)[slot]);
-#line 260 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 276 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             unsigned int csharp2cuda_temp_16 = *(csharp2cuda_temp_15);
-#line 260 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 276 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             (*(csharp2cuda_temp_15) = ((csharp2cuda_temp_16) + (((unsigned int)(dy)))));
                             long long* csharp2cuda_temp_17 = &(p);
-#line 261 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 277 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             long long csharp2cuda_temp_18 = *(csharp2cuda_temp_17);
-#line 261 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 277 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             (*(csharp2cuda_temp_17) = csharp2cuda_i64_add(csharp2cuda_temp_18, csharp2cuda_i64_mul(dx, dy)));
                             long long* csharp2cuda_temp_19 = &(tx);
-#line 262 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 278 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             long long csharp2cuda_temp_20 = *(csharp2cuda_temp_19);
-#line 262 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 278 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             (*(csharp2cuda_temp_19) = csharp2cuda_i64_add(csharp2cuda_temp_20, csharp2cuda_i64_mul(dx, dx)));
                             long long* csharp2cuda_temp_21 = &(ty);
-#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 279 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             long long csharp2cuda_temp_22 = *(csharp2cuda_temp_21);
-#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 279 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                             (*(csharp2cuda_temp_21) = csharp2cuda_i64_add(csharp2cuda_temp_22, csharp2cuda_i64_mul(dy, dy)));
-#line 253 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 269 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                         }
-#line 252 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 268 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                         int* csharp2cuda_temp_6 = &(other);
-#line 252 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 268 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_6));
-#line 252 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 268 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     }
-#line 252 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 268 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 }
-#line 265 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 281 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 long long* csharp2cuda_temp_23 = &(added);
-#line 265 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 281 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 long long csharp2cuda_temp_24 = *(csharp2cuda_temp_23);
-#line 265 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 281 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 (*(csharp2cuda_temp_23) = csharp2cuda_i64_add(csharp2cuda_temp_24, ((long long)(csharp2cuda_i32_sub(row, first)))));
-#line 248 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 264 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             }
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             int* csharp2cuda_temp_2 = &(row);
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_2));
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         }
-#line 247 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 267 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 283 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long* csharp2cuda_temp_25 = &((totals)[3]);
-#line 267 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 283 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_25) = p);
     long long* csharp2cuda_temp_26 = &((totals)[4]);
-#line 268 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 284 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_26) = tx);
     long long* csharp2cuda_temp_27 = &((totals)[5]);
-#line 269 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_27) = ty);
     if (((row) > (end)))
     {
         long long sumA = 0LL;
         long long sumB = 0LL;
         {
-#line 274 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 290 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             int place = 0;
-#line 274 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 290 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             while (true)
-#line 274 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 290 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             {
-#line 274 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 290 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 if (!(((place) < (width))))
-#line 274 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 290 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     break;
                 {
                     long long* csharp2cuda_temp_29 = &(sumA);
-#line 276 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 292 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     long long csharp2cuda_temp_30 = *(csharp2cuda_temp_29);
-#line 276 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 292 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     unsigned int csharp2cuda_temp_31 = (a)[place];
-#line 276 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 292 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     (*(csharp2cuda_temp_29) = csharp2cuda_i64_add(csharp2cuda_temp_30, ((long long)(csharp2cuda_temp_31))));
                     long long* csharp2cuda_temp_32 = &(sumB);
-#line 277 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 293 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     long long csharp2cuda_temp_33 = *(csharp2cuda_temp_32);
-#line 277 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 293 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     unsigned int csharp2cuda_temp_34 = (b)[place];
-#line 277 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 293 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     (*(csharp2cuda_temp_32) = csharp2cuda_i64_add(csharp2cuda_temp_33, ((long long)(csharp2cuda_temp_34))));
-#line 275 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 291 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 }
-#line 274 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 290 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 int* csharp2cuda_temp_28 = &(place);
-#line 274 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 290 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_28));
-#line 274 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 290 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             }
-#line 274 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 290 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         }
-#line 279 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 295 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         long long* csharp2cuda_temp_35 = &((totals)[0]);
-#line 279 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 295 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         (*(csharp2cuda_temp_35) = 1LL);
         long long* csharp2cuda_temp_36 = &((totals)[6]);
-#line 280 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 296 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         (*(csharp2cuda_temp_36) = sumA);
         long long* csharp2cuda_temp_37 = &((totals)[7]);
-#line 281 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 297 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         (*(csharp2cuda_temp_37) = sumB);
-#line 271 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 287 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 283 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 299 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     return row;
-#line 238 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 254 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 }
 
-#line 72 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Quantise_0d6037b195a5e9d3(float value, int exponent)
-#line 73 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 81 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 {
     int pattern = __float_as_int(value);
     int field = csharp2cuda_i32_and(csharp2cuda_i32_shr(pattern, 23), 255);
+#line 86 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned int mantissa = ((unsigned int)(csharp2cuda_i32_and(pattern, 8388607)));
     if (((field) == (0)))
-#line 77 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
         int* csharp2cuda_temp_0 = &(field);
-#line 78 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         (*(csharp2cuda_temp_0) = 1);
-#line 77 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 77 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     else
-#line 77 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 80 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 90 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         unsigned int* csharp2cuda_temp_1 = &(mantissa);
-#line 80 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 90 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         unsigned int csharp2cuda_temp_2 = *(csharp2cuda_temp_1);
-#line 80 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 90 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         (*(csharp2cuda_temp_1) = ((csharp2cuda_temp_2) | (8388608u)));
-#line 77 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 81 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     int shift = csharp2cuda_i32_sub(csharp2cuda_i32_sub(field, 150), exponent);
     long long units = 0LL;
     if (((shift) >= (0)))
     {
         long long* csharp2cuda_temp_3 = &(units);
-#line 85 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         (*(csharp2cuda_temp_3) = csharp2cuda_i64_shl(((long long)(mantissa)), csharp2cuda_i32_and(shift, 63)));
-#line 84 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 94 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 83 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 93 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     else
-#line 83 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 93 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 87 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
-        if (((shift) > (csharp2cuda_i32_neg(25))))
+#line 97 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+        if (((shift) > (-25)))
         {
             unsigned int whole = csharp2cuda_u32_shr(mantissa, csharp2cuda_i32_neg(shift));
             unsigned int rest = ((mantissa) & (((csharp2cuda_u32_shl(1u, csharp2cuda_i32_neg(shift))) - (1u))));
             unsigned int half = csharp2cuda_u32_shl(1u, csharp2cuda_i32_sub(csharp2cuda_i32_neg(shift), 1));
             bool csharp2cuda_temp_4;
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             if (!(((rest) > (half))))
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             {
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 bool csharp2cuda_temp_5;
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 if (((rest) == (half)))
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 {
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     csharp2cuda_temp_5 = ((((whole) & (1u))) != (0u));
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 }
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 else
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 {
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     csharp2cuda_temp_5 = false;
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 }
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 csharp2cuda_temp_4 = csharp2cuda_temp_5;
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             }
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             else
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             {
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 csharp2cuda_temp_4 = true;
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             }
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             if (csharp2cuda_temp_4)
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             {
                 unsigned int* csharp2cuda_temp_6 = &(whole);
-#line 93 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 (*(csharp2cuda_temp_6))++;
-#line 92 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             }
-#line 94 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             long long* csharp2cuda_temp_7 = &(units);
-#line 94 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             (*(csharp2cuda_temp_7) = ((long long)(whole)));
-#line 88 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         }
-#line 83 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 93 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 96 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long csharp2cuda_temp_8;
-#line 96 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     if (((pattern) < (0)))
-#line 96 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 96 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_8 = csharp2cuda_i64_neg(units);
-#line 96 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 96 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     else
-#line 96 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 96 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_8 = units;
-#line 96 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 96 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     return csharp2cuda_temp_8;
-#line 73 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 81 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 }
 
-#line 287 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 303 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Slide_eaf5b9cd31c0b966(float* x, float* y, int end, int width, int exponentX, int exponentY, long long* totals, unsigned int* sums)
-#line 288 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 304 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 {
     unsigned int* a = sums;
     unsigned int* b = csharp2cuda_pointer_add(sums, width);
     int first = csharp2cuda_i32_add(csharp2cuda_i32_sub(end, width), 1);
     int newest = csharp2cuda_i32_rem(end, width);
     float csharp2cuda_temp_0 = (x)[csharp2cuda_i32_sub(first, 1)];
-#line 293 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 309 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long oldX = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Quantise_0d6037b195a5e9d3(csharp2cuda_temp_0, exponentX);
     float csharp2cuda_temp_1 = (y)[csharp2cuda_i32_sub(first, 1)];
-#line 294 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 310 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long oldY = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Quantise_0d6037b195a5e9d3(csharp2cuda_temp_1, exponentY);
     float csharp2cuda_temp_2 = (x)[end];
-#line 295 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 311 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long newX = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Quantise_0d6037b195a5e9d3(csharp2cuda_temp_2, exponentX);
     float csharp2cuda_temp_3 = (y)[end];
-#line 296 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long newY = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Quantise_0d6037b195a5e9d3(csharp2cuda_temp_3, exponentY);
     long long sumX = 0LL;
     long long sumY = 0LL;
@@ -2177,242 +2181,243 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Slide_eaf5b
     long long ty = 0LL;
     int place = csharp2cuda_i32_rem(first, width);
     {
-#line 305 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 321 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         int row = first;
-#line 305 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 321 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         while (true)
-#line 305 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 321 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         {
-#line 305 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 321 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             if (!(((row) < (end))))
-#line 305 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 321 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 break;
             {
                 float csharp2cuda_temp_5 = (x)[row];
-#line 307 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 323 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 long long q = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Quantise_0d6037b195a5e9d3(csharp2cuda_temp_5, exponentX);
                 float csharp2cuda_temp_6 = (y)[row];
-#line 308 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 324 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 long long r = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Quantise_0d6037b195a5e9d3(csharp2cuda_temp_6, exponentY);
                 long long dxOld = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Distance_30d8afddc9716922(q, oldX);
                 long long dyOld = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Distance_30d8afddc9716922(r, oldY);
                 long long dx = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Distance_30d8afddc9716922(q, newX);
                 long long dy = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Distance_30d8afddc9716922(r, newY);
                 unsigned int* csharp2cuda_temp_7 = &((a)[place]);
-#line 313 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 329 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 unsigned int csharp2cuda_temp_8 = (a)[place];
-#line 313 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 329 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 (*(csharp2cuda_temp_7) = ((unsigned int)(csharp2cuda_i64_sub(csharp2cuda_i64_add(((long long)(csharp2cuda_temp_8)), dx), dxOld))));
                 unsigned int* csharp2cuda_temp_9 = &((b)[place]);
-#line 314 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 330 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 unsigned int csharp2cuda_temp_10 = (b)[place];
-#line 314 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 330 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 (*(csharp2cuda_temp_9) = ((unsigned int)(csharp2cuda_i64_sub(csharp2cuda_i64_add(((long long)(csharp2cuda_temp_10)), dy), dyOld))));
                 long long* csharp2cuda_temp_11 = &(sumX);
-#line 315 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 331 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 long long csharp2cuda_temp_12 = *(csharp2cuda_temp_11);
-#line 315 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 331 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 (*(csharp2cuda_temp_11) = csharp2cuda_i64_add(csharp2cuda_temp_12, dx));
                 long long* csharp2cuda_temp_13 = &(sumY);
-#line 316 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 332 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 long long csharp2cuda_temp_14 = *(csharp2cuda_temp_13);
-#line 316 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 332 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 (*(csharp2cuda_temp_13) = csharp2cuda_i64_add(csharp2cuda_temp_14, dy));
                 long long* csharp2cuda_temp_15 = &(goneX);
-#line 317 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 333 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 long long csharp2cuda_temp_16 = *(csharp2cuda_temp_15);
-#line 317 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 333 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 (*(csharp2cuda_temp_15) = csharp2cuda_i64_add(csharp2cuda_temp_16, dxOld));
                 long long* csharp2cuda_temp_17 = &(goneY);
-#line 318 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 334 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 long long csharp2cuda_temp_18 = *(csharp2cuda_temp_17);
-#line 318 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 334 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 (*(csharp2cuda_temp_17) = csharp2cuda_i64_add(csharp2cuda_temp_18, dyOld));
                 long long* csharp2cuda_temp_19 = &(p);
-#line 319 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 335 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 long long csharp2cuda_temp_20 = *(csharp2cuda_temp_19);
-#line 319 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 335 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 (*(csharp2cuda_temp_19) = csharp2cuda_i64_add(csharp2cuda_temp_20, csharp2cuda_i64_sub(csharp2cuda_i64_mul(dx, dy), csharp2cuda_i64_mul(dxOld, dyOld))));
                 long long* csharp2cuda_temp_21 = &(tx);
-#line 320 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 336 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 long long csharp2cuda_temp_22 = *(csharp2cuda_temp_21);
-#line 320 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 336 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 (*(csharp2cuda_temp_21) = csharp2cuda_i64_add(csharp2cuda_temp_22, csharp2cuda_i64_sub(csharp2cuda_i64_mul(dx, dx), csharp2cuda_i64_mul(dxOld, dxOld))));
                 long long* csharp2cuda_temp_23 = &(ty);
-#line 321 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 337 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 long long csharp2cuda_temp_24 = *(csharp2cuda_temp_23);
-#line 321 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 337 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 (*(csharp2cuda_temp_23) = csharp2cuda_i64_add(csharp2cuda_temp_24, csharp2cuda_i64_sub(csharp2cuda_i64_mul(dy, dy), csharp2cuda_i64_mul(dyOld, dyOld))));
                 int* csharp2cuda_temp_25 = &(place);
-#line 322 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 338 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 int csharp2cuda_temp_26;
-#line 322 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 338 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 if (((csharp2cuda_i32_add(place, 1)) == (width)))
-#line 322 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 338 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 {
-#line 322 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 338 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     csharp2cuda_temp_26 = 0;
-#line 322 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 338 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 }
-#line 322 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 338 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 else
-#line 322 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 338 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 {
-#line 322 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 338 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     csharp2cuda_temp_26 = csharp2cuda_i32_add(place, 1);
-#line 322 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 338 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 }
-#line 322 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 338 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 (*(csharp2cuda_temp_25) = csharp2cuda_temp_26);
-#line 306 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 322 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             }
-#line 305 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 321 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             int* csharp2cuda_temp_4 = &(row);
-#line 305 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 321 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_4));
-#line 305 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 321 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         }
-#line 305 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 321 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 324 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 340 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned int* csharp2cuda_temp_27 = &((a)[newest]);
-#line 324 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 340 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_27) = ((unsigned int)(sumX)));
     unsigned int* csharp2cuda_temp_28 = &((b)[newest]);
-#line 325 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 341 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_28) = ((unsigned int)(sumY)));
     long long* csharp2cuda_temp_29 = &((totals)[3]);
-#line 326 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 342 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long csharp2cuda_temp_30 = *(csharp2cuda_temp_29);
-#line 326 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 342 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_29) = csharp2cuda_i64_add(csharp2cuda_temp_30, p));
     long long* csharp2cuda_temp_31 = &((totals)[4]);
-#line 327 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 343 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long csharp2cuda_temp_32 = *(csharp2cuda_temp_31);
-#line 327 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 343 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_31) = csharp2cuda_i64_add(csharp2cuda_temp_32, tx));
     long long* csharp2cuda_temp_33 = &((totals)[5]);
-#line 328 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 344 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long csharp2cuda_temp_34 = *(csharp2cuda_temp_33);
-#line 328 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 344 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_33) = csharp2cuda_i64_add(csharp2cuda_temp_34, ty));
     long long* csharp2cuda_temp_35 = &((totals)[6]);
-#line 329 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 345 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long csharp2cuda_temp_36 = *(csharp2cuda_temp_35);
-#line 329 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 345 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_35) = csharp2cuda_i64_add(csharp2cuda_temp_36, csharp2cuda_i64_mul(2LL, csharp2cuda_i64_sub(sumX, goneX))));
     long long* csharp2cuda_temp_37 = &((totals)[7]);
-#line 330 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 346 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long csharp2cuda_temp_38 = *(csharp2cuda_temp_37);
-#line 330 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 346 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_37) = csharp2cuda_i64_add(csharp2cuda_temp_38, csharp2cuda_i64_mul(2LL, csharp2cuda_i64_sub(sumY, goneY))));
-#line 288 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 304 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 }
 
-#line 154 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Slides_0043ccab8a7a7eaf(long long* totals, int exponentX, int exponentY)
-#line 155 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 165 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 {
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     long long csharp2cuda_temp_0 = (totals)[0];
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     bool csharp2cuda_temp_1;
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     if (((csharp2cuda_temp_0) == (1LL)))
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         long long csharp2cuda_temp_2 = (totals)[1];
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_1 = ((csharp2cuda_temp_2) == (((long long)(exponentX))));
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     else
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_1 = false;
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     bool csharp2cuda_temp_3;
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     if (csharp2cuda_temp_1)
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         long long csharp2cuda_temp_4 = (totals)[2];
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_3 = ((csharp2cuda_temp_4) == (((long long)(exponentY))));
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     else
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_3 = false;
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 156 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     return csharp2cuda_temp_3;
-#line 155 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 165 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 }
 
-#line 45 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 53 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Unit_8f26e0f086cc2787(float low, float high, int bits)
-#line 46 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 54 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 {
     unsigned long long range = cs2cuda_global_namespace_MathBlockSoftDouble_Sub_987abd19fac8cf55(cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Widen_f1e5b0f4b9b7120c(high), cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Widen_f1e5b0f4b9b7120c(low));
     int exponent = csharp2cuda_i32_sub(csharp2cuda_i32_add(cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Exponent_9b7c86ca8f588c46(range), 1), bits);
     float csharp2cuda_temp_0;
-#line 49 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     if (((high) > ((-(low)))))
-#line 49 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 49 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_0 = high;
-#line 49 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 49 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     else
-#line 49 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 49 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_0 = (-(low));
-#line 49 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 49 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     float largest = csharp2cuda_temp_0;
     int lowest = csharp2cuda_i32_sub(cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Exponent_9b7c86ca8f588c46(cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Widen_f1e5b0f4b9b7120c(largest)), 60);
     int* csharp2cuda_temp_1 = &(exponent);
-#line 51 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     int csharp2cuda_temp_2;
-#line 51 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     if (((exponent) > (lowest)))
-#line 51 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 51 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_2 = exponent;
-#line 51 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 51 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     else
-#line 51 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 51 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_2 = lowest;
-#line 51 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 51 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_1) = csharp2cuda_temp_2);
     return csharp2cuda_i32_shl(csharp2cuda_i32_shr(csharp2cuda_i32_add(exponent, 3), 2), 2);
-#line 46 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 54 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 }
 
-#line 127 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 137 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Units_0b382cb50ce7e39c(float* x, float* y, int end, int width, int bits, long long* totals, int* exponentX, int* exponentY)
-#line 128 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 138 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 {
     int first = csharp2cuda_i32_add(csharp2cuda_i32_sub(end, width), 1);
     float lowX = (x)[first];
@@ -2420,177 +2425,177 @@ __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Units_0b382
     float lowY = (y)[first];
     float highY = lowY;
     {
-#line 134 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 144 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         int row = csharp2cuda_i32_add(first, 1);
-#line 134 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 144 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         while (true)
-#line 134 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 144 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         {
-#line 134 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 144 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             if (!(((row) <= (end))))
-#line 134 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 144 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 break;
             {
                 float valueX = (x)[row];
                 float valueY = (y)[row];
                 float* csharp2cuda_temp_1 = &(lowX);
-#line 138 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 float csharp2cuda_temp_2;
-#line 138 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 if (((valueX) < (lowX)))
-#line 138 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 {
-#line 138 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     csharp2cuda_temp_2 = valueX;
-#line 138 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 }
-#line 138 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 else
-#line 138 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 {
-#line 138 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     csharp2cuda_temp_2 = lowX;
-#line 138 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 }
-#line 138 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 (*(csharp2cuda_temp_1) = csharp2cuda_temp_2);
                 float* csharp2cuda_temp_3 = &(highX);
-#line 139 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 float csharp2cuda_temp_4;
-#line 139 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 if (((valueX) > (highX)))
-#line 139 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 {
-#line 139 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     csharp2cuda_temp_4 = valueX;
-#line 139 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 }
-#line 139 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 else
-#line 139 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 {
-#line 139 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     csharp2cuda_temp_4 = highX;
-#line 139 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 }
-#line 139 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 (*(csharp2cuda_temp_3) = csharp2cuda_temp_4);
                 float* csharp2cuda_temp_5 = &(lowY);
-#line 140 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 float csharp2cuda_temp_6;
-#line 140 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 if (((valueY) < (lowY)))
-#line 140 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 {
-#line 140 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     csharp2cuda_temp_6 = valueY;
-#line 140 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 }
-#line 140 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 else
-#line 140 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 {
-#line 140 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     csharp2cuda_temp_6 = lowY;
-#line 140 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 }
-#line 140 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 (*(csharp2cuda_temp_5) = csharp2cuda_temp_6);
                 float* csharp2cuda_temp_7 = &(highY);
-#line 141 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 float csharp2cuda_temp_8;
-#line 141 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 if (((valueY) > (highY)))
-#line 141 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 {
-#line 141 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     csharp2cuda_temp_8 = valueY;
-#line 141 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 }
-#line 141 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 else
-#line 141 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 {
-#line 141 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                     csharp2cuda_temp_8 = highY;
-#line 141 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 }
-#line 141 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
                 (*(csharp2cuda_temp_7) = csharp2cuda_temp_8);
-#line 135 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             }
-#line 134 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 144 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             int* csharp2cuda_temp_0 = &(row);
-#line 134 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 144 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 134 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 144 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         }
-#line 134 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 144 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 143 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     bool csharp2cuda_temp_9;
-#line 143 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     if (!((!(((highX) > (lowX))))))
-#line 143 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 143 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_9 = (!(((highY) > (lowY))));
-#line 143 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 143 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     else
-#line 143 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     {
-#line 143 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         csharp2cuda_temp_9 = true;
-#line 143 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 143 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     if (csharp2cuda_temp_9)
     {
         long long* csharp2cuda_temp_10 = &((totals)[0]);
-#line 145 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 155 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
         (*(csharp2cuda_temp_10) = 0LL);
         return false;
-#line 144 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 154 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     }
-#line 148 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 158 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     int* csharp2cuda_temp_11 = exponentX;
-#line 148 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 158 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     int csharp2cuda_temp_12 = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Unit_8f26e0f086cc2787(lowX, highX, bits);
-#line 148 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 158 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_11) = csharp2cuda_temp_12);
     int* csharp2cuda_temp_13 = exponentY;
-#line 149 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     int csharp2cuda_temp_14 = cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Unit_8f26e0f086cc2787(lowY, highY, bits);
-#line 149 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     (*(csharp2cuda_temp_13) = csharp2cuda_temp_14);
     return true;
-#line 128 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 138 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 }
 
-#line 212 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 224 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ unsigned long long cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Wide_cd5bf30253fea7aa(unsigned long long low, long long high)
-#line 213 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 225 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 {
-#line 215 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 229 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long csharp2cuda_temp_0 = cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(cs2cuda_global_namespace_MathBlockSoftDouble_FromInt64_6c9a7bee6ca7eed4(csharp2cuda_i64_from_bits(csharp2cuda_u64_shr(low, 32))), cs2cuda_global_namespace_MathBlockSoftDouble_FromInt64_6c9a7bee6ca7eed4(csharp2cuda_i64_shl(1LL, 32)));
-#line 214 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 228 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long rounded = cs2cuda_global_namespace_MathBlockSoftDouble_Add_f9aee319a006c9b4(csharp2cuda_temp_0, cs2cuda_global_namespace_MathBlockSoftDouble_FromInt64_6c9a7bee6ca7eed4(csharp2cuda_i64_from_bits(((low) & (4294967295ull)))));
-#line 217 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 231 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     unsigned long long shift = cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(cs2cuda_global_namespace_MathBlockSoftDouble_FromInt64_6c9a7bee6ca7eed4(csharp2cuda_i64_shl(1LL, 32)), cs2cuda_global_namespace_MathBlockSoftDouble_FromInt64_6c9a7bee6ca7eed4(csharp2cuda_i64_shl(1LL, 32)));
     unsigned long long csharp2cuda_temp_1 = cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(cs2cuda_global_namespace_MathBlockSoftDouble_FromInt64_6c9a7bee6ca7eed4(high), shift);
-#line 218 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 232 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
     return cs2cuda_global_namespace_MathBlockSoftDouble_Add_f9aee319a006c9b4(csharp2cuda_temp_1, rounded);
-#line 213 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 225 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 }
 
-#line 55 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 63 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ unsigned long long cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Widen_f1e5b0f4b9b7120c(float value)
-#line 56 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 {
     return cs2cuda_global_namespace_MathBlockSoftDouble_FromSingle_b6df1c6fa35ace59(((unsigned int)(__float_as_int(value))));
-#line 56 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 }
 
 #line 7 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
@@ -2619,930 +2624,932 @@ __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_IsAdmissible_
 #line 8 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
 }
 
-#line 248 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 254 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Deviation_44f02818f1246434(unsigned long long* words, int* counts, int capacity, float* sorted, int width, float median)
-#line 249 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 255 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 {
     float position = __fmul_rn(0.5f, ((float)(csharp2cuda_i32_sub(width, 1))));
     int lower = csharp2cuda_f64_to_i32(floorf(position));
     int upper = csharp2cuda_f64_to_i32(ceilf(position));
     float weight = __fsub_rn(position, ((float)(lower)));
+#line 262 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((width) == (1)))
-#line 254 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 262 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
         return cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Distance_30d8afddc9716922(words, counts, capacity, sorted, 0, median);
-#line 254 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 262 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 256 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 264 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     int split = csharp2cuda_i32_add(lower, 1);
-#line 258 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 266 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     int csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Kth_509e7519d15aad96(words, counts, capacity, lower);
-#line 258 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 266 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     float csharp2cuda_temp_1 = (sorted)[csharp2cuda_temp_0];
-#line 258 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 266 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     bool csharp2cuda_temp_2;
-#line 258 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 266 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((csharp2cuda_temp_1) <= (median)))
-#line 258 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 266 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
         int csharp2cuda_temp_3 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Kth_509e7519d15aad96(words, counts, capacity, split);
-#line 259 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 267 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         float csharp2cuda_temp_4 = (sorted)[csharp2cuda_temp_3];
-#line 258 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 266 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_2 = ((csharp2cuda_temp_4) >= (median));
-#line 258 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 266 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 258 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 266 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     else
-#line 258 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 266 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 258 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 266 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_2 = false;
-#line 258 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 266 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 258 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 266 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if ((!(csharp2cuda_temp_2)))
-#line 260 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 268 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
         int low = 0;
         int high = capacity;
         while (true)
-#line 263 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 271 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         {
-#line 263 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 271 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             if (!(((low) < (high))))
-#line 263 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 271 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 break;
             {
                 int middle = csharp2cuda_i32_add(low, csharp2cuda_i32_shr(csharp2cuda_i32_sub(high, low), 1));
-#line 267 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 float csharp2cuda_temp_5 = (sorted)[middle];
-#line 267 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 if ((!(((csharp2cuda_temp_5) >= (median)))))
-#line 267 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 {
                     int* csharp2cuda_temp_6 = &(low);
-#line 268 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 276 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                     (*(csharp2cuda_temp_6) = csharp2cuda_i32_add(middle, 1));
-#line 267 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 }
-#line 267 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 else
-#line 267 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 {
-#line 270 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 278 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                     int* csharp2cuda_temp_7 = &(high);
-#line 270 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 278 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                     (*(csharp2cuda_temp_7) = middle);
-#line 267 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 }
-#line 264 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 272 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             }
-#line 263 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 271 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         }
-#line 272 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 280 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         int* csharp2cuda_temp_8 = &(split);
-#line 272 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 280 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         int csharp2cuda_temp_9 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CountBelow_6925fd6819eed9a1(words, counts, capacity, low);
-#line 272 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 280 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         (*(csharp2cuda_temp_8) = csharp2cuda_temp_9);
-#line 260 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 268 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 274 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 282 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     int take = csharp2cuda_i32_add(lower, 1);
     int right = csharp2cuda_i32_sub(width, split);
     int csharp2cuda_temp_10;
-#line 276 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 284 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((take) > (right)))
-#line 276 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 284 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 276 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 284 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_10 = csharp2cuda_i32_sub(take, right);
-#line 276 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 284 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 276 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 284 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     else
-#line 276 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 284 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 276 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 284 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_10 = 0;
-#line 276 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 284 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 276 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 284 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     int from = csharp2cuda_temp_10;
     int csharp2cuda_temp_11;
-#line 277 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((take) < (split)))
-#line 277 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 277 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_11 = take;
-#line 277 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 277 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     else
-#line 277 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 277 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_11 = split;
-#line 277 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 277 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     int to = csharp2cuda_temp_11;
     while (true)
-#line 278 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 286 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 278 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 286 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         if (!(((from) < (to))))
-#line 278 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 286 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             break;
         {
             int middle = csharp2cuda_i32_add(from, csharp2cuda_i32_shr(csharp2cuda_i32_sub(to, from), 1));
             float csharp2cuda_temp_12 = cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Distance_30d8afddc9716922(words, counts, capacity, sorted, csharp2cuda_i32_sub(csharp2cuda_i32_sub(split, 1), middle), median);
             float csharp2cuda_temp_13 = cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Distance_30d8afddc9716922(words, counts, capacity, sorted, csharp2cuda_i32_sub(csharp2cuda_i32_add(split, lower), middle), median);
-#line 281 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 289 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             if (((csharp2cuda_temp_12) < (csharp2cuda_temp_13)))
-#line 281 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 289 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             {
-#line 283 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 291 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 int* csharp2cuda_temp_14 = &(from);
-#line 283 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 291 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 (*(csharp2cuda_temp_14) = csharp2cuda_i32_add(middle, 1));
-#line 281 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 289 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             }
-#line 281 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 289 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             else
-#line 281 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 289 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             {
-#line 285 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 293 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 int* csharp2cuda_temp_15 = &(to);
-#line 285 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 293 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 (*(csharp2cuda_temp_15) = middle);
-#line 281 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 289 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             }
-#line 279 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-        }
-#line 278 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-    }
 #line 287 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+        }
+#line 286 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+    }
+#line 295 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     int taken = from;
     int fromRight = csharp2cuda_i32_sub(take, taken);
     float lowerValue = 0.0f;
     if (((taken) > (0)))
-#line 290 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 298 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
         float* csharp2cuda_temp_16 = &(lowerValue);
-#line 291 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 299 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         float csharp2cuda_temp_17 = cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Distance_30d8afddc9716922(words, counts, capacity, sorted, csharp2cuda_i32_sub(split, taken), median);
-#line 291 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 299 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         (*(csharp2cuda_temp_16) = csharp2cuda_temp_17);
-#line 290 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 298 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 292 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 300 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((fromRight) > (0)))
-#line 292 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 300 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
         float* csharp2cuda_temp_18 = &(lowerValue);
-#line 293 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 301 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         float csharp2cuda_temp_19 = cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Distance_30d8afddc9716922(words, counts, capacity, sorted, csharp2cuda_i32_sub(csharp2cuda_i32_add(split, fromRight), 1), median);
-#line 293 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 301 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         (*(csharp2cuda_temp_18) = csharp2cuda_f32_maximum(lowerValue, csharp2cuda_temp_19));
-#line 292 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 300 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 294 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 302 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     float upperValue = lowerValue;
     if (((upper) != (lower)))
     {
         float* csharp2cuda_temp_20 = &(upperValue);
-#line 297 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 305 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         (*(csharp2cuda_temp_20) = __int_as_float(csharp2cuda_i32_from_bits(0x7f800000u)));
         if (((taken) < (split)))
-#line 298 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 306 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         {
             float* csharp2cuda_temp_21 = &(upperValue);
-#line 299 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 307 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             float csharp2cuda_temp_22 = cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Distance_30d8afddc9716922(words, counts, capacity, sorted, csharp2cuda_i32_sub(csharp2cuda_i32_sub(split, 1), taken), median);
-#line 299 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 307 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             (*(csharp2cuda_temp_21) = csharp2cuda_temp_22);
-#line 298 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 306 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         }
-#line 300 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 308 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         if (((fromRight) < (right)))
-#line 300 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 308 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         {
             float* csharp2cuda_temp_23 = &(upperValue);
-#line 301 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 309 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             float csharp2cuda_temp_24 = cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Distance_30d8afddc9716922(words, counts, capacity, sorted, csharp2cuda_i32_add(split, fromRight), median);
-#line 301 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 309 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             (*(csharp2cuda_temp_23) = csharp2cuda_f32_minimum(upperValue, csharp2cuda_temp_24));
-#line 300 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 308 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         }
-#line 296 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 304 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 303 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 311 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     return __fadd_rn(__fmul_rn(lowerValue, __fsub_rn(1.0f, weight)), __fmul_rn(upperValue, weight));
-#line 249 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 255 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 }
 
-#line 238 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 244 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Distance_30d8afddc9716922(unsigned long long* words, int* counts, int capacity, float* sorted, int k, float median)
-#line 239 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 245 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 {
     int csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Kth_509e7519d15aad96(words, counts, capacity, k);
-#line 240 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     float csharp2cuda_temp_1 = (sorted)[csharp2cuda_temp_0];
-#line 240 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     float difference = __fsub_rn(csharp2cuda_temp_1, median);
-#line 242 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 248 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     return __int_as_float(csharp2cuda_i32_and(__float_as_int(difference), 2147483647));
-#line 239 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 245 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 }
 
-#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 223 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_FirstMaximum_eff31c8c83c05e95(unsigned long long* words, int* counts, int capacity, float* sorted, int width)
-#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 224 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 {
     int rank = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Kth_509e7519d15aad96(words, counts, capacity, csharp2cuda_i32_sub(width, 1));
     float value = (sorted)[rank];
     if (((value) != (0.0f)))
-#line 221 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 227 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
         return value;
-#line 221 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 227 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 223 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 229 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     int low = 0;
     int high = rank;
     while (true)
-#line 225 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 231 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 225 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 231 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         if (!(((low) < (high))))
-#line 225 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 231 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             break;
         {
             int middle = csharp2cuda_i32_add(low, csharp2cuda_i32_shr(csharp2cuda_i32_sub(high, low), 1));
             float csharp2cuda_temp_0 = (sorted)[middle];
-#line 228 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 234 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             if (((csharp2cuda_temp_0) < (0.0f)))
-#line 228 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 234 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             {
                 int* csharp2cuda_temp_1 = &(low);
-#line 229 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 235 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 (*(csharp2cuda_temp_1) = csharp2cuda_i32_add(middle, 1));
-#line 228 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 234 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             }
-#line 228 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 234 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             else
-#line 228 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 234 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             {
-#line 231 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 int* csharp2cuda_temp_2 = &(high);
-#line 231 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 (*(csharp2cuda_temp_2) = middle);
-#line 228 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 234 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             }
-#line 226 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 232 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         }
-#line 225 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 231 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 233 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 239 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     int earliest = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CountBelow_6925fd6819eed9a1(words, counts, capacity, low);
     int csharp2cuda_temp_3 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Kth_509e7519d15aad96(words, counts, capacity, earliest);
-#line 234 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 240 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     return (sorted)[csharp2cuda_temp_3];
-#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 224 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 }
 
-#line 28 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_GroupRows_046a0de07462e6e1(long long width, long long lanes)
-#line 29 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 {
     bool csharp2cuda_temp_0;
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((width) > (0LL)))
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_0 = ((width) <= (32LL));
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     else
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_0 = false;
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     long long csharp2cuda_temp_1;
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (csharp2cuda_temp_0)
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_1 = 8LL;
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     else
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_1 = 16LL;
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     long long rowsPerLane = csharp2cuda_temp_1;
     long long byLanes = csharp2cuda_i64_mul(rowsPerLane, lanes);
     long long byWidth = csharp2cuda_i64_mul(4LL, width);
     long long csharp2cuda_temp_2;
-#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 37 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((byLanes) > (byWidth)))
-#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 37 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 37 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_2 = byLanes;
-#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 37 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 37 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     else
-#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 37 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 37 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_2 = byWidth;
-#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 37 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 37 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     return csharp2cuda_temp_2;
-#line 29 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 }
 
-#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Interpolate_988dee368cd25490(unsigned long long* words, float* sorted, int rank, int width, float probability)
-#line 173 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 177 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 {
     float position = __fmul_rn(probability, ((float)(csharp2cuda_i32_sub(width, 1))));
     int lower = csharp2cuda_f64_to_i32(floorf(position));
     int upper = csharp2cuda_f64_to_i32(ceilf(position));
     float weight = __fsub_rn(position, ((float)(lower)));
     float lowerValue = (sorted)[rank];
+#line 185 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((width) == (1)))
-#line 179 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 185 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
         return lowerValue;
-#line 179 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 185 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 181 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     float csharp2cuda_temp_0;
-#line 181 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((upper) == (lower)))
-#line 181 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 181 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_0 = lowerValue;
-#line 181 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 181 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     else
-#line 181 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 181 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         int csharp2cuda_temp_1 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Next_0fbf6dc6a1966408(words, rank);
-#line 181 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_0 = (sorted)[csharp2cuda_temp_1];
-#line 181 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 181 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     float upperValue = csharp2cuda_temp_0;
     return __fadd_rn(__fmul_rn(lowerValue, __fsub_rn(1.0f, weight)), __fmul_rn(upperValue, weight));
-#line 173 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 177 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 }
 
-#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ unsigned long long cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Key_506b6a19d12f414c(float value, int position)
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 {
     int csharp2cuda_temp_0;
-#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((value) == (0.0f)))
-#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_0 = 0;
-#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-    }
-#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-    else
-#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-    {
-#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-        csharp2cuda_temp_0 = __float_as_int(value);
-#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-    }
-#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-    int bits = csharp2cuda_temp_0;
-    unsigned int csharp2cuda_temp_1;
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-    if (((bits) < (0)))
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-    {
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-        csharp2cuda_temp_1 = (~(((unsigned int)(bits))));
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-    }
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-    else
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-    {
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-        csharp2cuda_temp_1 = ((((unsigned int)(bits))) | (2147483648u));
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-    }
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-    unsigned int order = csharp2cuda_temp_1;
-    if (isnan(value))
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-    {
-        unsigned int* csharp2cuda_temp_2 = &(order);
-#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-        (*(csharp2cuda_temp_2) = 0u);
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
 #line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+    else
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+    {
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+        csharp2cuda_temp_0 = __float_as_int(value);
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+    }
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+    int bits = csharp2cuda_temp_0;
+    unsigned int csharp2cuda_temp_1;
+#line 72 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+    if (((bits) < (0)))
+#line 72 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+    {
+#line 72 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+        csharp2cuda_temp_1 = (~(((unsigned int)(bits))));
+#line 72 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+    }
+#line 72 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+    else
+#line 72 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+    {
+#line 72 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+        csharp2cuda_temp_1 = ((((unsigned int)(bits))) | (2147483648u));
+#line 72 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+    }
+#line 72 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+    unsigned int order = csharp2cuda_temp_1;
+    if (isnan(value))
+#line 73 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+    {
+        unsigned int* csharp2cuda_temp_2 = &(order);
+#line 74 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+        (*(csharp2cuda_temp_2) = 0u);
+#line 73 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+    }
+#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     return ((csharp2cuda_u64_shl(((unsigned long long)(order)), 32)) | (((unsigned long long)(((unsigned int)(position))))));
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 }
 
-#line 188 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_LastRank_a74026f270174b83(unsigned long long* words, int* counts, int capacity, float* sorted, int rank)
-#line 189 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 195 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 {
     float value = (sorted)[rank];
     int first = 0;
     int high = rank;
     while (true)
-#line 193 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 199 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 193 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 199 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         if (!(((first) < (high))))
-#line 193 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 199 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             break;
         {
             int middle = csharp2cuda_i32_add(first, csharp2cuda_i32_shr(csharp2cuda_i32_sub(high, first), 1));
             float csharp2cuda_temp_0 = (sorted)[middle];
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 202 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             if ((!(((csharp2cuda_temp_0) >= (value)))))
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 202 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             {
                 int* csharp2cuda_temp_1 = &(first);
-#line 197 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 203 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 (*(csharp2cuda_temp_1) = csharp2cuda_i32_add(middle, 1));
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 202 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             }
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 202 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             else
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 202 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             {
-#line 199 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 205 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 int* csharp2cuda_temp_2 = &(high);
-#line 199 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 205 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 (*(csharp2cuda_temp_2) = middle);
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 202 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             }
-#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         }
-#line 193 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 199 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 201 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 207 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     int after = csharp2cuda_i32_add(rank, 1);
     int end = capacity;
     while (true)
-#line 203 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 209 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 203 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 209 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         if (!(((after) < (end))))
-#line 203 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 209 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             break;
         {
             int middle = csharp2cuda_i32_add(after, csharp2cuda_i32_shr(csharp2cuda_i32_sub(end, after), 1));
             float csharp2cuda_temp_3 = (sorted)[middle];
-#line 206 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             if ((!(((csharp2cuda_temp_3) > (value)))))
-#line 206 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             {
                 int* csharp2cuda_temp_4 = &(after);
-#line 207 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 213 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 (*(csharp2cuda_temp_4) = csharp2cuda_i32_add(middle, 1));
-#line 206 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             }
-#line 206 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             else
-#line 206 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             {
-#line 209 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 215 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 int* csharp2cuda_temp_5 = &(end);
-#line 209 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 215 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 (*(csharp2cuda_temp_5) = middle);
-#line 206 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             }
-#line 204 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 210 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         }
-#line 203 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 209 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 211 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     int lower = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CountBelow_6925fd6819eed9a1(words, counts, capacity, first);
     int through = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CountBelow_6925fd6819eed9a1(words, counts, capacity, after);
     return __fdiv_rn(__fadd_rn(__fadd_rn(((float)(lower)), 1.0f), ((float)(through))), 2.0f);
-#line 189 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 195 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 }
 
-#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 143 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Place_13b3f5afa0862d1c(int kind, int side, int width, float probability)
-#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 {
     float csharp2cuda_temp_0;
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((kind) == (0)))
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_0 = probability;
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     else
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         float csharp2cuda_temp_1;
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         if (((kind) == (1)))
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         {
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             float csharp2cuda_temp_2;
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             if (((side) == (0)))
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             {
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 csharp2cuda_temp_2 = 0.25f;
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             }
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             else
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             {
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 csharp2cuda_temp_2 = 0.75f;
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             }
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             csharp2cuda_temp_1 = csharp2cuda_temp_2;
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         }
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         else
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         {
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             csharp2cuda_temp_1 = 0.5f;
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         }
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_0 = csharp2cuda_temp_1;
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     float at = csharp2cuda_temp_0;
     return csharp2cuda_f64_to_i32(floorf(__fmul_rn(at, ((float)(csharp2cuda_i32_sub(width, 1))))));
-#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 }
 
-#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_PoolBytes_75503171c0bfa4b6(long long rows, long long width, int lanes)
-#line 48 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 {
     long long capacity = csharp2cuda_i64_sub(csharp2cuda_i64_add(cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_GroupRows_046a0de07462e6e1(width, ((long long)(lanes))), width), 1LL);
     long long* csharp2cuda_temp_0 = &(capacity);
-#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     long long csharp2cuda_temp_1;
-#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((rows) < (capacity)))
-#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_1 = rows;
-#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     else
-#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_1 = capacity;
-#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     (*(csharp2cuda_temp_0) = csharp2cuda_temp_1);
     long long keys = csharp2cuda_i64_mul(16LL, capacity);
     long long sets = csharp2cuda_i64_add(csharp2cuda_i64_mul(8LL, capacity), csharp2cuda_i64_mul(((long long)(lanes)), cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_SetBytes_e58becfa0b562696(capacity)));
     long long csharp2cuda_temp_2;
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((sets) > (keys)))
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_2 = sets;
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     else
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_2 = keys;
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     return csharp2cuda_temp_2;
-#line 48 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 }
 
-#line 93 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_PseudomedianOfSamples_85147f585c3661cb(unsigned long long* words, int* counts, int capacity, float* sorted, int width)
-#line 94 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 {
     int count = cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Count_71a5c9f4b68ef4d4(width);
     float csharp2cuda_temp_0_storage[16] = {};
-#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     float* samples = csharp2cuda_temp_0_storage;
     {
-#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         int index = 0;
-#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         while (true)
-#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         {
-#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             if (!(((index) < (count))))
-#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 break;
             {
                 int rank = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Kth_509e7519d15aad96(words, counts, capacity, cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Rank_9841212bd35bac27(index, count, width));
                 float* csharp2cuda_temp_2 = &((samples)[index]);
-#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 float csharp2cuda_temp_3 = (sorted)[rank];
-#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 (*(csharp2cuda_temp_2) = __fadd_rn(csharp2cuda_temp_3, 0.0f));
-#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             }
-#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             int* csharp2cuda_temp_1 = &(index);
-#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
-#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         }
-#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     int csharp2cuda_temp_4;
-#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((count) < (width)))
-#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Kth_509e7519d15aad96(words, counts, capacity, 0);
-#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     else
-#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_4 = 0;
-#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     int smallest = csharp2cuda_temp_4;
     int csharp2cuda_temp_5;
-#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((count) < (width)))
-#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_5 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Kth_509e7519d15aad96(words, counts, capacity, csharp2cuda_i32_sub(width, 1));
-#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     else
-#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_5 = 0;
-#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     int largest = csharp2cuda_temp_5;
     return cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Value_41f7dca46d3f1b4a(samples, count, width, sorted, words, smallest, largest);
-#line 94 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 }
 
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_ScratchValues_c0017f4fb8193d2b(long long rows, long long width, int lanes)
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 {
     long long values = csharp2cuda_i64_div(csharp2cuda_i64_sub(csharp2cuda_i64_add(cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_PoolBytes_75503171c0bfa4b6(rows, width, lanes), csharp2cuda_i64_mul(4LL, ((long long)(lanes)))), 1LL), csharp2cuda_i64_mul(4LL, ((long long)(lanes))));
     long long csharp2cuda_temp_0 = csharp2cuda_i64_div(csharp2cuda_i64_add(values, 1LL), 2LL);
-#line 60 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     return csharp2cuda_i64_mul(csharp2cuda_temp_0, 2LL);
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 }
 
-#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Seek_5788d924d55d3ff1(unsigned long long* words, int* cursor, int side, int place, int width)
-#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 {
     int rank = (cursor)[side];
     int below = (cursor)[csharp2cuda_i32_add(2, side)];
     unsigned long long csharp2cuda_temp_0 = (words)[csharp2cuda_i32_shr(rank, 6)];
-#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 154 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((((csharp2cuda_temp_0) & (csharp2cuda_u64_shl(1ull, csharp2cuda_i32_and(rank, 63))))) == (0ull)))
     {
         if (((below) < (width)))
         {
             int* csharp2cuda_temp_1 = &(rank);
-#line 154 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 158 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             int csharp2cuda_temp_2 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Next_0fbf6dc6a1966408(words, rank);
-#line 154 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 158 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             (*(csharp2cuda_temp_1) = csharp2cuda_temp_2);
-#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-        }
-#line 152 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-        else
 #line 157 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+        }
+#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+        else
+#line 161 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         {
             int* csharp2cuda_temp_3 = &(rank);
-#line 158 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 162 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             int csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Previous_f3ff78cc329d3528(words, rank);
-#line 158 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 162 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             (*(csharp2cuda_temp_3) = csharp2cuda_temp_4);
             int* csharp2cuda_temp_5 = &(below);
-#line 159 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 163 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_5));
-#line 157 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 161 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         }
-#line 151 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 155 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 162 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 162 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         while (true)
-#line 162 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         {
-#line 162 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             if (!(((below) < (place))))
-#line 162 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 break;
             int* csharp2cuda_temp_7 = &(rank);
-#line 163 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             int csharp2cuda_temp_8 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Next_0fbf6dc6a1966408(words, rank);
-#line 163 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             (*(csharp2cuda_temp_7) = csharp2cuda_temp_8);
-#line 162 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             int* csharp2cuda_temp_6 = &(below);
-#line 162 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_6));
-#line 162 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         }
-#line 162 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         while (true)
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         {
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             if (!(((below) > (place))))
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
                 break;
             int* csharp2cuda_temp_10 = &(rank);
-#line 165 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 169 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             int csharp2cuda_temp_11 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Previous_f3ff78cc329d3528(words, rank);
-#line 165 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 169 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             (*(csharp2cuda_temp_10) = csharp2cuda_temp_11);
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             int* csharp2cuda_temp_9 = &(below);
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_9));
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         }
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 166 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 170 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     int* csharp2cuda_temp_12 = &((cursor)[side]);
-#line 166 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 170 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     (*(csharp2cuda_temp_12) = rank);
     int* csharp2cuda_temp_13 = &((cursor)[csharp2cuda_i32_add(2, side)]);
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     (*(csharp2cuda_temp_13) = below);
     return rank;
-#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 }
 
-#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_SetBytes_e58becfa0b562696(long long capacity)
-#line 39 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 43 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 {
     long long words = csharp2cuda_i64_div(csharp2cuda_i64_add(capacity, 63LL), 64LL);
     long long csharp2cuda_temp_0 = csharp2cuda_i64_div(csharp2cuda_i64_add(capacity, 16383LL), 16384LL);
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     long long csharp2cuda_temp_1 = csharp2cuda_i64_div(csharp2cuda_i64_add(capacity, 511LL), 512LL);
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     long long counts = csharp2cuda_i64_add(csharp2cuda_temp_0, csharp2cuda_temp_1);
     long long csharp2cuda_temp_2 = csharp2cuda_i64_div(csharp2cuda_i64_add(csharp2cuda_i64_add(csharp2cuda_i64_mul(8LL, words), csharp2cuda_i64_mul(4LL, csharp2cuda_i64_add(counts, ((long long)(4))))), 7LL), 8LL);
-#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     return csharp2cuda_i64_mul(csharp2cuda_temp_2, 8LL);
-#line 39 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 43 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 }
 
-#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Start_ae1c7f13b7c0c47f(int kind, unsigned long long* words, int* counts, int capacity, int width, float probability, int* cursor)
-#line 114 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 {
     int place = cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Place_13b3f5afa0862d1c(kind, 0, width, probability);
     int* csharp2cuda_temp_0 = &((cursor)[0]);
-#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     int csharp2cuda_temp_1 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Kth_509e7519d15aad96(words, counts, capacity, place);
-#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     (*(csharp2cuda_temp_0) = csharp2cuda_temp_1);
     int* csharp2cuda_temp_2 = &((cursor)[2]);
-#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 121 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     (*(csharp2cuda_temp_2) = place);
     if (((kind) == (1)))
     {
         int secondPlace = cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Place_13b3f5afa0862d1c(kind, 1, width, probability);
         int* csharp2cuda_temp_3 = &((cursor)[1]);
-#line 121 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 125 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         int csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Kth_509e7519d15aad96(words, counts, capacity, secondPlace);
-#line 121 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 125 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         (*(csharp2cuda_temp_3) = csharp2cuda_temp_4);
         int* csharp2cuda_temp_5 = &((cursor)[3]);
-#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         (*(csharp2cuda_temp_5) = secondPlace);
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     else
-#line 125 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
         int* csharp2cuda_temp_6 = &((cursor)[1]);
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 130 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         (*(csharp2cuda_temp_6) = csharp2cuda_i32_neg(1));
         int* csharp2cuda_temp_7 = &((cursor)[3]);
-#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         (*(csharp2cuda_temp_7) = 0);
-#line 125 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 114 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 }
 
-#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Track_9e85800d3700e31c(int* cursor, int changed, int change)
-#line 132 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 136 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 {
     int csharp2cuda_temp_0 = (cursor)[0];
-#line 133 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((changed) < (csharp2cuda_temp_0)))
-#line 133 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
         int* csharp2cuda_temp_1 = &((cursor)[2]);
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 138 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         int csharp2cuda_temp_2 = *(csharp2cuda_temp_1);
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 138 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         (*(csharp2cuda_temp_1) = csharp2cuda_i32_add(csharp2cuda_temp_2, change));
-#line 133 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 135 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     int csharp2cuda_temp_3 = (cursor)[1];
-#line 135 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((changed) < (csharp2cuda_temp_3)))
-#line 135 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
         int* csharp2cuda_temp_4 = &((cursor)[3]);
-#line 136 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         int csharp2cuda_temp_5 = *(csharp2cuda_temp_4);
-#line 136 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         (*(csharp2cuda_temp_4) = csharp2cuda_i32_add(csharp2cuda_temp_5, change));
-#line 135 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 132 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 136 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 }
 
-#line 74 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Value_41f7dca46d3f1b4a(
     int kind,
     unsigned long long* words,
@@ -3552,311 +3559,311 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Value_41f7
     int width,
     float probability,
     int* cursor)
-#line 76 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 {
     if (((kind) == (3)))
-#line 77 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 81 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
         return cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_PseudomedianOfSamples_85147f585c3661cb(words, counts, capacity, sorted, width);
-#line 77 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 81 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     float csharp2cuda_temp_0;
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((kind) == (0)))
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_0 = probability;
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     else
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         float csharp2cuda_temp_1;
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         if (((kind) == (1)))
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         {
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             csharp2cuda_temp_1 = 0.25f;
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         }
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         else
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         {
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
             csharp2cuda_temp_1 = 0.5f;
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         }
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         csharp2cuda_temp_0 = csharp2cuda_temp_1;
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     float at = csharp2cuda_temp_0;
     int rank = cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Seek_5788d924d55d3ff1(words, cursor, 0, cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Place_13b3f5afa0862d1c(kind, 0, width, probability), width);
     float first = cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Interpolate_988dee368cd25490(words, sorted, rank, width, at);
     if (((kind) == (0)))
-#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 86 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     {
         return first;
-#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 86 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     }
-#line 84 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     if (((kind) == (1)))
     {
         int* csharp2cuda_temp_2 = &(rank);
-#line 86 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         int csharp2cuda_temp_3 = cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Seek_5788d924d55d3ff1(words, cursor, 1, cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Place_13b3f5afa0862d1c(kind, 1, width, probability), width);
-#line 86 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         (*(csharp2cuda_temp_2) = csharp2cuda_temp_3);
         float csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Interpolate_988dee368cd25490(words, sorted, rank, width, 0.75f);
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
         return __fsub_rn(csharp2cuda_temp_4, first);
-#line 85 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
-    }
 #line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+    }
+#line 93 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
     return cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Deviation_44f02818f1246434(words, counts, capacity, sorted, width, first);
-#line 76 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockOrderStatistic.cs"
 }
 
-#line 204 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 222 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Average_467b030b9a34b3c8(float left, float right)
-#line 204 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 222 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 {
-#line 204 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 222 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     return __fmul_rn(__fadd_rn(left, right), 0.5f);
-#line 204 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 222 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 }
 
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Count_71a5c9f4b68ef4d4(int width)
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 {
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     int csharp2cuda_temp_0;
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     if (((width) < (16)))
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_0 = width;
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     else
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_0 = 16;
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     return csharp2cuda_temp_0;
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 }
 
-#line 199 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_FromOrdinal_f910c9d945ae77b2(int ordinal)
-#line 199 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 {
     int csharp2cuda_temp_0;
-#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     if (((ordinal) < (0)))
-#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_0 = csharp2cuda_i32_or((-2147483647 - 1), csharp2cuda_i32_neg(ordinal));
-#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     else
-#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_0 = ordinal;
-#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     return __int_as_float(csharp2cuda_temp_0);
-#line 199 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 }
 
-#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 160 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Middle_4101ada154a1b958(float lower, float upper)
-#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 161 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 {
     float sum = __fadd_rn(lower, upper);
     float csharp2cuda_temp_0;
-#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 163 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     if (isfinite(sum))
-#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 163 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 163 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_0 = __fmul_rn(sum, 0.5f);
-#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 163 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 163 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     else
-#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 163 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 163 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_0 = __fadd_rn(__fmul_rn(lower, 0.5f), __fmul_rn(upper, 0.5f));
-#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 163 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 163 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     return csharp2cuda_temp_0;
-#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 161 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 }
 
-#line 193 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 211 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Ordinal_1770927dd6118482(float value)
-#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 {
     int bits = __float_as_int(value);
     int csharp2cuda_temp_0;
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     if (((bits) < (0)))
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_0 = csharp2cuda_i32_neg(csharp2cuda_i32_and(bits, 2147483647));
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     else
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_0 = bits;
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     return csharp2cuda_temp_0;
-#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 }
 
-#line 26 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 28 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Rank_9841212bd35bac27(int index, int count, int width)
-#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 29 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 {
     if (((count) == (width)))
-#line 28 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
         return index;
-#line 28 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
-    }
 #line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+    }
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     int csharp2cuda_temp_0 = csharp2cuda_i32_div(count, 2);
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     int csharp2cuda_temp_1;
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     if (((index) < (csharp2cuda_temp_0)))
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_1 = index;
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     else
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_1 = csharp2cuda_i32_sub(csharp2cuda_i32_sub(count, 1), index);
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     int lower = csharp2cuda_temp_1;
     long long csharp2cuda_temp_2 = csharp2cuda_i64_div(csharp2cuda_i64_mul(csharp2cuda_i64_add(csharp2cuda_i64_mul(2LL, ((long long)(lower))), 1LL), ((long long)(width))), csharp2cuda_i64_mul(2LL, ((long long)(count))));
-#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 35 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     int rank = csharp2cuda_i32_from_bits(csharp2cuda_temp_2);
     int csharp2cuda_temp_3;
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 36 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     if (((lower) == (index)))
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 36 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 36 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_3 = rank;
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 36 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 36 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     else
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 36 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 36 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_3 = csharp2cuda_i32_sub(csharp2cuda_i32_sub(width, 1), rank);
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 36 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 36 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     return csharp2cuda_temp_3;
-#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 29 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 }
 
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Read_740d542bbe696de5(float* samples, int count, int lower, int upper)
-#line 76 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 {
     float first = cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Select_fc63e31ac7c956ed(samples, count, lower);
     if (((upper) == (lower)))
-#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
         return first;
-#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 92 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     float csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Select_fc63e31ac7c956ed(samples, count, upper);
-#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 92 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     return cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Middle_4101ada154a1b958(first, csharp2cuda_temp_0);
-#line 76 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 }
 
-#line 152 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Select_fc63e31ac7c956ed(float* samples, int count, int rank)
-#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 169 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 {
     float csharp2cuda_temp_0 = (samples)[0];
-#line 154 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 170 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     float csharp2cuda_temp_1 = (samples)[0];
-#line 154 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 170 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     float low = cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Average_467b030b9a34b3c8(csharp2cuda_temp_0, csharp2cuda_temp_1);
     float csharp2cuda_temp_2 = (samples)[csharp2cuda_i32_sub(count, 1)];
-#line 155 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     float csharp2cuda_temp_3 = (samples)[csharp2cuda_i32_sub(count, 1)];
-#line 155 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     float high = cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Average_467b030b9a34b3c8(csharp2cuda_temp_2, csharp2cuda_temp_3);
     {
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         int step = 0;
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         while (true)
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         {
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             bool csharp2cuda_temp_5;
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             if (((step) < (32)))
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             {
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 csharp2cuda_temp_5 = ((low) < (high));
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             }
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             else
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             {
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 csharp2cuda_temp_5 = false;
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             }
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             if (!(csharp2cuda_temp_5))
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 break;
             {
                 int lowOrdinal = cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Ordinal_1770927dd6118482(low);
@@ -3866,414 +3873,417 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Select_fc63e
                 float smallest = __int_as_float(csharp2cuda_i32_from_bits(0x7f800000u));
                 int last = csharp2cuda_i32_sub(count, 1);
                 {
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 180 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     int index = 0;
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 180 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     while (true)
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 180 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     {
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 180 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         if (!(((index) < (count))))
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 180 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             break;
                         {
                             float value = (samples)[index];
                             while (true)
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             {
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 bool csharp2cuda_temp_7;
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 if (((last) >= (index)))
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 {
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                     float csharp2cuda_temp_8 = (samples)[last];
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                     float csharp2cuda_temp_9 = cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Average_467b030b9a34b3c8(value, csharp2cuda_temp_8);
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                     csharp2cuda_temp_7 = ((csharp2cuda_temp_9) > (trial));
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 }
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 else
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 {
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                     csharp2cuda_temp_7 = false;
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 }
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 if (!(csharp2cuda_temp_7))
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                     break;
                                 int* csharp2cuda_temp_10 = &(last);
-#line 168 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 184 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_10));
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             }
-#line 169 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 185 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             if (((last) >= (index)))
                             {
                                 int* csharp2cuda_temp_11 = &(notAbove);
-#line 171 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 int csharp2cuda_temp_12 = *(csharp2cuda_temp_11);
-#line 171 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 (*(csharp2cuda_temp_11) = csharp2cuda_i32_add(csharp2cuda_temp_12, csharp2cuda_i32_add(csharp2cuda_i32_sub(last, index), 1)));
                                 float csharp2cuda_temp_13 = (samples)[last];
-#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 188 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 float pair = cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Average_467b030b9a34b3c8(value, csharp2cuda_temp_13);
                                 if (((pair) > (largest)))
-#line 173 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 189 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 {
                                     float* csharp2cuda_temp_14 = &(largest);
-#line 174 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 190 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                     (*(csharp2cuda_temp_14) = pair);
-#line 173 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 189 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 }
-#line 170 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 186 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             }
-#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             int csharp2cuda_temp_15;
-#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             if (((csharp2cuda_i32_add(last, 1)) > (index)))
-#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             {
-#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 csharp2cuda_temp_15 = csharp2cuda_i32_add(last, 1);
-#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             }
-#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             else
-#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             {
-#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 csharp2cuda_temp_15 = index;
-#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             }
-#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             int next = csharp2cuda_temp_15;
                             if (((next) < (count)))
                             {
                                 float csharp2cuda_temp_16 = (samples)[next];
-#line 179 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 197 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 float pair = cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Average_467b030b9a34b3c8(value, csharp2cuda_temp_16);
                                 if (((pair) < (smallest)))
-#line 180 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 198 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 {
                                     float* csharp2cuda_temp_17 = &(smallest);
-#line 181 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 199 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                     (*(csharp2cuda_temp_17) = pair);
-#line 180 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 198 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 }
-#line 178 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             }
-#line 165 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 181 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         }
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 180 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         int* csharp2cuda_temp_6 = &(index);
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 180 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_6));
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 180 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     }
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 180 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 }
-#line 184 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 202 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 if (((notAbove) > (rank)))
-#line 184 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 202 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 {
                     float* csharp2cuda_temp_18 = &(high);
-#line 185 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 203 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     (*(csharp2cuda_temp_18) = largest);
-#line 184 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 202 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 }
-#line 184 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 202 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 else
-#line 184 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 202 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 {
-#line 187 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 205 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     float* csharp2cuda_temp_19 = &(low);
-#line 187 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 205 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     (*(csharp2cuda_temp_19) = smallest);
-#line 184 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 202 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 }
-#line 157 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 173 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             }
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             int* csharp2cuda_temp_4 = &(step);
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_4));
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         }
-#line 156 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 189 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 207 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     return low;
-#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 169 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 }
 
-#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Value_41f7dca46d3f1b4a(float* samples, int count, int width, float* sorted, unsigned long long* words, int first, int last)
-#line 39 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 43 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 {
     int pairs = csharp2cuda_i32_div(csharp2cuda_i32_mul(count, csharp2cuda_i32_add(count, 1)), 2);
     int csharp2cuda_temp_0;
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     if (((width) <= (count)))
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_0 = csharp2cuda_i32_div(csharp2cuda_i32_sub(pairs, 1), 2);
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     else
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_0 = csharp2cuda_i32_div(csharp2cuda_i32_mul(pairs, 47), 100);
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     int lower = csharp2cuda_temp_0;
     float estimate = cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Read_740d542bbe696de5(samples, count, lower, csharp2cuda_i32_sub(csharp2cuda_i32_sub(pairs, 1), lower));
     if (((width) <= (count)))
-#line 43 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
         return estimate;
-#line 43 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     long long total = csharp2cuda_i64_div(csharp2cuda_i64_mul(((long long)(width)), ((long long)(csharp2cuda_i32_add(width, 1)))), ((long long)(2)));
     long long middle = csharp2cuda_i64_div(csharp2cuda_i64_sub(total, ((long long)(1))), ((long long)(2)));
     long long after = csharp2cuda_i64_div(total, ((long long)(2)));
+#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     long long csharp2cuda_temp_1_storage[2] = {};
-#line 48 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     long long* tally = csharp2cuda_temp_1_storage;
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     float csharp2cuda_temp_2_storage[2] = {};
-#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     float* nearest = csharp2cuda_temp_2_storage;
     cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Walk_8904bd022d8e7e10(sorted, words, first, last, width, estimate, tally, nearest);
     long long below = (tally)[0];
     long long csharp2cuda_temp_3 = (tally)[1];
-#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 60 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     long long notAbove = csharp2cuda_i64_add(below, csharp2cuda_temp_3);
     bool csharp2cuda_temp_4;
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     if (((below) <= (middle)))
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_4 = ((after) < (notAbove));
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     else
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_4 = false;
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     if (csharp2cuda_temp_4)
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
         return estimate;
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     bool csharp2cuda_temp_5;
-#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     if (((notAbove) > (middle)))
-#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_5 = ((after) >= (below));
-#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     else
-#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_5 = false;
-#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     if (csharp2cuda_temp_5)
-#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
         float csharp2cuda_temp_6;
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         if (((middle) < (below)))
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         {
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             csharp2cuda_temp_6 = (nearest)[0];
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         }
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         else
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         {
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             csharp2cuda_temp_6 = estimate;
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         }
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         float csharp2cuda_temp_7;
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         if (((after) >= (notAbove)))
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         {
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             csharp2cuda_temp_7 = (nearest)[1];
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         }
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         else
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         {
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             csharp2cuda_temp_7 = estimate;
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         }
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         return cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Middle_4101ada154a1b958(csharp2cuda_temp_6, csharp2cuda_temp_7);
-#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     long long csharp2cuda_temp_8_storage[2] = {};
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     long long* sampleTally = csharp2cuda_temp_8_storage;
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     float csharp2cuda_temp_9_storage[2] = {};
-#line 59 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     float* sampleNearest = csharp2cuda_temp_9_storage;
     cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Walk_8904bd022d8e7e10(samples, ((unsigned long long*)(nullptr)), 0, csharp2cuda_i32_sub(count, 1), count, estimate, sampleTally, sampleNearest);
-#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     long long unit = csharp2cuda_i64_mul(2LL, total);
     long long csharp2cuda_temp_10 = (sampleTally)[0];
-#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 76 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     long long csharp2cuda_temp_11 = (sampleTally)[1];
-#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 76 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     long long csharp2cuda_temp_12 = (tally)[1];
-#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 76 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     long long position = csharp2cuda_i64_sub(csharp2cuda_i64_mul(total, csharp2cuda_i64_sub(csharp2cuda_i64_add(csharp2cuda_i64_add(csharp2cuda_i64_mul(2LL, csharp2cuda_temp_10), csharp2cuda_temp_11), ((long long)(pairs))), 1LL)), csharp2cuda_i64_mul(((long long)(pairs)), csharp2cuda_i64_add(csharp2cuda_i64_mul(2LL, below), csharp2cuda_temp_12)));
     long long end = csharp2cuda_i64_mul(csharp2cuda_i64_sub(((long long)(pairs)), 1LL), unit);
     long long* csharp2cuda_temp_13 = &(position);
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     long long csharp2cuda_temp_14;
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     if (((position) < (0LL)))
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_14 = 0LL;
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     else
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         long long csharp2cuda_temp_15;
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         if (((position) > (end)))
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         {
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             csharp2cuda_temp_15 = end;
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         }
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         else
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         {
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             csharp2cuda_temp_15 = position;
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         }
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_14 = csharp2cuda_temp_15;
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     (*(csharp2cuda_temp_13) = csharp2cuda_temp_14);
     long long csharp2cuda_temp_16 = csharp2cuda_i64_div(position, unit);
-#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     int lowerIndex = csharp2cuda_i32_from_bits(csharp2cuda_temp_16);
     int csharp2cuda_temp_17;
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     if (((csharp2cuda_i64_mul(((long long)(lowerIndex)), unit)) == (position)))
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_17 = lowerIndex;
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     else
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_17 = csharp2cuda_i32_add(lowerIndex, 1);
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     float value = cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Read_740d542bbe696de5(samples, count, lowerIndex, csharp2cuda_temp_17);
     if (((notAbove) <= (middle)))
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 81 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
         float csharp2cuda_temp_18 = (nearest)[1];
-#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         float csharp2cuda_temp_19;
-#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         if (((value) > (csharp2cuda_temp_18)))
-#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         {
-#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             csharp2cuda_temp_19 = value;
-#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         }
-#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         else
-#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         {
-#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             csharp2cuda_temp_19 = (nearest)[1];
-#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         }
-#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         return csharp2cuda_temp_19;
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 81 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     float csharp2cuda_temp_20 = (nearest)[0];
-#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     float csharp2cuda_temp_21;
-#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     if (((value) < (csharp2cuda_temp_20)))
-#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_21 = value;
-#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     else
-#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     {
-#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_21 = (nearest)[0];
-#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     return csharp2cuda_temp_21;
-#line 39 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 43 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 }
 
-#line 86 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Walk_8904bd022d8e7e10(
     float* sorted,
     unsigned long long* words,
@@ -4283,871 +4293,875 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Walk_8904bd02
     float pivot,
     long long* tally,
     float* nearest)
-#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 {
     long long below = 0LL;
     long long at = 0LL;
     float largest = __int_as_float(csharp2cuda_i32_from_bits(0xff800000u));
     float smallest = __int_as_float(csharp2cuda_i32_from_bits(0x7f800000u));
     int rank = first;
-#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     int under = csharp2cuda_i32_sub(width, 1);
     int underRank = last;
     int notAbove = csharp2cuda_i32_sub(width, 1);
     int notAboveRank = last;
     int aboveRank = last;
     {
-#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         int index = 0;
-#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         while (true)
-#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         {
-#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             if (!(((index) < (width))))
-#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 break;
             {
                 float csharp2cuda_temp_1 = (sorted)[rank];
-#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 float value = __fadd_rn(csharp2cuda_temp_1, 0.0f);
                 while (true)
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 {
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     bool csharp2cuda_temp_2;
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     if (((under) >= (index)))
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     {
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         float csharp2cuda_temp_3 = (sorted)[underRank];
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         float csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Average_467b030b9a34b3c8(value, __fadd_rn(csharp2cuda_temp_3, 0.0f));
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         csharp2cuda_temp_2 = (!(((csharp2cuda_temp_4) < (pivot))));
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     }
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     else
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     {
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         csharp2cuda_temp_2 = false;
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     }
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     if (!(csharp2cuda_temp_2))
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         break;
                     {
                         int* csharp2cuda_temp_5 = &(under);
-#line 106 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_5));
                         if (((under) >= (0)))
-#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         {
                             int* csharp2cuda_temp_6 = &(underRank);
-#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             int csharp2cuda_temp_7;
-#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             if (((((void*)(words))) == (((void*)(nullptr)))))
-#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             {
-#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 csharp2cuda_temp_7 = csharp2cuda_i32_sub(underRank, 1);
-#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             }
-#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             else
-#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             {
-#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 csharp2cuda_temp_7 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Previous_f3ff78cc329d3528(words, underRank);
-#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             }
-#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             (*(csharp2cuda_temp_6) = csharp2cuda_temp_7);
-#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         }
-#line 105 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     }
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 }
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 while (true)
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 {
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     bool csharp2cuda_temp_8;
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     if (((notAbove) >= (index)))
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     {
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         float csharp2cuda_temp_9 = (sorted)[notAboveRank];
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         float csharp2cuda_temp_10 = cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Average_467b030b9a34b3c8(value, __fadd_rn(csharp2cuda_temp_9, 0.0f));
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         csharp2cuda_temp_8 = ((csharp2cuda_temp_10) > (pivot));
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     }
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     else
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     {
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         csharp2cuda_temp_8 = false;
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     }
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     if (!(csharp2cuda_temp_8))
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         break;
                     {
                         int* csharp2cuda_temp_11 = &(notAbove);
-#line 112 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 124 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_11));
                         int* csharp2cuda_temp_12 = &(aboveRank);
-#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 125 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         (*(csharp2cuda_temp_12) = notAboveRank);
                         if (((notAbove) >= (0)))
-#line 114 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         {
                             int* csharp2cuda_temp_13 = &(notAboveRank);
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             int csharp2cuda_temp_14;
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             if (((((void*)(words))) == (((void*)(nullptr)))))
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             {
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 csharp2cuda_temp_14 = csharp2cuda_i32_sub(notAboveRank, 1);
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             }
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             else
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             {
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                                 csharp2cuda_temp_14 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Previous_f3ff78cc329d3528(words, notAboveRank);
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             }
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                             (*(csharp2cuda_temp_13) = csharp2cuda_temp_14);
-#line 114 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         }
-#line 111 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     }
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 }
-#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 int csharp2cuda_temp_15;
-#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 if (((under) >= (index)))
-#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 {
-#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     csharp2cuda_temp_15 = csharp2cuda_i32_add(csharp2cuda_i32_sub(under, index), 1);
-#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 }
-#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 else
-#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 {
-#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     csharp2cuda_temp_15 = 0;
-#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 }
-#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 int lower = csharp2cuda_temp_15;
                 long long* csharp2cuda_temp_16 = &(below);
-#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 130 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 long long csharp2cuda_temp_17 = *(csharp2cuda_temp_16);
-#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 130 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 (*(csharp2cuda_temp_16) = csharp2cuda_i64_add(csharp2cuda_temp_17, ((long long)(lower))));
                 long long* csharp2cuda_temp_18 = &(at);
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 long long csharp2cuda_temp_19 = *(csharp2cuda_temp_18);
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 int csharp2cuda_temp_20;
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 if (((notAbove) >= (index)))
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 {
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     csharp2cuda_temp_20 = csharp2cuda_i32_add(csharp2cuda_i32_sub(notAbove, index), 1);
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 }
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 else
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 {
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     csharp2cuda_temp_20 = 0;
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 }
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 (*(csharp2cuda_temp_18) = csharp2cuda_i64_add(csharp2cuda_temp_19, ((long long)(csharp2cuda_i32_sub(csharp2cuda_temp_20, lower)))));
                 if (((under) >= (index)))
                 {
                     float csharp2cuda_temp_21 = (sorted)[underRank];
-#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     float pair = cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Average_467b030b9a34b3c8(value, __fadd_rn(csharp2cuda_temp_21, 0.0f));
                     if (((pair) > (largest)))
-#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     {
                         float* csharp2cuda_temp_22 = &(largest);
-#line 124 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 136 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         (*(csharp2cuda_temp_22) = pair);
-#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     }
-#line 121 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 133 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 }
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 int csharp2cuda_temp_23;
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 if (((csharp2cuda_i32_add(notAbove, 1)) > (index)))
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 {
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     csharp2cuda_temp_23 = csharp2cuda_i32_add(notAbove, 1);
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 }
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 else
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 {
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     csharp2cuda_temp_23 = index;
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 }
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 int next = csharp2cuda_temp_23;
                 if (((next) < (width)))
                 {
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     int csharp2cuda_temp_24;
-#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     if (((csharp2cuda_i32_add(notAbove, 1)) > (index)))
-#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     {
-#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         csharp2cuda_temp_24 = aboveRank;
-#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     }
-#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     else
-#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     {
-#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         csharp2cuda_temp_24 = rank;
-#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     }
-#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     float csharp2cuda_temp_25 = (sorted)[csharp2cuda_temp_24];
-#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     float pair = cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Average_467b030b9a34b3c8(value, __fadd_rn(csharp2cuda_temp_25, 0.0f));
                     if (((pair) < (smallest)))
-#line 130 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     {
                         float* csharp2cuda_temp_26 = &(smallest);
-#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         (*(csharp2cuda_temp_26) = pair);
-#line 130 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     }
-#line 128 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 142 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 }
-#line 133 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 if (((csharp2cuda_i32_add(index, 1)) < (width)))
-#line 133 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 {
                     int* csharp2cuda_temp_27 = &(rank);
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     int csharp2cuda_temp_28;
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     if (((((void*)(words))) == (((void*)(nullptr)))))
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     {
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         csharp2cuda_temp_28 = csharp2cuda_i32_add(rank, 1);
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     }
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     else
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     {
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                         csharp2cuda_temp_28 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Next_0fbf6dc6a1966408(words, rank);
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     }
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                     (*(csharp2cuda_temp_27) = csharp2cuda_temp_28);
-#line 133 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
                 }
-#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 114 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             }
-#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             int* csharp2cuda_temp_0 = &(index);
-#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         }
-#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     }
-#line 136 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 152 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     long long* csharp2cuda_temp_29 = &((tally)[0]);
-#line 136 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 152 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     (*(csharp2cuda_temp_29) = below);
     long long* csharp2cuda_temp_30 = &((tally)[1]);
-#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     (*(csharp2cuda_temp_30) = at);
     float* csharp2cuda_temp_31 = &((nearest)[0]);
-#line 138 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 154 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     (*(csharp2cuda_temp_31) = largest);
     float* csharp2cuda_temp_32 = &((nearest)[1]);
-#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 155 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     (*(csharp2cuda_temp_32) = smallest);
-#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 }
 
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Before_1788737137ec6d9e(unsigned int* table, int end)
-#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 124 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 {
     unsigned int* entry = csharp2cuda_pointer_add(table, csharp2cuda_i32_mul(3, csharp2cuda_i32_shr(end, 5)));
     unsigned int mask = ((csharp2cuda_u32_shl(1u, csharp2cuda_i32_and(end, 31))) - (1u));
     unsigned int csharp2cuda_temp_0 = (entry)[2];
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     int csharp2cuda_temp_1 = csharp2cuda_i32_from_bits(csharp2cuda_temp_0);
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     unsigned int csharp2cuda_temp_2 = (entry)[0];
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     int csharp2cuda_temp_3 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(((unsigned int)(((csharp2cuda_temp_2) & (mask)))));
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     int csharp2cuda_temp_4 = csharp2cuda_i32_add(csharp2cuda_temp_1, csharp2cuda_temp_3);
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     unsigned int csharp2cuda_temp_5 = (entry)[1];
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     int csharp2cuda_temp_6 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(((unsigned int)(((csharp2cuda_temp_5) & (mask)))));
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     return csharp2cuda_i32_add(csharp2cuda_temp_4, csharp2cuda_temp_6);
-#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 124 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 }
 
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ unsigned int cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Below_85934ac4f10f0932(int* rank, int size, int word, int bound)
-#line 59 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 {
     unsigned int bits = 0u;
     int first = csharp2cuda_i32_mul(32, word);
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         int bit = 0;
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         while (true)
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         {
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             bool csharp2cuda_temp_1;
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             if (((bit) < (32)))
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             {
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 csharp2cuda_temp_1 = ((csharp2cuda_i32_add(first, bit)) < (size));
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             }
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             else
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             {
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 csharp2cuda_temp_1 = false;
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             }
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             if (!(csharp2cuda_temp_1))
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 break;
             unsigned int* csharp2cuda_temp_2 = &(bits);
-#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             unsigned int csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
-#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             int csharp2cuda_temp_4 = (rank)[csharp2cuda_i32_add(first, bit)];
-#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             unsigned int csharp2cuda_temp_5;
-#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             if (((csharp2cuda_temp_4) < (bound)))
-#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             {
-#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 csharp2cuda_temp_5 = csharp2cuda_u32_shl(1u, bit);
-#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             }
-#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             else
-#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             {
-#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 csharp2cuda_temp_5 = 0u;
-#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             }
-#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             (*(csharp2cuda_temp_2) = ((csharp2cuda_temp_3) | (csharp2cuda_temp_5)));
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             int* csharp2cuda_temp_0 = &(bit);
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         }
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     return bits;
-#line 59 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 }
 
-#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 76 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Bound_e275ef18f06cf8eb(float* sorted, int size, float value, bool after)
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 77 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 {
     int low = 0;
     int high = size;
     while (true)
-#line 72 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 72 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         if (!(((low) < (high))))
-#line 72 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             break;
         {
             int csharp2cuda_temp_0 = csharp2cuda_i32_div(csharp2cuda_i32_sub(high, low), 2);
-#line 74 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             int probe = csharp2cuda_i32_add(low, csharp2cuda_temp_0);
             float csharp2cuda_temp_1 = (sorted)[probe];
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             bool csharp2cuda_temp_2;
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             if (!(((csharp2cuda_temp_1) < (value))))
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             {
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 bool csharp2cuda_temp_3;
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 if (after)
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 {
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                     float csharp2cuda_temp_4 = (sorted)[probe];
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                     csharp2cuda_temp_3 = ((csharp2cuda_temp_4) == (value));
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 }
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 else
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 {
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                     csharp2cuda_temp_3 = false;
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 }
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 csharp2cuda_temp_2 = csharp2cuda_temp_3;
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             }
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             else
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             {
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 csharp2cuda_temp_2 = true;
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             }
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             if (csharp2cuda_temp_2)
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             {
                 int* csharp2cuda_temp_5 = &(low);
-#line 76 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 84 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 (*(csharp2cuda_temp_5) = csharp2cuda_i32_add(probe, 1));
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             }
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             else
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             {
-#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 86 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 int* csharp2cuda_temp_6 = &(high);
-#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 86 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 (*(csharp2cuda_temp_6) = probe);
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             }
-#line 73 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 81 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         }
-#line 72 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
-    }
 #line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+    }
+#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     return low;
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 77 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 }
 
-#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_DoubledRank_e3cc6222de64c77a(unsigned int* table, int start, int width)
-#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 {
-#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     int csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Before_1788737137ec6d9e(table, csharp2cuda_i32_add(start, width));
-#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     int csharp2cuda_temp_1 = cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Before_1788737137ec6d9e(table, start);
-#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     return csharp2cuda_i32_add(csharp2cuda_i32_sub(csharp2cuda_temp_0, csharp2cuda_temp_1), 1);
-#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 }
 
-#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 35 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_FixedWords_db9cb1d342c23c4e(int size)
-#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 35 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 {
-#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 35 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     long long csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_StoredWords_985382fa6759f36b(size);
-#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 35 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     return csharp2cuda_i64_add(csharp2cuda_i64_add(csharp2cuda_i64_mul(6LL, ((long long)(size))), csharp2cuda_i64_mul(2LL, ((long long)(size)))), csharp2cuda_i64_mul(2LL, csharp2cuda_temp_0));
-#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 35 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 }
 
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_MemberWords_352410e8a121ece4(int size)
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 {
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     int csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Words_0f350bc4e538e3ea(size);
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     return csharp2cuda_i64_mul(csharp2cuda_i64_mul(2LL, ((long long)(3))), ((long long)(csharp2cuda_temp_0)));
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 }
 
-#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Member_751678adb0aa2b23(float* sorted, int* order, unsigned int* stored, int size, int rank, unsigned int* table)
-#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 109 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 {
     float value = (sorted)[rank];
     int csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Bound_e275ef18f06cf8eb(sorted, size, value, false);
-#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Set_9844a719fa9b1a83(stored, order, size, csharp2cuda_temp_0, table);
     int csharp2cuda_temp_1 = cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Bound_e275ef18f06cf8eb(sorted, size, value, true);
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Set_9844a719fa9b1a83(stored, order, size, csharp2cuda_temp_1, csharp2cuda_pointer_add(table, 1));
     int words = cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Words_0f350bc4e538e3ea(size);
     int running = 0;
     {
-#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         int word = 0;
-#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         while (true)
-#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         {
-#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             if (!(((word) < (words))))
-#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 break;
             {
                 unsigned int* csharp2cuda_temp_3 = &((table)[csharp2cuda_i32_add(csharp2cuda_i32_mul(3, word), 2)]);
-#line 109 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 (*(csharp2cuda_temp_3) = ((unsigned int)(running)));
                 int* csharp2cuda_temp_4 = &(running);
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 int csharp2cuda_temp_5 = *(csharp2cuda_temp_4);
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 unsigned int csharp2cuda_temp_6 = (table)[csharp2cuda_i32_mul(3, word)];
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 int csharp2cuda_temp_7 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(((unsigned int)(csharp2cuda_temp_6)));
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 unsigned int csharp2cuda_temp_8 = (table)[csharp2cuda_i32_add(csharp2cuda_i32_mul(3, word), 1)];
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 int csharp2cuda_temp_9 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(((unsigned int)(csharp2cuda_temp_8)));
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 (*(csharp2cuda_temp_4) = csharp2cuda_i32_add(csharp2cuda_temp_5, csharp2cuda_i32_add(csharp2cuda_temp_7, csharp2cuda_temp_9)));
-#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             }
-#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             int* csharp2cuda_temp_2 = &(word);
-#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_2));
-#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         }
-#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 109 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 }
 
-#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_ScratchValues_c0017f4fb8193d2b(long long rows, long long width, int lanes)
-#line 39 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 43 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 {
     long long longest = csharp2cuda_i64_sub(csharp2cuda_i64_add(((long long)(lanes)), width), 1LL);
     long long* csharp2cuda_temp_0 = &(longest);
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     long long csharp2cuda_temp_1;
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     if (((rows) < (longest)))
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         csharp2cuda_temp_1 = rows;
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     else
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         csharp2cuda_temp_1 = longest;
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     (*(csharp2cuda_temp_0) = csharp2cuda_temp_1);
     int csharp2cuda_temp_2 = csharp2cuda_i32_div(2147483647, 64);
-#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     int csharp2cuda_temp_3;
-#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     if (((longest) > (((long long)(csharp2cuda_temp_2)))))
-#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         csharp2cuda_temp_3 = csharp2cuda_i32_div(2147483647, 64);
-#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     else
-#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         csharp2cuda_temp_3 = csharp2cuda_i32_from_bits(longest);
-#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     int size = csharp2cuda_temp_3;
-#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     long long csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_MemberWords_352410e8a121ece4(size);
-#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     long long every = csharp2cuda_i64_mul(((long long)(size)), csharp2cuda_temp_4);
     int csharp2cuda_temp_5;
-#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     if (((size) < (lanes)))
-#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         csharp2cuda_temp_5 = size;
-#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     else
-#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         csharp2cuda_temp_5 = lanes;
-#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     long long csharp2cuda_temp_6 = cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_MemberWords_352410e8a121ece4(size);
-#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     long long least = csharp2cuda_i64_mul(((long long)(csharp2cuda_temp_5)), csharp2cuda_temp_6);
     long long csharp2cuda_temp_7;
-#line 48 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     if (((least) > (131072LL)))
-#line 48 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 48 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         csharp2cuda_temp_7 = least;
-#line 48 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 48 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     else
-#line 48 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 48 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         csharp2cuda_temp_7 = 131072LL;
-#line 48 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 48 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     long long tables = csharp2cuda_temp_7;
     long long* csharp2cuda_temp_8 = &(tables);
-#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     long long csharp2cuda_temp_9;
-#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     if (((tables) > (every)))
-#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         csharp2cuda_temp_9 = every;
-#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     else
-#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         csharp2cuda_temp_9 = tables;
-#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     (*(csharp2cuda_temp_8) = csharp2cuda_temp_9);
     int csharp2cuda_temp_10 = csharp2cuda_i32_div(size, 32);
-#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     long long most = ((long long)(csharp2cuda_i32_add(csharp2cuda_temp_10, 1)));
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     long long* csharp2cuda_temp_11 = &(most);
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     long long csharp2cuda_temp_12;
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     if (((most) > (66LL)))
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         csharp2cuda_temp_12 = 66LL;
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     else
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         csharp2cuda_temp_12 = most;
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     (*(csharp2cuda_temp_11) = csharp2cuda_temp_12);
     int csharp2cuda_temp_13 = cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Words_0f350bc4e538e3ea(size);
-#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     long long words = csharp2cuda_i64_add(csharp2cuda_i64_add(csharp2cuda_i64_mul(8LL, ((long long)(size))), csharp2cuda_i64_mul(csharp2cuda_i64_mul(2LL, most), ((long long)(csharp2cuda_temp_13)))), tables);
     long long values = csharp2cuda_i64_div(csharp2cuda_i64_sub(csharp2cuda_i64_add(words, ((long long)(lanes))), 1LL), ((long long)(lanes)));
     long long csharp2cuda_temp_14 = csharp2cuda_i64_div(csharp2cuda_i64_add(values, 1LL), 2LL);
-#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 60 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     return csharp2cuda_i64_mul(csharp2cuda_temp_14, 2LL);
-#line 39 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 43 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 }
 
-#line 85 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 93 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Set_9844a719fa9b1a83(unsigned int* stored, int* order, int size, int bound, unsigned int* table)
-#line 86 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 94 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 {
     int words = cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Words_0f350bc4e538e3ea(size);
     int stride = cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Stride_58d6b1ecd5084538(size);
     int csharp2cuda_temp_0 = csharp2cuda_i32_div(bound, stride);
-#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     unsigned int* from = csharp2cuda_pointer_add(stored, csharp2cuda_i32_mul(csharp2cuda_temp_0, words));
     {
-#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         int word = 0;
-#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         while (true)
-#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         {
-#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             if (!(((word) < (words))))
-#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 break;
             unsigned int* csharp2cuda_temp_2 = &((table)[csharp2cuda_i32_mul(3, word)]);
-#line 91 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             unsigned int csharp2cuda_temp_3 = (from)[word];
-#line 91 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             (*(csharp2cuda_temp_2) = csharp2cuda_temp_3);
-#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             int* csharp2cuda_temp_1 = &(word);
-#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
-#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         }
-#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 92 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 92 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         int csharp2cuda_temp_4 = csharp2cuda_i32_div(bound, stride);
-#line 92 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         int rank = csharp2cuda_i32_mul(csharp2cuda_temp_4, stride);
-#line 92 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         while (true)
-#line 92 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         {
-#line 92 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             if (!(((rank) < (bound))))
-#line 92 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 break;
             {
                 int position = (order)[rank];
                 unsigned int* csharp2cuda_temp_6 = &((table)[csharp2cuda_i32_mul(3, csharp2cuda_i32_shr(position, 5))]);
-#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 unsigned int csharp2cuda_temp_7 = *(csharp2cuda_temp_6);
-#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
                 (*(csharp2cuda_temp_6) = ((csharp2cuda_temp_7) | (csharp2cuda_u32_shl(1u, csharp2cuda_i32_and(position, 31)))));
-#line 93 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             }
-#line 92 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             int* csharp2cuda_temp_5 = &(rank);
-#line 92 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_5));
-#line 92 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         }
-#line 92 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 86 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 94 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 }
 
-#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_StoredWords_985382fa6759f36b(int size)
-#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 {
-#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     int csharp2cuda_temp_0 = csharp2cuda_i32_div(size, cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Stride_58d6b1ecd5084538(size));
-#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     long long csharp2cuda_temp_1 = ((long long)(csharp2cuda_i32_add(csharp2cuda_temp_0, 1)));
-#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     int csharp2cuda_temp_2 = cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Words_0f350bc4e538e3ea(size);
-#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     return csharp2cuda_i64_mul(csharp2cuda_temp_1, ((long long)(csharp2cuda_temp_2)));
-#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 }
 
-#line 20 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Stride_58d6b1ecd5084538(int size)
-#line 21 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 {
     int csharp2cuda_temp_0 = csharp2cuda_i32_div(size, 64);
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     int csharp2cuda_temp_1 = csharp2cuda_i32_div(csharp2cuda_i32_add(csharp2cuda_temp_0, 31), 32);
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     int stride = csharp2cuda_i32_mul(csharp2cuda_temp_1, 32);
+#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     int csharp2cuda_temp_2;
-#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     if (((stride) < (32)))
-#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         csharp2cuda_temp_2 = 32;
-#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     else
-#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     {
-#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
         csharp2cuda_temp_2 = stride;
-#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     }
-#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     return csharp2cuda_temp_2;
-#line 21 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 }
 
-#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankCounts_Words_0f350bc4e538e3ea(int size)
-#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 {
-#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     int csharp2cuda_temp_0 = csharp2cuda_i32_div(size, 32);
-#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
     return csharp2cuda_i32_add(csharp2cuda_temp_0, 1);
-#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
+#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankCounts.cs"
 }
 
 #line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
@@ -5247,117 +5261,117 @@ __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CoarseLength_57503c
 #line 15 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 }
 
-#line 133 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CountBelow_6925fd6819eed9a1(unsigned long long* words, int* counts, int capacity, int rank)
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 136 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 {
     int total = 0;
     int coarse = csharp2cuda_i32_shr(rank, 14);
     {
-#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         int index = 0;
-#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         while (true)
-#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         {
-#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             if (!(((index) < (coarse))))
-#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
                 break;
             int* csharp2cuda_temp_1 = &(total);
-#line 138 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_2 = *(csharp2cuda_temp_1);
-#line 138 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_3 = (counts)[index];
-#line 138 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             (*(csharp2cuda_temp_1) = csharp2cuda_i32_add(csharp2cuda_temp_2, csharp2cuda_temp_3));
-#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_0 = &(index);
-#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         }
-#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     }
-#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CoarseLength_57503cc394678e48(capacity);
-#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int* blocks = csharp2cuda_pointer_add(counts, csharp2cuda_temp_4);
     int block = csharp2cuda_i32_shr(rank, 9);
     {
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 143 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         int index = csharp2cuda_i32_shl(coarse, 5);
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 143 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         while (true)
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 143 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         {
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 143 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             if (!(((index) < (block))))
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 143 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
                 break;
             int* csharp2cuda_temp_6 = &(total);
-#line 142 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_7 = *(csharp2cuda_temp_6);
-#line 142 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_8 = (blocks)[index];
-#line 142 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             (*(csharp2cuda_temp_6) = csharp2cuda_i32_add(csharp2cuda_temp_7, csharp2cuda_temp_8));
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-            int* csharp2cuda_temp_5 = &(index);
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_5));
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-        }
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-    }
 #line 143 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+            int* csharp2cuda_temp_5 = &(index);
+#line 143 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_5));
+#line 143 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+        }
+#line 143 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+    }
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int word = csharp2cuda_i32_shr(rank, 6);
     {
-#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         int index = csharp2cuda_i32_shl(block, 3);
-#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         while (true)
-#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         {
-#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             if (!(((index) < (word))))
-#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
                 break;
             int* csharp2cuda_temp_10 = &(total);
-#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_11 = *(csharp2cuda_temp_10);
-#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             unsigned long long csharp2cuda_temp_12 = (words)[index];
-#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_13 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(((unsigned long long)(csharp2cuda_temp_12)));
-#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             (*(csharp2cuda_temp_10) = csharp2cuda_i32_add(csharp2cuda_temp_11, csharp2cuda_temp_13));
-#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_9 = &(index);
-#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_9));
-#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         }
-#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-    }
-#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-    if (((csharp2cuda_i32_and(rank, 63)) != (0)))
-#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-    {
-        int* csharp2cuda_temp_14 = &(total);
-#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-        int csharp2cuda_temp_15 = *(csharp2cuda_temp_14);
-#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-        unsigned long long csharp2cuda_temp_16 = (words)[word];
-#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-        int csharp2cuda_temp_17 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(((unsigned long long)(((csharp2cuda_temp_16) & (((csharp2cuda_u64_shl(1ull, csharp2cuda_i32_and(rank, 63))) - (1ull)))))));
-#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-        (*(csharp2cuda_temp_14) = csharp2cuda_i32_add(csharp2cuda_temp_15, csharp2cuda_temp_17));
 #line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     }
 #line 148 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+    if (((csharp2cuda_i32_and(rank, 63)) != (0)))
+#line 148 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+    {
+        int* csharp2cuda_temp_14 = &(total);
+#line 149 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+        int csharp2cuda_temp_15 = *(csharp2cuda_temp_14);
+#line 149 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+        unsigned long long csharp2cuda_temp_16 = (words)[word];
+#line 149 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+        int csharp2cuda_temp_17 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(((unsigned long long)(((csharp2cuda_temp_16) & (((csharp2cuda_u64_shl(1ull, csharp2cuda_i32_and(rank, 63))) - (1ull)))))));
+#line 149 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+        (*(csharp2cuda_temp_14) = csharp2cuda_i32_add(csharp2cuda_temp_15, csharp2cuda_temp_17));
+#line 148 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+    }
+#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     return total;
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 136 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 }
 
 #line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
@@ -5489,158 +5503,158 @@ __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Kth_509e7519d15aad9
         (*(csharp2cuda_temp_22) = ((unsigned int)(csharp2cuda_u64_shr(bits, 32))));
 #line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     }
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     {
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         int size = 16;
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         while (true)
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         {
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             if (!(((size) > (0))))
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
                 break;
             {
                 int* csharp2cuda_temp_25 = &(below);
-#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
                 int csharp2cuda_temp_26 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(((unsigned int)(((part) & (((csharp2cuda_u32_shl(1u, size)) - (1u)))))));
-#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
                 (*(csharp2cuda_temp_25) = csharp2cuda_temp_26);
                 if (((k) >= (below)))
                 {
                     int* csharp2cuda_temp_27 = &(k);
-#line 92 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 94 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
                     int csharp2cuda_temp_28 = *(csharp2cuda_temp_27);
-#line 92 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 94 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
                     (*(csharp2cuda_temp_27) = csharp2cuda_i32_sub(csharp2cuda_temp_28, below));
                     int* csharp2cuda_temp_29 = &(position);
-#line 93 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
                     int csharp2cuda_temp_30 = *(csharp2cuda_temp_29);
-#line 93 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
                     (*(csharp2cuda_temp_29) = csharp2cuda_i32_add(csharp2cuda_temp_30, size));
                     unsigned int* csharp2cuda_temp_31 = &(part);
-#line 94 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
                     unsigned int csharp2cuda_temp_32 = *(csharp2cuda_temp_31);
-#line 94 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
                     (*(csharp2cuda_temp_31) = csharp2cuda_u32_shr(csharp2cuda_temp_32, size));
-#line 91 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 93 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
                 }
-#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             }
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_23 = &(size);
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_24 = *(csharp2cuda_temp_23);
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             (*(csharp2cuda_temp_23) = csharp2cuda_i32_shr(csharp2cuda_temp_24, 1));
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         }
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     }
-#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     return csharp2cuda_i32_add(csharp2cuda_i32_shl(word, 6), position);
 #line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 }
 
-#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Next_0fbf6dc6a1966408(unsigned long long* words, int rank)
-#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 {
     int word = csharp2cuda_i32_shr(rank, 6);
     unsigned long long csharp2cuda_temp_0 = (words)[word];
-#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long bits = ((csharp2cuda_temp_0) & (csharp2cuda_u64_shl((~(1ull)), csharp2cuda_i32_and(rank, 63))));
     while (true)
-#line 105 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     {
-#line 105 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         if (!(((bits) == (0ull))))
-#line 105 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             break;
         {
             int* csharp2cuda_temp_1 = &(word);
-#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 109 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
             unsigned long long* csharp2cuda_temp_2 = &(bits);
-#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             unsigned long long csharp2cuda_temp_3 = (words)[word];
-#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             (*(csharp2cuda_temp_2) = csharp2cuda_temp_3);
-#line 106 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         }
-#line 105 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     }
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(((unsigned long long)((((~(bits))) & (((bits) - (1ull)))))));
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     return csharp2cuda_i32_add(csharp2cuda_i32_shl(word, 6), csharp2cuda_temp_4);
-#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 }
 
-#line 114 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Previous_f3ff78cc329d3528(unsigned long long* words, int rank)
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 {
     int word = csharp2cuda_i32_shr(rank, 6);
     unsigned long long csharp2cuda_temp_0 = (words)[word];
-#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long bits = ((csharp2cuda_temp_0) & (((csharp2cuda_u64_shl(1ull, csharp2cuda_i32_and(rank, 63))) - (1ull))));
     while (true)
-#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     {
-#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         if (!(((bits) == (0ull))))
-#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             break;
         {
             int* csharp2cuda_temp_1 = &(word);
-#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_1));
             unsigned long long* csharp2cuda_temp_2 = &(bits);
-#line 121 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             unsigned long long csharp2cuda_temp_3 = (words)[word];
-#line 121 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             (*(csharp2cuda_temp_2) = csharp2cuda_temp_3);
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 121 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         }
-#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     }
-#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 125 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long* csharp2cuda_temp_4 = &(bits);
-#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 125 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_5 = *(csharp2cuda_temp_4);
-#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 125 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     (*(csharp2cuda_temp_4) = ((csharp2cuda_temp_5) | (csharp2cuda_u64_shr(bits, 1))));
     unsigned long long* csharp2cuda_temp_6 = &(bits);
-#line 124 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_7 = *(csharp2cuda_temp_6);
-#line 124 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     (*(csharp2cuda_temp_6) = ((csharp2cuda_temp_7) | (csharp2cuda_u64_shr(bits, 2))));
     unsigned long long* csharp2cuda_temp_8 = &(bits);
-#line 125 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_9 = *(csharp2cuda_temp_8);
-#line 125 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     (*(csharp2cuda_temp_8) = ((csharp2cuda_temp_9) | (csharp2cuda_u64_shr(bits, 4))));
     unsigned long long* csharp2cuda_temp_10 = &(bits);
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 128 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_11 = *(csharp2cuda_temp_10);
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 128 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     (*(csharp2cuda_temp_10) = ((csharp2cuda_temp_11) | (csharp2cuda_u64_shr(bits, 8))));
     unsigned long long* csharp2cuda_temp_12 = &(bits);
-#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_13 = *(csharp2cuda_temp_12);
-#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     (*(csharp2cuda_temp_12) = ((csharp2cuda_temp_13) | (csharp2cuda_u64_shr(bits, 16))));
     unsigned long long* csharp2cuda_temp_14 = &(bits);
-#line 128 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 130 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_15 = *(csharp2cuda_temp_14);
-#line 128 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 130 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     (*(csharp2cuda_temp_14) = ((csharp2cuda_temp_15) | (csharp2cuda_u64_shr(bits, 32))));
     int csharp2cuda_temp_16 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(((unsigned long long)(bits)));
-#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     return csharp2cuda_i32_sub(csharp2cuda_i32_add(csharp2cuda_i32_shl(word, 6), csharp2cuda_temp_16), 1);
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 }
 
 #line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
@@ -5679,985 +5693,977 @@ __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_WordCount_a65a66bb0
 #line 13 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 }
 
-#line 48 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_CollectSlopes_ced7f8d1e55e2035(float* x, float* y, int first, int width, float* slopes)
-#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 {
     int slopeCount = 0;
     int csharp2cuda_temp_0;
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (((width) <= (9)))
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         csharp2cuda_temp_0 = csharp2cuda_i32_sub(width, 1);
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     else
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         csharp2cuda_temp_0 = 8;
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     int lags = csharp2cuda_temp_0;
     int previous = 0;
     {
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         int index = 0;
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         while (true)
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         {
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             if (!(((index) < (lags))))
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 break;
             {
                 int lag = cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_NextLag_30e5fb46b164ae70(width, index, previous);
                 int* csharp2cuda_temp_2 = &(previous);
-#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 (*(csharp2cuda_temp_2) = lag);
                 int limit = csharp2cuda_i32_sub(width, lag);
                 {
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                     int offset = 0;
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                     while (true)
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                     {
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                         if (!(((offset) < (limit))))
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                             break;
                         {
                             int left = csharp2cuda_i32_add(first, offset);
                             int right = csharp2cuda_i32_add(left, lag);
                             float csharp2cuda_temp_4 = (x)[right];
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                             float csharp2cuda_temp_5 = (x)[left];
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                             float difference = __fsub_rn(csharp2cuda_temp_4, csharp2cuda_temp_5);
                             if ((!(isfinite(difference))))
-#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                             {
                                 return csharp2cuda_i32_neg(1);
-#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                             }
-#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                             if (((difference) != (0.0f)))
                             {
                                 float csharp2cuda_temp_6 = (y)[right];
-#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                                 float csharp2cuda_temp_7 = (y)[left];
-#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                                 float rise = __fsub_rn(csharp2cuda_temp_6, csharp2cuda_temp_7);
                                 float slope = __fdiv_rn(rise, difference);
-                                bool csharp2cuda_temp_8;
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
-                                if (!((!(isfinite(rise)))))
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
-                                {
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
-                                    csharp2cuda_temp_8 = (!(isfinite(slope)));
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
-                                }
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
-                                else
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
-                                {
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
-                                    csharp2cuda_temp_8 = true;
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
-                                }
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
-                                if (csharp2cuda_temp_8)
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+                                if ((!(isfinite(slope))))
+#line 77 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                                 {
                                     return csharp2cuda_i32_neg(1);
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 77 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                                 }
-#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
-                                int* csharp2cuda_temp_9 = &(slopeCount);
-#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
-                                int csharp2cuda_temp_10 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_9));
-#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
-                                float* csharp2cuda_temp_11 = &((slopes)[csharp2cuda_temp_10]);
-#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
-                                (*(csharp2cuda_temp_11) = __fadd_rn(slope, 0.0f));
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+                                int* csharp2cuda_temp_8 = &(slopeCount);
+#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+                                int csharp2cuda_temp_9 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_8));
+#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+                                float* csharp2cuda_temp_10 = &((slopes)[csharp2cuda_temp_9]);
+#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+                                (*(csharp2cuda_temp_10) = __fadd_rn(slope, 0.0f));
+#line 74 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                             }
-#line 59 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                         }
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                         int* csharp2cuda_temp_3 = &(offset);
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_3));
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                     }
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 }
-#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             }
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             int* csharp2cuda_temp_1 = &(index);
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         }
-#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 76 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 84 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     return slopeCount;
-#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 }
 
-#line 212 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 238 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_HeapSortRange_a3486ea1c7220d4c(float* values, int offset, int length)
-#line 213 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 239 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 {
     float* slice = csharp2cuda_pointer_add(values, offset);
     {
-#line 215 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 241 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         int start = csharp2cuda_i32_sub(csharp2cuda_i32_shr(length, 1), 1);
-#line 215 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 241 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         while (true)
-#line 215 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 241 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         {
-#line 215 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 241 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             if (!(((start) >= (0))))
-#line 215 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 241 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 break;
             cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_SiftDown_fc63b694d5ff9eaf(slice, start, length);
-#line 215 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 241 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             int* csharp2cuda_temp_0 = &(start);
-#line 215 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 241 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_0));
-#line 215 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 241 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         }
-#line 215 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 241 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 243 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
-#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 243 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         int end = csharp2cuda_i32_sub(length, 1);
-#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 243 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         while (true)
-#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 243 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         {
-#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 243 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             if (!(((end) > (0))))
-#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 243 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 break;
             {
                 float largest = (slice)[0];
                 float* csharp2cuda_temp_2 = &((slice)[0]);
-#line 220 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 float csharp2cuda_temp_3 = (slice)[end];
-#line 220 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 (*(csharp2cuda_temp_2) = csharp2cuda_temp_3);
                 float* csharp2cuda_temp_4 = &((slice)[end]);
-#line 221 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 247 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 (*(csharp2cuda_temp_4) = largest);
                 cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_SiftDown_fc63b694d5ff9eaf(slice, 0, end);
-#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 244 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             }
-#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 243 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             int* csharp2cuda_temp_1 = &(end);
-#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 243 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_1));
-#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 243 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         }
-#line 217 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 243 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 213 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 239 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 }
 
-#line 93 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_LagNumerator_1b93d71a4f9855be(int index)
-#line 94 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 {
     if (((index) == (0)))
-#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         return 125;
-#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (((index) == (1)))
-#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         return 207;
-#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 99 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (((index) == (2)))
-#line 99 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         return 295;
-#line 99 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (((index) == (3)))
-#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         return 373;
-#line 101 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (((index) == (4)))
-#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         return 449;
-#line 103 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 105 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (((index) == (5)))
-#line 105 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         return 536;
-#line 105 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (((index) == (6)))
-#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         return 627;
-#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 109 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     return 731;
-#line 94 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 }
 
-#line 199 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 221 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_Log2Floor_8086634dd9eedb49(int value)
-#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 222 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 {
     int result = 0;
     int current = value;
+#line 227 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     while (true)
-#line 203 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 227 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
-#line 203 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 227 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         if (!(((current) > (1))))
-#line 203 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 227 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             break;
         {
+#line 231 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             int* csharp2cuda_temp_0 = &(current);
-#line 205 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 231 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             int csharp2cuda_temp_1 = *(csharp2cuda_temp_0);
-#line 205 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 231 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             (*(csharp2cuda_temp_0) = csharp2cuda_i32_shr(csharp2cuda_temp_1, 1));
             int* csharp2cuda_temp_2 = &(result);
-#line 206 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 232 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_2));
-#line 204 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 228 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         }
-#line 203 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 227 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 209 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 235 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     return result;
-#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 222 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 }
 
-#line 185 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 207 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_MedianOfThree_2cf73653cb596b8a(float a, float b, float c)
-#line 186 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 208 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 {
     if (((a) < (b)))
     {
         if (((b) < (c)))
-#line 189 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 211 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         {
             return b;
-#line 189 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 211 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         }
-#line 191 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 213 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         float csharp2cuda_temp_0;
-#line 191 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 213 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         if (((a) < (c)))
-#line 191 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 213 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         {
-#line 191 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 213 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             csharp2cuda_temp_0 = c;
-#line 191 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 213 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         }
-#line 191 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 213 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         else
-#line 191 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 213 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         {
-#line 191 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 213 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             csharp2cuda_temp_0 = a;
-#line 191 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 213 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         }
-#line 191 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 213 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         return csharp2cuda_temp_0;
-#line 188 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 210 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 216 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (((a) < (c)))
-#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 216 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         return a;
-#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 216 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     float csharp2cuda_temp_1;
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (((b) < (c)))
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         csharp2cuda_temp_1 = c;
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     else
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         csharp2cuda_temp_1 = b;
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 196 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 218 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     return csharp2cuda_temp_1;
-#line 186 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 208 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 }
 
-#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 133 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_Median_ac94bb71f7737997(float* values, int count)
-#line 114 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 {
+#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (((count) == (1)))
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         return (values)[0];
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     int lowerIndex = csharp2cuda_i32_shr(csharp2cuda_i32_sub(count, 1), 1);
     int upperIndex = csharp2cuda_i32_shr(count, 1);
     cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_Select_fc63e31ac7c956ed(values, count, lowerIndex);
     float lower = (values)[lowerIndex];
     if (((lowerIndex) == (upperIndex)))
-#line 121 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 143 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         return lower;
-#line 121 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 143 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     float upper = (values)[upperIndex];
     {
-#line 124 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         int index = csharp2cuda_i32_add(upperIndex, 1);
-#line 124 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         while (true)
-#line 124 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         {
-#line 124 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             if (!(((index) < (count))))
-#line 124 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 break;
             {
                 float csharp2cuda_temp_1 = (values)[index];
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 if (((csharp2cuda_temp_1) < (upper)))
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 {
                     float* csharp2cuda_temp_2 = &(upper);
-#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                     float csharp2cuda_temp_3 = (values)[index];
-#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                     (*(csharp2cuda_temp_2) = csharp2cuda_temp_3);
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 }
-#line 125 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             }
-#line 124 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             int* csharp2cuda_temp_0 = &(index);
-#line 124 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 124 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         }
-#line 124 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 130 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 152 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     float sum = __fadd_rn(lower, upper);
     float csharp2cuda_temp_4;
-#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (isfinite(sum))
-#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
-#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         csharp2cuda_temp_4 = __fmul_rn(sum, 0.5f);
-#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     else
-#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
-#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         csharp2cuda_temp_4 = __fadd_rn(__fmul_rn(lower, 0.5f), __fmul_rn(upper, 0.5f));
-#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     return csharp2cuda_temp_4;
-#line 114 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 }
 
-#line 81 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_NextLag_30e5fb46b164ae70(int width, int index, int previous)
-#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 {
     if (((width) <= (9)))
-#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         return csharp2cuda_i32_add(index, 1);
-#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 85 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 93 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     long long numerator = ((long long)(cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_LagNumerator_1b93d71a4f9855be(index)));
     int raw = csharp2cuda_i32_from_bits(csharp2cuda_i64_shr(csharp2cuda_i64_add(csharp2cuda_i64_mul(((long long)(width)), numerator), 512LL), 10));
     int csharp2cuda_temp_0;
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (((raw) > (previous)))
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         csharp2cuda_temp_0 = raw;
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     else
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         csharp2cuda_temp_0 = csharp2cuda_i32_add(previous, 1);
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     int lag = csharp2cuda_temp_0;
     bool csharp2cuda_temp_1;
-#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (((csharp2cuda_i32_and(lag, 1)) != (csharp2cuda_i32_and(index, 1))))
-#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
-#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         csharp2cuda_temp_1 = ((csharp2cuda_i32_add(lag, 1)) < (csharp2cuda_i32_sub(width, csharp2cuda_i32_sub(csharp2cuda_i32_sub(8, 1), index))));
-#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     else
-#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
-#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         csharp2cuda_temp_1 = false;
-#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (csharp2cuda_temp_1)
-#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         int* csharp2cuda_temp_2 = &(lag);
-#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_2));
-#line 88 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     return lag;
-#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 90 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 }
 
-#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_Row_a013e119fec906fb(float* x, float* y, int end, int width, float* scratch, float* value)
-#line 28 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 {
+#line 37 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (((width) < (2)))
-#line 29 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 37 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         return false;
-#line 29 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 37 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 39 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     int first = csharp2cuda_i32_add(csharp2cuda_i32_sub(end, width), 1);
     {
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         int row = first;
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         while (true)
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         {
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             if (!(((row) <= (end))))
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 break;
             {
                 float csharp2cuda_temp_1 = (x)[row];
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 bool csharp2cuda_temp_2;
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 if (!((!(isfinite(csharp2cuda_temp_1)))))
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 {
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                     float csharp2cuda_temp_3 = (y)[row];
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                     csharp2cuda_temp_2 = (!(isfinite(csharp2cuda_temp_3)));
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 }
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 else
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 {
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                     csharp2cuda_temp_2 = true;
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 }
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 if (csharp2cuda_temp_2)
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 {
                     return false;
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 }
-#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             }
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             int* csharp2cuda_temp_0 = &(row);
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         }
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     int slopeCount = cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_CollectSlopes_ced7f8d1e55e2035(x, y, first, width, scratch);
     if (((slopeCount) <= (0)))
-#line 39 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         return false;
-#line 39 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     float median = cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_Median_ac94bb71f7737997(scratch, slopeCount);
     if ((!(isfinite(median))))
-#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         return false;
-#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 44 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     float* csharp2cuda_temp_4 = value;
-#line 44 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     (*(csharp2cuda_temp_4) = median);
     return true;
-#line 28 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 }
 
-#line 15 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_ScratchValues_c0017f4fb8193d2b(long long width)
-#line 16 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 20 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 {
+#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (((width) <= (1LL)))
-#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         return 0LL;
-#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 25 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     if (((width) <= (((long long)(9)))))
-#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 25 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
         return csharp2cuda_i64_div(csharp2cuda_i64_mul(width, csharp2cuda_i64_sub(width, 1LL)), 2LL);
-#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 25 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 21 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     return csharp2cuda_i64_mul(5LL, width);
-#line 16 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 20 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 }
 
-#line 136 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 158 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_Select_fc63e31ac7c956ed(float* values, int count, int target)
-#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 {
     int left = 0;
     int right = csharp2cuda_i32_sub(count, 1);
     int depthLimit = csharp2cuda_i32_mul(2, cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_Log2Floor_8086634dd9eedb49(count));
     while (true)
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 163 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 163 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         if (!(((left) < (right))))
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 163 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             break;
         {
             if (((depthLimit) == (0)))
             {
                 cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_HeapSortRange_a3486ea1c7220d4c(values, left, csharp2cuda_i32_add(csharp2cuda_i32_sub(right, left), 1));
                 return;
-#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             }
-#line 149 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             int* csharp2cuda_temp_0 = &(depthLimit);
-#line 149 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_0));
             float csharp2cuda_temp_1 = (values)[left];
-#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             float csharp2cuda_temp_2 = (values)[csharp2cuda_i32_add(left, csharp2cuda_i32_shr(csharp2cuda_i32_sub(right, left), 1))];
-#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             float csharp2cuda_temp_3 = (values)[right];
-#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             float pivot = cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_MedianOfThree_2cf73653cb596b8a(csharp2cuda_temp_1, csharp2cuda_temp_2, csharp2cuda_temp_3);
             int less = left;
             int scan = left;
             int greater = right;
             while (true)
-#line 154 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             {
-#line 154 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 if (!(((scan) <= (greater))))
-#line 154 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                     break;
                 {
                     float current = (values)[scan];
                     if (((current) < (pivot)))
                     {
                         float* csharp2cuda_temp_4 = &((values)[scan]);
-#line 159 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 181 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                         float csharp2cuda_temp_5 = (values)[less];
-#line 159 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 181 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                         (*(csharp2cuda_temp_4) = csharp2cuda_temp_5);
                         float* csharp2cuda_temp_6 = &((values)[less]);
-#line 160 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 182 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                         (*(csharp2cuda_temp_6) = current);
                         int* csharp2cuda_temp_7 = &(less);
-#line 161 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 183 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_7));
                         int* csharp2cuda_temp_8 = &(scan);
-#line 162 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 184 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_8));
-#line 158 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 180 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                     }
-#line 157 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 179 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                     else
-#line 157 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 179 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                     {
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 186 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                         if (((current) > (pivot)))
                         {
                             float* csharp2cuda_temp_9 = &((values)[scan]);
-#line 166 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 188 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                             float csharp2cuda_temp_10 = (values)[greater];
-#line 166 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 188 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                             (*(csharp2cuda_temp_9) = csharp2cuda_temp_10);
                             float* csharp2cuda_temp_11 = &((values)[greater]);
-#line 167 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 189 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                             (*(csharp2cuda_temp_11) = current);
                             int* csharp2cuda_temp_12 = &(greater);
-#line 168 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 190 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                             csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_12));
-#line 165 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                         }
-#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 186 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                         else
-#line 171 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 193 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                         {
                             int* csharp2cuda_temp_13 = &(scan);
-#line 172 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 194 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_13));
-#line 171 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 193 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                         }
-#line 157 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 179 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                     }
-#line 155 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 177 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 }
-#line 154 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             }
-#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 198 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             if (((target) < (less)))
-#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 198 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             {
                 int* csharp2cuda_temp_14 = &(right);
-#line 177 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 199 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 (*(csharp2cuda_temp_14) = csharp2cuda_i32_sub(less, 1));
-#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 198 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             }
-#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 198 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             else
-#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 198 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             {
-#line 178 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 if (((target) > (greater)))
-#line 178 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 {
                     int* csharp2cuda_temp_15 = &(left);
-#line 179 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 201 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                     (*(csharp2cuda_temp_15) = csharp2cuda_i32_add(greater, 1));
-#line 178 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 }
-#line 178 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 else
-#line 178 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 {
-#line 181 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 203 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                     return;
-#line 178 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 200 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 }
-#line 176 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 198 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             }
-#line 142 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         }
-#line 141 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 163 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 }
 
-#line 226 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 252 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_SiftDown_fc63b694d5ff9eaf(float* values, int root, int length)
-#line 227 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 253 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 {
     int current = root;
     while (true)
-#line 229 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 255 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     {
-#line 229 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 255 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         if (!(true))
-#line 229 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 255 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             break;
         {
             int child = csharp2cuda_i32_add(csharp2cuda_i32_shl(current, 1), 1);
             if (((child) >= (length)))
-#line 232 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 258 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             {
                 return;
-#line 232 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 258 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             }
-#line 234 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 260 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             int right = csharp2cuda_i32_add(child, 1);
             bool csharp2cuda_temp_0;
-#line 235 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 261 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             if (((right) < (length)))
-#line 235 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 261 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             {
-#line 235 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 261 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 float csharp2cuda_temp_1 = (values)[right];
-#line 235 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 261 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 float csharp2cuda_temp_2 = (values)[child];
-#line 235 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 261 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 csharp2cuda_temp_0 = ((csharp2cuda_temp_1) > (csharp2cuda_temp_2));
-#line 235 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 261 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             }
-#line 235 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 261 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             else
-#line 235 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 261 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             {
-#line 235 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 261 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 csharp2cuda_temp_0 = false;
-#line 235 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 261 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             }
-#line 235 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 261 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             if (csharp2cuda_temp_0)
-#line 235 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 261 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             {
                 int* csharp2cuda_temp_3 = &(child);
-#line 236 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 262 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
                 (*(csharp2cuda_temp_3) = right);
-#line 235 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 261 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             }
-#line 237 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             float csharp2cuda_temp_4 = (values)[current];
-#line 237 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             float csharp2cuda_temp_5 = (values)[child];
-#line 237 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             if (((csharp2cuda_temp_4) >= (csharp2cuda_temp_5)))
-#line 237 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             {
                 return;
-#line 237 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             }
-#line 239 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 265 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             float temp = (values)[current];
             float* csharp2cuda_temp_6 = &((values)[current]);
-#line 240 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 266 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             float csharp2cuda_temp_7 = (values)[child];
-#line 240 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 266 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             (*(csharp2cuda_temp_6) = csharp2cuda_temp_7);
             float* csharp2cuda_temp_8 = &((values)[child]);
-#line 241 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 267 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             (*(csharp2cuda_temp_8) = temp);
             int* csharp2cuda_temp_9 = &(current);
-#line 242 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 268 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
             (*(csharp2cuda_temp_9) = child);
-#line 230 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 256 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
         }
-#line 229 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 255 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
     }
-#line 227 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
+#line 253 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 }
 
-#line 515 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-__device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddPairs_df043a2a4fdc4ef1(float ah, float al, float bh, float bl, float* high, float* low)
-#line 516 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 559 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddPairs_df043a2a4fdc4ef1(float ah, float al, float bh, float bl, float* low)
+#line 560 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     float sh = 0.0f;
     float sl = 0.0f;
     float th = 0.0f;
     float tl = 0.0f;
     float* csharp2cuda_temp_0 = &(sh);
-#line 521 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 565 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_1 = &(sl);
-#line 521 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 565 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoSum_b642bcae84590204(ah, bh, csharp2cuda_temp_0, csharp2cuda_temp_1);
     float* csharp2cuda_temp_2 = &(th);
-#line 522 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 566 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_3 = &(tl);
-#line 522 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 566 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoSum_b642bcae84590204(al, bl, csharp2cuda_temp_2, csharp2cuda_temp_3);
     float vh = 0.0f;
     float vl = 0.0f;
     float* csharp2cuda_temp_4 = &(vh);
-#line 525 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 569 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_5 = &(vl);
-#line 525 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 569 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoSum_b642bcae84590204(sh, __fadd_rn(sl, th), csharp2cuda_temp_4, csharp2cuda_temp_5);
-    cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoSum_b642bcae84590204(vh, __fadd_rn(tl, vl), high, low);
-#line 516 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    float high = 0.0f;
+    float* csharp2cuda_temp_6 = &(high);
+#line 571 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoSum_b642bcae84590204(vh, __fadd_rn(tl, vl), csharp2cuda_temp_6, low);
+    return high;
+#line 560 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 303 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddParts_06702929d52e39c6(unsigned int* state, unsigned int* other)
-#line 276 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 304 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     unsigned long long carry = 0ull;
     {
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 306 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         int index = 0;
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 306 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         while (true)
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 306 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 306 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (!(((index) < (10))))
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 306 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 break;
             {
                 unsigned int csharp2cuda_temp_1 = (state)[index];
-#line 280 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 308 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 unsigned int csharp2cuda_temp_2 = (other)[index];
-#line 280 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 308 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 unsigned long long sum = ((((((unsigned long long)(csharp2cuda_temp_1))) + (((unsigned long long)(csharp2cuda_temp_2))))) + (carry));
                 unsigned int* csharp2cuda_temp_3 = &((state)[index]);
-#line 281 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 309 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 (*(csharp2cuda_temp_3) = ((unsigned int)(sum)));
                 unsigned long long* csharp2cuda_temp_4 = &(carry);
-#line 282 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 310 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 (*(csharp2cuda_temp_4) = csharp2cuda_u64_shr(sum, 32));
-#line 279 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 307 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 306 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int* csharp2cuda_temp_0 = &(index);
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 306 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 306 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 306 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 285 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 313 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     unsigned int* csharp2cuda_temp_5 = &((state)[10]);
-#line 285 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 313 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     unsigned int csharp2cuda_temp_6 = *(csharp2cuda_temp_5);
-#line 285 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 313 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     unsigned int csharp2cuda_temp_7 = (other)[10];
-#line 285 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 313 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     (*(csharp2cuda_temp_5) = ((csharp2cuda_temp_6) + (csharp2cuda_temp_7)));
-#line 276 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 304 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 415 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 459 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddTerm_902ce9426128e18e(float* triple, float term)
-#line 416 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 460 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     float sum = 0.0f;
     float first = 0.0f;
     float csharp2cuda_temp_0 = (triple)[0];
-#line 419 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 463 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_1 = &(sum);
-#line 419 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 463 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_2 = &(first);
-#line 419 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 463 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoSum_b642bcae84590204(csharp2cuda_temp_0, term, csharp2cuda_temp_1, csharp2cuda_temp_2);
     float middle = 0.0f;
     float second = 0.0f;
     float csharp2cuda_temp_3 = (triple)[1];
-#line 422 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 466 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_4 = &(middle);
-#line 422 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 466 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_5 = &(second);
-#line 422 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 466 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoSum_b642bcae84590204(csharp2cuda_temp_3, first, csharp2cuda_temp_4, csharp2cuda_temp_5);
     float csharp2cuda_temp_6 = (triple)[2];
-#line 423 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 467 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float low = __fadd_rn(csharp2cuda_temp_6, second);
     float rest = 0.0f;
     float* csharp2cuda_temp_7 = &(rest);
-#line 425 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 469 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoSum_b642bcae84590204(sum, middle, triple, csharp2cuda_temp_7);
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoSum_b642bcae84590204(rest, low, csharp2cuda_pointer_add(triple, 1), csharp2cuda_pointer_add(triple, 2));
-#line 416 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 460 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 244 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 268 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddValue_a59bd915ed12a62d(unsigned int* state, float value)
-#line 245 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 269 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     int bits = __float_as_int(value);
     int biased = csharp2cuda_i32_and(csharp2cuda_i32_shr(bits, 23), 255);
+#line 274 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     unsigned int significand = ((unsigned int)(csharp2cuda_i32_and(bits, 8388607)));
     if (((biased) != (0)))
-#line 249 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
         unsigned int* csharp2cuda_temp_0 = &(significand);
-#line 250 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 276 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         unsigned int csharp2cuda_temp_1 = *(csharp2cuda_temp_0);
-#line 250 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 276 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         (*(csharp2cuda_temp_0) = ((csharp2cuda_temp_1) | (8388608u)));
-#line 249 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 251 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 279 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (((biased) == (255)))
     {
         unsigned int* csharp2cuda_temp_2 = &(significand);
-#line 253 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 281 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         (*(csharp2cuda_temp_2) = 0u);
         unsigned int* csharp2cuda_temp_3 = &((state)[10]);
-#line 254 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 282 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         unsigned int csharp2cuda_temp_4 = *(csharp2cuda_temp_3);
-#line 254 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 282 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         (*(csharp2cuda_temp_3) = ((csharp2cuda_temp_4) + (1u)));
-#line 252 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 280 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 257 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     int csharp2cuda_temp_5;
-#line 257 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (((biased) == (0)))
-#line 257 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 257 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_5 = 0;
-#line 257 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 257 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 257 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 257 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_5 = csharp2cuda_i32_sub(biased, 1);
-#line 257 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 257 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     int shift = csharp2cuda_temp_5;
     int part = csharp2cuda_i32_shr(shift, 5);
     unsigned long long wide = csharp2cuda_u64_shl(((unsigned long long)(significand)), csharp2cuda_i32_and(shift, 31));
@@ -6665,258 +6671,258 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddV
     unsigned int high = ((unsigned int)(csharp2cuda_u64_shr(wide, 32)));
     bool negative = ((bits) < (0));
     unsigned long long csharp2cuda_temp_6;
-#line 263 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 291 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (negative)
-#line 263 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 291 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 263 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 291 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_6 = 1ull;
-#line 263 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 291 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 263 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 291 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 263 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 291 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 263 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 291 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_6 = 0ull;
-#line 263 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 291 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 263 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 291 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     unsigned long long carry = csharp2cuda_temp_6;
     {
-#line 264 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 292 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         int index = 0;
-#line 264 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 292 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         while (true)
-#line 264 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 292 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 264 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 292 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (!(((index) < (10))))
-#line 264 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 292 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 break;
             {
                 unsigned int csharp2cuda_temp_8;
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 if (((index) == (part)))
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     csharp2cuda_temp_8 = low;
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 else
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     unsigned int csharp2cuda_temp_9;
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     if (((index) == (csharp2cuda_i32_add(part, 1))))
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     {
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         csharp2cuda_temp_9 = high;
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     }
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     else
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     {
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         csharp2cuda_temp_9 = 0u;
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     }
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     csharp2cuda_temp_8 = csharp2cuda_temp_9;
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 unsigned int term = csharp2cuda_temp_8;
                 if (negative)
-#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 295 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
                     unsigned int* csharp2cuda_temp_10 = &(term);
-#line 268 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     (*(csharp2cuda_temp_10) = (~(term)));
-#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 295 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 269 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 297 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 unsigned int csharp2cuda_temp_11 = (state)[index];
-#line 269 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 297 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 unsigned long long sum = ((((((unsigned long long)(csharp2cuda_temp_11))) + (((unsigned long long)(term))))) + (carry));
                 unsigned int* csharp2cuda_temp_12 = &((state)[index]);
-#line 270 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 (*(csharp2cuda_temp_12) = ((unsigned int)(sum)));
                 unsigned long long* csharp2cuda_temp_13 = &(carry);
-#line 271 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 299 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 (*(csharp2cuda_temp_13) = csharp2cuda_u64_shr(sum, 32));
-#line 265 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 293 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 264 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 292 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int* csharp2cuda_temp_7 = &(index);
-#line 264 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 292 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_7));
-#line 264 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 292 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 264 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 292 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 245 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 269 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 398 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 442 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Add_f9aee319a006c9b4(float* state, float value, float anchor, float shrink)
-#line 399 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 443 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     float high = 0.0f;
     float low = 0.0f;
     float* csharp2cuda_temp_0 = &(high);
-#line 402 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 446 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_1 = &(low);
-#line 402 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 446 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoSum_b642bcae84590204(__fmul_rn(value, shrink), __fmul_rn((-(anchor)), shrink), csharp2cuda_temp_0, csharp2cuda_temp_1);
     float square = 0.0f;
     float error = 0.0f;
     float* csharp2cuda_temp_2 = &(square);
-#line 405 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 449 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_3 = &(error);
-#line 405 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 449 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoProduct_afc55e7c3a3d5178(high, high, csharp2cuda_temp_2, csharp2cuda_temp_3);
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddTerm_902ce9426128e18e(state, high);
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddTerm_902ce9426128e18e(state, low);
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddTerm_902ce9426128e18e(csharp2cuda_pointer_add(state, 3), square);
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddTerm_902ce9426128e18e(csharp2cuda_pointer_add(state, 3), __fadd_rn(error, __fmul_rn(__fadd_rn(high, high), low)));
     if (((value) != (anchor)))
-#line 410 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 454 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
         float* csharp2cuda_temp_4 = &((state)[6]);
-#line 411 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 455 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         (*(csharp2cuda_temp_4) = 1.0f);
-#line 410 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 454 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 399 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 443 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 68 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Chunk_cf4368dcf951e082(int width)
-#line 63 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     int chunk = 1;
     while (true)
-#line 65 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 65 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         if (!(((csharp2cuda_i64_mul(((long long)(chunk)), ((long long)(chunk)))) < (((long long)(width))))))
-#line 65 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             break;
         int* csharp2cuda_temp_0 = &(chunk);
-#line 66 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 65 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 67 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     return chunk;
-#line 63 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 224 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 248 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_ClearParts_34eebab1a3ea0330(unsigned int* state)
-#line 225 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 249 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     {
-#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 250 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         int field = 0;
-#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 250 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         while (true)
-#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 250 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 250 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (!(((field) < (11))))
-#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 250 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 break;
             unsigned int* csharp2cuda_temp_1 = &((state)[field]);
-#line 227 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 251 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             (*(csharp2cuda_temp_1) = 0u);
-#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 250 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int* csharp2cuda_temp_0 = &(field);
-#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 250 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 250 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 250 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 225 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 249 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 371 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 415 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Clear_b4f1dffbb6be6302(float* state)
-#line 372 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 416 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     {
-#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 417 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         int field = 0;
-#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 417 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         while (true)
-#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 417 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 417 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (!(((field) < (7))))
-#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 417 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 break;
             float* csharp2cuda_temp_1 = &((state)[field]);
-#line 374 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 418 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             (*(csharp2cuda_temp_1) = 0.0f);
-#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 417 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int* csharp2cuda_temp_0 = &(field);
-#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 417 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 417 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 417 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 372 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 416 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 531 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 577 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_DivideByInteger_03b14c8e996a312d(float h, float l, int width, float* qh, float* ql)
-#line 532 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 578 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     float huge = __int_as_float(csharp2cuda_i32_shl(227, 23));
     bool csharp2cuda_temp_0;
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (!(((h) > (huge))))
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_0 = ((h) < ((-(huge))));
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_0 = true;
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float csharp2cuda_temp_1;
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (csharp2cuda_temp_0)
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_1 = __int_as_float(csharp2cuda_i32_shl(95, 23));
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_1 = 1.0f;
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 580 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float scale = csharp2cuda_temp_1;
     float divisor = ((float)(width));
     float scaled = __fmul_rn(h, scale);
@@ -6924,95 +6930,95 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Divi
     float p = 0.0f;
     float e = 0.0f;
     float* csharp2cuda_temp_2 = &(p);
-#line 540 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 586 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_3 = &(e);
-#line 540 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 586 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoProduct_afc55e7c3a3d5178(quotient, divisor, csharp2cuda_temp_2, csharp2cuda_temp_3);
     float high = 0.0f;
     float low = 0.0f;
     float csharp2cuda_temp_4 = __fdiv_rn(__fadd_rn(__fsub_rn(__fsub_rn(scaled, p), e), __fmul_rn(l, scale)), divisor);
-#line 543 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 589 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_5 = &(high);
-#line 543 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 589 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_6 = &(low);
-#line 543 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 589 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoSum_b642bcae84590204(quotient, csharp2cuda_temp_4, csharp2cuda_temp_5, csharp2cuda_temp_6);
     float* csharp2cuda_temp_7 = qh;
-#line 544 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 590 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float csharp2cuda_temp_8 = __fdiv_rn(high, scale);
-#line 544 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 590 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     (*(csharp2cuda_temp_7) = csharp2cuda_temp_8);
     float* csharp2cuda_temp_9 = ql;
-#line 545 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float csharp2cuda_temp_10 = __fdiv_rn(low, scale);
-#line 545 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     (*(csharp2cuda_temp_9) = csharp2cuda_temp_10);
-#line 532 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 578 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 236 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 260 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_LoadParts_169e4eae143372c9(unsigned int* held, int stride, int entry, unsigned int* state)
-#line 237 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 261 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     {
-#line 238 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 262 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         int field = 0;
-#line 238 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 262 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         while (true)
-#line 238 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 262 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 238 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 262 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (!(((field) < (11))))
-#line 238 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 262 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 break;
             unsigned int* csharp2cuda_temp_1 = &((state)[field]);
-#line 239 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             unsigned int csharp2cuda_temp_2 = (held)[csharp2cuda_i64_mul(csharp2cuda_i64_add(csharp2cuda_i64_mul(((long long)(entry)), ((long long)(11))), ((long long)(field))), ((long long)(stride)))];
-#line 239 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 263 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             (*(csharp2cuda_temp_1) = csharp2cuda_temp_2);
-#line 238 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 262 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int* csharp2cuda_temp_0 = &(field);
-#line 238 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 262 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 238 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 262 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 238 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 262 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 237 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 261 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 383 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 427 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Load_4f20edb48a6287c9(float* scratch, int stride, int entry, float* state)
-#line 384 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 428 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     {
-#line 385 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 429 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         int field = 0;
-#line 385 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 429 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         while (true)
-#line 385 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 429 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 385 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 429 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (!(((field) < (7))))
-#line 385 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 429 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 break;
             float* csharp2cuda_temp_1 = &((state)[field]);
-#line 386 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 430 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             float csharp2cuda_temp_2 = (scratch)[csharp2cuda_i64_mul(csharp2cuda_i64_add(csharp2cuda_i64_mul(((long long)(entry)), ((long long)(7))), ((long long)(field))), ((long long)(stride)))];
-#line 386 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 430 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             (*(csharp2cuda_temp_1) = csharp2cuda_temp_2);
-#line 385 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 429 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int* csharp2cuda_temp_0 = &(field);
-#line 385 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 429 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 385 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 429 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 385 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 429 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 384 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 428 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 159 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 175 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Moments_7d5091d6a1549baa(
     float* x,
     int count,
@@ -7022,1107 +7028,1109 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Mome
     float* scratch,
     int stride,
     float* rows)
-#line 168 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 184 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     int chunk = cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Chunk_cf4368dcf951e082(width);
     int begin = csharp2cuda_i32_mul(segment, width);
     int csharp2cuda_temp_0;
-#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (((csharp2cuda_i32_sub(count, begin)) < (width)))
-#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_0 = csharp2cuda_i32_sub(count, begin);
-#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_0 = width;
-#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     int length = csharp2cuda_temp_0;
     int previous = csharp2cuda_i32_sub(begin, width);
     float anchor = (x)[begin];
     int shift = cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Shift_e93a3eaf86201ae7(anchor);
     float shrink = __int_as_float(csharp2cuda_i32_shl(csharp2cuda_i32_sub(127, shift), 23));
+#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float csharp2cuda_temp_1_storage[7] = {};
-#line 176 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* state = csharp2cuda_temp_1_storage;
+#line 197 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float csharp2cuda_temp_2_storage[7] = {};
-#line 177 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 197 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* suffix = csharp2cuda_temp_2_storage;
     if (((segment) > (0)))
     {
         cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Clear_b4f1dffbb6be6302(state);
         {
-#line 181 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 201 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int offset = csharp2cuda_i32_sub(width, 1);
-#line 181 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 201 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             while (true)
-#line 181 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 201 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             {
-#line 181 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 201 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 if (!(((offset) > (0))))
-#line 181 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 201 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     break;
                 {
                     float csharp2cuda_temp_4 = (x)[csharp2cuda_i32_add(previous, offset)];
-#line 183 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 203 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Add_f9aee319a006c9b4(state, csharp2cuda_temp_4, anchor, shrink);
                     int csharp2cuda_temp_5 = csharp2cuda_i32_rem(offset, chunk);
-#line 184 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 204 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     if (((csharp2cuda_temp_5) == (0)))
-#line 184 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 204 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     {
                         int csharp2cuda_temp_6 = csharp2cuda_i32_div(offset, chunk);
-#line 185 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 205 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Store_04ae3c13e8c60fee(scratch, stride, csharp2cuda_temp_6, state);
-#line 184 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 204 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     }
-#line 182 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 202 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 181 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 201 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 int* csharp2cuda_temp_3 = &(offset);
-#line 181 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 201 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_3));
-#line 181 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 201 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 181 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 201 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 179 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 199 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 189 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 209 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Clear_b4f1dffbb6be6302(state);
     {
-#line 190 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         int row = 0;
-#line 190 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         while (true)
-#line 190 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 190 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (!(((row) < (length))))
-#line 190 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 break;
             {
                 float csharp2cuda_temp_8 = (x)[csharp2cuda_i32_add(begin, row)];
-#line 192 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Add_f9aee319a006c9b4(state, csharp2cuda_temp_8, anchor, shrink);
                 int from = csharp2cuda_i32_add(row, 1);
                 bool csharp2cuda_temp_9;
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 if (((segment) == (0)))
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     csharp2cuda_temp_9 = ((from) < (width));
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 else
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     csharp2cuda_temp_9 = false;
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 if (csharp2cuda_temp_9)
                 {
                     float* csharp2cuda_temp_10 = &((rows)[row]);
-#line 196 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 216 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     (*(csharp2cuda_temp_10) = __int_as_float(2143289344));
                     goto csharp2cuda_for_continue_2;
-#line 195 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 215 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 200 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 220 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Clear_b4f1dffbb6be6302(suffix);
                 if (((from) < (width)))
                 {
                     int csharp2cuda_temp_11 = csharp2cuda_i32_div(from, chunk);
-#line 203 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 223 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     int first = csharp2cuda_i32_mul(csharp2cuda_temp_11, chunk);
+#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     bool csharp2cuda_temp_12;
-#line 204 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     if (!(((from) == (1))))
-#line 204 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     {
-#line 204 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         csharp2cuda_temp_12 = ((from) == (first));
-#line 204 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     }
-#line 204 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     else
-#line 204 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     {
-#line 204 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         csharp2cuda_temp_12 = true;
-#line 204 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     }
-#line 204 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 226 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     if (csharp2cuda_temp_12)
                     {
                         int csharp2cuda_temp_13;
-#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 228 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         if (((csharp2cuda_i32_sub(width, first)) > (chunk)))
-#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 228 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         {
-#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 228 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             csharp2cuda_temp_13 = csharp2cuda_i32_add(first, chunk);
-#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 228 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         }
-#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 228 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         else
-#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 228 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         {
-#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 228 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             csharp2cuda_temp_13 = width;
-#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 228 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         }
-#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 228 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         int top = csharp2cuda_temp_13;
                         if (((top) < (width)))
-#line 207 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 229 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         {
                             int csharp2cuda_temp_14 = csharp2cuda_i32_div(top, chunk);
-#line 208 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 230 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Load_4f20edb48a6287c9(scratch, stride, csharp2cuda_temp_14, suffix);
-#line 207 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 229 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         }
-#line 209 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         int csharp2cuda_temp_15;
-#line 209 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         if (((first) < (1)))
-#line 209 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         {
-#line 209 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             csharp2cuda_temp_15 = 1;
-#line 209 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         }
-#line 209 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         else
-#line 209 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         {
-#line 209 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             csharp2cuda_temp_15 = first;
-#line 209 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         }
-#line 209 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         int lowest = csharp2cuda_temp_15;
                         {
-#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 234 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             int offset = csharp2cuda_i32_sub(top, 1);
-#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 234 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             while (true)
-#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 234 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             {
-#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 234 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                                 if (!(((offset) >= (lowest))))
-#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 234 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                                     break;
                                 {
                                     float csharp2cuda_temp_17 = (x)[csharp2cuda_i32_add(previous, offset)];
-#line 212 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 236 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                                     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Add_f9aee319a006c9b4(suffix, csharp2cuda_temp_17, anchor, shrink);
                                     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Store_04ae3c13e8c60fee(scratch, stride, csharp2cuda_i32_sub(csharp2cuda_i32_add(chunk, offset), first), suffix);
-#line 211 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 235 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                                 }
-#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 234 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                                 int* csharp2cuda_temp_16 = &(offset);
-#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 234 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                                 csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_16));
-#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 234 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             }
-#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 234 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         }
-#line 205 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 227 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     }
-#line 217 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 241 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Load_4f20edb48a6287c9(scratch, stride, csharp2cuda_i32_sub(csharp2cuda_i32_add(chunk, from), first), suffix);
-#line 202 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 222 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 220 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 244 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 float* csharp2cuda_temp_18 = &((rows)[row]);
-#line 220 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 244 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 float csharp2cuda_temp_19 = cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Read_740d542bbe696de5(suffix, state, width, divisor, anchor, shift);
-#line 220 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 244 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 (*(csharp2cuda_temp_18) = csharp2cuda_temp_19);
-#line 191 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 211 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 190 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_for_continue_2:
-#line 190 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int* csharp2cuda_temp_7 = &(row);
-#line 190 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_7));
-#line 190 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 190 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 210 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 168 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 184 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 430 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 474 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Read_740d542bbe696de5(float* suffix, float* prefix, int width, int divisor, float anchor, int shift)
-#line 431 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 475 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     float none = __int_as_float(2143289344);
     float csharp2cuda_temp_0 = (suffix)[6];
-#line 433 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 477 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     bool csharp2cuda_temp_1;
-#line 433 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 477 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (((csharp2cuda_temp_0) == (0.0f)))
-#line 433 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 477 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 433 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 477 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         float csharp2cuda_temp_2 = (prefix)[6];
-#line 433 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 477 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_1 = ((csharp2cuda_temp_2) == (0.0f));
-#line 433 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 477 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 433 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 477 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 433 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 477 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 433 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 477 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_1 = false;
-#line 433 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 477 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 433 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 477 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (csharp2cuda_temp_1)
-#line 433 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 477 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
         float csharp2cuda_temp_3;
-#line 434 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         if (((divisor) == (0)))
-#line 434 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 434 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_temp_3 = none;
-#line 434 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 434 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         else
-#line 434 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 434 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_temp_3 = 0.0f;
-#line 434 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 434 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         return csharp2cuda_temp_3;
-#line 433 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 477 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 435 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 481 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 435 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 481 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         int term = 0;
-#line 435 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 481 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         while (true)
-#line 435 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 481 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 435 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 481 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (!(((term) < (3))))
-#line 435 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 481 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 break;
             {
                 float csharp2cuda_temp_5 = (prefix)[term];
-#line 437 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 483 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddTerm_902ce9426128e18e(suffix, csharp2cuda_temp_5);
                 float csharp2cuda_temp_6 = (prefix)[csharp2cuda_i32_add(3, term)];
-#line 438 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddTerm_902ce9426128e18e(csharp2cuda_pointer_add(suffix, 3), csharp2cuda_temp_6);
-#line 436 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 482 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 435 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 481 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int* csharp2cuda_temp_4 = &(term);
-#line 435 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 481 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_4));
-#line 435 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 481 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 435 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 481 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 441 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 487 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float high = 0.0f;
     float low = 0.0f;
     float csharp2cuda_temp_7 = (suffix)[0];
-#line 443 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 489 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float csharp2cuda_temp_8 = (suffix)[1];
-#line 443 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 489 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float csharp2cuda_temp_9 = (suffix)[2];
-#line 443 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 489 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_10 = &(high);
-#line 443 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 489 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_11 = &(low);
-#line 443 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 489 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoSum_b642bcae84590204(csharp2cuda_temp_7, __fadd_rn(csharp2cuda_temp_8, csharp2cuda_temp_9), csharp2cuda_temp_10, csharp2cuda_temp_11);
     float secondHigh = 0.0f;
     float secondLow = 0.0f;
     float csharp2cuda_temp_12 = (suffix)[3];
-#line 446 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 492 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float csharp2cuda_temp_13 = (suffix)[4];
-#line 446 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 492 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float csharp2cuda_temp_14 = (suffix)[5];
-#line 446 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 492 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_15 = &(secondHigh);
-#line 446 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 492 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_16 = &(secondLow);
-#line 446 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 492 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoSum_b642bcae84590204(csharp2cuda_temp_12, __fadd_rn(csharp2cuda_temp_13, csharp2cuda_temp_14), csharp2cuda_temp_15, csharp2cuda_temp_16);
-#line 448 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float meanHigh = 0.0f;
     float meanLow = 0.0f;
     float* csharp2cuda_temp_17 = &(meanHigh);
-#line 450 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 496 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_18 = &(meanLow);
-#line 450 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 496 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_DivideByInteger_03b14c8e996a312d(high, low, width, csharp2cuda_temp_17, csharp2cuda_temp_18);
     float product = 0.0f;
     float error = 0.0f;
     float* csharp2cuda_temp_19 = &(product);
-#line 453 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 499 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_20 = &(error);
-#line 453 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 499 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoProduct_afc55e7c3a3d5178(meanHigh, high, csharp2cuda_temp_19, csharp2cuda_temp_20);
     float squareHigh = 0.0f;
     float squareLow = 0.0f;
     float* csharp2cuda_temp_21 = &(squareHigh);
-#line 456 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 502 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float* csharp2cuda_temp_22 = &(squareLow);
-#line 456 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 502 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoSum_b642bcae84590204(product, __fadd_rn(__fadd_rn(error, __fmul_rn(meanHigh, low)), __fmul_rn(meanLow, high)), csharp2cuda_temp_21, csharp2cuda_temp_22);
-    float momentHigh = 0.0f;
     float momentLow = 0.0f;
-    float* csharp2cuda_temp_23 = &(momentHigh);
-#line 459 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-    float* csharp2cuda_temp_24 = &(momentLow);
-#line 459 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-    cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddPairs_df043a2a4fdc4ef1(secondHigh, secondLow, (-(squareHigh)), (-(squareLow)), csharp2cuda_temp_23, csharp2cuda_temp_24);
-#line 461 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    float* csharp2cuda_temp_23 = &(momentLow);
+#line 504 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    float momentHigh = cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddPairs_df043a2a4fdc4ef1(secondHigh, secondLow, (-(squareHigh)), (-(squareLow)), csharp2cuda_temp_23);
+#line 506 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float grow = __int_as_float(csharp2cuda_i32_shl(csharp2cuda_i32_add(127, shift), 23));
     float moment = __fmul_rn(__fmul_rn(momentHigh, grow), grow);
-#line 465 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 510 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float levelHigh = 0.0f;
     float levelLow = 0.0f;
-    float* csharp2cuda_temp_25 = &(levelHigh);
-#line 467 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-    float* csharp2cuda_temp_26 = &(levelLow);
-#line 467 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-    cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoProduct_afc55e7c3a3d5178(anchor, ((float)(width)), csharp2cuda_temp_25, csharp2cuda_temp_26);
-    float totalHigh = 0.0f;
+    float* csharp2cuda_temp_24 = &(levelHigh);
+#line 512 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    float* csharp2cuda_temp_25 = &(levelLow);
+#line 512 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoProduct_afc55e7c3a3d5178(anchor, ((float)(width)), csharp2cuda_temp_24, csharp2cuda_temp_25);
     float totalLow = 0.0f;
-    float* csharp2cuda_temp_27 = &(totalHigh);
-#line 470 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-    float* csharp2cuda_temp_28 = &(totalLow);
-#line 470 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-    cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddPairs_df043a2a4fdc4ef1(levelHigh, levelLow, __fmul_rn(high, grow), __fmul_rn(low, grow), csharp2cuda_temp_27, csharp2cuda_temp_28);
+    float* csharp2cuda_temp_26 = &(totalLow);
+#line 514 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    float totalHigh = cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddPairs_df043a2a4fdc4ef1(levelHigh, levelLow, __fmul_rn(high, grow), __fmul_rn(low, grow), csharp2cuda_temp_26);
     float square = __fmul_rn(totalHigh, totalHigh);
     float ratio = __fdiv_rn(square, ((float)(width)));
     float second = __fadd_rn(moment, ratio);
     float smallest = __int_as_float(csharp2cuda_i32_shl(26, 23));
     float largest = __int_as_float(2139095039);
-    bool csharp2cuda_temp_29;
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    bool csharp2cuda_temp_27;
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (!(((divisor) == (0))))
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-        csharp2cuda_temp_29 = (!(((moment) >= (smallest))));
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+        csharp2cuda_temp_27 = (!(((moment) >= (smallest))));
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-        csharp2cuda_temp_29 = true;
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+        csharp2cuda_temp_27 = true;
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-    bool csharp2cuda_temp_30;
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-    if (!(csharp2cuda_temp_29))
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    bool csharp2cuda_temp_28;
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    if (!(csharp2cuda_temp_27))
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-        bool csharp2cuda_temp_31;
-#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 522 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+        bool csharp2cuda_temp_29;
+#line 522 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         if (((second) >= (smallest)))
-#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 522 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-            csharp2cuda_temp_31 = ((second) <= (largest));
-#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 522 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+            csharp2cuda_temp_29 = ((second) <= (largest));
+#line 522 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 522 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         else
-#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 522 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-            csharp2cuda_temp_31 = false;
-#line 478 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 522 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+            csharp2cuda_temp_29 = false;
+#line 522 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-        csharp2cuda_temp_30 = (!(csharp2cuda_temp_31));
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+        csharp2cuda_temp_28 = (!(csharp2cuda_temp_29));
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-        csharp2cuda_temp_30 = true;
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+        csharp2cuda_temp_28 = true;
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-    bool csharp2cuda_temp_32;
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-    if (!(csharp2cuda_temp_30))
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    bool csharp2cuda_temp_30;
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    if (!(csharp2cuda_temp_28))
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-        bool csharp2cuda_temp_33;
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+        bool csharp2cuda_temp_31;
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         if (((square) == (0.0f)))
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-            csharp2cuda_temp_33 = ((totalHigh) == (0.0f));
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+            csharp2cuda_temp_31 = ((totalHigh) == (0.0f));
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         else
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-            csharp2cuda_temp_33 = false;
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+            csharp2cuda_temp_31 = false;
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-        bool csharp2cuda_temp_34;
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-        if (!(csharp2cuda_temp_33))
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+        bool csharp2cuda_temp_32;
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+        if (!(csharp2cuda_temp_31))
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-            bool csharp2cuda_temp_35;
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+            bool csharp2cuda_temp_33;
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (((square) >= (smallest)))
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             {
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-                csharp2cuda_temp_35 = ((square) <= (largest));
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+                csharp2cuda_temp_33 = ((square) <= (largest));
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             else
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             {
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-                csharp2cuda_temp_35 = false;
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+                csharp2cuda_temp_33 = false;
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-            csharp2cuda_temp_34 = csharp2cuda_temp_35;
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+            csharp2cuda_temp_32 = csharp2cuda_temp_33;
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         else
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-            csharp2cuda_temp_34 = true;
-#line 479 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+            csharp2cuda_temp_32 = true;
+#line 523 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-        csharp2cuda_temp_32 = (!(csharp2cuda_temp_34));
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+        csharp2cuda_temp_30 = (!(csharp2cuda_temp_32));
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-        csharp2cuda_temp_32 = true;
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+        csharp2cuda_temp_30 = true;
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-    bool csharp2cuda_temp_36;
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-    if (!(csharp2cuda_temp_32))
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    bool csharp2cuda_temp_34;
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    if (!(csharp2cuda_temp_30))
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-        bool csharp2cuda_temp_37;
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+        bool csharp2cuda_temp_35;
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         if (!(((ratio) == (0.0f))))
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-            bool csharp2cuda_temp_38;
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+            bool csharp2cuda_temp_36;
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (((ratio) >= (smallest)))
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             {
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-                csharp2cuda_temp_38 = ((ratio) <= (__int_as_float(csharp2cuda_i32_shl(242, 23))));
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+                csharp2cuda_temp_36 = ((ratio) <= (__int_as_float(csharp2cuda_i32_shl(242, 23))));
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             else
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             {
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-                csharp2cuda_temp_38 = false;
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+                csharp2cuda_temp_36 = false;
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-            csharp2cuda_temp_37 = csharp2cuda_temp_38;
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+            csharp2cuda_temp_35 = csharp2cuda_temp_36;
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         else
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-            csharp2cuda_temp_37 = true;
-#line 480 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+            csharp2cuda_temp_35 = true;
+#line 524 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-        csharp2cuda_temp_36 = (!(csharp2cuda_temp_37));
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+        csharp2cuda_temp_34 = (!(csharp2cuda_temp_35));
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-        csharp2cuda_temp_36 = true;
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+        csharp2cuda_temp_34 = true;
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-    if (csharp2cuda_temp_36)
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    if (csharp2cuda_temp_34)
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 481 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 525 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         return none;
-#line 476 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 482 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 526 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     float variance = 0.0f;
     float rest = 0.0f;
-    float* csharp2cuda_temp_39 = &(variance);
-#line 484 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-    float* csharp2cuda_temp_40 = &(rest);
-#line 484 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
-    cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_DivideByInteger_03b14c8e996a312d(moment, __fmul_rn(__fmul_rn(momentLow, grow), grow), divisor, csharp2cuda_temp_39, csharp2cuda_temp_40);
+    float* csharp2cuda_temp_37 = &(variance);
+#line 528 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    float* csharp2cuda_temp_38 = &(rest);
+#line 528 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+    cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_DivideByInteger_03b14c8e996a312d(moment, __fmul_rn(__fmul_rn(momentLow, grow), grow), divisor, csharp2cuda_temp_37, csharp2cuda_temp_38);
     return variance;
-#line 431 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 475 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 290 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 318 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Round_43f1ffa8263b3f7b(unsigned int* state, int divisor)
-#line 291 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 319 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
+#line 322 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     unsigned int csharp2cuda_temp_0_storage[10] = {};
-#line 292 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 322 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     unsigned int* magnitude = csharp2cuda_temp_0_storage;
     unsigned int csharp2cuda_temp_1 = (state)[csharp2cuda_i32_sub(10, 1)];
-#line 293 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 323 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     bool negative = ((csharp2cuda_u32_shr(csharp2cuda_temp_1, 31)) != (0u));
     unsigned long long csharp2cuda_temp_2;
-#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (negative)
-#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_2 = 1ull;
-#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_2 = 0ull;
-#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 294 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     unsigned long long carry = csharp2cuda_temp_2;
     int leading = 0;
     {
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         int index = 0;
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         while (true)
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (!(((index) < (10))))
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 break;
             {
                 unsigned int csharp2cuda_temp_4;
-#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 328 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 if (negative)
-#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 328 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
-#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 328 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     unsigned int csharp2cuda_temp_5 = (state)[index];
-#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 328 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     csharp2cuda_temp_4 = (~(csharp2cuda_temp_5));
-#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 328 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 328 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 else
-#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 328 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
-#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 328 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     csharp2cuda_temp_4 = (state)[index];
-#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 328 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 328 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 unsigned long long sum = ((((unsigned long long)(csharp2cuda_temp_4))) + (carry));
                 unsigned int* csharp2cuda_temp_6 = &((magnitude)[index]);
-#line 299 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 329 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 (*(csharp2cuda_temp_6) = ((unsigned int)(sum)));
                 unsigned long long* csharp2cuda_temp_7 = &(carry);
-#line 300 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 330 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 (*(csharp2cuda_temp_7) = csharp2cuda_u64_shr(sum, 32));
                 unsigned int csharp2cuda_temp_8 = (magnitude)[index];
-#line 301 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 331 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 if (((csharp2cuda_temp_8) != (0u)))
-#line 301 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 331 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
                     int* csharp2cuda_temp_9 = &(leading);
-#line 302 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 332 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     (*(csharp2cuda_temp_9) = index);
-#line 301 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 331 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 297 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 327 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int* csharp2cuda_temp_3 = &(index);
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_3));
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 305 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 337 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     int csharp2cuda_temp_10;
-#line 305 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 337 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (((leading) > (2)))
-#line 305 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 337 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 305 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 337 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_10 = csharp2cuda_i32_sub(leading, 2);
-#line 305 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 337 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 305 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 337 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 305 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 337 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 305 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 337 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_10 = 0;
-#line 305 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 337 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 305 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 337 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     int start = csharp2cuda_temp_10;
+#line 340 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     unsigned int csharp2cuda_temp_11_storage[3] = {};
-#line 306 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 340 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     unsigned int* quotient = csharp2cuda_temp_11_storage;
     unsigned long long leftover = 0ull;
     int top = -1;
     {
-#line 309 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 343 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         int index = 2;
-#line 309 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 343 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         while (true)
-#line 309 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 343 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 309 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 343 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (!(((index) >= (0))))
-#line 309 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 343 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 break;
             {
                 unsigned int csharp2cuda_temp_13 = (magnitude)[csharp2cuda_i32_add(start, index)];
-#line 311 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 345 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 unsigned long long current = ((csharp2cuda_u64_shl(leftover, 32)) | (((unsigned long long)(csharp2cuda_temp_13))));
                 unsigned int* csharp2cuda_temp_14 = &((quotient)[index]);
-#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 346 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 unsigned long long csharp2cuda_temp_15 = csharp2cuda_u64_div(current, ((unsigned long long)(divisor)));
-#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 346 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 (*(csharp2cuda_temp_14) = ((unsigned int)(csharp2cuda_temp_15)));
                 unsigned long long* csharp2cuda_temp_16 = &(leftover);
-#line 313 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 347 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 unsigned long long csharp2cuda_temp_17 = csharp2cuda_u64_rem(current, ((unsigned long long)(divisor)));
-#line 313 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 347 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 (*(csharp2cuda_temp_16) = csharp2cuda_temp_17);
                 unsigned int csharp2cuda_temp_18 = (quotient)[index];
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 348 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 bool csharp2cuda_temp_19;
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 348 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 if (((csharp2cuda_temp_18) != (0u)))
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 348 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 348 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     csharp2cuda_temp_19 = ((top) < (0));
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 348 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 348 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 else
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 348 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 348 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     csharp2cuda_temp_19 = false;
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 348 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 348 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 if (csharp2cuda_temp_19)
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 348 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
                     int* csharp2cuda_temp_20 = &(top);
-#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 349 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     (*(csharp2cuda_temp_20) = index);
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 348 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 310 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 344 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 309 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 343 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int* csharp2cuda_temp_12 = &(index);
-#line 309 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 343 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_12));
-#line 309 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 343 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 309 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 343 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 318 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 352 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     bool sticky = ((leftover) != (0ull));
     {
-#line 319 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 353 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         int index = 0;
-#line 319 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 353 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         while (true)
-#line 319 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 353 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 319 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 353 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (!(((index) < (start))))
-#line 319 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 353 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 break;
             bool* csharp2cuda_temp_22 = &(sticky);
-#line 320 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 354 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             bool csharp2cuda_temp_23;
-#line 320 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 354 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (!(sticky))
-#line 320 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 354 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             {
-#line 320 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 354 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 unsigned int csharp2cuda_temp_24 = (magnitude)[index];
-#line 320 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 354 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 csharp2cuda_temp_23 = ((csharp2cuda_temp_24) != (0u));
-#line 320 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 354 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 320 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 354 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             else
-#line 320 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 354 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             {
-#line 320 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 354 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 csharp2cuda_temp_23 = true;
-#line 320 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 354 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 320 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 354 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             (*(csharp2cuda_temp_22) = csharp2cuda_temp_23);
-#line 319 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 353 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int* csharp2cuda_temp_21 = &(index);
-#line 319 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 353 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_21));
-#line 319 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 353 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 319 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 353 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 355 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     int most = -1;
     if (((top) >= (0)))
     {
         unsigned int word = (quotient)[top];
         int* csharp2cuda_temp_25 = &(most);
-#line 325 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 359 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         (*(csharp2cuda_temp_25) = csharp2cuda_i32_mul(32, top));
+#line 362 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int step = 16;
-#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             while (true)
-#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             {
-#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 if (!(((step) > (0))))
-#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     break;
                 {
                     if (((csharp2cuda_u32_shr(word, step)) != (0u)))
                     {
                         unsigned int* csharp2cuda_temp_28 = &(word);
-#line 330 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 366 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         unsigned int csharp2cuda_temp_29 = *(csharp2cuda_temp_28);
-#line 330 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 366 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         (*(csharp2cuda_temp_28) = csharp2cuda_u32_shr(csharp2cuda_temp_29, step));
                         int* csharp2cuda_temp_30 = &(most);
-#line 331 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 367 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         int csharp2cuda_temp_31 = *(csharp2cuda_temp_30);
-#line 331 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 367 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         (*(csharp2cuda_temp_30) = csharp2cuda_i32_add(csharp2cuda_temp_31, step));
-#line 329 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 365 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     }
-#line 327 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 363 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 int* csharp2cuda_temp_26 = &(step);
-#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 int csharp2cuda_temp_27 = *(csharp2cuda_temp_26);
-#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 (*(csharp2cuda_temp_26) = csharp2cuda_i32_shr(csharp2cuda_temp_27, 1));
-#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 323 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 357 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 336 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 372 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     unsigned int result;
+#line 375 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (((most) < (24)))
     {
-#line 340 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 378 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         unsigned int* csharp2cuda_temp_32 = &(result);
-#line 340 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 378 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         unsigned int csharp2cuda_temp_33 = (quotient)[0];
-#line 340 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 378 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         (*(csharp2cuda_temp_32) = csharp2cuda_temp_33);
         unsigned long long twice = csharp2cuda_u64_shl(leftover, 1);
         bool csharp2cuda_temp_34;
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         if (!(((twice) > (((unsigned long long)(divisor))))))
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             bool csharp2cuda_temp_35;
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (((twice) == (((unsigned long long)(divisor)))))
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             {
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 csharp2cuda_temp_35 = ((((result) & (1u))) != (0u));
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             else
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             {
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 csharp2cuda_temp_35 = false;
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_temp_34 = csharp2cuda_temp_35;
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         else
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_temp_34 = true;
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         if (csharp2cuda_temp_34)
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
             unsigned int* csharp2cuda_temp_36 = &(result);
-#line 343 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 381 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             unsigned int csharp2cuda_temp_37 = *(csharp2cuda_temp_36);
-#line 343 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 381 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             (*(csharp2cuda_temp_36) = ((csharp2cuda_temp_37) + (1u)));
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 338 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 376 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 337 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 375 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 346 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 384 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
         int position = csharp2cuda_i32_sub(most, 23);
         int part = csharp2cuda_i32_shr(position, 5);
         unsigned int csharp2cuda_temp_38 = (quotient)[part];
-#line 349 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 387 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         unsigned long long pair = ((unsigned long long)(csharp2cuda_temp_38));
+#line 390 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         if (((part) < (2)))
-#line 350 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 390 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
             unsigned long long* csharp2cuda_temp_39 = &(pair);
-#line 351 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 391 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             unsigned long long csharp2cuda_temp_40 = *(csharp2cuda_temp_39);
-#line 351 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 391 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             unsigned int csharp2cuda_temp_41 = (quotient)[csharp2cuda_i32_add(part, 1)];
-#line 351 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 391 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             (*(csharp2cuda_temp_39) = ((csharp2cuda_temp_40) | (csharp2cuda_u64_shl(((unsigned long long)(csharp2cuda_temp_41)), 32))));
-#line 350 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 390 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 352 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 394 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         unsigned int significand = ((((unsigned int)(csharp2cuda_u64_shr(pair, csharp2cuda_i32_and(position, 31))))) & (16777215u));
         int half = csharp2cuda_i32_sub(position, 1);
         unsigned int csharp2cuda_temp_42 = (quotient)[csharp2cuda_i32_shr(half, 5)];
-#line 354 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 396 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         unsigned int roundBit = ((csharp2cuda_u32_shr(csharp2cuda_temp_42, csharp2cuda_i32_and(half, 31))) & (1u));
         {
-#line 355 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int index = 0;
-#line 355 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             while (true)
-#line 355 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             {
-#line 355 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 if (!(((index) < (csharp2cuda_i32_shr(half, 5)))))
-#line 355 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     break;
                 bool* csharp2cuda_temp_44 = &(sticky);
-#line 356 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 bool csharp2cuda_temp_45;
-#line 356 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 if (!(sticky))
-#line 356 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
-#line 356 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     unsigned int csharp2cuda_temp_46 = (quotient)[index];
-#line 356 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     csharp2cuda_temp_45 = ((csharp2cuda_temp_46) != (0u));
-#line 356 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 356 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 else
-#line 356 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
-#line 356 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     csharp2cuda_temp_45 = true;
-#line 356 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 356 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 (*(csharp2cuda_temp_44) = csharp2cuda_temp_45);
-#line 355 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 int* csharp2cuda_temp_43 = &(index);
-#line 355 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_43));
-#line 355 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 355 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 357 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 399 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         bool* csharp2cuda_temp_47 = &(sticky);
-#line 357 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 399 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         bool csharp2cuda_temp_48;
-#line 357 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 399 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         if (!(sticky))
-#line 357 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 399 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 357 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 399 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             unsigned int csharp2cuda_temp_49 = (quotient)[csharp2cuda_i32_shr(half, 5)];
-#line 357 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 399 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_temp_48 = ((((csharp2cuda_temp_49) & (((csharp2cuda_u32_shl(1u, csharp2cuda_i32_and(half, 31))) - (1u))))) != (0u));
-#line 357 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 399 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 357 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 399 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         else
-#line 357 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 399 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 357 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 399 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_temp_48 = true;
-#line 357 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 399 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 357 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 399 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         (*(csharp2cuda_temp_47) = csharp2cuda_temp_48);
         bool csharp2cuda_temp_50;
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         if (((roundBit) != (0u)))
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             bool csharp2cuda_temp_51;
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (!(sticky))
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             {
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 csharp2cuda_temp_51 = ((((significand) & (1u))) != (0u));
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             else
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             {
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 csharp2cuda_temp_51 = true;
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_temp_50 = csharp2cuda_temp_51;
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         else
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_temp_50 = false;
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         if (csharp2cuda_temp_50)
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
             unsigned int* csharp2cuda_temp_52 = &(significand);
-#line 359 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             unsigned int csharp2cuda_temp_53 = *(csharp2cuda_temp_52);
-#line 359 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             (*(csharp2cuda_temp_52) = ((csharp2cuda_temp_53) + (1u)));
-#line 358 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 361 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 403 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         unsigned int* csharp2cuda_temp_54 = &(result);
-#line 361 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 403 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         (*(csharp2cuda_temp_54) = ((csharp2cuda_u32_shl(((unsigned int)(csharp2cuda_i32_sub(csharp2cuda_i32_add(most, csharp2cuda_i32_mul(32, start)), 23))), 23)) + (significand)));
-#line 346 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 384 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 364 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (((result) >= (2139095040u)))
-#line 364 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
         unsigned int* csharp2cuda_temp_55 = &(result);
-#line 365 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 409 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         (*(csharp2cuda_temp_55) = 2139095040u);
-#line 364 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 366 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 410 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (negative)
-#line 366 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 410 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
         unsigned int* csharp2cuda_temp_56 = &(result);
-#line 367 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 411 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         unsigned int csharp2cuda_temp_57 = *(csharp2cuda_temp_56);
-#line 367 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 411 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         (*(csharp2cuda_temp_56) = ((csharp2cuda_temp_57) | (2147483648u)));
-#line 366 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 410 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 368 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 412 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     return __int_as_float(csharp2cuda_i32_from_bits(result));
-#line 291 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 319 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 77 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Run_9fbbc819fe7e66aa(
     float* x,
     int count,
@@ -8133,166 +8141,166 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Run_
     float* scratch,
     int stride,
     float* rows)
-#line 87 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 93 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     if (((kind) == (2)))
-#line 88 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 94 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
         cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Moments_7d5091d6a1549baa(x, count, width, segment, divisor, scratch, stride, rows);
-#line 88 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 94 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 88 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 94 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 88 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 94 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 91 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         int csharp2cuda_temp_0;
-#line 91 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         if (((kind) == (1)))
-#line 91 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 91 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_temp_0 = width;
-#line 91 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 91 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         else
-#line 91 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 91 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_temp_0 = 1;
-#line 91 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 91 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Sums_e1628125233bf401(x, count, width, segment, csharp2cuda_temp_0, scratch, stride, rows);
-#line 88 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 94 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 87 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 93 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 77 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ long long cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_ScratchValues_c0017f4fb8193d2b(int kind, int width)
-#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 77 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     int csharp2cuda_temp_0;
-#line 72 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (((kind) == (2)))
-#line 72 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 72 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_0 = 7;
-#line 72 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 72 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 72 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 72 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_0 = 11;
-#line 72 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 72 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     return csharp2cuda_i64_mul(csharp2cuda_i64_mul(2LL, ((long long)(cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Chunk_cf4368dcf951e082(width)))), ((long long)(csharp2cuda_temp_0)));
-#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 77 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 390 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 434 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Shift_e93a3eaf86201ae7(float anchor)
-#line 391 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 435 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     int exponent = csharp2cuda_i32_sub(csharp2cuda_i32_and(csharp2cuda_i32_shr(__float_as_int(anchor), 23), 255), 127);
     if (((exponent) < (4)))
-#line 393 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 437 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
         return 4;
-#line 393 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 437 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 395 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     int csharp2cuda_temp_0;
-#line 395 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (((exponent) > (126)))
-#line 395 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 395 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_0 = 126;
-#line 395 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 395 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 395 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 395 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_0 = exponent;
-#line 395 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 395 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     return csharp2cuda_temp_0;
-#line 391 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 435 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 230 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 254 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_StoreParts_cab8aa0cf423dd1c(unsigned int* held, int stride, int entry, unsigned int* state)
-#line 231 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 255 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     {
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 256 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         int field = 0;
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 256 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         while (true)
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 256 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 256 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (!(((field) < (11))))
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 256 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 break;
             unsigned int* csharp2cuda_temp_1 = &((held)[csharp2cuda_i64_mul(csharp2cuda_i64_add(csharp2cuda_i64_mul(((long long)(entry)), ((long long)(11))), ((long long)(field))), ((long long)(stride)))]);
-#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 257 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             unsigned int csharp2cuda_temp_2 = (state)[field];
-#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 257 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             (*(csharp2cuda_temp_1) = csharp2cuda_temp_2);
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 256 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int* csharp2cuda_temp_0 = &(field);
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 256 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 256 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 256 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 231 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 255 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 377 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 421 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Store_04ae3c13e8c60fee(float* scratch, int stride, int entry, float* state)
-#line 378 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 422 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     {
-#line 379 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         int field = 0;
-#line 379 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         while (true)
-#line 379 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 379 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (!(((field) < (7))))
-#line 379 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 break;
             float* csharp2cuda_temp_1 = &((scratch)[csharp2cuda_i64_mul(csharp2cuda_i64_add(csharp2cuda_i64_mul(((long long)(entry)), ((long long)(7))), ((long long)(field))), ((long long)(stride)))]);
-#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 424 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             float csharp2cuda_temp_2 = (state)[field];
-#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 424 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             (*(csharp2cuda_temp_1) = csharp2cuda_temp_2);
-#line 379 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int* csharp2cuda_temp_0 = &(field);
-#line 379 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 379 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 379 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 378 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 422 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 94 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Sums_e1628125233bf401(
     float* x,
     int count,
@@ -8302,2183 +8310,2187 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Sums
     float* scratch,
     int stride,
     float* rows)
-#line 103 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 109 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     int chunk = cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Chunk_cf4368dcf951e082(width);
     int begin = csharp2cuda_i32_mul(segment, width);
     int csharp2cuda_temp_0;
-#line 106 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     if (((csharp2cuda_i32_sub(count, begin)) < (width)))
-#line 106 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 106 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_0 = csharp2cuda_i32_sub(count, begin);
-#line 106 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 106 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     else
-#line 106 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     {
-#line 106 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         csharp2cuda_temp_0 = width;
-#line 106 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 106 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     int length = csharp2cuda_temp_0;
     int previous = csharp2cuda_i32_sub(begin, width);
+#line 116 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     unsigned int* held = ((unsigned int*)(scratch));
+#line 119 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     unsigned int csharp2cuda_temp_1_storage[11] = {};
-#line 109 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     unsigned int* state = csharp2cuda_temp_1_storage;
+#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     unsigned int csharp2cuda_temp_2_storage[11] = {};
-#line 110 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     unsigned int* suffix = csharp2cuda_temp_2_storage;
     if (((segment) > (0)))
     {
         cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_ClearParts_34eebab1a3ea0330(state);
         {
-#line 114 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int offset = csharp2cuda_i32_sub(width, 1);
-#line 114 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             while (true)
-#line 114 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             {
-#line 114 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 if (!(((offset) > (0))))
-#line 114 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     break;
                 {
                     float csharp2cuda_temp_4 = (x)[csharp2cuda_i32_add(previous, offset)];
-#line 116 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 128 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddValue_a59bd915ed12a62d(state, csharp2cuda_temp_4);
                     int csharp2cuda_temp_5 = csharp2cuda_i32_rem(offset, chunk);
-#line 117 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     if (((csharp2cuda_temp_5) == (0)))
-#line 117 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     {
                         int csharp2cuda_temp_6 = csharp2cuda_i32_div(offset, chunk);
-#line 118 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 130 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_StoreParts_cab8aa0cf423dd1c(held, stride, csharp2cuda_temp_6, state);
-#line 117 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     }
-#line 115 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 114 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 int* csharp2cuda_temp_3 = &(offset);
-#line 114 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_3));
-#line 114 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 114 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 112 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 124 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 134 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_ClearParts_34eebab1a3ea0330(state);
     {
-#line 123 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         int row = 0;
-#line 123 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         while (true)
-#line 123 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         {
-#line 123 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             if (!(((row) < (length))))
-#line 123 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 break;
             {
                 float csharp2cuda_temp_8 = (x)[csharp2cuda_i32_add(begin, row)];
-#line 125 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 137 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddValue_a59bd915ed12a62d(state, csharp2cuda_temp_8);
                 int from = csharp2cuda_i32_add(row, 1);
                 bool csharp2cuda_temp_9;
-#line 127 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 if (((segment) == (0)))
-#line 127 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
-#line 127 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     csharp2cuda_temp_9 = ((from) < (width));
-#line 127 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 127 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 else
-#line 127 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
-#line 127 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     csharp2cuda_temp_9 = false;
-#line 127 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 127 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 if (csharp2cuda_temp_9)
                 {
                     float* csharp2cuda_temp_10 = &((rows)[row]);
-#line 129 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 141 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     (*(csharp2cuda_temp_10) = __int_as_float(2143289344));
                     goto csharp2cuda_for_continue_2;
-#line 128 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 133 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_ClearParts_34eebab1a3ea0330(suffix);
                 if (((from) < (width)))
                 {
                     int csharp2cuda_temp_11 = csharp2cuda_i32_div(from, chunk);
-#line 136 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     int first = csharp2cuda_i32_mul(csharp2cuda_temp_11, chunk);
+#line 151 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     bool csharp2cuda_temp_12;
-#line 137 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     if (!(((from) == (1))))
-#line 137 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     {
-#line 137 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         csharp2cuda_temp_12 = ((from) == (first));
-#line 137 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     }
-#line 137 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     else
-#line 137 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     {
-#line 137 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         csharp2cuda_temp_12 = true;
-#line 137 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     }
-#line 137 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     if (csharp2cuda_temp_12)
                     {
-#line 140 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 154 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         int csharp2cuda_temp_13;
-#line 140 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 154 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         if (((csharp2cuda_i32_sub(width, first)) > (chunk)))
-#line 140 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 154 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         {
-#line 140 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 154 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             csharp2cuda_temp_13 = csharp2cuda_i32_add(first, chunk);
-#line 140 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 154 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         }
-#line 140 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 154 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         else
-#line 140 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 154 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         {
-#line 140 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 154 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             csharp2cuda_temp_13 = width;
-#line 140 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 154 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         }
-#line 140 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 154 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         int top = csharp2cuda_temp_13;
                         if (((top) < (width)))
-#line 141 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 155 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         {
                             int csharp2cuda_temp_14 = csharp2cuda_i32_div(top, chunk);
-#line 142 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 156 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_LoadParts_169e4eae143372c9(held, stride, csharp2cuda_temp_14, suffix);
-#line 141 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 155 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         }
-#line 143 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         int csharp2cuda_temp_15;
-#line 143 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         if (((first) < (1)))
-#line 143 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         {
-#line 143 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             csharp2cuda_temp_15 = 1;
-#line 143 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         }
-#line 143 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         else
-#line 143 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         {
-#line 143 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             csharp2cuda_temp_15 = first;
-#line 143 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         }
-#line 143 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         int lowest = csharp2cuda_temp_15;
                         {
-#line 144 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 160 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             int offset = csharp2cuda_i32_sub(top, 1);
-#line 144 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 160 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             while (true)
-#line 144 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 160 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             {
-#line 144 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 160 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                                 if (!(((offset) >= (lowest))))
-#line 144 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 160 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                                     break;
                                 {
                                     float csharp2cuda_temp_17 = (x)[csharp2cuda_i32_add(previous, offset)];
-#line 146 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                                     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddValue_a59bd915ed12a62d(suffix, csharp2cuda_temp_17);
                                     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_StoreParts_cab8aa0cf423dd1c(held, stride, csharp2cuda_i32_sub(csharp2cuda_i32_add(chunk, offset), first), suffix);
-#line 145 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 161 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                                 }
-#line 144 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 160 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                                 int* csharp2cuda_temp_16 = &(offset);
-#line 144 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 160 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                                 csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_16));
-#line 144 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 160 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                             }
-#line 144 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 160 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                         }
-#line 138 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 152 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     }
-#line 151 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 167 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_LoadParts_169e4eae143372c9(held, stride, csharp2cuda_i32_sub(csharp2cuda_i32_add(chunk, from), first), suffix);
-#line 135 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 147 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 154 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 170 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_AddParts_06702929d52e39c6(suffix, state);
                 float* csharp2cuda_temp_18 = &((rows)[row]);
-#line 155 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 unsigned int csharp2cuda_temp_19 = (suffix)[10];
-#line 155 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 float csharp2cuda_temp_20;
-#line 155 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 if (((csharp2cuda_temp_19) == (0u)))
-#line 155 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
-#line 155 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     csharp2cuda_temp_20 = cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_Round_43f1ffa8263b3f7b(suffix, divisor);
-#line 155 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 155 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 else
-#line 155 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 {
-#line 155 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                     csharp2cuda_temp_20 = __int_as_float(2143289344);
-#line 155 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 }
-#line 155 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
                 (*(csharp2cuda_temp_18) = csharp2cuda_temp_20);
-#line 124 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 136 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             }
-#line 123 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_for_continue_2:
-#line 123 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             int* csharp2cuda_temp_7 = &(row);
-#line 123 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_7));
-#line 123 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
         }
-#line 123 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     }
-#line 103 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 109 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 500 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 544 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoProduct_afc55e7c3a3d5178(float a, float b, float* p, float* e)
-#line 501 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 545 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     float product = __fmul_rn(a, b);
     float c = __fmul_rn(4097.0f, a);
     float aHigh = __fsub_rn(c, __fsub_rn(c, a));
     float aLow = __fsub_rn(a, aHigh);
     float* csharp2cuda_temp_0 = &(c);
-#line 506 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 550 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     (*(csharp2cuda_temp_0) = __fmul_rn(4097.0f, b));
     float bHigh = __fsub_rn(c, __fsub_rn(c, b));
     float bLow = __fsub_rn(b, bHigh);
     float* csharp2cuda_temp_1 = p;
-#line 509 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 553 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     (*(csharp2cuda_temp_1) = product);
     float* csharp2cuda_temp_2 = e;
-#line 510 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 554 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     (*(csharp2cuda_temp_2) = __fadd_rn(__fadd_rn(__fadd_rn(__fsub_rn(__fmul_rn(aHigh, bHigh), product), __fmul_rn(aHigh, bLow)), __fmul_rn(aLow, bHigh)), __fmul_rn(aLow, bLow)));
-#line 501 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 545 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 489 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 533 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSegment_TwoSum_b642bcae84590204(float a, float b, float* s, float* e)
-#line 490 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 {
     float sum = __fadd_rn(a, b);
     float bVirtual = __fsub_rn(sum, a);
     float aVirtual = __fsub_rn(sum, bVirtual);
     float error = __fadd_rn(__fsub_rn(a, aVirtual), __fsub_rn(b, bVirtual));
     float* csharp2cuda_temp_0 = s;
-#line 495 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 539 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     (*(csharp2cuda_temp_0) = sum);
     float* csharp2cuda_temp_1 = e;
-#line 496 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 540 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
     (*(csharp2cuda_temp_1) = error);
-#line 490 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
+#line 534 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSegment.cs"
 }
 
-#line 355 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 353 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_Add_f9aee319a006c9b4(unsigned long long a, unsigned long long b)
-#line 356 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 354 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     unsigned long long sa = ((a) & (9223372036854775808ull));
-#line 357 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 355 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long sb = ((b) & (9223372036854775808ull));
     int ea = csharp2cuda_i32_from_bits(((csharp2cuda_u64_shr(a, 52)) & (((unsigned long long)(2047)))));
-#line 358 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 356 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     int eb = csharp2cuda_i32_from_bits(((csharp2cuda_u64_shr(b, 52)) & (((unsigned long long)(2047)))));
     unsigned long long fa = ((a) & (4503599627370495ull));
-#line 359 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 357 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long fb = ((b) & (4503599627370495ull));
     bool csharp2cuda_temp_0;
-#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 358 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (!(((ea) == (2047))))
-#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 358 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 358 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_0 = ((eb) == (2047));
-#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 358 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 358 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 358 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 358 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_0 = true;
-#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 358 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 358 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (csharp2cuda_temp_0)
     {
         bool csharp2cuda_temp_1 = cs2cuda_global_namespace_MathBlockSoftDouble_IsNaN_a6736261f8d8936a(a);
-#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         bool csharp2cuda_temp_2;
-#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (!(csharp2cuda_temp_1))
-#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_2 = cs2cuda_global_namespace_MathBlockSoftDouble_IsNaN_a6736261f8d8936a(b);
-#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_2 = true;
-#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (csharp2cuda_temp_2)
-#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             return 9221120237041090560ull;
-#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 360 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
         bool csharp2cuda_temp_3;
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (((ea) == (2047)))
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_3 = ((eb) == (2047));
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_3 = false;
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (csharp2cuda_temp_3)
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             unsigned long long csharp2cuda_temp_4;
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             if (((sa) == (sb)))
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             {
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 csharp2cuda_temp_4 = a;
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             }
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             else
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             {
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 csharp2cuda_temp_4 = 9221120237041090560ull;
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             }
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             return csharp2cuda_temp_4;
-#line 363 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
         unsigned long long csharp2cuda_temp_5;
-#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (((ea) == (2047)))
-#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_5 = a;
-#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_5 = b;
-#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return csharp2cuda_temp_5;
-#line 361 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 359 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     bool csharp2cuda_temp_6;
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (((ea) == (0)))
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_6 = ((fa) == (0ull));
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_6 = false;
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     bool csharp2cuda_temp_7;
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (csharp2cuda_temp_6)
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_7 = ((eb) == (0));
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_7 = false;
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     bool csharp2cuda_temp_8;
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (csharp2cuda_temp_7)
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_8 = ((fb) == (0ull));
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_8 = false;
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (csharp2cuda_temp_8)
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_9;
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (((sa) == (sb)))
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_9 = sa;
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_9 = 0ull;
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return csharp2cuda_temp_9;
-#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 364 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((ea) == (0)))
-#line 367 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 365 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 367 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 365 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_10 = &(ea);
-#line 367 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 365 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_10) = 1);
-#line 367 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 365 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 367 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 365 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 367 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 365 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 367 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 365 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_11 = &(fa);
-#line 367 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 365 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_12 = *(csharp2cuda_temp_11);
-#line 367 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 365 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_11) = ((csharp2cuda_temp_12) | (4503599627370496ull)));
-#line 367 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 365 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((eb) == (0)))
-#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_13 = &(eb);
-#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_13) = 1);
-#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_14 = &(fb);
-#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_15 = *(csharp2cuda_temp_14);
-#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_14) = ((csharp2cuda_temp_15) | (4503599627370496ull)));
-#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 366 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     unsigned long long ma = csharp2cuda_u64_shl(fa, 10);
-#line 369 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 367 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long mb = csharp2cuda_u64_shl(fb, 10);
     bool csharp2cuda_temp_16;
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (!(((ea) < (eb))))
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         bool csharp2cuda_temp_17;
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (((ea) == (eb)))
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_17 = ((ma) < (mb));
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_17 = false;
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_16 = csharp2cuda_temp_17;
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_16 = true;
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (csharp2cuda_temp_16)
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long t = ma;
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_18 = &(ma);
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_18) = mb);
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_19 = &(mb);
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_19) = t);
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int te = ea;
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_20 = &(ea);
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_20) = eb);
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_21 = &(eb);
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_21) = te);
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long ts = sa;
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_22 = &(sa);
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_22) = sb);
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_23 = &(sb);
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_23) = ts);
-#line 370 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     unsigned long long* csharp2cuda_temp_24 = &(mb);
-#line 371 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 369 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     (*(csharp2cuda_temp_24) = cs2cuda_global_namespace_MathBlockSoftDouble_ShiftRightJam_89da0b2437ea95e9(mb, csharp2cuda_i32_sub(ea, eb)));
     int xe = ea;
     unsigned long long m;
     if (((sa) == (sb)))
     {
         unsigned long long* csharp2cuda_temp_25 = &(m);
-#line 376 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 374 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_25) = ((ma) + (mb)));
         if (((csharp2cuda_u64_shr(m, 63)) != (0ull)))
-#line 377 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-        {
-#line 377 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-            unsigned long long* csharp2cuda_temp_26 = &(m);
-#line 377 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-            (*(csharp2cuda_temp_26) = cs2cuda_global_namespace_MathBlockSoftDouble_ShiftRightJam_89da0b2437ea95e9(m, 1));
-#line 377 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-            int* csharp2cuda_temp_27 = &(xe);
-#line 377 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-            int csharp2cuda_temp_28 = *(csharp2cuda_temp_27);
-#line 377 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-            (*(csharp2cuda_temp_27) = csharp2cuda_i32_add(csharp2cuda_temp_28, 1));
-#line 377 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-        }
 #line 375 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+        {
+#line 375 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+            unsigned long long* csharp2cuda_temp_26 = &(m);
+#line 375 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+            (*(csharp2cuda_temp_26) = cs2cuda_global_namespace_MathBlockSoftDouble_ShiftRightJam_89da0b2437ea95e9(m, 1));
+#line 375 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+            int* csharp2cuda_temp_27 = &(xe);
+#line 375 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+            int csharp2cuda_temp_28 = *(csharp2cuda_temp_27);
+#line 375 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+            (*(csharp2cuda_temp_27) = csharp2cuda_i32_add(csharp2cuda_temp_28, 1));
+#line 375 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+        }
+#line 373 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 374 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 372 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 380 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 378 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
         unsigned long long* csharp2cuda_temp_29 = &(m);
-#line 381 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 379 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_29) = ((ma) - (mb)));
         if (((m) == (0ull)))
-#line 382 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-        {
-#line 382 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-            return 0ull;
-#line 382 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-        }
 #line 380 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+        {
+#line 380 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+            return 0ull;
+#line 380 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+        }
+#line 378 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 384 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 382 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (((m) < (4611686018427387904ull)))
-#line 384 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 382 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 384 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 382 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int lz = csharp2cuda_i32_sub(cs2cuda_global_namespace_MathBlockSoftDouble_Clz64_a706a6fb1d768a62(m), 1);
-#line 384 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 382 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_30 = &(m);
-#line 384 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 382 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_31 = *(csharp2cuda_temp_30);
-#line 384 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 382 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_30) = csharp2cuda_u64_shl(csharp2cuda_temp_31, lz));
-#line 384 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 382 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_32 = &(xe);
-#line 384 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 382 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int csharp2cuda_temp_33 = *(csharp2cuda_temp_32);
-#line 384 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 382 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_32) = csharp2cuda_i32_sub(csharp2cuda_temp_33, lz));
-#line 384 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 382 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     return cs2cuda_global_namespace_MathBlockSoftDouble_RoundPack_3a442927819d4ba6(sa, xe, m);
-#line 356 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 354 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 71 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 69 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ int cs2cuda_global_namespace_MathBlockSoftDouble_Clz64_a706a6fb1d768a62(unsigned long long x)
-#line 72 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     int n = 0;
     if (((csharp2cuda_u64_shr(x, 32)) == (0ull)))
-#line 74 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 74 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_0 = &(n);
-#line 74 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int csharp2cuda_temp_1 = *(csharp2cuda_temp_0);
-#line 74 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_0) = csharp2cuda_i32_add(csharp2cuda_temp_1, 32));
-#line 74 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_2 = &(x);
-#line 74 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
-#line 74 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_2) = csharp2cuda_u64_shl(csharp2cuda_temp_3, 32));
-#line 74 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((csharp2cuda_u64_shr(x, 48)) == (0ull)))
-#line 75 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 75 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_4 = &(n);
-#line 75 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int csharp2cuda_temp_5 = *(csharp2cuda_temp_4);
-#line 75 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_4) = csharp2cuda_i32_add(csharp2cuda_temp_5, 16));
-#line 75 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_6 = &(x);
-#line 75 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_7 = *(csharp2cuda_temp_6);
-#line 75 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_6) = csharp2cuda_u64_shl(csharp2cuda_temp_7, 16));
-#line 75 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((csharp2cuda_u64_shr(x, 56)) == (0ull)))
-#line 76 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 74 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 76 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 74 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_8 = &(n);
-#line 76 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 74 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int csharp2cuda_temp_9 = *(csharp2cuda_temp_8);
-#line 76 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 74 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_8) = csharp2cuda_i32_add(csharp2cuda_temp_9, 8));
-#line 76 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 74 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_10 = &(x);
-#line 76 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 74 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_11 = *(csharp2cuda_temp_10);
-#line 76 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 74 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_10) = csharp2cuda_u64_shl(csharp2cuda_temp_11, 8));
-#line 76 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 74 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((csharp2cuda_u64_shr(x, 60)) == (0ull)))
-#line 77 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 77 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_12 = &(n);
-#line 77 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int csharp2cuda_temp_13 = *(csharp2cuda_temp_12);
-#line 77 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_12) = csharp2cuda_i32_add(csharp2cuda_temp_13, 4));
-#line 77 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_14 = &(x);
-#line 77 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_15 = *(csharp2cuda_temp_14);
-#line 77 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_14) = csharp2cuda_u64_shl(csharp2cuda_temp_15, 4));
-#line 77 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((csharp2cuda_u64_shr(x, 62)) == (0ull)))
-#line 78 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 76 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 78 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 76 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_16 = &(n);
-#line 78 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 76 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int csharp2cuda_temp_17 = *(csharp2cuda_temp_16);
-#line 78 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 76 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_16) = csharp2cuda_i32_add(csharp2cuda_temp_17, 2));
-#line 78 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 76 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_18 = &(x);
-#line 78 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 76 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_19 = *(csharp2cuda_temp_18);
-#line 78 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 76 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_18) = csharp2cuda_u64_shl(csharp2cuda_temp_19, 2));
-#line 78 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 76 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((csharp2cuda_u64_shr(x, 63)) == (0ull)))
-#line 79 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 77 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 79 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 77 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_20 = &(n);
-#line 79 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 77 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int csharp2cuda_temp_21 = *(csharp2cuda_temp_20);
-#line 79 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 77 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_20) = csharp2cuda_i32_add(csharp2cuda_temp_21, 1));
-#line 79 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 77 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     return n;
-#line 72 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 417 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 415 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_Div_e0b15a19922764e8(unsigned long long a, unsigned long long b)
-#line 418 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 416 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     unsigned long long s = ((((a) ^ (b))) & (9223372036854775808ull));
     int ea = csharp2cuda_i32_from_bits(((csharp2cuda_u64_shr(a, 52)) & (((unsigned long long)(2047)))));
-#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 418 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     int eb = csharp2cuda_i32_from_bits(((csharp2cuda_u64_shr(b, 52)) & (((unsigned long long)(2047)))));
     unsigned long long fa = ((a) & (4503599627370495ull));
-#line 421 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 419 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long fb = ((b) & (4503599627370495ull));
     bool csharp2cuda_temp_0;
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (((ea) == (0)))
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_0 = ((fa) == (0ull));
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_0 = false;
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     bool za = csharp2cuda_temp_0;
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     bool csharp2cuda_temp_1;
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (((eb) == (0)))
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_1 = ((fb) == (0ull));
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_1 = false;
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     bool zb = csharp2cuda_temp_1;
     bool csharp2cuda_temp_2;
-#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 421 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (!(((ea) == (2047))))
-#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 421 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 421 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_2 = ((eb) == (2047));
-#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 421 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 421 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 421 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 421 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_2 = true;
-#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 421 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 421 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (csharp2cuda_temp_2)
     {
         bool csharp2cuda_temp_3 = cs2cuda_global_namespace_MathBlockSoftDouble_IsNaN_a6736261f8d8936a(a);
-#line 425 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         bool csharp2cuda_temp_4;
-#line 425 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (!(csharp2cuda_temp_3))
-#line 425 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 425 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_4 = cs2cuda_global_namespace_MathBlockSoftDouble_IsNaN_a6736261f8d8936a(b);
-#line 425 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 425 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 425 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 425 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_4 = true;
-#line 425 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 425 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (csharp2cuda_temp_4)
-#line 425 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 425 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             return 9221120237041090560ull;
-#line 425 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
         bool csharp2cuda_temp_5;
-#line 426 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 424 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (((ea) == (2047)))
-#line 426 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 424 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 426 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 424 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_5 = ((eb) == (2047));
-#line 426 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 424 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 426 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 424 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 426 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 424 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 426 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 424 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_5 = false;
-#line 426 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 424 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 426 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 424 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (csharp2cuda_temp_5)
-#line 426 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 424 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 426 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 424 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             return 9221120237041090560ull;
-#line 426 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 424 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
         if (((ea) == (2047)))
-#line 427 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 425 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 427 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 425 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             return ((s) | (9218868437227405312ull));
-#line 427 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 425 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
         return s;
-#line 424 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 422 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 428 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (zb)
-#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 428 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 428 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (za)
-#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 428 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 428 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             return 9221120237041090560ull;
-#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 428 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 428 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return ((s) | (9218868437227405312ull));
-#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 428 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (za)
-#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 429 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 429 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return s;
-#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 429 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((ea) == (0)))
-#line 432 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 432 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int lz = csharp2cuda_i32_sub(cs2cuda_global_namespace_MathBlockSoftDouble_Clz64_a706a6fb1d768a62(fa), 11);
-#line 432 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_6 = &(fa);
-#line 432 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_7 = *(csharp2cuda_temp_6);
-#line 432 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_6) = csharp2cuda_u64_shl(csharp2cuda_temp_7, lz));
-#line 432 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_8 = &(ea);
-#line 432 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_8) = csharp2cuda_i32_sub(1, lz));
-#line 432 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 432 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 432 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 432 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_9 = &(fa);
-#line 432 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_10 = *(csharp2cuda_temp_9);
-#line 432 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_9) = ((csharp2cuda_temp_10) | (4503599627370496ull)));
-#line 432 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 430 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((eb) == (0)))
-#line 433 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 433 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int lz = csharp2cuda_i32_sub(cs2cuda_global_namespace_MathBlockSoftDouble_Clz64_a706a6fb1d768a62(fb), 11);
-#line 433 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_11 = &(fb);
-#line 433 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_12 = *(csharp2cuda_temp_11);
-#line 433 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_11) = csharp2cuda_u64_shl(csharp2cuda_temp_12, lz));
-#line 433 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_13 = &(eb);
-#line 433 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_13) = csharp2cuda_i32_sub(1, lz));
-#line 433 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 433 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 433 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 433 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_14 = &(fb);
-#line 433 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_15 = *(csharp2cuda_temp_14);
-#line 433 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_14) = ((csharp2cuda_temp_15) | (4503599627370496ull)));
-#line 433 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 431 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     int xe = csharp2cuda_i32_add(csharp2cuda_i32_sub(ea, eb), 1023);
     unsigned long long qa = fa;
     if (((qa) < (fb)))
-#line 436 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 434 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 436 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 434 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_16 = &(qa);
-#line 436 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 434 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_17 = *(csharp2cuda_temp_16);
-#line 436 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 434 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_16) = csharp2cuda_u64_shl(csharp2cuda_temp_17, 1));
-#line 436 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 434 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_18 = &(xe);
-#line 436 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 434 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int csharp2cuda_temp_19 = *(csharp2cuda_temp_18);
-#line 436 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 434 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_18) = csharp2cuda_i32_sub(csharp2cuda_temp_19, 1));
-#line 436 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 434 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     unsigned long long sig = cs2cuda_global_namespace_MathBlockSoftDouble_QuotientNewton_803b3f729f6878e7(qa, fb);
     return cs2cuda_global_namespace_MathBlockSoftDouble_RoundPack_3a442927819d4ba6(s, xe, sig);
-#line 418 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 416 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 244 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 242 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_FromInt64_6c9a7bee6ca7eed4(long long v)
-#line 245 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 243 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     if (((v) == (0LL)))
-#line 246 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 244 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 246 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 244 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return 0ull;
-#line 246 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 244 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     unsigned long long csharp2cuda_temp_0;
-#line 247 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 245 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (((v) < (0LL)))
-#line 247 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 245 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 247 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 245 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_0 = 9223372036854775808ull;
-#line 247 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 245 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 247 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 245 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 247 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 245 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 247 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 245 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_0 = 0ull;
-#line 247 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 245 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 247 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 245 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long sign = csharp2cuda_temp_0;
     unsigned long long csharp2cuda_temp_1;
-#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (((v) < (0LL)))
-#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_1 = ((0ull) - (((unsigned long long)(v))));
-#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_1 = ((unsigned long long)(v));
-#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long m = csharp2cuda_temp_1;
     int lz = cs2cuda_global_namespace_MathBlockSoftDouble_Clz64_a706a6fb1d768a62(m);
     unsigned long long csharp2cuda_temp_2;
-#line 250 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (((lz) >= (1)))
-#line 250 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 250 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_2 = csharp2cuda_u64_shl(m, csharp2cuda_i32_sub(lz, 1));
-#line 250 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 250 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 250 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 250 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_2 = ((csharp2cuda_u64_shr(m, 1)) | (((m) & (1ull))));
-#line 250 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 250 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 248 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long sig = csharp2cuda_temp_2;
     return cs2cuda_global_namespace_MathBlockSoftDouble_RoundPack_3a442927819d4ba6(sign, csharp2cuda_i32_sub(csharp2cuda_i32_add(1023, 63), lz), sig);
-#line 245 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 243 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 216 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_FromSingle_b6df1c6fa35ace59(unsigned int f)
-#line 217 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 215 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     unsigned long long sign = csharp2cuda_u64_shl(((unsigned long long)(((f) & (2147483648u)))), 32);
     int e = csharp2cuda_i32_from_bits(((csharp2cuda_u32_shr(f, 23)) & (255u)));
     unsigned long long m = ((((unsigned long long)(f))) & (8388607ull));
     if (((e) == (255)))
-#line 221 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 219 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 221 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 219 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_0;
-#line 221 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 219 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (((m) == (0ull)))
-#line 221 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 219 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 221 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 219 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_0 = ((sign) | (9218868437227405312ull));
-#line 221 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 219 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 221 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 219 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 221 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 219 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 221 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 219 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_0 = 9221120237041090560ull;
-#line 221 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 219 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 221 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 219 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return csharp2cuda_temp_0;
-#line 221 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 219 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((e) == (0)))
     {
         if (((m) == (0ull)))
-#line 224 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 222 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 224 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 222 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             return sign;
-#line 224 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 222 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
         int lz = cs2cuda_global_namespace_MathBlockSoftDouble_Clz64_a706a6fb1d768a62(m);
         return ((((sign) | (csharp2cuda_u64_shl(((unsigned long long)(csharp2cuda_i32_sub(937, lz))), 52)))) | (((csharp2cuda_u64_shl(m, csharp2cuda_i32_sub(lz, 11))) & (4503599627370495ull))));
-#line 223 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 221 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 228 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 226 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     return ((((sign) | (csharp2cuda_u64_shl(((unsigned long long)(csharp2cuda_i32_add(e, 896))), 52)))) | (csharp2cuda_u64_shl(m, 29)));
-#line 217 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 215 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 137 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ bool cs2cuda_global_namespace_MathBlockSoftDouble_IsNaN_a6736261f8d8936a(unsigned long long x)
-#line 137 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
-#line 137 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     return ((((x) & (9223372036854775807ull))) > (9218868437227405312ull));
-#line 137 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 191 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 189 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ bool cs2cuda_global_namespace_MathBlockSoftDouble_Less_a5ef80b4bb9b39f8(unsigned long long a, unsigned long long b)
-#line 192 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 190 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     bool csharp2cuda_temp_0 = cs2cuda_global_namespace_MathBlockSoftDouble_IsNaN_a6736261f8d8936a(a);
-#line 193 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 191 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     bool csharp2cuda_temp_1;
-#line 193 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 191 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (!(csharp2cuda_temp_0))
-#line 193 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 191 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 193 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 191 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_1 = cs2cuda_global_namespace_MathBlockSoftDouble_IsNaN_a6736261f8d8936a(b);
-#line 193 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 191 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 193 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 191 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 193 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 191 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 193 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 191 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_1 = true;
-#line 193 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 191 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 193 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 191 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (csharp2cuda_temp_1)
-#line 193 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 191 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 193 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 191 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return false;
-#line 193 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 191 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((((((a) | (b))) & (9223372036854775807ull))) == (0ull)))
-#line 194 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 192 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 194 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 192 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return false;
-#line 194 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 192 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     return ((cs2cuda_global_namespace_MathBlockSoftDouble_TotalOrderKey_4c3a3c576a0c3176(a)) < (cs2cuda_global_namespace_MathBlockSoftDouble_TotalOrderKey_4c3a3c576a0c3176(b)));
-#line 192 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 190 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 111 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 109 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_MulHiOnly_bf04bc65973caa70(unsigned long long a, unsigned long long b)
-#line 112 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     unsigned long long a0 = ((a) & (4294967295ull));
-#line 113 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long a1 = csharp2cuda_u64_shr(a, 32);
-#line 113 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long b0 = ((b) & (4294967295ull));
-#line 113 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long b1 = csharp2cuda_u64_shr(b, 32);
     unsigned long long p00 = ((a0) * (b0));
-#line 114 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long p01 = ((a0) * (b1));
-#line 114 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long p10 = ((a1) * (b0));
-#line 114 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long p11 = ((a1) * (b1));
     unsigned long long mid = ((((csharp2cuda_u64_shr(p00, 32)) + (((p01) & (4294967295ull))))) + (((p10) & (4294967295ull))));
     return ((((((p11) + (csharp2cuda_u64_shr(p01, 32)))) + (csharp2cuda_u64_shr(p10, 32)))) + (csharp2cuda_u64_shr(mid, 32)));
-#line 112 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 128 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_MulHiWords_6ff3435abdfde073(unsigned long long a, unsigned long long b, unsigned long long* lo)
-#line 129 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     unsigned int a0 = ((unsigned int)(a));
-#line 130 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 128 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned int a1 = ((unsigned int)(csharp2cuda_u64_shr(a, 32)));
-#line 130 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 128 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned int b0 = ((unsigned int)(b));
-#line 130 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 128 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned int b1 = ((unsigned int)(csharp2cuda_u64_shr(b, 32)));
     unsigned long long p00 = ((((unsigned long long)(a0))) * (((unsigned long long)(b0))));
-#line 131 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long p01 = ((((unsigned long long)(a0))) * (((unsigned long long)(b1))));
-#line 131 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long p10 = ((((unsigned long long)(a1))) * (((unsigned long long)(b0))));
-#line 131 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long p11 = ((((unsigned long long)(a1))) * (((unsigned long long)(b1))));
     unsigned long long mid = ((((csharp2cuda_u64_shr(p00, 32)) + (((unsigned long long)(((unsigned int)(p01))))))) + (((unsigned long long)(((unsigned int)(p10))))));
     unsigned long long* csharp2cuda_temp_0 = lo;
-#line 133 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     (*(csharp2cuda_temp_0) = ((csharp2cuda_u64_shl(mid, 32)) | (((unsigned long long)(((unsigned int)(p00)))))));
     return ((((((p11) + (csharp2cuda_u64_shr(p01, 32)))) + (csharp2cuda_u64_shr(p10, 32)))) + (csharp2cuda_u64_shr(mid, 32)));
-#line 129 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 391 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 389 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(unsigned long long a, unsigned long long b)
-#line 392 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 390 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     unsigned long long s = ((((a) ^ (b))) & (9223372036854775808ull));
     int ea = csharp2cuda_i32_from_bits(((csharp2cuda_u64_shr(a, 52)) & (((unsigned long long)(2047)))));
-#line 394 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 392 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     int eb = csharp2cuda_i32_from_bits(((csharp2cuda_u64_shr(b, 52)) & (((unsigned long long)(2047)))));
     unsigned long long fa = ((a) & (4503599627370495ull));
-#line 395 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 393 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long fb = ((b) & (4503599627370495ull));
     bool csharp2cuda_temp_0;
-#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 394 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (!(((ea) == (2047))))
-#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 394 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 394 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_0 = ((eb) == (2047));
-#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 394 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 394 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 394 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 394 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_0 = true;
-#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 394 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 394 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (csharp2cuda_temp_0)
     {
         bool csharp2cuda_temp_1 = cs2cuda_global_namespace_MathBlockSoftDouble_IsNaN_a6736261f8d8936a(a);
-#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         bool csharp2cuda_temp_2;
-#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (!(csharp2cuda_temp_1))
-#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_2 = cs2cuda_global_namespace_MathBlockSoftDouble_IsNaN_a6736261f8d8936a(b);
-#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_2 = true;
-#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (csharp2cuda_temp_2)
-#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             return 9221120237041090560ull;
-#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 396 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
         bool csharp2cuda_temp_3;
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (((ea) == (0)))
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_3 = ((fa) == (0ull));
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_3 = false;
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         bool za = csharp2cuda_temp_3;
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         bool csharp2cuda_temp_4;
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (((eb) == (0)))
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_4 = ((fb) == (0ull));
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_4 = false;
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 399 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         bool zb = csharp2cuda_temp_4;
         bool csharp2cuda_temp_5;
-#line 400 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (!(za))
-#line 400 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 400 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_5 = zb;
-#line 400 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 400 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 400 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 400 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_5 = true;
-#line 400 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 400 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (csharp2cuda_temp_5)
-#line 400 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 400 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             return 9221120237041090560ull;
-#line 400 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
         return ((s) | (9218868437227405312ull));
-#line 397 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 395 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     bool csharp2cuda_temp_6;
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (((ea) == (0)))
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_6 = ((fa) == (0ull));
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_6 = false;
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     bool csharp2cuda_temp_7;
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (!(csharp2cuda_temp_6))
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         bool csharp2cuda_temp_8;
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (((eb) == (0)))
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_8 = ((fb) == (0ull));
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_8 = false;
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_7 = csharp2cuda_temp_8;
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_7 = true;
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (csharp2cuda_temp_7)
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return s;
-#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 401 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((ea) == (0)))
-#line 404 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 402 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 404 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 402 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int lz = csharp2cuda_i32_sub(cs2cuda_global_namespace_MathBlockSoftDouble_Clz64_a706a6fb1d768a62(fa), 11);
-#line 404 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 402 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_9 = &(fa);
-#line 404 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 402 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_10 = *(csharp2cuda_temp_9);
-#line 404 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 402 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_9) = csharp2cuda_u64_shl(csharp2cuda_temp_10, lz));
-#line 404 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 402 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_11 = &(ea);
-#line 404 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 402 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_11) = csharp2cuda_i32_sub(1, lz));
-#line 404 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 402 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 404 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 402 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 404 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 402 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 404 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 402 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_12 = &(fa);
-#line 404 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 402 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_13 = *(csharp2cuda_temp_12);
-#line 404 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 402 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_12) = ((csharp2cuda_temp_13) | (4503599627370496ull)));
-#line 404 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 402 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((eb) == (0)))
-#line 405 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 405 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int lz = csharp2cuda_i32_sub(cs2cuda_global_namespace_MathBlockSoftDouble_Clz64_a706a6fb1d768a62(fb), 11);
-#line 405 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_14 = &(fb);
-#line 405 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_15 = *(csharp2cuda_temp_14);
-#line 405 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_14) = csharp2cuda_u64_shl(csharp2cuda_temp_15, lz));
-#line 405 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_16 = &(eb);
-#line 405 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_16) = csharp2cuda_i32_sub(1, lz));
-#line 405 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 405 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 405 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 405 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_17 = &(fb);
-#line 405 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_18 = *(csharp2cuda_temp_17);
-#line 405 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_17) = ((csharp2cuda_temp_18) | (4503599627370496ull)));
-#line 405 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 403 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     unsigned long long lo;
     unsigned long long* csharp2cuda_temp_19 = &(lo);
-#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 405 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long hi = cs2cuda_global_namespace_MathBlockSoftDouble_MulHiWords_6ff3435abdfde073(csharp2cuda_u64_shl(fa, 10), csharp2cuda_u64_shl(fb, 11), csharp2cuda_temp_19);
     int xe;
-#line 408 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 406 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long sig;
     if (((csharp2cuda_u64_shr(hi, 62)) != (0ull)))
-#line 409 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 409 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_20 = &(sig);
-#line 409 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_21;
-#line 409 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (((lo) != (0ull)))
-#line 409 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 409 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_21 = 1ull;
-#line 409 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 409 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 409 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 409 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_21 = 0ull;
-#line 409 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 409 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_20) = ((hi) | (csharp2cuda_temp_21)));
-#line 409 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_22 = &(xe);
-#line 409 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_22) = csharp2cuda_i32_sub(csharp2cuda_i32_add(ea, eb), 1022));
-#line 409 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 409 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 407 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
     {
-#line 410 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_23 = &(sig);
-#line 410 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_24;
-#line 410 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (((csharp2cuda_u64_shl(lo, 1)) != (0ull)))
-#line 410 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 410 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_24 = 1ull;
-#line 410 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 410 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 410 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 410 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_24 = 0ull;
-#line 410 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 410 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_23) = ((((csharp2cuda_u64_shl(hi, 1)) | (csharp2cuda_u64_shr(lo, 63)))) | (csharp2cuda_temp_24)));
-#line 410 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_25 = &(xe);
-#line 410 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_25) = csharp2cuda_i32_sub(csharp2cuda_i32_add(ea, eb), 1023));
-#line 410 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 408 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     return cs2cuda_global_namespace_MathBlockSoftDouble_RoundPack_3a442927819d4ba6(s, xe, sig);
-#line 392 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 390 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 442 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 440 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_QuotientNewton_803b3f729f6878e7(unsigned long long qa, unsigned long long b)
-#line 443 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 441 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     unsigned int d = ((unsigned int)(csharp2cuda_u64_shr(b, 21)));
     unsigned long long x = ((6063483241ull) - (csharp2cuda_u64_shr(((4042322161ull) * (((unsigned long long)(d)))), 32)));
     {
-#line 446 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int i = 0;
-#line 446 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         while (true)
-#line 446 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 446 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             if (!(((i) < (3))))
-#line 446 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 break;
             {
                 long long e = csharp2cuda_i64_sub(csharp2cuda_i64_shl(1LL, 31), csharp2cuda_i64_from_bits(csharp2cuda_u64_shr(((((unsigned long long)(d))) * (x)), 32)));
                 unsigned long long* csharp2cuda_temp_1 = &(x);
-#line 449 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-                (*(csharp2cuda_temp_1) = ((unsigned long long)(csharp2cuda_i64_add(csharp2cuda_i64_from_bits(x), csharp2cuda_i64_shr(csharp2cuda_i64_mul(csharp2cuda_i64_from_bits(x), e), 31)))));
 #line 447 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+                (*(csharp2cuda_temp_1) = ((unsigned long long)(csharp2cuda_i64_add(csharp2cuda_i64_from_bits(x), csharp2cuda_i64_shr(csharp2cuda_i64_mul(csharp2cuda_i64_from_bits(x), e), 31)))));
+#line 445 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             }
-#line 446 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             int* csharp2cuda_temp_0 = &(i);
-#line 446 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 446 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 446 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 451 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 449 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long xw = csharp2cuda_u64_shl(x, 31);
     unsigned long long y = csharp2cuda_u64_shl(b, 11);
     long long ew = csharp2cuda_i64_sub(csharp2cuda_i64_shl(1LL, 62), csharp2cuda_i64_from_bits(cs2cuda_global_namespace_MathBlockSoftDouble_MulHiOnly_bf04bc65973caa70(y, xw)));
     long long ew4 = csharp2cuda_i64_shl(ew, 2);
     unsigned long long* csharp2cuda_temp_2 = &(xw);
-#line 455 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 453 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
-#line 455 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 453 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long csharp2cuda_temp_4;
-#line 455 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 453 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (((ew4) < (0LL)))
-#line 455 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 453 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 455 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 453 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_4 = xw;
-#line 455 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 453 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 455 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 453 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 455 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 453 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 455 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 453 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_4 = 0ull;
-#line 455 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 453 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 455 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 453 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     (*(csharp2cuda_temp_2) = ((csharp2cuda_temp_3) + (((cs2cuda_global_namespace_MathBlockSoftDouble_MulHiOnly_bf04bc65973caa70(xw, ((unsigned long long)(ew4)))) - (csharp2cuda_temp_4)))));
     unsigned long long q = csharp2cuda_u64_shr(cs2cuda_global_namespace_MathBlockSoftDouble_MulHiOnly_bf04bc65973caa70(csharp2cuda_u64_shl(qa, 10), xw), 6);
     long long rem = csharp2cuda_i64_from_bits(((csharp2cuda_u64_shl(qa, 55)) - (((q) * (b)))));
     long long bs = csharp2cuda_i64_from_bits(b);
     {
-#line 459 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 457 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int i = 0;
-#line 459 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 457 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         while (true)
-#line 459 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 457 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 459 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 457 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             if (!(((i) < (3))))
-#line 459 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 457 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 break;
             {
                 bool low = ((rem) < (0LL));
                 unsigned long long* csharp2cuda_temp_6 = &(q);
-#line 462 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 460 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 unsigned long long csharp2cuda_temp_7 = *(csharp2cuda_temp_6);
-#line 462 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 460 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 unsigned long long csharp2cuda_temp_8;
-#line 462 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 460 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 if (low)
-#line 462 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 460 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 {
-#line 462 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 460 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                     csharp2cuda_temp_8 = 1ull;
-#line 462 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 460 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 }
-#line 462 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 460 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 else
-#line 462 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 460 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 {
-#line 462 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 460 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                     csharp2cuda_temp_8 = 0ull;
-#line 462 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 460 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 }
-#line 462 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 460 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 (*(csharp2cuda_temp_6) = ((csharp2cuda_temp_7) - (csharp2cuda_temp_8)));
                 long long* csharp2cuda_temp_9 = &(rem);
-#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 461 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 long long csharp2cuda_temp_10 = *(csharp2cuda_temp_9);
-#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 461 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 long long csharp2cuda_temp_11;
-#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 461 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 if (low)
-#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 461 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 {
-#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 461 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                     csharp2cuda_temp_11 = bs;
-#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 461 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 }
-#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 461 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 else
-#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 461 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 {
-#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 461 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                     csharp2cuda_temp_11 = 0LL;
-#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 461 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 }
-#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 461 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 (*(csharp2cuda_temp_9) = csharp2cuda_i64_add(csharp2cuda_temp_10, csharp2cuda_temp_11));
-#line 460 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 458 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             }
-#line 459 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 457 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             int* csharp2cuda_temp_5 = &(i);
-#line 459 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 457 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_5));
-#line 459 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 457 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 459 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 457 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 465 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 465 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int i = 0;
-#line 465 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         while (true)
-#line 465 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 465 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             if (!(((i) < (3))))
-#line 465 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 break;
             {
                 bool high = ((rem) >= (bs));
                 unsigned long long* csharp2cuda_temp_13 = &(q);
-#line 468 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 466 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 unsigned long long csharp2cuda_temp_14 = *(csharp2cuda_temp_13);
-#line 468 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 466 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 unsigned long long csharp2cuda_temp_15;
-#line 468 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 466 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 if (high)
-#line 468 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 466 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 {
-#line 468 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 466 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                     csharp2cuda_temp_15 = 1ull;
-#line 468 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 466 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 }
-#line 468 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 466 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 else
-#line 468 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 466 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 {
-#line 468 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 466 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                     csharp2cuda_temp_15 = 0ull;
-#line 468 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 466 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 }
-#line 468 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 466 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 (*(csharp2cuda_temp_13) = ((csharp2cuda_temp_14) + (csharp2cuda_temp_15)));
                 long long* csharp2cuda_temp_16 = &(rem);
-#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 467 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 long long csharp2cuda_temp_17 = *(csharp2cuda_temp_16);
-#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 467 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 long long csharp2cuda_temp_18;
-#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 467 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 if (high)
-#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 467 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 {
-#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 467 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                     csharp2cuda_temp_18 = bs;
-#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 467 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 }
-#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 467 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 else
-#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 467 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 {
-#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 467 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                     csharp2cuda_temp_18 = 0LL;
-#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 467 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 }
-#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 467 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 (*(csharp2cuda_temp_16) = csharp2cuda_i64_sub(csharp2cuda_temp_17, csharp2cuda_temp_18));
-#line 466 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 464 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             }
-#line 465 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             int* csharp2cuda_temp_12 = &(i);
-#line 465 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_12));
-#line 465 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 465 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 463 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 471 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long csharp2cuda_temp_19;
-#line 471 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (((rem) != (0LL)))
-#line 471 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 471 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_19 = 1ull;
-#line 471 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 471 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 471 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 471 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_19 = 0ull;
-#line 471 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 471 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 469 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     return ((csharp2cuda_u64_shl(q, 7)) | (csharp2cuda_temp_19));
-#line 443 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 441 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 496 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_RootNewton_f1c525ed628ec4da(unsigned long long mp)
-#line 497 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 495 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     unsigned int m = ((unsigned int)(csharp2cuda_u64_shr(mp, 22)));
     unsigned long long y = ((2276332667ull) - (csharp2cuda_u64_shr(((323196289ull) * (((unsigned long long)(m)))), 30)));
     {
-#line 500 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 498 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int i = 0;
-#line 500 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 498 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         while (true)
-#line 500 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 498 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 500 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 498 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             if (!(((i) < (4))))
-#line 500 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 498 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 break;
             {
                 unsigned long long sq = csharp2cuda_u64_shr(((y) * (y)), 31);
                 unsigned long long t = csharp2cuda_u64_shr(((((unsigned long long)(m))) * (sq)), 30);
                 unsigned long long* csharp2cuda_temp_1 = &(y);
-#line 504 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 502 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 (*(csharp2cuda_temp_1) = csharp2cuda_u64_shr(((y) * (((csharp2cuda_u64_shl(3ull, 31)) - (t)))), 32));
-#line 501 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 499 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             }
-#line 500 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 498 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             int* csharp2cuda_temp_0 = &(i);
-#line 500 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 498 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 500 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 498 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 500 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 498 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 506 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 504 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long yw = csharp2cuda_u64_shl(y, 32);
     unsigned long long mw = csharp2cuda_u64_shl(mp, 10);
     long long ew = csharp2cuda_i64_sub(csharp2cuda_i64_shl(1LL, 60), csharp2cuda_i64_from_bits(cs2cuda_global_namespace_MathBlockSoftDouble_MulHiOnly_bf04bc65973caa70(mw, cs2cuda_global_namespace_MathBlockSoftDouble_MulHiOnly_bf04bc65973caa70(yw, yw))));
     long long ew3 = csharp2cuda_i64_shl(ew, 3);
     unsigned long long* csharp2cuda_temp_2 = &(yw);
-#line 510 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 508 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
-#line 510 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 508 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long csharp2cuda_temp_4;
-#line 510 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 508 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (((ew3) < (0LL)))
-#line 510 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 508 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 510 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 508 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_4 = yw;
-#line 510 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 508 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 510 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 508 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 510 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 508 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 510 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 508 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_4 = 0ull;
-#line 510 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 508 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 510 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 508 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     (*(csharp2cuda_temp_2) = ((csharp2cuda_temp_3) + (((cs2cuda_global_namespace_MathBlockSoftDouble_MulHiOnly_bf04bc65973caa70(yw, ((unsigned long long)(ew3)))) - (csharp2cuda_temp_4)))));
     unsigned long long root = csharp2cuda_u64_shr(cs2cuda_global_namespace_MathBlockSoftDouble_MulHiOnly_bf04bc65973caa70(mw, yw), 7);
     long long rem = csharp2cuda_i64_from_bits(((csharp2cuda_u64_shl(mp, 56)) - (((root) * (root)))));
     {
-#line 513 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 511 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int i = 0;
-#line 513 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 511 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         while (true)
-#line 513 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 511 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 513 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 511 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             if (!(((i) < (3))))
-#line 513 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 511 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 break;
             {
                 bool low = ((rem) < (0LL));
                 long long* csharp2cuda_temp_6 = &(rem);
-#line 516 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 514 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 long long csharp2cuda_temp_7 = *(csharp2cuda_temp_6);
-#line 516 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 514 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 long long csharp2cuda_temp_8;
-#line 516 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 514 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 if (low)
-#line 516 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 514 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 {
-#line 516 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 514 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                     csharp2cuda_temp_8 = csharp2cuda_i64_from_bits(((csharp2cuda_u64_shl(root, 1)) - (1ull)));
-#line 516 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 514 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 }
-#line 516 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 514 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 else
-#line 516 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 514 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 {
-#line 516 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 514 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                     csharp2cuda_temp_8 = 0LL;
-#line 516 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 514 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 }
-#line 516 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 514 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 (*(csharp2cuda_temp_6) = csharp2cuda_i64_add(csharp2cuda_temp_7, csharp2cuda_temp_8));
                 unsigned long long* csharp2cuda_temp_9 = &(root);
-#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 515 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 unsigned long long csharp2cuda_temp_10 = *(csharp2cuda_temp_9);
-#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 515 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 unsigned long long csharp2cuda_temp_11;
-#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 515 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 if (low)
-#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 515 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 {
-#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 515 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                     csharp2cuda_temp_11 = 1ull;
-#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 515 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 }
-#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 515 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 else
-#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 515 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 {
-#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 515 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                     csharp2cuda_temp_11 = 0ull;
-#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 515 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 }
-#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 515 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 (*(csharp2cuda_temp_9) = ((csharp2cuda_temp_10) - (csharp2cuda_temp_11)));
-#line 514 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 512 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             }
-#line 513 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 511 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             int* csharp2cuda_temp_5 = &(i);
-#line 513 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 511 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_5));
-#line 513 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 511 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 513 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 511 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 519 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 519 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int i = 0;
-#line 519 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         while (true)
-#line 519 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 519 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             if (!(((i) < (3))))
-#line 519 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 break;
             {
                 bool high = ((rem) > (csharp2cuda_i64_from_bits(csharp2cuda_u64_shl(root, 1))));
                 long long* csharp2cuda_temp_13 = &(rem);
-#line 522 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 long long csharp2cuda_temp_14 = *(csharp2cuda_temp_13);
-#line 522 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 long long csharp2cuda_temp_15;
-#line 522 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 if (high)
-#line 522 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 {
-#line 522 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                     csharp2cuda_temp_15 = csharp2cuda_i64_from_bits(((csharp2cuda_u64_shl(root, 1)) + (1ull)));
-#line 522 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 }
-#line 522 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 else
-#line 522 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 {
-#line 522 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                     csharp2cuda_temp_15 = 0LL;
-#line 522 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 }
-#line 522 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 520 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 (*(csharp2cuda_temp_13) = csharp2cuda_i64_sub(csharp2cuda_temp_14, csharp2cuda_temp_15));
                 unsigned long long* csharp2cuda_temp_16 = &(root);
-#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 521 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 unsigned long long csharp2cuda_temp_17 = *(csharp2cuda_temp_16);
-#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 521 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 unsigned long long csharp2cuda_temp_18;
-#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 521 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 if (high)
-#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 521 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 {
-#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 521 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                     csharp2cuda_temp_18 = 1ull;
-#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 521 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 }
-#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 521 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 else
-#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 521 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 {
-#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 521 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                     csharp2cuda_temp_18 = 0ull;
-#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 521 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 }
-#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 521 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
                 (*(csharp2cuda_temp_16) = ((csharp2cuda_temp_17) + (csharp2cuda_temp_18)));
-#line 520 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 518 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             }
-#line 519 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             int* csharp2cuda_temp_12 = &(i);
-#line 519 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_12));
-#line 519 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 519 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 517 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 525 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     unsigned long long csharp2cuda_temp_19;
-#line 525 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (((rem) != (0LL)))
-#line 525 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 525 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_19 = 1ull;
-#line 525 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 525 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 525 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 525 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_19 = 0ull;
-#line 525 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 525 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     return ((csharp2cuda_u64_shl(root, 8)) | (csharp2cuda_temp_19));
-#line 497 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 495 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 153 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 151 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned int cs2cuda_global_namespace_MathBlockSoftDouble_RoundPackSingle_15aba7f2111485ce(unsigned int sign, int ex, unsigned long long sig)
-#line 154 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 152 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     if (((ex) >= (255)))
-#line 155 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 155 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return ((sign) | (2139095040u));
-#line 155 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     bool sub = ((ex) <= (0));
     if (sub)
-#line 157 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 155 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 157 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 155 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_0 = &(sig);
-#line 157 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 155 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_0) = cs2cuda_global_namespace_MathBlockSoftDouble_ShiftRightJam_89da0b2437ea95e9(sig, csharp2cuda_i32_sub(1, ex)));
-#line 157 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 155 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     unsigned long long rb = ((sig) & (549755813887ull));
     unsigned long long* csharp2cuda_temp_1 = &(sig);
-#line 159 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 157 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     (*(csharp2cuda_temp_1) = csharp2cuda_u64_shr(((sig) + (274877906944ull)), 39));
     if (((rb) == (274877906944ull)))
-#line 160 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 158 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 160 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 158 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_2 = &(sig);
-#line 160 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 158 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
-#line 160 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 158 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_2) = ((csharp2cuda_temp_3) & ((~(1ull)))));
-#line 160 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 158 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (sub)
-#line 161 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 161 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return ((sign) | (((unsigned int)(sig))));
-#line 161 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 159 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     return ((sign) | (((csharp2cuda_u32_shl(((unsigned int)(csharp2cuda_i32_sub(ex, 1))), 23)) + (((unsigned int)(sig))))));
-#line 154 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 152 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 140 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 138 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_RoundPack_3a442927819d4ba6(unsigned long long sign, int ex, unsigned long long sig)
-#line 141 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     if (((ex) >= (2047)))
-#line 142 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 142 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return ((sign) | (9218868437227405312ull));
-#line 142 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 140 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     bool sub = ((ex) <= (0));
     if (sub)
-#line 144 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 142 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 144 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 142 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_0 = &(sig);
-#line 144 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 142 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_0) = cs2cuda_global_namespace_MathBlockSoftDouble_ShiftRightJam_89da0b2437ea95e9(sig, csharp2cuda_i32_sub(1, ex)));
-#line 144 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 142 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     unsigned long long rb = ((sig) & (1023ull));
     unsigned long long* csharp2cuda_temp_1 = &(sig);
-#line 146 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 144 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     (*(csharp2cuda_temp_1) = csharp2cuda_u64_shr(((sig) + (512ull)), 10));
     if (((rb) == (512ull)))
-#line 147 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 147 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_2 = &(sig);
-#line 147 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
-#line 147 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_2) = ((csharp2cuda_temp_3) & ((~(1ull)))));
-#line 147 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 145 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (sub)
-#line 148 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 148 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return ((sign) | (sig));
-#line 148 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     return ((sign) | (((csharp2cuda_u64_shl(((unsigned long long)(csharp2cuda_i32_sub(ex, 1))), 52)) + (sig))));
-#line 141 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 84 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_ShiftRightJam_89da0b2437ea95e9(unsigned long long x, int d)
-#line 85 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     if (((d) <= (0)))
-#line 86 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 84 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 86 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 84 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return x;
-#line 86 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 84 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((d) >= (63)))
-#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 85 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 85 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_0;
-#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 85 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (((x) != (0ull)))
-#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 85 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 85 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_0 = 1ull;
-#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 85 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 85 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 85 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 85 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_0 = 0ull;
-#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 85 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 85 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return csharp2cuda_temp_0;
-#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 85 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     unsigned long long lost = ((x) & (((csharp2cuda_u64_shl(1ull, d)) - (1ull))));
     unsigned long long csharp2cuda_temp_1;
-#line 89 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (((lost) != (0ull)))
-#line 89 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 89 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_1 = 1ull;
-#line 89 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 89 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 89 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 89 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_1 = 0ull;
-#line 89 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 89 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     return ((csharp2cuda_u64_shr(x, d)) | (csharp2cuda_temp_1));
-#line 85 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 476 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 474 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_Sqrt_bd3bd0250e546faf(unsigned long long a)
-#line 477 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 475 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     unsigned long long s = ((a) & (9223372036854775808ull));
     int ea = csharp2cuda_i32_from_bits(((csharp2cuda_u64_shr(a, 52)) & (((unsigned long long)(2047)))));
@@ -10486,242 +10498,242 @@ __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_Sqrt_
     if (((ea) == (2047)))
     {
         if (((fa) != (0ull)))
-#line 483 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 481 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 483 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 481 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             return 9221120237041090560ull;
-#line 483 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 481 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
         unsigned long long csharp2cuda_temp_0;
-#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-        if (((s) != (0ull)))
-#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-        {
-#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-            csharp2cuda_temp_0 = 9221120237041090560ull;
-#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-        }
-#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-        else
-#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-        {
-#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-            csharp2cuda_temp_0 = a;
-#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-        }
-#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-        return csharp2cuda_temp_0;
 #line 482 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+        if (((s) != (0ull)))
+#line 482 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+        {
+#line 482 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+            csharp2cuda_temp_0 = 9221120237041090560ull;
+#line 482 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+        }
+#line 482 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+        else
+#line 482 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+        {
+#line 482 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+            csharp2cuda_temp_0 = a;
+#line 482 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+        }
+#line 482 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+        return csharp2cuda_temp_0;
+#line 480 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     bool csharp2cuda_temp_1;
-#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (((ea) == (0)))
-#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_1 = ((fa) == (0ull));
-#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_1 = false;
-#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (csharp2cuda_temp_1)
-#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return a;
-#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((s) != (0ull)))
-#line 487 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 485 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 487 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 485 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return 9221120237041090560ull;
-#line 487 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 485 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((ea) == (0)))
-#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int lz = csharp2cuda_i32_sub(cs2cuda_global_namespace_MathBlockSoftDouble_Clz64_a706a6fb1d768a62(fa), 11);
-#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_2 = &(fa);
-#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
-#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_2) = csharp2cuda_u64_shl(csharp2cuda_temp_3, lz));
-#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_4 = &(ea);
-#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_4) = csharp2cuda_i32_sub(1, lz));
-#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_5 = &(fa);
-#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_6 = *(csharp2cuda_temp_5);
-#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_5) = ((csharp2cuda_temp_6) | (4503599627370496ull)));
-#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 486 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     int e = csharp2cuda_i32_sub(ea, 1023);
     if (((csharp2cuda_i32_and(e, 1)) != (0)))
-#line 490 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 490 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_7 = &(fa);
-#line 490 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_8 = *(csharp2cuda_temp_7);
-#line 490 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_7) = csharp2cuda_u64_shl(csharp2cuda_temp_8, 1));
-#line 490 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_9 = &(e);
-#line 490 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int csharp2cuda_temp_10 = *(csharp2cuda_temp_9);
-#line 490 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_9) = csharp2cuda_i32_sub(csharp2cuda_temp_10, 1));
-#line 490 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 488 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     unsigned long long sig = cs2cuda_global_namespace_MathBlockSoftDouble_RootNewton_f1c525ed628ec4da(fa);
     return cs2cuda_global_namespace_MathBlockSoftDouble_RoundPack_3a442927819d4ba6(0ull, csharp2cuda_i32_add(csharp2cuda_i32_shr(e, 1), 1023), sig);
-#line 477 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 475 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 388 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 386 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_Sub_987abd19fac8cf55(unsigned long long a, unsigned long long b)
-#line 388 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 386 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
-#line 388 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 386 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     return cs2cuda_global_namespace_MathBlockSoftDouble_Add_f9aee319a006c9b4(a, ((b) ^ (9223372036854775808ull)));
-#line 388 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 386 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 232 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 230 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ unsigned int cs2cuda_global_namespace_MathBlockSoftDouble_ToSingle_beb6890c164566a0(unsigned long long a)
-#line 233 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 231 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     unsigned int sign = ((((unsigned int)(csharp2cuda_u64_shr(a, 32)))) & (2147483648u));
     int ea = csharp2cuda_i32_from_bits(((csharp2cuda_u64_shr(a, 52)) & (((unsigned long long)(2047)))));
     unsigned long long fa = ((a) & (4503599627370495ull));
     if (((ea) == (2047)))
-#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 235 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 235 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned int csharp2cuda_temp_0;
-#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 235 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         if (((fa) != (0ull)))
-#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 235 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 235 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_0 = 2143289344u;
-#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 235 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 235 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         else
-#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 235 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         {
-#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 235 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
             csharp2cuda_temp_0 = ((sign) | (2139095040u));
-#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 235 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         }
-#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 235 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return csharp2cuda_temp_0;
-#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 235 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     bool csharp2cuda_temp_1;
-#line 238 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 236 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (((ea) == (0)))
-#line 238 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 236 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 238 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 236 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_1 = ((fa) == (0ull));
-#line 238 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 236 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 238 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 236 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 238 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 236 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 238 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 236 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         csharp2cuda_temp_1 = false;
-#line 238 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 236 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 238 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 236 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     if (csharp2cuda_temp_1)
-#line 238 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 236 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 238 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 236 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         return sign;
-#line 238 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 236 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     if (((ea) == (0)))
-#line 239 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 239 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int lz = csharp2cuda_i32_sub(cs2cuda_global_namespace_MathBlockSoftDouble_Clz64_a706a6fb1d768a62(fa), 11);
-#line 239 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_2 = &(fa);
-#line 239 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
-#line 239 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_2) = csharp2cuda_u64_shl(csharp2cuda_temp_3, lz));
-#line 239 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         int* csharp2cuda_temp_4 = &(ea);
-#line 239 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_4) = csharp2cuda_i32_sub(1, lz));
-#line 239 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
-#line 239 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     else
-#line 239 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     {
-#line 239 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long* csharp2cuda_temp_5 = &(fa);
-#line 239 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         unsigned long long csharp2cuda_temp_6 = *(csharp2cuda_temp_5);
-#line 239 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
         (*(csharp2cuda_temp_5) = ((csharp2cuda_temp_6) | (4503599627370496ull)));
-#line 239 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
     }
     return cs2cuda_global_namespace_MathBlockSoftDouble_RoundPackSingle_15aba7f2111485ce(sign, csharp2cuda_i32_sub(ea, 896), csharp2cuda_u64_shl(fa, 10));
-#line 233 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 231 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
-#line 207 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 205 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 __device__ long long cs2cuda_global_namespace_MathBlockSoftDouble_TotalOrderKey_4c3a3c576a0c3176(unsigned long long a)
-#line 208 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+#line 206 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 {
     long long bits = csharp2cuda_i64_from_bits(a);
     long long csharp2cuda_temp_0;
-#line 210 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-    if (((bits) >= (0LL)))
-#line 210 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-    {
-#line 210 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-        csharp2cuda_temp_0 = bits;
-#line 210 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-    }
-#line 210 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-    else
-#line 210 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-    {
-#line 210 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-        csharp2cuda_temp_0 = csharp2cuda_i64_xor(bits, 9223372036854775807LL);
-#line 210 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-    }
-#line 210 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
-    return csharp2cuda_temp_0;
 #line 208 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+    if (((bits) >= (0LL)))
+#line 208 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+    {
+#line 208 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+        csharp2cuda_temp_0 = bits;
+#line 208 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+    }
+#line 208 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+    else
+#line 208 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+    {
+#line 208 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+        csharp2cuda_temp_0 = csharp2cuda_i64_xor(bits, 9223372036854775807LL);
+#line 208 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+    }
+#line 208 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
+    return csharp2cuda_temp_0;
+#line 206 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
 }
 
 #line 2286 "WindowModule.cs"

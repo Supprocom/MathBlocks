@@ -13,6 +13,8 @@ string? outputOption = null;
 string? openMathSampleOption = null;
 string? mathMlSampleOption = null;
 var profileVersion = 1;
+// UGG override: UGG7001
+// Why: command-line options are passed as name-value pairs.
 for (var index = 0; index < args.Length; index += 2)
 {
     switch (args[index])

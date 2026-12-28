@@ -38,6 +38,7 @@ public sealed class MathBlockOnePathSpeedTests(ITestOutputHelper log)
     [MemberData(nameof(Cases))]
     public void BothWaysAreTimed(string identity, int rows)
     {
+        ArgumentNullException.ThrowIfNull(identity);
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var inputs = Inputs(identity, rows);
         var output = new float[rows];

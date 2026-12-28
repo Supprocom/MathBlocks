@@ -14,7 +14,7 @@ public sealed class MathBlockTypeSignatureTests
 {
     // The pins move with the operation order of the standard catalog and with any signature; update them with the catalog.
     private const string StandardTableFingerprint = "1BB6319935002129F1142A7E52D0F8938F43F2E69D7BAC6885F240B12F6C1DC3";
-    private const string TypeRuleSourceFingerprint = "BE6D7857AEF24FA9B97CFF8CD7D95E3E6EDA91DBA4569C5A7630CBD469538684";
+    private const string TypeRuleSourceFingerprint = "862F77C6E1D39863B63F96127DDEAE2773765AABB9E4801F67E50E9FC3112A4F";
 
     private static readonly MathBlockCausality[] RowCausal = [MathBlockCausality.Pointwise, MathBlockCausality.Trailing, MathBlockCausality.Expanding];
 

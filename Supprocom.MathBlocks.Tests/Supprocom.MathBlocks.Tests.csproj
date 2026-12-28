@@ -35,6 +35,7 @@
     <!-- The bit-level primitives are internal and the library grants no friend assembly, so the tests compile their own copy of the sources. -->
     <Compile Include="..\Supprocom.MathBlocks\Core\Bits\MathBlockBits32.cs" Link="Bits\MathBlockBits32.cs" />
     <Compile Include="..\Supprocom.MathBlocks\Core\Bits\MathBlockBits64.cs" Link="Bits\MathBlockBits64.cs" />
+    <Compile Include="..\Supprocom.MathBlocks\MathBlockSampleSizes.cs" Link="Bits\MathBlockSampleSizes.cs" />
     <Compile Include="..\MathBlocks.CudaSourceGenerator\TranslationUnits\MathBlockBitsSweep.cs" Link="Bits\MathBlockBitsSweep.cs" />
     <Compile Include="..\Supprocom.MathBlocks\Core\Bits\MathBlockImplementation.cs" Link="Bits\MathBlockImplementation.cs" />
     <Compile Include="..\Supprocom.MathBlocks\Core\Bits\MathBlockImplementationChoices.cs" Link="Bits\MathBlockImplementationChoices.cs" />

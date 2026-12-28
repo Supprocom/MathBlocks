@@ -36,12 +36,12 @@ internal static class MathBlockTheilSenReference
     private static (long[] Units, int Exponent) Grid(ReadOnlySpan<float> values)
     {
         var largest = 0;
-        foreach (var value in values)
+        foreach (ref readonly var value in values)
             largest = Math.Max(largest, BitConverter.SingleToInt32Bits(value) & int.MaxValue);
         var exponent = (largest >> 23) - 127;
         var result = new long[values.Length];
         for (var index = 0; index < values.Length; index++)
-            result[index] = (long)Math.Round(values[index] * Math.ScaleB(1.0, 51 - exponent));
+            result[index] = (long)Math.Round(values[index] * Math.ScaleB(1.0, 51 - exponent), MidpointRounding.ToEven);
         return (result, exponent);
     }
 

@@ -155,7 +155,7 @@ public sealed class MathBlockOnePathTests
     private static string Bits(ReadOnlySpan<float> values)
     {
         var text = new StringBuilder().Append(values.Length).Append(':');
-        foreach (var value in values)
+        foreach (ref readonly var value in values)
             text.Append(' ').Append(BitConverter.SingleToUInt32Bits(value).ToString("x8", CultureInfo.InvariantCulture));
         return text.ToString();
     }

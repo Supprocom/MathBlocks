@@ -1935,9 +1935,9 @@
     <Description>This application identifies exact MathBlocks operation statistics.population-variance@1. It requires 1 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
-    <Name>op.statistics.pseudomedian.v1</Name>
+    <Name>op.statistics.pseudomedian.v2</Name>
     <Role>application</Role>
-    <Description>This application identifies exact MathBlocks operation statistics.pseudomedian@1. It requires 1 ordered arguments.</Description>
+    <Description>This application identifies exact MathBlocks operation statistics.pseudomedian@2. It requires 1 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
     <Name>op.statistics.raw-moment.v1</Name>
@@ -3005,9 +3005,9 @@
     <Description>This application identifies exact MathBlocks operation window-valid.statistics.population-variance@1. It requires 2 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
-    <Name>op.window-valid.statistics.pseudomedian.v1</Name>
+    <Name>op.window-valid.statistics.pseudomedian.v2</Name>
     <Role>application</Role>
-    <Description>This application identifies exact MathBlocks operation window-valid.statistics.pseudomedian@1. It requires 2 ordered arguments.</Description>
+    <Description>This application identifies exact MathBlocks operation window-valid.statistics.pseudomedian@2. It requires 2 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
     <Name>op.window-valid.statistics.raw-moment.v1</Name>
@@ -3040,9 +3040,9 @@
     <Description>This application identifies exact MathBlocks operation window-valid.statistics.spearman-correlation@1. It requires 3 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
-    <Name>op.window-valid.statistics.theil-sen-slope.v1</Name>
+    <Name>op.window-valid.statistics.theil-sen-slope.v2</Name>
     <Role>application</Role>
-    <Description>This application identifies exact MathBlocks operation window-valid.statistics.theil-sen-slope@1. It requires 3 ordered arguments.</Description>
+    <Description>This application identifies exact MathBlocks operation window-valid.statistics.theil-sen-slope@2. It requires 3 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
     <Name>op.window-valid.statistics.weighted-mean.v1</Name>
@@ -3270,9 +3270,9 @@
     <Description>This application identifies exact MathBlocks operation window.statistics.population-variance@1. It requires 3 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
-    <Name>op.window.statistics.pseudomedian.v1</Name>
+    <Name>op.window.statistics.pseudomedian.v2</Name>
     <Role>application</Role>
-    <Description>This application identifies exact MathBlocks operation window.statistics.pseudomedian@1. It requires 3 ordered arguments.</Description>
+    <Description>This application identifies exact MathBlocks operation window.statistics.pseudomedian@2. It requires 3 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
     <Name>op.window.statistics.raw-moment.v1</Name>
@@ -3305,9 +3305,9 @@
     <Description>This application identifies exact MathBlocks operation window.statistics.spearman-correlation@1. It requires 4 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
-    <Name>op.window.statistics.theil-sen-slope.v1</Name>
+    <Name>op.window.statistics.theil-sen-slope.v2</Name>
     <Role>application</Role>
-    <Description>This application identifies exact MathBlocks operation window.statistics.theil-sen-slope@1. It requires 4 ordered arguments.</Description>
+    <Description>This application identifies exact MathBlocks operation window.statistics.theil-sen-slope@2. It requires 4 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
     <Name>op.window.statistics.weighted-mean.v1</Name>

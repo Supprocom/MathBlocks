@@ -134,6 +134,8 @@ public sealed class MathBlockVersion2ContractTests
     [MemberData(nameof(WidthNineTheilSenWindows))]
     public void WindowTheilSenVersion2IsExactAtWidthNine(float[] x, float[] y)
     {
+        ArgumentNullException.ThrowIfNull(x);
+        ArgumentNullException.ThrowIfNull(y);
         var operation = MathBlockCatalog.Standard.Get(WindowTheilSenIdentifier, 2);
         var result = operation.Evaluate([MathBlockValue.Vector(x), MathBlockValue.Vector(y), MathBlockValue.Scalar(9f), MathBlockValue.Scalar(-99f)]);
         var expected = ExactAllPairsTheilSenMedian(x, y);
@@ -147,6 +149,7 @@ public sealed class MathBlockVersion2ContractTests
     [MemberData(nameof(LengthSixteenPseudomedianInputs))]
     public void PseudomedianVersion2IsExactAtLengthSixteen(float[] values)
     {
+        ArgumentNullException.ThrowIfNull(values);
         var scalarOperation = MathBlockCatalog.Standard.Get(PseudomedianIdentifier, 2);
         var windowOperation = MathBlockCatalog.Standard.Get(WindowPseudomedianIdentifier, 2);
         var expected = ExactAllPairsPseudomedian(values);

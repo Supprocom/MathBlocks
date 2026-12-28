@@ -8,10 +8,22 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 public sealed class MathBlockFormulaImportArrayTests
 {
+    private static readonly HashSet<string> ContainerNames = new(StringComparer.Ordinal)
+    {
+        "piecewise",
+        "piece",
+        "otherwise",
+        "vector",
+        "matrix",
+        "matrixrow",
+        "degree",
+        "momentabout"
+    };
+
     // One formula that is written in all three forms. A node is a variable, a number or an application of a standard operator.
     private sealed record Node(string Name, string Dictionary, Node[] Items)
     {
-        public bool IsContainer => Name is "piecewise" or "piece" or "otherwise" or "vector" or "matrix" or "matrixrow" or "degree" or "momentabout";
+        public bool IsContainer => ContainerNames.Contains(Name);
     }
 
     private static Node V(string name) => new(name, "variable", []);
@@ -53,9 +65,10 @@ public sealed class MathBlockFormulaImportArrayTests
 
     private static string Strict(Node node)
     {
-        if (node.Dictionary is "variable" or "number")
+        if (string.Equals(node.Dictionary, "variable", StringComparison.Ordinal) ||
+            string.Equals(node.Dictionary, "number", StringComparison.Ordinal))
             return Element(node);
-        if (node.Dictionary is "symbol")
+        if (string.Equals(node.Dictionary, "symbol", StringComparison.Ordinal))
             return $"<csymbol cd=\"s_data1\">{node.Name}</csymbol>";
         var (name, items) = Symbol(node);
         return $"<apply><csymbol cd=\"{node.Dictionary}\">{name}</csymbol>{string.Concat(items.Select(Strict))}</apply>";
@@ -63,11 +76,11 @@ public sealed class MathBlockFormulaImportArrayTests
 
     private static string OpenMath(Node node)
     {
-        if (node.Dictionary is "variable")
+        if (string.Equals(node.Dictionary, "variable", StringComparison.Ordinal))
             return $"<OMV name=\"{node.Name}\"/>";
-        if (node.Dictionary is "number")
+        if (string.Equals(node.Dictionary, "number", StringComparison.Ordinal))
             return $"<OMF dec=\"{node.Name}\"/>";
-        if (node.Dictionary is "symbol")
+        if (string.Equals(node.Dictionary, "symbol", StringComparison.Ordinal))
             return $"<OMS cd=\"s_data1\" name=\"{node.Name}\"/>";
         var (name, items) = Symbol(node);
         return $"<OMA><OMS cd=\"{node.Dictionary}\" name=\"{name}\"/>{string.Concat(items.Select(OpenMath))}</OMA>";

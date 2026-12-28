@@ -688,10 +688,10 @@ struct MathBlockSequencePathRun
     float value;
 };
 
-#line 42 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockMaskedWindow_AbsentSlot_266a34573e852804(int* present, int slot);
 
-#line 54 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 56 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockMaskedWindow_Expanding_e39840e81377067f(
     int kind,
     int validity,
@@ -707,10 +707,10 @@ __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockMaskedWindow_Expanding_e398
     float* values,
     int* valid);
 
-#line 30 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 32 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockMaskedWindow_IsFinite_5fb6c452404d2756(float value);
 
-#line 33 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 35 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockMaskedWindow_Minimum_eb4eae68d45315b7(float left, float right);
 
 #line 164 "SequencePathModule.cs"
@@ -822,54 +822,54 @@ __device__ bool mathblocks_sequence_variation_value(
     bool absolute,
     float* value);
 
-#line 42 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockMaskedWindow_AbsentSlot_266a34573e852804(int* present, int slot)
-#line 43 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
 {
     bool csharp2cuda_temp_0;
-#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     if (((slot) >= (0)))
-#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     {
-#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         int csharp2cuda_temp_1 = (present)[slot];
-#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         csharp2cuda_temp_0 = ((csharp2cuda_temp_1) != (0));
-#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     }
-#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     else
-#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     {
-#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         csharp2cuda_temp_0 = false;
-#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     }
-#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     bool usable = csharp2cuda_temp_0;
     int csharp2cuda_temp_2;
-#line 45 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     if (usable)
-#line 45 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     {
-#line 45 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         csharp2cuda_temp_2 = 0;
-#line 45 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     }
-#line 45 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     else
-#line 45 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     {
-#line 45 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         csharp2cuda_temp_2 = 1;
-#line 45 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     }
-#line 45 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     return csharp2cuda_temp_2;
-#line 43 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
 }
 
-#line 54 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 56 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockMaskedWindow_Expanding_e39840e81377067f(
     int kind,
     int validity,
@@ -884,41 +884,41 @@ __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockMaskedWindow_Expanding_e398
     float* decayTable,
     float* values,
     int* valid)
-#line 57 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
 {
     float decay = __fsub_rn(1.0f, first);
     if (((kind) == (0)))
     {
         float* csharp2cuda_temp_0 = &((decayTable)[0]);
-#line 61 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 63 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         (*(csharp2cuda_temp_0) = 1.0f);
         {
-#line 62 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             int d = 1;
-#line 62 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             while (true)
-#line 62 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             {
-#line 62 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (!(((d) <= (csharp2cuda_i32_add(maxMissing, 1)))))
-#line 62 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     break;
                 float* csharp2cuda_temp_2 = &((decayTable)[d]);
-#line 63 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 float csharp2cuda_temp_3 = (decayTable)[csharp2cuda_i32_sub(d, 1)];
-#line 63 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 (*(csharp2cuda_temp_2) = __fmul_rn(csharp2cuda_temp_3, decay));
-#line 62 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 int* csharp2cuda_temp_1 = &(d);
-#line 62 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
-#line 62 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             }
-#line 62 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         }
-#line 60 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     }
-#line 66 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 68 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     bool seeded = false;
     int seed = 0;
     int last = 0;
@@ -927,689 +927,689 @@ __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockMaskedWindow_Expanding_e398
     int absent = width;
     int finite = 1;
     {
-#line 73 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         int t = 0;
-#line 73 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         while (true)
-#line 73 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         {
-#line 73 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             if (!(((t) < (n))))
-#line 73 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 break;
             {
                 float value = (x)[t];
                 int csharp2cuda_temp_5 = (present)[t];
-#line 76 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 bool here = ((csharp2cuda_temp_5) != (0));
                 int delta = csharp2cuda_i32_sub(t, last);
                 bool csharp2cuda_temp_6;
-#line 78 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (!((!(seeded))))
-#line 78 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 78 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_6 = ((csharp2cuda_i32_sub(delta, 1)) > (maxMissing));
-#line 78 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 78 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 78 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 78 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_6 = true;
-#line 78 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 78 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 bool reseed = csharp2cuda_temp_6;
-#line 82 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 84 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 float a = 1.0f;
                 if (((kind) == (0)))
-#line 83 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 85 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
                     float* csharp2cuda_temp_7 = &(a);
-#line 84 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     int csharp2cuda_temp_8;
-#line 84 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     if (((delta) < (csharp2cuda_i32_add(maxMissing, 1))))
-#line 84 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     {
-#line 84 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         csharp2cuda_temp_8 = delta;
-#line 84 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     }
-#line 84 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     else
-#line 84 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     {
-#line 84 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         csharp2cuda_temp_8 = csharp2cuda_i32_add(maxMissing, 1);
-#line 84 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     }
-#line 84 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     float csharp2cuda_temp_9 = (decayTable)[csharp2cuda_temp_8];
-#line 84 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     (*(csharp2cuda_temp_7) = csharp2cuda_temp_9);
-#line 83 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
-                }
 #line 85 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+                }
+#line 87 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 float csharp2cuda_temp_10;
-#line 85 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (((delta) == (1)))
-#line 85 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 85 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_10 = first;
-#line 85 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 85 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 85 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 85 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_10 = __fsub_rn(1.0f, a);
-#line 85 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 85 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 float c = csharp2cuda_temp_10;
                 float csharp2cuda_temp_11;
-#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (reseed)
-#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_11 = value;
-#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_11 = __fadd_rn(__fmul_rn(c, value), __fmul_rn(a, state));
-#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 86 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 float average = csharp2cuda_temp_11;
-#line 89 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 float csharp2cuda_temp_12;
-#line 89 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (reseed)
-#line 89 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 89 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_12 = 0.0f;
-#line 89 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 89 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 89 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 89 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_12 = state;
-#line 89 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 89 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 float baseState = csharp2cuda_temp_12;
                 float csharp2cuda_temp_13;
-#line 90 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 92 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (reseed)
-#line 90 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 92 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 90 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 92 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_13 = 0.0f;
-#line 90 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 92 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 90 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 92 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 90 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 92 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 90 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 92 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_13 = minimum;
-#line 90 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 92 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 90 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 92 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 float baseMinimum = csharp2cuda_temp_13;
                 float summed = __fadd_rn(baseState, value);
                 float deviated = __fadd_rn(baseState, __fsub_rn(value, first));
                 float csharp2cuda_temp_14;
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (((value) >= (second)))
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_14 = 1.0f;
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     float csharp2cuda_temp_15;
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     if (((value) <= (first)))
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     {
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         csharp2cuda_temp_15 = (-(1.0f));
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     }
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     else
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     {
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         csharp2cuda_temp_15 = baseState;
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     }
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_14 = csharp2cuda_temp_15;
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 93 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 float raised = csharp2cuda_temp_14;
                 float reflectedMinimum = cs2cuda_Supprocom_MathBlocks_MathBlockMaskedWindow_Minimum_eb4eae68d45315b7(baseMinimum, summed);
                 float csharp2cuda_temp_16;
-#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (((kind) == (0)))
-#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_16 = average;
-#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
                     bool csharp2cuda_temp_17;
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     if (!(((kind) == (1))))
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     {
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         csharp2cuda_temp_17 = ((kind) == (4));
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     }
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     else
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     {
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         csharp2cuda_temp_17 = true;
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     }
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     float csharp2cuda_temp_18;
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     if (csharp2cuda_temp_17)
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     {
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         csharp2cuda_temp_18 = summed;
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     }
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     else
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     {
                         float csharp2cuda_temp_19;
-#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         if (((kind) == (2)))
-#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         {
-#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                             csharp2cuda_temp_19 = deviated;
-#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         }
-#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         else
-#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         {
-#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                             csharp2cuda_temp_19 = raised;
-#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         }
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         csharp2cuda_temp_18 = csharp2cuda_temp_19;
-#line 96 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     }
-#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_16 = csharp2cuda_temp_18;
-#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 95 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 float updated = csharp2cuda_temp_16;
-#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 float csharp2cuda_temp_20;
-#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (((kind) == (4)))
-#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_20 = __fsub_rn(summed, reflectedMinimum);
-#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_20 = updated;
-#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 98 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 float output = csharp2cuda_temp_20;
-#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 float* csharp2cuda_temp_21 = &(state);
-#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 float csharp2cuda_temp_22;
-#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (here)
-#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_22 = updated;
-#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_22 = state;
-#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 100 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 (*(csharp2cuda_temp_21) = csharp2cuda_temp_22);
                 float* csharp2cuda_temp_23 = &(minimum);
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 float csharp2cuda_temp_24;
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (here)
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     float csharp2cuda_temp_25;
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     if (((kind) == (4)))
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     {
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         csharp2cuda_temp_25 = reflectedMinimum;
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     }
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     else
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     {
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         csharp2cuda_temp_25 = baseMinimum;
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     }
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_24 = csharp2cuda_temp_25;
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_24 = minimum;
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 101 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 (*(csharp2cuda_temp_23) = csharp2cuda_temp_24);
                 int* csharp2cuda_temp_26 = &(seed);
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 bool csharp2cuda_temp_27;
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (here)
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_27 = reseed;
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_27 = false;
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 int csharp2cuda_temp_28;
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (csharp2cuda_temp_27)
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_28 = t;
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_28 = seed;
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 102 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 (*(csharp2cuda_temp_26) = csharp2cuda_temp_28);
                 bool* csharp2cuda_temp_29 = &(seeded);
-#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 105 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 bool csharp2cuda_temp_30;
-#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 105 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (!(seeded))
-#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 105 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 105 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_30 = here;
-#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 105 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 105 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 105 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 105 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_30 = true;
-#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 105 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 103 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 105 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 (*(csharp2cuda_temp_29) = csharp2cuda_temp_30);
                 int* csharp2cuda_temp_31 = &(last);
-#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 int csharp2cuda_temp_32;
-#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (here)
-#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_32 = t;
-#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_32 = last;
-#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 104 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 (*(csharp2cuda_temp_31) = csharp2cuda_temp_32);
-#line 107 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 int* csharp2cuda_temp_33 = &(absent);
-#line 107 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 int csharp2cuda_temp_34 = *(csharp2cuda_temp_33);
-#line 107 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 int csharp2cuda_temp_35 = cs2cuda_Supprocom_MathBlocks_MathBlockMaskedWindow_AbsentSlot_266a34573e852804(present, t);
-#line 107 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 int csharp2cuda_temp_36 = cs2cuda_Supprocom_MathBlocks_MathBlockMaskedWindow_AbsentSlot_266a34573e852804(present, csharp2cuda_i32_sub(t, width));
-#line 107 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 (*(csharp2cuda_temp_33) = csharp2cuda_i32_add(csharp2cuda_temp_34, csharp2cuda_i32_sub(csharp2cuda_temp_35, csharp2cuda_temp_36)));
                 int* csharp2cuda_temp_37 = &(finite);
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 bool csharp2cuda_temp_38;
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (here)
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     bool csharp2cuda_temp_39 = cs2cuda_Supprocom_MathBlocks_MathBlockMaskedWindow_IsFinite_5fb6c452404d2756(value);
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     bool csharp2cuda_temp_40;
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     if (csharp2cuda_temp_39)
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     {
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         csharp2cuda_temp_40 = cs2cuda_Supprocom_MathBlocks_MathBlockMaskedWindow_IsFinite_5fb6c452404d2756(output);
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     }
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     else
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     {
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         csharp2cuda_temp_40 = false;
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     }
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_38 = (!(csharp2cuda_temp_40));
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_38 = false;
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 int csharp2cuda_temp_41;
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (csharp2cuda_temp_38)
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_41 = 0;
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_41 = finite;
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 108 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 (*(csharp2cuda_temp_37) = csharp2cuda_temp_41);
                 bool csharp2cuda_temp_42;
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (here)
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_42 = ((csharp2cuda_i32_add(csharp2cuda_i32_sub(t, seed), 1)) >= (width));
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_42 = false;
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 bool csharp2cuda_temp_43;
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 if (csharp2cuda_temp_42)
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_43 = ((absent) <= (maxMissing));
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     csharp2cuda_temp_43 = false;
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 109 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 bool ok = csharp2cuda_temp_43;
                 if (((validity) == (0)))
-#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
                     float* csharp2cuda_temp_44 = &((values)[t]);
-#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     float csharp2cuda_temp_45;
-#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     if (ok)
-#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     {
-#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         csharp2cuda_temp_45 = output;
-#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     }
-#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     else
-#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     {
-#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         csharp2cuda_temp_45 = fill;
-#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     }
-#line 111 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     (*(csharp2cuda_temp_44) = csharp2cuda_temp_45);
-#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 else
-#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 {
-#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     int* csharp2cuda_temp_46 = &((valid)[t]);
-#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     int csharp2cuda_temp_47;
-#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     if (ok)
-#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     {
-#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         csharp2cuda_temp_47 = 1;
-#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     }
-#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     else
-#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     {
-#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                         csharp2cuda_temp_47 = 0;
-#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     }
-#line 113 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                     (*(csharp2cuda_temp_46) = csharp2cuda_temp_47);
-#line 110 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 }
-#line 74 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 76 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             }
-#line 73 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             int* csharp2cuda_temp_4 = &(t);
-#line 73 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_4));
-#line 73 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         }
-#line 73 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     }
-#line 116 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 118 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     return finite;
-#line 57 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
 }
 
-#line 30 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 32 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockMaskedWindow_IsFinite_5fb6c452404d2756(float value)
-#line 30 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 32 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
 {
-#line 30 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 32 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     return ((__fsub_rn(value, value)) == (0.0f));
-#line 30 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 32 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
 }
 
-#line 33 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 35 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockMaskedWindow_Minimum_eb4eae68d45315b7(float left, float right)
-#line 34 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 36 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
 {
     bool leftSmaller = ((left) < (right));
     bool rightSmaller = ((right) < (left));
     bool csharp2cuda_temp_0;
-#line 37 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 39 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     if (((left) == (0.0f)))
-#line 37 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 39 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     {
-#line 37 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 39 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         float csharp2cuda_temp_1 = __fdiv_rn(1.0f, left);
-#line 37 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 39 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         csharp2cuda_temp_0 = ((csharp2cuda_temp_1) < (0.0f));
-#line 37 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 39 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     }
-#line 37 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 39 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     else
-#line 37 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 39 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     {
-#line 37 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 39 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         csharp2cuda_temp_0 = false;
-#line 37 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 39 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     }
-#line 37 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 39 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     bool leftNegativeZero = csharp2cuda_temp_0;
     float csharp2cuda_temp_2;
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     if (leftSmaller)
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     {
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         csharp2cuda_temp_2 = left;
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     }
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     else
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     {
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         float csharp2cuda_temp_3;
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         if (rightSmaller)
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         {
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             csharp2cuda_temp_3 = right;
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         }
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         else
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         {
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             float csharp2cuda_temp_4;
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             if (leftNegativeZero)
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             {
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 csharp2cuda_temp_4 = left;
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             }
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             else
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             {
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
                 csharp2cuda_temp_4 = right;
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             }
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
             csharp2cuda_temp_3 = csharp2cuda_temp_4;
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         }
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
         csharp2cuda_temp_2 = csharp2cuda_temp_3;
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     }
-#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
     return csharp2cuda_temp_2;
-#line 34 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
+#line 36 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs"
 }
 
 #line 164 "SequencePathModule.cs"

@@ -306,9 +306,8 @@ public static partial class MathBlockFormulaInterchange
             parts.Add(state.Builder.Apply("vector.pair", 1, entries[index], entries[index + 1]));
         if (entries.Length % 2 != 0)
             parts[^1] = state.Builder.Apply("vector.append", 1, parts[^1], entries[^1]);
-        // Joined two by two, so that each element is copied a logarithmic number of times.
         // UGG override: UGG7001
-        // Why: pairwise concatenation terminates once all parts are reduced to the single result vector at parts[0].
+        // Why: pairwise concatenation (two by two, logarithmic copy depth) terminates once all parts are reduced to parts[0].
         while (parts.Count > 1)
         {
             var next = new List<int>((parts.Count + 1) / 2);

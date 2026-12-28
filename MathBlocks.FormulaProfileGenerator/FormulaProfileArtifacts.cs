@@ -9,7 +9,8 @@ namespace MathBlocks.FormulaProfileGenerator;
 /// <summary>Creates the generated artifacts of one Formula Interchange profile version.</summary>
 internal static class FormulaProfileArtifacts
 {
-    // The published profile versions.
+    // UGG override: UGG7001
+    // Why: published formula profiles are numbered consecutively starting at 1.
     internal const int FirstProfileVersion = 1, SecondProfileVersion = 2, ThirdProfileVersion = 3;
 
     private const string ContentDictionaryNamespace = "http://www.openmath.org/OpenMathCD";
@@ -407,7 +408,7 @@ internal static class FormulaProfileArtifacts
             ThirdProfileVersion => new(
                 "2026-12-28",
                 "2031-12-28",
-                "This content dictionary provides exact extension symbols for every operation in the MathBlocks 0.7.7 standard catalog."),
+                "This content dictionary provides exact extension symbols for every operation in the MathBlocks 0.7.5 standard catalog."),
             _ => throw new ArgumentOutOfRangeException(nameof(version))
         };
     }

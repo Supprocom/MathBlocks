@@ -136,7 +136,7 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
         {
             // Shares 0.27 to 0.32 and 0.69 to 0.73.
             var share = window % 2 == 0 ? 0.27 + (0.05 * random.NextDouble()) : 0.69 + (0.04 * random.NextDouble());
-            var ones = (int)Math.Round(share * width);
+            var ones = (int)Math.Round(share * width, MidpointRounding.ToEven);
             var values = new float[width];
             for (var index = 0; index < width; index++)
                 values[index] = (0.01f * random.NextSingle()) + (index < ones ? 1f : 0f);

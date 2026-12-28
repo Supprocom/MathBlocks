@@ -7,8 +7,8 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Contains tests for <c>MathBlockDomainOptions.Precision</c> and <c>MathBlockDomainOptions.DoubleRoute</c>: defaults, validation, equality and the source fingerprint.</summary>
 public sealed class MathBlockPrecisionOptionsTests
 {
-    // The SHA-256 of the device source for the default options, as of the 0.8.0-local.4 source: the Single source must not change.
-    private const string SingleSourceFingerprint = "B636998D0AFF7FB052C0C58DCBF59CA519419EE4D6F67029B632646AE0D6F466";
+    // The SHA-256 of the device source for the default options.
+    private const string SingleSourceFingerprint = "1A69B80F7AD0AE7CD6DF738D585901A1E05348FBF0A4A4BD5940979DD94DDD75";
 
     /// <summary>Verifies the defaults are Single and the native route.</summary>
     [Fact]

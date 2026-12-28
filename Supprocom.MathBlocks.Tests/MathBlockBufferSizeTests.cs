@@ -46,7 +46,7 @@ public sealed class MathBlockBufferSizeTests
         var expected = Message(() => MathBlockFormulaInterchange.Import(document, MathBlockFormulaFormat.OpenMath));
 
         Assert.Equal(BufferSize + 1, document.Length);
-        Assert.NotEqual(expected, Message(() => MathBlockFormulaInterchange.Import(document[..^1], MathBlockFormulaFormat.OpenMath)));
+        Assert.NotEqual(expected, Message(() => MathBlockFormulaInterchange.Import(document[..^1], MathBlockFormulaFormat.OpenMath)), StringComparer.Ordinal);
         using (var reader = new StringReader(document))
             Assert.Equal(expected, Message(() => MathBlockFormulaInterchange.Read(reader, MathBlockFormulaFormat.OpenMath)));
         using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(document)))

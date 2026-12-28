@@ -18,6 +18,7 @@ public sealed partial class MathBlockDocumentationCountTests
     [InlineData("formula/v3/README.md")]
     public void DocumentOperationCountsMatchStandardCatalog(string relativePath)
     {
+        ArgumentNullException.ThrowIfNull(relativePath);
         var root = FindRepositoryRoot();
         var fullPath = Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar));
         var normalized = Whitespace().Replace(File.ReadAllText(fullPath), " ");

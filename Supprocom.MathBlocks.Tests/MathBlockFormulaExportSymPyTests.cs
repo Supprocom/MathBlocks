@@ -205,7 +205,7 @@ public sealed class MathBlockFormulaExportSymPyTests
             ("transc1", "ln") => Math.Log((double)operands[0]),
             ("transc1", "log") => Math.Log((double)operands[1], (double)operands[0]),
             ("transc1", "sin") => Math.Sin((double)operands[0]),
-            ("set1", "set") => operands.Select(value => (double)value).ToArray(),
+            ("set1", "set") => operands.Cast<double>().ToArray(),
             ("minmax1", "max") => ((double[])operands[0]).Max(),
             ("minmax1", "min") => ((double[])operands[0]).Min(),
             _ => throw new InvalidOperationException($"Unknown standard symbol '{dictionary}:{name}'.")

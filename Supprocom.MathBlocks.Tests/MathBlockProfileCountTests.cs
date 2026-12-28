@@ -16,6 +16,6 @@ public sealed class MathBlockProfileCountTests
         var profiles = typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.MathBlockInterchangeProfiles", throwOnError: true)!;
         var count = (int)profiles.GetField(constant, BindingFlags.Static | BindingFlags.NonPublic)!.GetRawConstantValue()!;
 
-        Assert.Equal(count, document.Descendants().Count(element => element.Name.LocalName == "CDDefinition"));
+        Assert.Equal(count, document.Descendants().Count(element => string.Equals(element.Name.LocalName, "CDDefinition", StringComparison.Ordinal)));
     }
 }
