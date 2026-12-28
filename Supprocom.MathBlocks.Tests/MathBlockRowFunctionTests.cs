@@ -13,6 +13,12 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockRowFunctionTests
 {
     private const string Architecture = "compute_86";
+    private const string CacheDirectoryVariable = "MATHBLOCKS_TEST_PTX_CACHE";
+    private const string DefaultCacheDirectoryName = "mathblocks-test-cuda-cache";
+
+    private static readonly Lazy<(string Ptx, string? Error)[]> CompiledRowFunctions = new(
+        CompileRowFunctionCases,
+        LazyThreadSafetyMode.ExecutionAndPublication);
 
     // The row functions in the order of the signature constants (mathblocks_row_sum comes after them): the function's operation, its number of double arguments and the
     // opcode of the scalar dispatch case it mirrors, which the device test runs through the dispatch.
@@ -103,12 +109,9 @@ public sealed class MathBlockRowFunctionTests
     [InlineData(true)]
     public void AConsumerKernelThatCallsEveryRowFunctionCompilesWithNVRTC(bool configured)
     {
-        var options = configured ? Configured() : MathBlockDomainOptions.Default;
-        var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(MathBlockCudaDeviceModule.ComposeSource(CallEveryFunctionKernel(), options));
-
-        var bytes = (byte[])Compile.Invoke(null, [composed, "mathblocks-row-functions.cu", Architecture])!;
-
-        Assert.Contains(".entry mathblocks_row_probe", Encoding.UTF8.GetString(bytes), StringComparison.Ordinal);
+        var result = CompiledRowFunctions.Value[configured ? 1 : 0];
+        Assert.True(result.Error is null, result.Error);
+        Assert.Contains(".entry mathblocks_row_probe", result.Ptx, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies the kernel of the device test, which runs each operation through the scalar dispatch and its row function, compiles with NVRTC.</summary>
@@ -118,9 +121,9 @@ public sealed class MathBlockRowFunctionTests
     {
         var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(MathBlockCudaDeviceModule.ComposeSource(MathBlockRowFunctionDeviceTests.Kernel()));
 
-        var bytes = (byte[])Compile.Invoke(null, [composed, "mathblocks-row-dispatch.cu", Architecture])!;
+        var ptx = CompileCachedPtx(composed, "mathblocks-row-dispatch.cu");
 
-        Assert.Contains(".entry row_vs_dispatch", Encoding.UTF8.GetString(bytes), StringComparison.Ordinal);
+        Assert.Contains(".entry row_vs_dispatch", ptx, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies a kernel that calls add, divide, absolute and multiply with constants compiles to PTX with no call instruction: the functions are inlined.</summary>
@@ -128,9 +131,10 @@ public sealed class MathBlockRowFunctionTests
     [Trait("Category", "NvrtcInteropContract")]
     public void ARowFunctionCalledWithConstantsIsInlined()
     {
-        var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(MathBlockCudaDeviceModule.ComposeSource(InlineKernel));
+        var baseSource = MathBlockFusedNvrtcTests.PruneToScalarUnit(MathBlockCudaDeviceModule.Source);
+        var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(baseSource + "\n" + InlineKernel);
 
-        var ptx = Encoding.UTF8.GetString((byte[])Compile.Invoke(null, [composed, "mathblocks-row-inline.cu", Architecture])!);
+        var ptx = CompileCachedPtx(composed, "mathblocks-row-inline.cu");
 
         var start = ptx.IndexOf(".entry mathblocks_row_inline", StringComparison.Ordinal);
         Assert.True(start >= 0);
@@ -159,6 +163,95 @@ public sealed class MathBlockRowFunctionTests
 
         Assert.True(inGenerated.Length > 1000);
         Assert.Equal(inPrelude, inGenerated, StringComparer.Ordinal);
+    }
+
+    private static (string Ptx, string? Error)[] CompileRowFunctionCases()
+    {
+        var consumer = CallEveryFunctionKernel();
+        var results = new (string Ptx, string? Error)[2];
+        Parallel.For(
+            0,
+            2,
+            new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, 2) },
+            index =>
+            {
+                var options = index == 1 ? Configured() : MathBlockDomainOptions.Default;
+                var baseSource = MathBlockFusedNvrtcTests.PruneToScalarUnit(MathBlockCudaDeviceModule.GetSource(options));
+                var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(baseSource + "\n" + consumer);
+                try
+                {
+                    results[index] = (CompileCachedPtx(composed, "mathblocks-row-functions.cu"), null);
+                }
+                catch (InvalidOperationException exception)
+                {
+                    results[index] = (string.Empty, exception.Message);
+                }
+            });
+        return results;
+    }
+
+    private static string CompileCachedPtx(string composedSource, string sourceName)
+    {
+        var library = MathBlockCudaNvrtcLibrary.Current;
+        string[] keyOptions =
+        [
+            string.Create(CultureInfo.InvariantCulture, $"nvrtc={library.Major}.{library.Minor}"),
+            "architecture=" + Architecture,
+            "extension=.ptx",
+            "--fmad=false",
+            "--prec-div=true",
+            "--prec-sqrt=true",
+            "without-device=true"
+        ];
+        var key = MathBlockCudaTestModuleCache.Key(composedSource, sourceName, keyOptions);
+        var directory = Environment.GetEnvironmentVariable(CacheDirectoryVariable);
+        if (string.IsNullOrEmpty(directory))
+            directory = Path.Combine(Path.GetTempPath(), DefaultCacheDirectoryName);
+
+        _ = Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, key + ".ptx");
+        using var held = AcquireLock(Path.Combine(directory, key + ".lock"));
+        if (File.Exists(path))
+            return Encoding.UTF8.GetString(File.ReadAllBytes(path));
+
+        byte[] bytes;
+        try
+        {
+            bytes = (byte[])Compile.Invoke(null, [composedSource, sourceName, Architecture])!;
+        }
+        catch (TargetInvocationException exception) when (exception.InnerException is not null)
+        {
+            throw new InvalidOperationException(exception.InnerException.Message, exception.InnerException);
+        }
+
+        var temporary = Path.Combine(directory, key + "." + Guid.NewGuid().ToString("N") + ".tmp");
+        try
+        {
+            File.WriteAllBytes(temporary, bytes);
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporary))
+                File.Delete(temporary);
+        }
+
+        return Encoding.UTF8.GetString(bytes);
+    }
+
+    private static FileStream AcquireLock(string path)
+    {
+        while (true)
+        {
+            try
+            {
+                return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException exception) when (exception.GetType() == typeof(IOException))
+            {
+                Thread.Sleep(25);
+            }
+        }
     }
 
     private static string Extract(string text, string start, string end)

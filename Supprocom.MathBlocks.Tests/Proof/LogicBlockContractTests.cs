@@ -12,6 +12,8 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 public sealed class LogicBlockContractTests
 {
     private const string Architecture = "compute_86";
+    private const string CacheDirectoryVariable = "MATHBLOCKS_TEST_PTX_CACHE";
+    private const string DefaultCacheDirectoryName = "mathblocks-test-cuda-cache";
 
     private static readonly MethodInfo Compile = typeof(MathBlockCatalog).Assembly
         .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
@@ -79,26 +81,103 @@ public sealed class LogicBlockContractTests
     [Trait("Category", "NvrtcInteropContract")]
     public void AKernelThatDispatchesEveryLogicBlockCompilesWithNVRTC()
     {
+        // Route all 21 logic blocks through one constant-family call site per distinct family so NVRTC inlines mathblocks_operation_dispatch
+        // and eliminates uncalled families rather than compiling all 13 families across 21 separate call sites.
         var kernel = new StringBuilder(
-            "extern \"C\" __global__ void logic_dispatch(MathBlockSlot* slots)\n{\n    const MathBlockSlot* inputs[4] = { &slots[0], &slots[1], &slots[2], &slots[3] };\n");
+            "extern \"C\" __global__ void logic_dispatch(MathBlockSlot* slots, int which)\n" +
+            "{\n" +
+            "    const MathBlockSlot* inputs[4] = { &slots[0], &slots[1], &slots[2], &slots[3] };\n" +
+            "    int family = -1;\n" +
+            "    int opcode = 0;\n" +
+            "    int arity = 0;\n" +
+            "    switch (which)\n" +
+            "    {\n");
+        var families = new List<int>();
         for (var index = 0; index < LogicBlocks.All.Length; index++)
         {
-            var contract = MathBlockCudaDeviceModule.GetOperation(LogicBlocks.All[index]);
-            kernel.Append(CultureInfo.InvariantCulture, $"    mathblocks_operation_dispatch({(int)contract.Family}, {contract.Opcode}, inputs, {LogicBlocks.Arity(LogicBlocks.All[index])}, &slots[4]);\n");
+            var identity = LogicBlocks.All[index];
+            var contract = MathBlockCudaDeviceModule.GetOperation(identity);
+            var family = (int)contract.Family;
+            if (!families.Contains(family))
+                families.Add(family);
+            kernel.Append(CultureInfo.InvariantCulture, $"        case {index}: family = {family}; opcode = {contract.Opcode}; arity = {LogicBlocks.Arity(identity)}; break;\n");
         }
 
-        kernel.Append("}\n");
+        kernel.Append("        default: return;\n    }\n    switch (family)\n    {\n");
+        for (var index = 0; index < families.Count; index++)
+        {
+            var family = families[index];
+            kernel.Append(CultureInfo.InvariantCulture, $"        case {family}: mathblocks_operation_dispatch({family}, opcode, inputs, arity, &slots[4]); break;\n");
+        }
+
+        kernel.Append("        default: break;\n    }\n}\n");
         var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(MathBlockCudaDeviceModule.ComposeSource(kernel.ToString(), MathBlockDomainOptions.Default));
-        string ptx;
+        var ptx = CompileCachedPtx(composed, "mathblocks-logic-consumer.cu");
+
+        Assert.Contains(".entry logic_dispatch", ptx, StringComparison.Ordinal);
+    }
+
+    private static string CompileCachedPtx(string composedSource, string sourceName)
+    {
+        var library = MathBlockCudaNvrtcLibrary.Current;
+        string[] keyOptions =
+        [
+            string.Create(CultureInfo.InvariantCulture, $"nvrtc={library.Major}.{library.Minor}"),
+            "architecture=" + Architecture,
+            "extension=.ptx",
+            "--fmad=false",
+            "--prec-div=true",
+            "--prec-sqrt=true",
+            "without-device=true"
+        ];
+        var key = MathBlockCudaTestModuleCache.Key(composedSource, sourceName, keyOptions);
+        var directory = Environment.GetEnvironmentVariable(CacheDirectoryVariable);
+        if (string.IsNullOrEmpty(directory))
+            directory = Path.Combine(Path.GetTempPath(), DefaultCacheDirectoryName);
+
+        _ = Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, key + ".ptx");
+        using var held = AcquireLock(Path.Combine(directory, key + ".lock"));
+        if (File.Exists(path))
+            return Encoding.UTF8.GetString(File.ReadAllBytes(path));
+
+        byte[] bytes;
         try
         {
-            ptx = Encoding.UTF8.GetString((byte[])Compile.Invoke(null, [composed, "mathblocks-logic-consumer.cu", Architecture, false])!);
+            bytes = (byte[])Compile.Invoke(null, [composedSource, sourceName, Architecture, false])!;
         }
         catch (TargetInvocationException exception) when (exception.InnerException is not null)
         {
             throw new InvalidOperationException(exception.InnerException.Message, exception.InnerException);
         }
 
-        Assert.Contains(".entry logic_dispatch", ptx, StringComparison.Ordinal);
+        var temporary = Path.Combine(directory, key + "." + Guid.NewGuid().ToString("N") + ".tmp");
+        try
+        {
+            File.WriteAllBytes(temporary, bytes);
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporary))
+                File.Delete(temporary);
+        }
+
+        return Encoding.UTF8.GetString(bytes);
+    }
+
+    private static FileStream AcquireLock(string path)
+    {
+        while (true)
+        {
+            try
+            {
+                return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException exception) when (exception.GetType() == typeof(IOException))
+            {
+                Thread.Sleep(25);
+            }
+        }
     }
 }
