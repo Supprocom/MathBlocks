@@ -7,9 +7,6 @@ namespace Supprocom.MathBlocks.Cuda;
 // Finds NVRTC from an installed CUDA Toolkit. MathBlocks ships no NVRTC binary.
 internal static class MathBlocksNvrtcLoader
 {
-    // CUDA 12 is the first toolkit whose NVRTC uses the major-only Linux soname and the
-    // nvrtc64_<major>0_0.dll Windows name probed below. Every NVRTC entry point and option
-    // MathBlocks uses exists in it.
     // UGG override: UGG7001
     // Why: "C:" and the two backslashes of a UNC path are both two characters.
     private const int DriveLength = 2, UncPrefixLength = 2;
@@ -19,7 +16,7 @@ internal static class MathBlocksNvrtcLoader
     private const int MapsFieldCount = 6, MapsRangeEnds = 2;
 
     // UGG override: UGG7001
-    // Why: the oldest NVRTC release that has every entry point and option used here.
+    // Why: CUDA 12 is the first toolkit whose NVRTC uses the major-only Linux soname and nvrtc64_<major>0_0.dll Windows name probed below, and has every entry point and option used here.
     internal const int MinimumMajor = 12;
     internal const int MinimumMinor = 0;
 
@@ -172,6 +169,8 @@ internal static class MathBlocksNvrtcLoader
     {
         if (OperatingSystem.IsWindows() || !NativeLibrary.TryGetExport(handle, "nvrtcVersion", out var export))
             return candidate;
+        // UGG override: UGG3106
+        // Why: the map only names the file of the loaded library; where it cannot be read, as in a sandbox, the candidate name stands.
         try
         {
             var address = unchecked((ulong)export.ToInt64());
@@ -181,6 +180,8 @@ internal static class MathBlocksNvrtcLoader
                 if (fields.Length < MapsFieldCount)
                     continue;
                 var range = fields[0].Split('-');
+                // UGG override: UGG7001
+                // Why: a /proc/self/maps address range has a start and an end (2 parts separated by '-').
                 if (range.Length == MapsRangeEnds &&
                     ulong.TryParse(range[0], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var start) &&
                     ulong.TryParse(range[1], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var end) &&
@@ -190,8 +191,6 @@ internal static class MathBlocksNvrtcLoader
                 }
             }
         }
-        // UGG override: UGG3103
-        // Why: the map only names the file of the loaded library; where it cannot be read, as in a sandbox, the candidate name stands.
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
         }

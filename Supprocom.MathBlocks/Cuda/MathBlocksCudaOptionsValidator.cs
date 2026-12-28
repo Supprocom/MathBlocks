@@ -9,8 +9,6 @@ internal static class MathBlocksCudaOptionsValidator
 {
     private const string BudgetOption = nameof(MathBlocksCudaOptions.WindowScratchBudgetBytes);
 
-    // UGG override: UGG7001
-    // Why: a window scratch budget is at least one byte (1).
     private const int SmallestBudgetBytes = 1;
 
     // UGG override: UGG7001

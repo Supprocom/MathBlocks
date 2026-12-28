@@ -15,9 +15,8 @@ internal static class WindowCudaBlockCatalog
     internal const long ScratchBudgetBytes = 256L * 1024 * 1024;
     internal const int MaximumGridX = 65_535;
 
-    // The source number of the first window-masked form (opcode 118); the masked index is the source number minus this.
     // UGG override: UGG7001
-    // Why: the source number of the first masked form in the generated device table.
+    // Why: the source number of the first window-masked form (opcode 118) in the generated device table; the masked index is the source number minus this.
     internal const int FirstMaskedSource = 59;
     // UGG override: UGG7001
     // Why: the opcode of the first masked form in the generated device table.
@@ -40,9 +39,6 @@ internal static class WindowCudaBlockCatalog
     private const int TheilSenSlope = 22;
     private const int WeightedMean = 23;
     private const int WeightedPopulationVariance = 24;
-    private const int LongestTrueRun = 25;
-    private const int CentralMoment = 1;
-    private const int MaximumRelativeDecline = 27;
     private const int GiniImpurity = 38;
     private const int RawMoment = 16;
     private const int PowerVariation = 28;
@@ -54,6 +50,8 @@ internal static class WindowCudaBlockCatalog
     private const int Median = 47;
     private const int Quantile = 48;
     private const int Rank = 51;
+    // UGG override: UGG7001
+    // Why: the first window-accurate source number in the generated device table (opcode / 2 for window-accurate.sum@1).
     private const int AccurateSum = 53;
     private const int AccurateMean = 54;
     private const int AccuratePopulationVariance = 55;
@@ -244,26 +242,30 @@ internal static class WindowCudaBlockCatalog
         long target = blocksPerMultiprocessor * multiprocessorCount;
         long effectiveWidth = plannedWidth is > 0L ? plannedWidth.Value : 1L;
         long ends = rows >= effectiveWidth ? rows - effectiveWidth + 1L : 1L;
-        long leastGroup = Math.Max(4L * (plannedWidth ?? 0L), 4L * blockSize);
+        long leastGroup = plannedWidth is { } groupWidth ? Math.Max(4L * groupWidth, 4L * blockSize) : 4L * blockSize;
         long useful = leastGroup <= 0L ? 1L : Math.Max(1L, ends / leastGroup);
         return target < useful ? target : useful;
     }
 
     // The scratch of the per-window function of a source, which the other masked forms run on their gathered values.
-    private static long SourceScratch(int source, long width) => source switch
+    private static long SourceScratch(int source, long width)
     {
-        GeometricMean => width,
-        DistanceCorrelation or SpearmanCorrelation => width * 2,
-        // Two buffers of 64-bit numbers for a block's scan over its threads' count changes, three counts and one, in 4-byte scratch values.
-        KendallTauB => 12,
-        RecurrenceRate => 4,
-        TheilSenSlope => MathBlockTheilSen.ScratchValues(width),
-        AccurateSum or AccurateMean =>
-            MathBlockWindowAccurateSegment.ScratchValues(MathBlockWindowAccurateSegment.Sum, (int)width),
-        AccuratePopulationVariance or AccurateSampleVariance or AccuratePopulationStandardDeviation or AccurateSampleStandardDeviation
-            => MathBlockWindowAccurateSegment.ScratchValues(MathBlockWindowAccurateSegment.Moment, (int)width),
-        _ => 0
-    };
+        // UGG override: UGG7001
+        // Why: fixed per-thread scratch counts in 4-byte values required by the device kernels: KendallTauB uses 12 (two buffers of 64-bit scan sums: three counts and one) and RecurrenceRate uses 4.
+        return source switch
+        {
+            GeometricMean => width,
+            DistanceCorrelation or SpearmanCorrelation => width * 2,
+            KendallTauB => 12,
+            RecurrenceRate => 4,
+            TheilSenSlope => MathBlockTheilSen.ScratchValues(width),
+            AccurateSum or AccurateMean =>
+                MathBlockWindowAccurateSegment.ScratchValues(MathBlockWindowAccurateSegment.Sum, (int)width),
+            AccuratePopulationVariance or AccurateSampleVariance or AccuratePopulationStandardDeviation or AccurateSampleStandardDeviation
+                => MathBlockWindowAccurateSegment.ScratchValues(MathBlockWindowAccurateSegment.Moment, (int)width),
+            _ => 0
+        };
+    }
 
     // The sources whose input is two series (the others read one).
     internal static int SeriesCount(int source) => source is DistanceCorrelation or KendallTauB or LinearIntercept or LinearRSquared
@@ -337,14 +339,26 @@ internal static class WindowCudaBlockCatalog
     internal static long RowsPerThread(int source, long? width)
     {
         if (IsOrderStatistic(UnmaskedSource(source)))
-            return (MathBlockOrderStatistic.GroupRows(width ?? 0L, BlockSize) + BlockSize - 1L) / BlockSize;
+        {
+            if (width is not { } orderWidth)
+                return MathBlockOrderStatistic.WideRowsPerLane;
+            return (MathBlockOrderStatistic.GroupRows(orderWidth, BlockSize) + BlockSize - 1L) / BlockSize;
+        }
         if (source >= FirstMaskedSource)
             return 1;
         // The pair counts run in blocks of one run of rows each, which first goes over the width - 1 rows before it.
         if (source is KendallTauB or RecurrenceRate)
+        {
+            // UGG override: UGG7001
+            // Why: the 128-row threshold only sets how many consecutive rows one thread takes for speed and changes no result bit.
             return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
+        }
         if (source is >= AccurateSum)
-            return width ?? 256;
+        {
+            if (width is not { } accurateWidth)
+                return 256;
+            return accurateWidth;
+        }
         if (source is not DistanceCorrelation)
             return 1;
         if (width is not { } planned)
@@ -354,12 +368,8 @@ internal static class WindowCudaBlockCatalog
         return planned * 2 < 32 ? 32 : planned * 2;
     }
 
-    // The threads a launch of the sources below shares its series over: 32 blocks of 128. This is the best of the measured
-    // run lengths, not a property of a device: on an NVIDIA GeForce RTX 3060 Ti (38 multiprocessors), 23 Dec 2026, in
-    // kernel time at widths 89 and 256, about 27 to 44 blocks did better than 19 and fewer or 54 and more. The launch options name
-    // no number of blocks that fills a device.
     // UGG override: UGG7001
-    // Why: the number only sets how many consecutive rows one thread takes, so it changes speed and no result bit.
+    // Why: 32 blocks of 128 threads, chosen from measured kernel times (RTX 3060 Ti, 23 Dec 2026, widths 89 and 256); it only sets how many consecutive rows one thread takes for speed and changes no result bit.
     private const long SharedThreads = 4096;
 
     // The series shared over SharedThreads, held between lower and upper rows per thread.
