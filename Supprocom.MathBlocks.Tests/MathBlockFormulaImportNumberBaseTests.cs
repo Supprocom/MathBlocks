@@ -476,64 +476,204 @@ public sealed class MathBlockFormulaImportNumberBaseTests
         }
     }
 
-    /// <summary>Returns the bits of the 32-bit float nearest to the exact value (ties to the even significand), or null if it rounds beyond the largest float. Independent of the library: neighbours of an approximation are compared by exact cross multiplication.</summary>
+    /// <summary>Returns the bits of the 32-bit float nearest to the exact value (ties to the even significand), or null if it rounds beyond the largest float. Independent of the library: exact dyadic bracket and midpoint comparisons locate the nearest float.</summary>
     private static int? ExactNearestSingle(string text, int radix)
     {
-        var point = text.IndexOf('.', StringComparison.Ordinal);
-        var integerText = point < 0 ? text : text[..point];
-        var fractionText = point < 0 ? string.Empty : text[(point + 1)..];
-        var numerator = BigInteger.Zero;
-        foreach (var character in integerText + fractionText)
-            numerator = (numerator * radix) + (char.ToLowerInvariant(character) is >= 'a' ? char.ToLowerInvariant(character) - 'a' + 10 : character - '0');
-        return ExactNearestRatio(numerator, BigInteger.Pow(radix, fractionText.Length));
+        var span = text.AsSpan();
+        var point = span.IndexOf('.');
+        var integerDigits = point < 0 ? span : span[..point];
+        var fractionDigits = point < 0 ? ReadOnlySpan<char>.Empty : span[(point + 1)..].TrimEnd('0');
+        var integerValue = ParseBigIntegerInRadix(integerDigits, radix);
+        if (fractionDigits.IsEmpty)
+            return ExactNearestRatio(integerValue, BigInteger.One);
+        var denominator = RadixPow(radix, fractionDigits.Length);
+        var fractionValue = ParseBigIntegerInRadix(fractionDigits, radix);
+        var numerator = integerValue.IsZero
+            ? fractionValue
+            : integerValue.IsOne
+                ? denominator + fractionValue
+                : (integerValue * denominator) + fractionValue;
+        return ExactNearestRatio(numerator, denominator);
+    }
+
+    internal static BigInteger ParseBigIntegerInRadix(ReadOnlySpan<char> digits, int radix)
+    {
+        var trimmed = digits.TrimStart('0');
+        if (trimmed.IsEmpty)
+            return BigInteger.Zero;
+        if (radix == 2)
+            return ParseBinaryBigInteger(trimmed);
+        if (radix == 16)
+            return ParseHexBigInteger(trimmed);
+        var chunkSize = radix <= 10 ? 18 : 12;
+        if (trimmed.Length <= chunkSize)
+            return ParseSmallChunk(trimmed, radix);
+        var count = (trimmed.Length + chunkSize - 1) / chunkSize;
+        var values = new BigInteger[count];
+        var end = trimmed.Length;
+        for (var index = 0; index < count; index++)
+        {
+            var start = Math.Max(0, end - chunkSize);
+            values[index] = ParseSmallChunk(trimmed[start..end], radix);
+            end = start;
+        }
+        var power = BigInteger.Pow(radix, chunkSize);
+        while (count > 1)
+        {
+            var pairs = count >> 1;
+            for (var index = 0; index < pairs; index++)
+            {
+                var low = values[2 * index];
+                var high = values[(2 * index) + 1];
+                values[index] = high.IsZero
+                    ? low
+                    : low.IsZero
+                        ? high * power
+                        : low + (high * power);
+            }
+            if ((count & 1) != 0)
+                values[pairs] = values[count - 1];
+            count = (count + 1) >> 1;
+            if (count > 1)
+                power *= power;
+        }
+        return values[0];
+    }
+
+    private static BigInteger ParseBinaryBigInteger(ReadOnlySpan<char> digits)
+    {
+        var byteCount = (digits.Length + 7) >> 3;
+        var bytes = new byte[byteCount];
+        var bitIndex = (8 - (digits.Length & 7)) & 7;
+        var byteIndex = 0;
+        var current = 0;
+        foreach (var character in digits)
+        {
+            current = (current << 1) | (character - '0');
+            bitIndex++;
+            if (bitIndex == 8)
+            {
+                bytes[byteIndex++] = (byte)current;
+                current = 0;
+                bitIndex = 0;
+            }
+        }
+        return new BigInteger(bytes, isUnsigned: true, isBigEndian: true);
+    }
+
+    private static BigInteger ParseHexBigInteger(ReadOnlySpan<char> digits)
+    {
+        var byteCount = (digits.Length + 1) >> 1;
+        var bytes = new byte[byteCount];
+        var digitIndex = 0;
+        var byteIndex = 0;
+        if ((digits.Length & 1) != 0)
+            bytes[byteIndex++] = (byte)DigitValue(digits[digitIndex++]);
+        while (digitIndex < digits.Length)
+        {
+            bytes[byteIndex++] = (byte)((DigitValue(digits[digitIndex]) << 4) | DigitValue(digits[digitIndex + 1]));
+            digitIndex += 2;
+        }
+        return new BigInteger(bytes, isUnsigned: true, isBigEndian: true);
+    }
+
+    private static ulong ParseSmallChunk(ReadOnlySpan<char> digits, int radix)
+    {
+        var value = 0UL;
+        var factor = (ulong)radix;
+        foreach (var character in digits)
+            value = (value * factor) + (ulong)DigitValue(character);
+        return value;
+    }
+
+    private static int DigitValue(char character) =>
+        character switch
+        {
+            >= '0' and <= '9' => character - '0',
+            >= 'a' and <= 'z' => character - 'a' + 10,
+            _ => character - 'A' + 10
+        };
+
+    private static BigInteger RadixPow(int radix, int exponent)
+    {
+        if (exponent == 0)
+            return BigInteger.One;
+        var twos = BitOperations.TrailingZeroCount(radix);
+        var odd = radix >> twos;
+        var power = odd == 1 ? BigInteger.One : BigInteger.Pow(odd, exponent);
+        return twos == 0 ? power : power << (exponent * twos);
     }
 
     /// <summary>Returns the bits of the 32-bit float nearest to the positive ratio (ties to the even significand), or null if it rounds beyond the largest float.</summary>
     internal static int? ExactNearestRatio(BigInteger numerator, BigInteger denominator)
     {
+        const int maxFiniteBits = 0x7F7FFFFF;
         if (numerator.IsZero)
             return 0;
-        var approximateLog = BigInteger.Log(numerator, 2) - BigInteger.Log(denominator, 2);
-        if (approximateLog > 130)
+        var bitDiff = numerator.GetBitLength() - denominator.GetBitLength();
+        if (bitDiff > 128)
             return null;
-        // approximation from the leading bits
-        var approximate = ApproximateSingle(numerator, denominator);
-        var start = BitConverter.SingleToInt32Bits(approximate);
-        var best = int.MinValue;
-        BigInteger bestNum = 0, bestDen = 1;
-        for (var candidate = Math.Max(0, start - 3); candidate <= start + 3; candidate++)
+        if (bitDiff < -150)
+            return 0;
+        if (bitDiff >= 127 && CompareRatioToMidpoint(numerator, denominator, maxFiniteBits) >= 0)
+            return null;
+        var bits = Math.Min(BitConverter.SingleToInt32Bits(ApproximateSingle(numerator, denominator)), maxFiniteBits);
+        var movedDown = false;
+        while (bits > 0 && CompareRatioToFloat(numerator, denominator, bits) < 0)
         {
-            var candidateValue = BitConverter.Int32BitsToSingle(candidate);
-            if (float.IsInfinity(candidateValue) || float.IsNaN(candidateValue))
-                continue;
-            var (cn, cd) = ExactRatio(candidateValue);
-            // distance |numerator/denominator - cn/cd| as a fraction
-            var distanceNumerator = BigInteger.Abs((numerator * cd) - (cn * denominator));
-            var distanceDenominator = denominator * cd;
-            if (best == int.MinValue)
-            {
-                best = candidate; bestNum = distanceNumerator; bestDen = distanceDenominator;
-                continue;
-            }
-            var compare = (distanceNumerator * bestDen).CompareTo(bestNum * distanceDenominator);
-            if (compare < 0 || (compare == 0 && candidate % 2 == 0))
-            {
-                best = candidate; bestNum = distanceNumerator; bestDen = distanceDenominator;
-            }
+            bits--;
+            movedDown = true;
         }
-        // a value at or above the midpoint between the largest float and 2^128 is beyond range
-        var twoPow128 = BigInteger.One << 128;
-        var upper = twoPow128 - (BigInteger.One << 103);
-        if ((numerator).CompareTo(upper * denominator) >= 0)
-            return null;
-        return best;
+        if (!movedDown)
+        {
+            while (bits < maxFiniteBits && CompareRatioToFloat(numerator, denominator, bits + 1) >= 0)
+                bits++;
+        }
+        if (bits == maxFiniteBits)
+            return maxFiniteBits;
+        var compare = CompareRatioToMidpoint(numerator, denominator, bits);
+        if (compare < 0)
+            return bits;
+        if (compare > 0)
+            return bits + 1;
+        return (bits & 1) == 0 ? bits : bits + 1;
+    }
+
+    private static int CompareRatioToFloat(BigInteger numerator, BigInteger denominator, int bits)
+    {
+        var exponentField = bits >> 23;
+        var significand = exponentField == 0 ? bits : (bits & 0x7FFFFF) | 0x800000;
+        var power = Math.Max(exponentField, 1) - 150;
+        return CompareRatioToDyadic(numerator, denominator, significand, power);
+    }
+
+    private static int CompareRatioToMidpoint(BigInteger numerator, BigInteger denominator, int bits)
+    {
+        var exponentField = bits >> 23;
+        var significand = exponentField == 0 ? bits : (bits & 0x7FFFFF) | 0x800000;
+        var power = Math.Max(exponentField, 1) - 151;
+        return CompareRatioToDyadic(numerator, denominator, (2 * significand) + 1, power);
+    }
+
+    private static int CompareRatioToDyadic(BigInteger numerator, BigInteger denominator, int factor, int power)
+    {
+        if (factor == 0)
+            return numerator.Sign;
+        var scaledDenominator = denominator * factor;
+        if (power > 0)
+            return numerator.CompareTo(scaledDenominator << power);
+        if (power < 0)
+            return (numerator << -power).CompareTo(scaledDenominator);
+        return numerator.CompareTo(scaledDenominator);
     }
 
     private static float ApproximateSingle(BigInteger numerator, BigInteger denominator)
     {
-        var shift = (int)Math.Max(0, 64 - (numerator.GetBitLength() - denominator.GetBitLength()));
-        var quotient = (numerator << shift) / denominator;
-        var value = (double)quotient * Math.Pow(2, -shift);
+        var numeratorShift = (int)Math.Max(0L, numerator.GetBitLength() - 60);
+        var denominatorShift = (int)Math.Max(0L, denominator.GetBitLength() - 60);
+        var numeratorTop = (ulong)(numerator >> numeratorShift);
+        var denominatorTop = (ulong)(denominator >> denominatorShift);
+        var value = Math.ScaleB((double)numeratorTop / denominatorTop, numeratorShift - denominatorShift);
         return (float)value;
     }
 
