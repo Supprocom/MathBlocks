@@ -16,6 +16,7 @@ public sealed class MathBlockBitsDeviceSourceTests
 
     private static readonly string[] UnitFiles =
     [
+        Path.Combine("Supprocom.MathBlocks", "MathBlockSampleSizes.cs"),
         Path.Combine("Supprocom.MathBlocks", "Core", "Bits", "MathBlockBits32.cs"),
         Path.Combine("Supprocom.MathBlocks", "Core", "Bits", "MathBlockBits64.cs"),
         Path.Combine("MathBlocks.CudaSourceGenerator", "TranslationUnits", "MathBlockBitsSweep.cs"),
