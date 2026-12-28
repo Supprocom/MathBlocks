@@ -45,6 +45,24 @@ internal static unsafe class ComplexModule
     [CudaExternal(IsPure = true)]
     private static float mathblocks_natural_logarithm(float value) => throw new NotSupportedException();
 
+    [CudaExternal(IsPure = true)]
+    private static ulong cs2cuda_global_namespace_MathBlockSoftDouble_FromSingle_b6df1c6fa35ace59(uint f) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static ulong cs2cuda_global_namespace_MathBlockSoftDouble_Add_f9aee319a006c9b4(ulong a, ulong b) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static ulong cs2cuda_global_namespace_MathBlockSoftDouble_Sub_987abd19fac8cf55(ulong a, ulong b) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static ulong cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(ulong a, ulong b) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static ulong cs2cuda_global_namespace_MathBlockSoftDouble_Div_e0b15a19922764e8(ulong a, ulong b) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static uint cs2cuda_global_namespace_MathBlockSoftDouble_ToSingle_beb6890c164566a0(ulong a) => throw new NotSupportedException();
+
     public struct MathBlockComplexValue
     {
         public float real;
@@ -91,15 +109,32 @@ internal static unsafe class ComplexModule
         MathBlockComplexValue left,
         MathBlockComplexValue right)
     {
-        // MathBlockComplex.Divide: in doubles the squared magnitude of every single divisor is in range.
-        double a = left.real;
-        double b = left.imaginary;
-        double c = right.real;
-        double d = right.imaginary;
-        double reciprocal = 1.0 / (c * c + d * d);
-        return mathblocks_complex_make(
-            (float)((a * c + b * d) * reciprocal),
-            (float)((b * c - a * d) * reciprocal));
+        // MathBlockComplex.Divide: in binary64 the squared magnitude of every single divisor is in range.
+        // Uses the Window unit's software binary64 helpers so the device source emits no fp64 instructions.
+        ulong a = cs2cuda_global_namespace_MathBlockSoftDouble_FromSingle_b6df1c6fa35ace59((uint)BitConverter.SingleToInt32Bits(left.real));
+        ulong b = cs2cuda_global_namespace_MathBlockSoftDouble_FromSingle_b6df1c6fa35ace59((uint)BitConverter.SingleToInt32Bits(left.imaginary));
+        ulong c = cs2cuda_global_namespace_MathBlockSoftDouble_FromSingle_b6df1c6fa35ace59((uint)BitConverter.SingleToInt32Bits(right.real));
+        ulong d = cs2cuda_global_namespace_MathBlockSoftDouble_FromSingle_b6df1c6fa35ace59((uint)BitConverter.SingleToInt32Bits(right.imaginary));
+        ulong reciprocal = cs2cuda_global_namespace_MathBlockSoftDouble_Div_e0b15a19922764e8(
+            0x3FF0000000000000UL,
+            cs2cuda_global_namespace_MathBlockSoftDouble_Add_f9aee319a006c9b4(
+                cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(c, c),
+                cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(d, d)));
+        float real = BitConverter.Int32BitsToSingle(
+            (int)cs2cuda_global_namespace_MathBlockSoftDouble_ToSingle_beb6890c164566a0(
+                cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(
+                    cs2cuda_global_namespace_MathBlockSoftDouble_Add_f9aee319a006c9b4(
+                        cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(a, c),
+                        cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(b, d)),
+                    reciprocal)));
+        float imaginary = BitConverter.Int32BitsToSingle(
+            (int)cs2cuda_global_namespace_MathBlockSoftDouble_ToSingle_beb6890c164566a0(
+                cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(
+                    cs2cuda_global_namespace_MathBlockSoftDouble_Sub_987abd19fac8cf55(
+                        cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(b, c),
+                        cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(a, d)),
+                    reciprocal)));
+        return mathblocks_complex_make(real, imaginary);
     }
 
     [CudaDevice]

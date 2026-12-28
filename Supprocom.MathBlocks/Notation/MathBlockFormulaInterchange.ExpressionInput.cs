@@ -71,7 +71,10 @@ public static partial class MathBlockFormulaInterchange
         try
         {
             output = ParseExpression(expression, state, format, 0);
-            var program = state.Builder.Output(outputName, output).Build();
+            var program = PruneUnreachable(
+                state.Builder.Output(outputName, output).Build(),
+                outputName,
+                output);
             var exact = MathBlockOpenMath.Import(MathBlockOpenMath.Export(program), options.OpenMathOptions);
             return new MathBlockFormulaImportResult(
                 exact,
@@ -132,6 +135,61 @@ public static partial class MathBlockFormulaInterchange
         {
             throw new FormatException("The formula UTF-8 source is invalid.", exception);
         }
+    }
+
+    private static MathBlockProgram PruneUnreachable(MathBlockProgram program, string outputName, int rootNode)
+    {
+        var nodes = program.Nodes;
+        var reachable = new bool[nodes.Length];
+        var pending = new Stack<int>();
+        pending.Push(rootNode);
+        var reachableCount = 0;
+        while (pending.Count != 0)
+        {
+            var index = pending.Pop();
+            if (reachable[index])
+                continue;
+            reachable[index] = true;
+            reachableCount++;
+            var inputs = nodes[index].Inputs;
+            for (var inputIndex = 0; inputIndex < inputs.Length; inputIndex++)
+                pending.Push(inputs[inputIndex]);
+        }
+        if (reachableCount == nodes.Length)
+            return program;
+
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var remapped = new int[nodes.Length];
+        for (var index = 0; index < nodes.Length; index++)
+        {
+            if (!reachable[index])
+                continue;
+            var node = nodes[index];
+            remapped[index] = node.Kind switch
+            {
+                MathBlockProgramBuilder.NodeKind.Input =>
+                    builder.Input(node.InputName, node.Type),
+                MathBlockProgramBuilder.NodeKind.Constant =>
+                    builder.Constant(node.Value),
+                MathBlockProgramBuilder.NodeKind.Operation =>
+                    ApplyRemapped(builder, node, remapped),
+                _ => throw new InvalidOperationException(
+                    "The formula contains an unsupported node kind.")
+            };
+        }
+        return builder.Output(outputName, remapped[rootNode]).Build();
+    }
+
+    private static int ApplyRemapped(
+        MathBlockProgramBuilder builder,
+        MathBlockProgram.Node node,
+        int[] remapped)
+    {
+        var inputs = new int[node.Inputs.Length];
+        for (var index = 0; index < inputs.Length; index++)
+            inputs[index] = remapped[node.Inputs[index]];
+        var operation = node.AppliedOperation;
+        return builder.Apply(operation.Identifier, operation.Version, inputs);
     }
 
     private static MathBlockFormulaProfileDescriptor ProfileForOpenMath(
@@ -512,7 +570,7 @@ public static partial class MathBlockFormulaInterchange
                 element.LocalName);
             RequireOwnDefinition(element, written);
             RequireFormulaWhitespace(element);
-            if (TryParseArrayApplication(written, [.. element.Children], true, state, format, depth, out var built))
+            if (TryParseArrayApplication(written, CopyChildren(element.Children), true, state, format, depth, out var built))
             {
                 RegisterElementId(element, built, state);
                 return built;
@@ -767,6 +825,14 @@ public static partial class MathBlockFormulaInterchange
         }
         members = WithoutFirst(element.Children);
         return true;
+    }
+
+    private static List<FormulaXmlElement> CopyChildren(FormulaXmlElement[] children)
+    {
+        var list = new List<FormulaXmlElement>(children.Length);
+        for (var index = 0; index < children.Length; index++)
+            list.Add(children[index]);
+        return list;
     }
 
     private static List<FormulaXmlElement> WithoutFirst(IReadOnlyList<FormulaXmlElement> elements)

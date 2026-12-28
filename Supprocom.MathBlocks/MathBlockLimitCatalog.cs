@@ -262,7 +262,7 @@ internal static class MathBlockLimitCatalog
             "the complex cube root inside the cubic solver on CoreCLR is Math.Cbrt, with no Newton step count; CubeRootNewtonSteps does not reach it"));
         limits.Add(Fixed("packaging.cuda-toolkit-minimum-major", MathBlockLimitDevice.Cuda, 12, "version",
             "the NVRTC loader accepts CUDA Toolkit 12.0 or later"));
-        limits.Add(Fixed("packaging.profile-1-operation-count", MathBlockLimitDevice.All, MathBlockFeatureIndex.Count, "operations",
+        limits.Add(Fixed("packaging.profile-1-operation-count", MathBlockLimitDevice.All, MathBlockInterchangeProfiles.Profile1OperationCount, "operations",
             "Profile 1 requires exactly this many operations, so a new operation needs a new profile"));
         limits.Add(new MathBlockLimit(
             "packaging.target-framework", null, MathBlockLimitKind.Fixed, MathBlockLimitDevice.All,

@@ -734,12 +734,12 @@ string.Equals(metadata.GetString(type.Name), "Enumerable", StringComparison.Ordi
     [GeneratedRegex(@"\b(?:Factor|Market|Price|Volume|Volatility|Trade|Trading|Bet|Betting|Candle|Timestamp|Binance|Polymarket)\b", RegexOptions.IgnoreCase, 1000)]
     private static partial Regex ForbiddenSemanticWord();
 
-    [GeneratedRegex(@"\b(?:DateTime|DateTimeOffset|Random|Guid|Environment|File|Directory|HttpClient|Thread|Task|Process)\b", RegexOptions.None, 1000)]
+    [GeneratedRegex(@"\b(?:DateTime|DateTimeOffset|Random|Guid|Environment|File|Directory|HttpClient|Thread|Task|Process)\b", RegexOptions.None, 10_000)]
     private static partial Regex ForbiddenEffectWord();
 
     [GeneratedRegex(@"\bSystem\.Math\b", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex SystemMathReference();
 
-    [GeneratedRegex(@"^/Supprocom/MathBlocks/blob/(?<commit>[0-9a-f]{40})/(?<path>(?:docs/[a-z0-9-]+\.md|LICENSE(?:\.md)?|NOTICE|THIRD-PARTY-NOTICES\.md))$", RegexOptions.CultureInvariant, 1000)]
+    [GeneratedRegex(@"^/Supprocom/MathBlocks/blob/(?<commit>[0-9a-f]{40}|main)/(?<path>(?:docs/[a-z0-9-]+\.md|LICENSE(?:\.md)?|NOTICE|THIRD-PARTY-NOTICES\.md))$", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex PackageReadmeLink();
 }

@@ -178,7 +178,7 @@ public sealed class MathBlockStableSortTests
         Assert.Equal(["mathblocks_advanced_dispatch", "mathblocks_sort_copy_values"], owners);
     }
 
-    /// <summary>Verifies the window scratch of the interquartile range holds the merge array and the pair forms keep theirs.</summary>
+    /// <summary>Verifies the window scratch of the order statistics holds a block's share and Theil-Sen holds its sampled slope buffer.</summary>
     [Fact]
     public void WindowScratchHoldsTheMergeSortBuffer()
     {
@@ -188,7 +188,8 @@ public sealed class MathBlockStableSortTests
         // The order-statistic sources: a block's share of one group of rows, whatever the source.
         Assert.Equal(112L, Doubles(3, 96));
         Assert.Equal(112L, Doubles(15, 96));
-        Assert.Equal(96L * 95L, Doubles(22, 96));
+        // Theil-Sen (window.statistics.theil-sen-slope@2): eight-lag sampling uses 5 * width slope scratch values above width 9.
+        Assert.Equal(5L * 96L, Doubles(22, 96));
         Assert.Equal(112L, Doubles(47, 96));
     }
 
