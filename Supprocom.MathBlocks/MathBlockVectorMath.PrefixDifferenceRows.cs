@@ -26,8 +26,6 @@ public static partial class MathBlockVectorMath
     // UGG override: UGG7001
     // Why: the tile size of the prefix pass; speed only.
     private const int PrefixTileRows = 1024;
-    // UGG override: UGG7001
-    // Why: the word of four flag bytes that are all one.
     private const uint AllFourScaled = 0x0101_0101u;
     // UGG override: UGG7001
     // Why: 2^50 and 2^49, the thresholds of the scaled summation of tiny values.
@@ -266,13 +264,13 @@ public static partial class MathBlockVectorMath
         ref int number,
         ref int gap)
     {
-        // UGG override: UGG7001
-        // Why: IEEE single bit patterns: one step of the exponent field and the scale by it.
         const uint
             ExpOneBits = 1u << 23,
             EighthTinyBits = (124u - 100u) << 23,
             TinyBits = (127u - 100u) << 23,
             ScaleExp = 149u << 23;
+        // UGG override: UGG7001
+        // Why: 2^23, from which every IEEE single is an integer.
         const float TwoToThe23 = 8388608f;
         var signMask = Vector128.Create(0x7fff_ffff);
         var maxInt = Vector128.Create(int.MaxValue);
@@ -663,8 +661,6 @@ public static partial class MathBlockVectorMath
         uint beforeScWord)
     {
         const uint ScaleExp = 149u << 23;
-        // UGG override: UGG7001
-        // Why: 2^23, from which every IEEE single is an integer.
         const float TwoToThe23 = 8388608f;
         var beforeMasked = (beforeRaw.AsInt32() & continues).AsSingle();
         if ((afterScWord | beforeScWord) == 0u)

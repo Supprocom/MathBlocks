@@ -325,7 +325,10 @@ internal static class WindowMathBlocks
             .ResolveOutputType(MathBlockCollectionPrimitives.Map(definition.Sample, value => value.Type))
             .Unit;
         sample[^1] = MathBlockValue.Scalar(SampleFill, outputUnit);
-        var version = form.Source.Identifier is "statistics.pseudomedian" or "statistics.theil-sen-slope" ? 2 : 1;
+        var version = string.Equals(form.Source.Identifier, "statistics.pseudomedian", StringComparison.Ordinal) ||
+            string.Equals(form.Source.Identifier, "statistics.theil-sen-slope", StringComparison.Ordinal)
+            ? 2
+            : 1;
         var operation = MathBlockOperationFactory.CreateVersioned(
             $"{FormFamily}.{form.Source.Identifier}",
             version,
@@ -350,7 +353,10 @@ internal static class WindowMathBlocks
         var expected = new bool[definition.Expected.Length];
         for (var index = 0; index < expected.Length; index++)
             expected[index] = !float.IsNaN(definition.Expected[index]);
-        var version = form.Source.Identifier is "statistics.pseudomedian" or "statistics.theil-sen-slope" ? 2 : 1;
+        var version = string.Equals(form.Source.Identifier, "statistics.pseudomedian", StringComparison.Ordinal) ||
+            string.Equals(form.Source.Identifier, "statistics.theil-sen-slope", StringComparison.Ordinal)
+            ? 2
+            : 1;
         var operation = MathBlockOperationFactory.CreateVersioned(
             $"{ValidityFamily}.{form.Source.Identifier}",
             version,

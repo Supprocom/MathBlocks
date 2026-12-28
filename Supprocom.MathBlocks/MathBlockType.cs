@@ -7,6 +7,8 @@ namespace Supprocom.MathBlocks;
 /// <param name="Unit">The unit value.</param>
 /// <param name="Rows">The rows value.</param>
 /// <param name="Columns">The columns value.</param>
+// UGG override: UGG7002
+// Why: zero marks an unfixed dimension matching any count.
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct MathBlockType(
     MathBlockValueKind Kind,

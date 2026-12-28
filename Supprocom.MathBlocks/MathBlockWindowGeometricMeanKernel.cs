@@ -22,6 +22,8 @@ internal sealed class MathBlockWindowGeometricMeanKernel : MathBlockWindowPresen
         var count = series.Length;
         MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
         var ring = MathBlockWindowScratch.Logarithms(checked(width * 2));
+        // UGG override: UGG7001
+        // Why: preload the first width - 1 rows so the main loop starts at the first complete window.
         for (var row = 0; row < width - 1; row++)
         {
             var initialLog = Term(series, present, row);
@@ -29,6 +31,8 @@ internal sealed class MathBlockWindowGeometricMeanKernel : MathBlockWindowPresen
             ring[row + width] = initialLog;
         }
 
+        // UGG override: UGG7001
+        // Why: a window of width 1 wraps immediately to slot 0 instead of width - 1.
         var slot = width == 1 ? 0 : width - 1;
         var slots = new MathBlockPresentSlots(present, width, maxMissing);
         for (var end = width - 1; end < count; end++)

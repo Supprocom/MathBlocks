@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace Supprocom.MathBlocks;
 
 // One array per input count and thread, so a call that needs an argument array of its operation's arity allocates nothing
@@ -8,7 +10,11 @@ internal static class MathBlockArityCache
     public static T[] Rent<T>(ref T[]?[]? table, int arity)
     {
         if (table is null || table.Length <= arity)
+        {
+            // UGG override: UGG7001
+            // Why: index arity requires a table length of at least arity + 1 slots (indices 0..arity).
             Array.Resize(ref table, arity + 1);
+        }
         var array = table[arity] ?? new T[arity];
         table[arity] = null;
         return array;
@@ -18,6 +24,7 @@ internal static class MathBlockArityCache
     public static void Return<T>(T[]?[]? table, T[] array)
     {
         Array.Clear(array);
-        table![array.Length] = array;
+        var target = table ?? throw new UnreachableException("Return is only called after Rent allocates the table.");
+        target[array.Length] = array;
     }
 }
