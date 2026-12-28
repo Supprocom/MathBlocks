@@ -14,10 +14,14 @@ namespace Supprocom.MathBlocks;
 // from its hardware (MathBlockWindowDistanceCorrelationKernel), with the same bits.
 internal static unsafe class MathBlockDistanceWindow
 {
-    // The totals the caller holds for its slid window: 1 when they and the row sums hold a window, the two exponents,
-    // then P, Tx, Ty, sum a, sum b, and the last row's three 128-bit sums of products (a b, a a, b b), each low word then
-    // high word.
+    // UGG override: UGG7001
+    // Why: fixed state layout of 14 longs for a sliding window: valid flag (1), two exponents (2), P, Tx, Ty, sum a, sum b (5),
+    // and three 128-bit sums of products (a b, a a, b b) as low/high word pairs (6).
     public const int Totals = 14;
+
+    // UGG override: UGG7001
+    // Why: a 24-bit IEEE single significand shifted right by 25 or more bits is strictly below 0.5 and always rounds to 0.
+    private const int ShiftedOutShift = -25;
 
     // The most bits of a range for which every whole number fits a signed 64-bit one: the largest b with
     // width (width - 1) 2^(2b) below 2^63, which bounds P, Tx, Ty and every a[i] b[i], and puts
@@ -29,6 +33,8 @@ internal static unsafe class MathBlockDistanceWindow
         while (pairs > 0L)
         {
             length++;
+            // UGG override: UGG7001
+            // Why: halving by one bit per iteration counts the bit length of width * (width - 1).
             pairs >>= 1;
         }
         return (63 - length) / 2;
@@ -37,6 +43,8 @@ internal static unsafe class MathBlockDistanceWindow
     // The exponent of a double's bit pattern.
     private static int Exponent(ulong pattern)
     {
+        // UGG override: UGG7001
+        // Why: 2047 (0x7FF) masks the 11-bit biased exponent field of an IEEE 754 binary64 pattern.
         return (int)((pattern >> 52) & 2047UL) - 1023;
     }
 
@@ -73,6 +81,8 @@ internal static unsafe class MathBlockDistanceWindow
     {
         int pattern = System.BitConverter.SingleToInt32Bits(value);
         int field = (pattern >> 23) & 255;
+        // UGG override: UGG7001
+        // Why: 0x7FFFFF masks the 23-bit fraction field of an IEEE 754 binary32 pattern.
         uint mantissa = (uint)(pattern & 0x7FFFFF);
         if (field == 0)
             field = 1;
@@ -84,7 +94,7 @@ internal static unsafe class MathBlockDistanceWindow
         {
             units = (long)mantissa << (shift & 63);
         }
-        else if (shift > -25)
+        else if (shift > ShiftedOutShift)
         {
             uint whole = mantissa >> -shift;
             uint rest = mantissa & ((1U << -shift) - 1U);
@@ -153,6 +163,8 @@ internal static unsafe class MathBlockDistanceWindow
     // Whether the held window, one row earlier, is in the same units.
     public static bool Slides(long* totals, int exponentX, int exponentY)
     {
+        // UGG override: UGG7001
+        // Why: totals[0] is the held-window valid flag (1L when totals and row sums hold the previous window, 0L otherwise).
         return totals[0] == 1L && totals[1] == exponentX && totals[2] == exponentY;
     }
 
@@ -211,6 +223,8 @@ internal static unsafe class MathBlockDistanceWindow
     // high * 2^64 + low as a double: the unsigned low word rounded once from its two exact halves, then the sum rounded.
     private static ulong Wide(ulong low, long high)
     {
+        // UGG override: UGG7001
+        // Why: 0xFFFFFFFFUL masks the low 32-bit half of low so FromInt64 receives a non-negative 32-bit value without sign extension.
         ulong rounded = MathBlockSoftDouble.Add(
             MathBlockSoftDouble.Mul(MathBlockSoftDouble.FromInt64((long)(low >> 32)), MathBlockSoftDouble.FromInt64(1L << 32)),
             MathBlockSoftDouble.FromInt64((long)(low & 0xFFFFFFFFUL)));
@@ -221,6 +235,8 @@ internal static unsafe class MathBlockDistanceWindow
     // Empties the row sums and totals for a window that is built from its pairs.
     public static void Begin(long* totals, uint* sums, int width, int exponentX, int exponentY)
     {
+        // UGG override: UGG7001
+        // Why: sums stores the row-sum ring buffer for both series: width entries for a followed by width entries for b.
         for (int place = 0; place < 2 * width; place++)
             sums[place] = 0U;
         totals[0] = 0L;

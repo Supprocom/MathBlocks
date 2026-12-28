@@ -7,13 +7,19 @@ namespace Supprocom.MathBlocks;
 // Plain static methods over pointers, one source for CoreCLR and the device.
 internal static unsafe class MathBlockTheilSen
 {
+    // UGG override: UGG7001
+    // Why: windows wider than ExactWidthLimit sample 8 fixed lags spanning roughly 12% to 71% of the window width.
     private const int DistanceCount = 8;
+    // UGG override: UGG7001
+    // Why: up to width 9 there are at most 8 lags (at most 36 pairs), so all pairs are evaluated exactly without sampling.
     private const int ExactWidthLimit = 9;
 
     // Scratch floats one thread needs for one window of the given width. Widths up to nine use all pairs; wider windows
     // sample eight lags totaling under 4.8 * width pairs, bounded by 5 * width.
     internal static long ScratchValues(long width)
     {
+        // UGG override: UGG7001
+        // Why: a window of width 1 or less has no pairs of distinct observations, so zero slope scratch elements are needed.
         if (width <= 1L)
             return 0L;
         if (width <= ExactWidthLimit)
@@ -26,6 +32,8 @@ internal static unsafe class MathBlockTheilSen
     // difference, rise or slope is non-finite, all sampled pairs have equal x, or the median is non-finite.
     public static bool Row(float* x, float* y, int end, int width, float* scratch, float* value)
     {
+        // UGG override: UGG7001
+        // Why: a slope requires at least two points to form a pair (y[j] - y[i]) / (x[j] - x[i]).
         if (width < 2)
             return false;
         int first = end - width + 1;
@@ -66,7 +74,7 @@ internal static unsafe class MathBlockTheilSen
                 {
                     float rise = y[right] - y[left];
                     float slope = rise / difference;
-                    if (!float.IsFinite(rise) || !float.IsFinite(slope))
+                    if (!float.IsFinite(slope))
                         return -1;
                     slopes[slopeCount++] = slope + 0.0f;
                 }
@@ -94,16 +102,28 @@ internal static unsafe class MathBlockTheilSen
     {
         if (index == 0)
             return 125;
+        // UGG override: UGG7001
+        // Why: lag table slot 1 of the 8 fixed distances (207/1024 of window width).
         if (index == 1)
             return 207;
+        // UGG override: UGG7001
+        // Why: lag table slot 2 of the 8 fixed distances (295/1024 of window width).
         if (index == 2)
             return 295;
+        // UGG override: UGG7001
+        // Why: lag table slot 3 of the 8 fixed distances (373/1024 of window width).
         if (index == 3)
             return 373;
+        // UGG override: UGG7001
+        // Why: lag table slot 4 of the 8 fixed distances (449/1024 of window width).
         if (index == 4)
             return 449;
+        // UGG override: UGG7001
+        // Why: lag table slot 5 of the 8 fixed distances (536/1024 of window width).
         if (index == 5)
             return 536;
+        // UGG override: UGG7001
+        // Why: lag table slot 6 of the 8 fixed distances (627/1024 of window width).
         if (index == 6)
             return 627;
         return 731;
@@ -112,6 +132,8 @@ internal static unsafe class MathBlockTheilSen
     // Finds the median of count finite values normalized so every zero is +0.0f.
     private static float Median(float* values, int count)
     {
+        // UGG override: UGG7001
+        // Why: a single slope is already its own median.
         if (count == 1)
             return values[0];
         int lowerIndex = (count - 1) >> 1;
@@ -200,8 +222,12 @@ internal static unsafe class MathBlockTheilSen
     {
         int result = 0;
         int current = value;
+        // UGG override: UGG7001
+        // Why: floor(log2(value)) halts once current reaches 1 (2^0).
         while (current > 1)
         {
+            // UGG override: UGG7001
+            // Why: halving by one bit per iteration computes floor(log2(value)).
             current >>= 1;
             result++;
         }

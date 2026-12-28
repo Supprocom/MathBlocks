@@ -13,10 +13,12 @@ namespace Supprocom.MathBlocks;
 // Plain static methods over pointers, one source for CoreCLR and the device.
 internal static unsafe class MathBlockPseudomedian
 {
-    // The number of samples, even. It sets the error and the cost of every value.
+    // UGG override: UGG7001
+    // Why: fixed even sample count (16) balancing pseudomedian approximation error against per-value evaluation cost.
     internal const int Samples = 16;
 
-    // The floats of a float's bit pattern are 2^32, so halving the range between two of them ends in as many steps.
+    // UGG override: UGG7001
+    // Why: IEEE 754 binary32 has 2^32 bit patterns, so binary search over ordinal float values terminates in at most 32 halvings.
     private const int MostSteps = 32;
 
     internal static int Count(int width) => width < Samples ? width : Samples;
@@ -27,6 +29,8 @@ internal static unsafe class MathBlockPseudomedian
     {
         if (count == width)
             return index;
+        // UGG override: UGG7001
+        // Why: splits the sorted sample ranks into lower and upper mirrored halves so negating the data negates the samples.
         var lower = index < count / 2 ? index : count - 1 - index;
         var rank = (int)((2L * lower + 1L) * width / (2L * count));
         return lower == index ? rank : width - 1 - rank;
@@ -45,7 +49,11 @@ internal static unsafe class MathBlockPseudomedian
         var total = (long)width * (width + 1) / 2;
         var middle = (total - 1) / 2;
         var after = total / 2;
+        // UGG override: UGG7001
+        // Why: Walk outputs two counts: pairs strictly below the pivot (0) and pairs equal to it (1).
         long* tally = stackalloc long[2];
+        // UGG override: UGG7001
+        // Why: Walk outputs two neighbours: largest pair average below the pivot (0) and smallest above it (1).
         float* nearest = stackalloc float[2];
         Walk(sorted, words, first, last, width, estimate, tally, nearest);
         var below = tally[0];
@@ -55,7 +63,11 @@ internal static unsafe class MathBlockPseudomedian
         // The two middle pairs are on the two sides of the estimate, or one at it: each is the estimate or its neighbour.
         if (notAbove > middle && after >= below)
             return Middle(middle < below ? nearest[0] : estimate, after >= notAbove ? nearest[1] : estimate);
+        // UGG override: UGG7001
+        // Why: Walk outputs two sample-pair counts: pairs strictly below the estimate (0) and pairs equal to it (1).
         long* sampleTally = stackalloc long[2];
+        // UGG override: UGG7001
+        // Why: Walk outputs two sample-pair neighbours: largest pair average below the estimate (0) and smallest above it (1).
         float* sampleNearest = stackalloc float[2];
         Walk(samples, null, 0, count - 1, count, estimate, sampleTally, sampleNearest);
         // The rank among the samples' pair averages at the moved share, in halves of 1 / total: whole numbers, and the mirror
@@ -123,9 +135,13 @@ internal static unsafe class MathBlockPseudomedian
                 if (pair > largest)
                     largest = pair;
             }
+            // UGG override: UGG7001
+            // Why: notAbove + 1 is the first column past pairs not above pivot; clamping to index enforces upper-triangle pairs i <= j.
             var next = notAbove + 1 > index ? notAbove + 1 : index;
             if (next < width)
             {
+                // UGG override: UGG7001
+                // Why: notAbove + 1 > index selects aboveRank (first column past pivot) rather than diagonal rank i == j.
                 var pair = Average(value, sorted[notAbove + 1 > index ? aboveRank : rank] + 0.0f);
                 if (pair < smallest)
                     smallest = pair;
@@ -173,6 +189,8 @@ internal static unsafe class MathBlockPseudomedian
                     if (pair > largest)
                         largest = pair;
                 }
+                // UGG override: UGG7001
+                // Why: last + 1 is the first column past pairs not above trial; clamping to index enforces upper-triangle pairs i <= j.
                 var next = last + 1 > index ? last + 1 : index;
                 if (next < count)
                 {

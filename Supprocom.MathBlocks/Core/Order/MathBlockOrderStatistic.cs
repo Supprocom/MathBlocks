@@ -15,9 +15,13 @@ internal static unsafe class MathBlockOrderStatistic
     internal const int Rank = 4;
 
     // UGG override: UGG7001
-    // Why: short windows sort smaller groups so two blocks per multiprocessor stay in cache; wider windows sort 16 rows per lane.
+    // Why: windows up to ShortWidthLimit sort smaller groups so two blocks per multiprocessor stay in cache.
     internal const long ShortWidthLimit = 32L;
+    // UGG override: UGG7001
+    // Why: short windows (at most ShortWidthLimit) assign 8 window rows per lane to keep working sets in cache.
     internal const long ShortRowsPerLane = 8L;
+    // UGG override: UGG7001
+    // Why: wider windows assign 16 window rows per lane to amortize sorting and rank-set setup across more sliding rows.
     internal const long WideRowsPerLane = 16L;
 
     // The scratch of the order-statistic windows, one formula for the plan and the device. A block of lanes threads takes a
@@ -104,10 +108,10 @@ internal static unsafe class MathBlockOrderStatistic
         return MathBlockPseudomedian.Value(samples, count, width, sorted, words, smallest, largest);
     }
 
-    // Sliding a full window moves the members at a probability by a few places, so a run of rows keeps cursors instead of
-    // searching each row: Cursors ints, the ranks of the members at the kind's two lower probabilities, then the number of
-    // members below each. Start places them on the first full window, Track keeps the numbers across the removal (change -1)
-    // or the addition (1) of a member, and Value walks them to their places.
+    // UGG override: UGG7001
+    // Why: sliding a full window keeps two cursor pairs (4 ints): the ranks at the kind's two lower probabilities, then the
+    // count of members below each. Start places them on the first full window, Track updates counts across removal (-1) or
+    // addition (1), and Value walks them to their places instead of searching each row.
     internal const int Cursors = 4;
 
     internal static void Start(int kind, ulong* words, int* counts, int capacity, int width, float probability, int* cursor)
@@ -176,6 +180,8 @@ internal static unsafe class MathBlockOrderStatistic
         var upper = (int)System.MathF.Ceiling(position);
         var weight = position - lower;
         var lowerValue = sorted[rank];
+        // UGG override: UGG7001
+        // Why: a width-1 window has only one member, so there is no next member to interpolate with.
         if (width == 1)
             return lowerValue;
         var upperValue = upper == lower ? lowerValue : sorted[MathBlockRankSet.Next(words, rank)];
@@ -251,6 +257,8 @@ internal static unsafe class MathBlockOrderStatistic
         var lower = (int)System.MathF.Floor(position);
         var upper = (int)System.MathF.Ceiling(position);
         var weight = position - lower;
+        // UGG override: UGG7001
+        // Why: a width-1 window has no split element at index 1; its median absolute deviation is the single member's distance.
         if (width == 1)
             return Distance(words, counts, capacity, sorted, 0, median);
         var split = lower + 1;
