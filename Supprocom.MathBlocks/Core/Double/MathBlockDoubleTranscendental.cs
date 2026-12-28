@@ -46,9 +46,8 @@ internal static class MathBlockDoubleTranscendental
         LargeExponent = 56,
         MantissaHighBits = 20;
 
-    // e_exp.c, shared by every double function that reduces by ln 2: the Remez coefficients of the exponential, the hi/lo split of ln 2 and 1/ln 2.
     // UGG override: UGG7001
-    // Why: the Remez coefficients of fdlibm e_exp.c and its split of ln 2; another value changes the promised result bits.
+    // Why: the Remez coefficients of fdlibm e_exp.c, shared by every double function that reduces by ln 2, with the hi/lo split of ln 2 and 1/ln 2; another value changes the promised result bits.
     internal const double
         ExpP1 = 1.66666666666666019037e-01,
         ExpP2 = -2.77777777770155933842e-03,

@@ -39,7 +39,6 @@ internal static class MathBlockDoublePower
     private const double CbrtF = 1.60714285714285720630e+00;
     private const double CbrtG = 3.57142857142857150787e-01;
 
-    // e_pow.c
     // UGG override: UGG7001
     // Why: the constants of fdlibm e_pow.c; another value changes the promised result bits.
     private const double
@@ -148,6 +147,8 @@ internal static class MathBlockDoublePower
         }
 
         n += (ix >> 20) - 0x3ff;
+        // UGG override: UGG7001
+        // Why: the 20-bit fraction mask of an IEEE binary64 high word (fdlibm e_pow.c); masking keeps the fraction bits of the normalized argument.
         var j = ix & 0x000fffff;
         ix = j | 0x3ff00000;
         int k;
@@ -225,6 +226,8 @@ internal static class MathBlockDoublePower
             n = j + (0x00100000 >> (k + 1));
             k = ((n & MathBlockDoubleHighWords.Magnitude) >> 20) - 0x3ff;
             var tt = MathBlockDoubleWords.FromWords(n & ~(0x000fffff >> k), 0u);
+            // UGG override: UGG7001
+            // Why: the 20-bit fraction mask of an IEEE binary64 high word (fdlibm e_pow.c); masking extracts the integer part of the exponent product.
             n = ((n & 0x000fffff) | 0x00100000) >> (20 - k);
             if (j < 0)
                 n = -n;

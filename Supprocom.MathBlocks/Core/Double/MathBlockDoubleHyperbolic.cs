@@ -30,9 +30,8 @@ internal static class MathBlockDoubleHyperbolic
         LowerReductionExponent = 1024,
         UpperReductionExponent = 1025;
 
-    // The overflow threshold of sinh and cosh, 710.4758600739439 = 0x408633ce8fb9f87d: above it the result is infinite.
     // UGG override: UGG7001
-    // Why: the high word of the sinh and cosh overflow threshold of double; the argument above it has no finite result.
+    // Why: the high word of the sinh and cosh overflow threshold of double (710.4758600739439 = 0x408633ce8fb9f87d); the argument above it has no finite result.
     private const int OverflowHigh = 0x408633ce;
     // UGG override: UGG7001
     // Why: the low word of the same overflow threshold.
