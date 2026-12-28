@@ -122,22 +122,22 @@ internal static class MathBlockCudaTestPtx
 
         public byte[] Value => compiled.Value;
 
-        private byte[] Load() => ReadOrCompile(key, target, composedSource, sourceName, fmadOption);
+        private byte[] Load() => ReadOrCompile(key, target.Extension, () => target.Compile(composedSource, sourceName, fmadOption));
     }
 
-    private static byte[] ReadOrCompile(string key, CompilerTarget target, string composedSource, string sourceName, string fmadOption)
+    private static byte[] ReadOrCompile(string key, string extension, Func<byte[]> compile)
     {
         var directory = Environment.GetEnvironmentVariable(DirectoryVariable);
         if (string.IsNullOrEmpty(directory))
             directory = Path.Combine(Path.GetTempPath(), DefaultDirectoryName);
 
         _ = Directory.CreateDirectory(directory);
-        var path = Path.Combine(directory, key + target.Extension);
+        var path = Path.Combine(directory, key + extension);
         using var held = Acquire(Path.Combine(directory, key + ".lock"));
         if (File.Exists(path))
             return File.ReadAllBytes(path);
 
-        var binary = target.Compile(composedSource, sourceName, fmadOption);
+        var binary = compile();
         var temporary = Path.Combine(directory, key + "." + Guid.NewGuid().ToString("N") + ".tmp");
         try
         {
@@ -232,17 +232,61 @@ internal static class MathBlockCudaTestPtx
 
     private static string CompileDefaultUnmodifiedCompute86Ptx()
     {
-        var compile = typeof(MathBlockCatalog).Assembly
-            .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-            .GetMethod(
-                "CompilePtxWithoutDevice",
-                BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
-                [typeof(string), typeof(string), typeof(string)])!;
-        var bytes = (byte[])compile.Invoke(null, [MathBlockCudaDeviceModule.Source, "mathblocks.cu", "compute_86"])!;
+        var library = MathBlockCudaNvrtcLibrary.Current;
+        var source = MathBlockCudaDeviceModule.Source;
+        const string sourceName = "mathblocks.cu";
+        const string architecture = "compute_86";
+        string[] keyOptions =
+        [
+            $"nvrtc={library.Major}.{library.Minor}",
+            $"architecture={architecture}",
+            "extension=.ptx",
+            "--fmad=false",
+            "--prec-div=true",
+            "--prec-sqrt=true",
+            "units=unmodified"
+        ];
+        var key = MathBlockCudaTestModuleCache.Key(source, sourceName, keyOptions);
+        var bytes = ReadOrCompile(
+            key,
+            ".ptx",
+            () =>
+            {
+                var compile = typeof(MathBlockCatalog).Assembly
+                    .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
+                    .GetMethod(
+                        "CompilePtxWithoutDevice",
+                        BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
+                        [typeof(string), typeof(string), typeof(string)])!;
+                return (byte[])compile.Invoke(null, [source, sourceName, architecture])!;
+            });
         return Encoding.UTF8.GetString(bytes).TrimEnd('\0');
     }
 
-    // Keeps only the header and the closed 5-unit dependency set {Scalar, Vector, Complex, Probability, Elementwise} required by elementwise and fused kernels.
+    /// <summary>Extracts the <c>#line</c> sections originating from <c>MathBlockSoftDouble.cs</c> out of the Window translation unit.</summary>
+    internal static string ExtractSoftDoubleSection(string windowUnit)
+    {
+        ArgumentNullException.ThrowIfNull(windowUnit);
+        var builder = new StringBuilder();
+        var include = false;
+        var position = 0;
+        while (position < windowUnit.Length)
+        {
+            var nextNewline = windowUnit.IndexOf('\n', position);
+            var lineEnd = nextNewline < 0 ? windowUnit.Length : nextNewline + 1;
+            var line = windowUnit.AsSpan(position, lineEnd - position);
+            if (line.StartsWith("#line ", StringComparison.Ordinal))
+                include = line.Contains("MathBlockSoftDouble.cs\"", StringComparison.Ordinal);
+            if (include)
+                builder.Append(line);
+            position = lineEnd;
+        }
+
+        return builder.ToString();
+    }
+
+    // Keeps only the header, the closed 5-unit dependency set {Scalar, Vector, Complex, Probability, Elementwise},
+    // and the MathBlockSoftDouble section from the Window unit required by Scalar and Complex.
     private static string PruneToElementwiseFusedUnits(string baseSource)
     {
         var parts = baseSource.Split(UnitSeparator, StringSplitOptions.None);
@@ -252,19 +296,25 @@ internal static class MathBlockCudaTestPtx
             !parts[2].Contains("mathblocks_vector_dispatch", StringComparison.Ordinal) ||
             !parts[3].Contains("mathblocks_complex_dispatch", StringComparison.Ordinal) ||
             !parts[5].Contains("mathblocks_probability_dispatch", StringComparison.Ordinal) ||
+            !parts[12].Contains("mathblocks_window_dispatch", StringComparison.Ordinal) ||
             !parts[13].Contains("mathblocks_elementwise_dispatch", StringComparison.Ordinal))
         {
             return baseSource;
         }
 
+        var softDouble = ExtractSoftDoubleSection(parts[12]);
+        if (softDouble.Length == 0)
+            return baseSource;
+
         return new StringBuilder(
-                parts[0].Length + parts[1].Length + parts[2].Length + parts[3].Length + parts[5].Length + parts[13].Length + (5 * UnitSeparator.Length))
+                parts[0].Length + parts[1].Length + parts[2].Length + parts[3].Length + parts[5].Length + parts[13].Length + softDouble.Length + (5 * UnitSeparator.Length) + 1)
             .Append(parts[0])
             .Append(UnitSeparator).Append(parts[1])
             .Append(UnitSeparator).Append(parts[2])
             .Append(UnitSeparator).Append(parts[3])
             .Append(UnitSeparator).Append(parts[5])
             .Append(UnitSeparator).Append(parts[13])
+            .Append('\n').Append(softDouble)
             .ToString();
     }
 

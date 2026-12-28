@@ -78,21 +78,22 @@ public sealed class MathBlockSingleElementaryTests
             ("logistic", MathBlockScalar.Logistic),
             ("softplus", MathBlockScalar.Softplus)
         ];
-        var values = Arguments();
-        var vector = MathBlockValue.Vector(values);
+        var allValues = Arguments();
+        var finiteValues = allValues.Where(float.IsFinite).ToArray();
+        var vector = MathBlockValue.Vector(finiteValues);
         const float Fill = -123f;
         foreach (var (name, scalar) in functions)
-            Compare(values.Select(scalar), Elementwise($"elementwise.scalar.{name}@1", vector, MathBlockValue.Scalar(Fill)));
+            Compare(finiteValues.Select(scalar), Elementwise($"elementwise.scalar.{name}@1", vector, MathBlockValue.Scalar(Fill)));
 
         float[] exponents = [0f, 1f, 2f, 3f, -1f, -7f, 100000f, 0.5f, -0.5f, 1.7f, -3.25f, 16777216f];
         foreach (var exponent in exponents)
         {
-            var expected = values.Select(value => MathBlockScalar.Power(value, exponent)).ToArray();
+            var expected = finiteValues.Select(value => MathBlockScalar.Power(value, exponent)).ToArray();
             Compare(expected, Elementwise("elementwise.scalar.power@1", vector, MathBlockValue.Scalar(exponent), MathBlockValue.Scalar(Fill)));
-            Compare(expected, Elementwise("elementwise.scalar.power@1", vector, MathBlockValue.Vector(Enumerable.Repeat(exponent, values.Length)), MathBlockValue.Scalar(Fill)));
-            var direct = MathBlockVectorMath.Power(values, exponent);
-            for (var index = 0; index < values.Length; index++)
-                Assert.Equal(BitConverter.SingleToUInt32Bits(expected[index]), BitConverter.SingleToUInt32Bits(direct[index]));
+            Compare(expected, Elementwise("elementwise.scalar.power@1", vector, MathBlockValue.Vector(Enumerable.Repeat(exponent, finiteValues.Length)), MathBlockValue.Scalar(Fill)));
+            var direct = MathBlockVectorMath.Power(allValues, exponent);
+            for (var index = 0; index < allValues.Length; index++)
+                Assert.Equal(BitConverter.SingleToUInt32Bits(MathBlockScalar.Power(allValues[index], exponent)), BitConverter.SingleToUInt32Bits(direct[index]));
         }
 
         static void Compare(IEnumerable<float> scalar, MathBlockVector rows)

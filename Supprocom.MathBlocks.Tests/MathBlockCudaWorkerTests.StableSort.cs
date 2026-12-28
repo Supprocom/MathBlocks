@@ -29,10 +29,11 @@ public sealed partial class MathBlockCudaWorkerTests
     public async Task CUDAPairOrderStatisticsFinishInTimeAndMatchCoreCLRAsync(string source, int rows)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var operation = MathBlockCatalog.Standard.Get(source, MathBlockWindowTestSupport.SourceVersion(source));
         var failures = new List<string>();
         foreach (var (name, inputs) in CreatePairOrderCases(source, rows))
         {
-            var (program, _) = Standalone(source, inputs);
+            var program = BuildSingleOperationProgram(MathBlockCatalog.Standard, operation, inputs);
             var named = inputs.Select((input, index) => (Name: $"input-{index}", Input: input))
                 .ToDictionary(item => item.Name, item => item.Input, StringComparer.Ordinal);
             var coreclr = program.Evaluate(named)["result"];

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Supprocom.MathBlocks.Cuda;
@@ -25,6 +26,8 @@ public sealed partial class MathBlockCudaTestIdentityTests
     public void EveryOperationIdentityNamedInTheCUDATestDataExists()
     {
         var contracts = MathBlockCudaDeviceModule.Operations.Select(item => item.Identity).ToHashSet(StringComparer.Ordinal);
+        var currentVersionByName = MathBlockCudaDeviceModule.Operations
+            .ToDictionary(item => item.Identifier, item => item.Identity, StringComparer.Ordinal);
         var families = contracts.Select(identity => identity[..identity.IndexOf('.', StringComparison.Ordinal)]).ToHashSet(StringComparer.Ordinal);
         var missing = new SortedSet<string>(StringComparer.Ordinal);
         var checkedNames = new HashSet<string>(StringComparer.Ordinal);
@@ -36,7 +39,13 @@ public sealed partial class MathBlockCudaTestIdentityTests
                 var name = match.Groups["name"].Value;
                 if (NotIdentities.Contains(name) || !families.Contains(name[..name.IndexOf('.', StringComparison.Ordinal)]))
                     continue;
-                var identity = match.Groups["version"].Success ? name + match.Groups["version"].Value : name + "@1";
+                string identity;
+                if (match.Groups["version"].Success)
+                    identity = name + match.Groups["version"].Value;
+                else if (currentVersionByName.TryGetValue(name, out var currentIdentity))
+                    identity = currentIdentity;
+                else
+                    identity = name + "@1";
                 checkedNames.Add(identity);
                 if (!contracts.Contains(identity))
                     missing.Add($"{identity} ({Path.GetFileName(file)})");
@@ -46,7 +55,11 @@ public sealed partial class MathBlockCudaTestIdentityTests
         Assert.True(checkedNames.Count > 100, $"Only {checkedNames.Count} identities were found in the CUDA test sources.");
         Assert.True(missing.Count == 0, "These identities named in the CUDA test data are not CUDA operations: " + string.Join("; ", missing));
         foreach (var identity in checkedNames.Where(item => !item.StartsWith("window", StringComparison.Ordinal)))
-            Assert.NotNull(MathBlockCatalog.Standard.Get(identity[..identity.IndexOf('@', StringComparison.Ordinal)], 1));
+        {
+            var at = identity.IndexOf('@', StringComparison.Ordinal);
+            var version = int.Parse(identity.AsSpan(at + 1), CultureInfo.InvariantCulture);
+            Assert.NotNull(MathBlockCatalog.Standard.Get(identity[..at], version));
+        }
     }
 
     private static IEnumerable<string> CudaTestSources([CallerFilePath] string sourceFile = "")

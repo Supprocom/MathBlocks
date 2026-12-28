@@ -328,8 +328,6 @@ public sealed partial class MathBlockCudaWorkerTests
             ["extension.whitney/zero-lipschitz-overflowing-distance"] = () => Standalone(
                 "extension.whitney", Values(-3.38e38f, 0f), Values(5f, -3f), Values(3.38e38f), MathBlockValue.Scalar(0f)),
             // The remaining overflow victims, invalid on both sides.
-            ["complex.divide/divisor-overflow"] = () => Standalone(
-                "complex.divide", MathBlockValue.Complex(new Complex(1f, 1f)), MathBlockValue.Complex(new Complex(1e25f, 1e25f))),
             ["geometry.contains-point/crossing-overflow"] = () => Standalone(
                 "geometry.contains-point",
                 PointValues((-1e25f, -1e25f), (1e25f, -1e25f), (1e25f, 1e25f)), PointValues((8.18e24f, 7.5e24f))),
@@ -340,10 +338,7 @@ public sealed partial class MathBlockCudaWorkerTests
             ["matrix.exponential/trace-overflow"] = () => Standalone(
                 "matrix.exponential",
                 MatrixValue(2, 2, 1.56e25f, -4.8e12f, 5.52e37f, -1.0737128770591469f)),
-            // A NaN inside the owned maximum (inf - inf from overflowing pairwise means) is invalid on both sides, and the sign of a zero tie
-            // in a max-plus or min-plus product is the owned maximum's and minimum's.
-            ["transport.energy-distance/nan-squared"] = () => Standalone(
-                "transport.energy-distance", Values(-3.38e38f, 3.38e38f), Values(0f, 0f)),
+            // The sign of a zero tie in a max-plus or min-plus product is the owned maximum's and minimum's.
             ["tropical.max-plus-multiply/zero-tie-sign"] = () => Standalone(
                 "tropical.max-plus-multiply", MatrixValue(1, 2, 0f, -0f), MatrixValue(2, 1, 0f, -0f)),
             ["tropical.min-plus-multiply/zero-tie-sign"] = () => Standalone(

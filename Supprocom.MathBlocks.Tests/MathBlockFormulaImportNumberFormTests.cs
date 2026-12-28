@@ -185,9 +185,11 @@ public sealed class MathBlockFormulaImportNumberFormTests(ITestOutputHelper outp
     }
 
     // The import of one rational against the exact quotient formed with BigInteger, its time written out.
-    private void AssertRationalIsExact(string name, BigInteger numerator, BigInteger denominator)
+    private void AssertRationalIsExact(string name, BigInteger numerator, BigInteger denominator) =>
+        AssertRationalIsExact(name, numerator, denominator, $"{numerator}<sep/>{denominator}");
+
+    private void AssertRationalIsExact(string name, BigInteger numerator, BigInteger denominator, string content)
     {
-        var content = $"{numerator}<sep/>{denominator}";
         var expected = MathBlockFormulaImportNumberBaseTests.ExactNearestRatio(numerator, denominator);
         var watch = System.Diagnostics.Stopwatch.StartNew();
         if (expected is null)
@@ -226,19 +228,58 @@ public sealed class MathBlockFormulaImportNumberFormTests(ITestOutputHelper outp
     {
         var common = BigInteger.Pow(10, 99_992) * 7;
         common += common / 9;
+        var commonText = new string('7', 99_993);
         var numerator = common * 16_777_217;
         var denominator = common * 16_777_216;
-        AssertRationalIsExact("half-way", numerator, denominator);
-        AssertRationalIsExact("just above", numerator + 1, denominator);
-        AssertRationalIsExact("just below", numerator - 1, denominator);
+        var numeratorText = Times(commonText, 16_777_217);
+        var denominatorText = Times(commonText, 16_777_216);
+        AssertRationalIsExact("half-way", numerator, denominator, $"{numeratorText}<sep/>{denominatorText}");
+        AssertRationalIsExact("just above", numerator + 1, denominator, $"{IncrementDecimal(numeratorText)}<sep/>{denominatorText}");
+        AssertRationalIsExact("just below", numerator - 1, denominator, $"{DecrementDecimal(numeratorText)}<sep/>{denominatorText}");
         var random = new Random(20261226);
         var digits = new char[200_000];
         for (var index = 0; index < digits.Length; index++)
             digits[index] = (char)('0' + random.Next(index % 100_000 == 0 ? 1 : 0, 10));
+        var randomNumeratorText = new string(digits, 0, 100_000);
+        var randomDenominatorText = new string(digits, 100_000, 100_000);
         AssertRationalIsExact(
             "random",
-            BigInteger.Parse(new string(digits, 0, 100_000), NumberStyles.None, CultureInfo.InvariantCulture),
-            BigInteger.Parse(new string(digits, 100_000, 100_000), NumberStyles.None, CultureInfo.InvariantCulture));
+            MathBlockFormulaImportNumberBaseTests.ParseBigIntegerInRadix(randomNumeratorText, 10),
+            MathBlockFormulaImportNumberBaseTests.ParseBigIntegerInRadix(randomDenominatorText, 10),
+            $"{randomNumeratorText}<sep/>{randomDenominatorText}");
+    }
+
+    private static string IncrementDecimal(string digits)
+    {
+        var result = digits.ToCharArray();
+        for (var index = result.Length - 1; index >= 0; index--)
+        {
+            if (result[index] < '9')
+            {
+                result[index]++;
+                return new string(result);
+            }
+            result[index] = '0';
+        }
+        var grown = new char[result.Length + 1];
+        grown[0] = '1';
+        result.AsSpan().CopyTo(grown.AsSpan(1));
+        return new string(grown);
+    }
+
+    private static string DecrementDecimal(string digits)
+    {
+        var result = digits.ToCharArray();
+        for (var index = result.Length - 1; index >= 0; index--)
+        {
+            if (result[index] > '0')
+            {
+                result[index]--;
+                return result[0] == '0' && result.Length > 1 ? new string(result, 1, result.Length - 1) : new string(result);
+            }
+            result[index] = '9';
+        }
+        return "0";
     }
 
     private static string Times(string digits, int factor)

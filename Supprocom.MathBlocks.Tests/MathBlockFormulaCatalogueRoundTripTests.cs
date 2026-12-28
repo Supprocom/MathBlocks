@@ -11,6 +11,8 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests
 {
     private static readonly MathBlockFormulaFormat[] Formats = [MathBlockFormulaFormat.ContentMathMl, MathBlockFormulaFormat.OpenMath];
 
+    private static readonly MathBlocksCoreCLRWorker SequentialWorker = new(maximumConcurrency: 1);
+
     private const int Levels = 3;
 
     // One formula: a variable, a written number or an operation on formulas.
@@ -67,10 +69,53 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests
                 ? MathBlockOpenMathValueText(result)
                 : "invalid: " + result.InvalidReason;
         }
-        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException or NotSupportedException)
+        catch (AggregateException exception) when (AreExpectedEvaluationExceptions(exception))
         {
-            return exception.GetType().Name + ": " + exception.Message;
+            return SequentialFailureOutcome(program, values, exception);
         }
+        catch (Exception exception) when (IsExpectedEvaluationException(exception))
+        {
+            return FormatEvaluationException(exception);
+        }
+    }
+
+    private static bool IsExpectedEvaluationException(Exception exception) =>
+        exception is ArgumentException or InvalidOperationException or OverflowException or NotSupportedException;
+
+    private static bool AreExpectedEvaluationExceptions(AggregateException exception)
+    {
+        var inner = exception.Flatten().InnerExceptions;
+        if (inner.Count == 0)
+            return false;
+        foreach (var item in inner)
+        {
+            if (!IsExpectedEvaluationException(item))
+                return false;
+        }
+        return true;
+    }
+
+    private static string FormatEvaluationException(Exception exception) =>
+        exception.GetType().Name + ": " + exception.Message;
+
+    private static string SequentialFailureOutcome(
+        MathBlockProgram program,
+        Dictionary<string, MathBlockValue> values,
+        AggregateException parallelException)
+    {
+        try
+        {
+            _ = SequentialWorker.Execute(program, values);
+        }
+        catch (Exception exception) when (IsExpectedEvaluationException(exception))
+        {
+            return FormatEvaluationException(exception);
+        }
+
+        var inner = parallelException.Flatten().InnerExceptions;
+        return string.Join(
+            "; ",
+            inner.Select(FormatEvaluationException).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
     }
 
     // The canonical export of a constant holds every bit of a value of any kind.
