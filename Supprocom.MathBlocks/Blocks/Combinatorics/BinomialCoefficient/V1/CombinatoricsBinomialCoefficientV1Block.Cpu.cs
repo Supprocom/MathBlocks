@@ -22,7 +22,7 @@ public static partial class MathBlockProbability
         for (var index = 1; index <= k; index++)
         {
             result = result * (float)(n - k + index) / index;
-            // Once result reaches +Infinity, every remaining factor is positive and finite, so it stays +Infinity.
+            // Once result reaches +Infinity, every remaining multiplier is positive and finite, so it stays +Infinity.
         }
 
         if (float.IsPositiveInfinity(result))

@@ -17,20 +17,32 @@ public sealed class MathBlockCaughtFailureTests
         return builder.Output("result", builder.Constant(MathBlockValue.Scalar(value))).Build();
     }
 
-    /// <summary>Verifies a pair-count overflow in a window kernel, an arithmetic failure, gives the invalid result through the span evaluation.</summary>
+    private static MathBlockProgram OutsideProfileProgram()
+    {
+        var operation = new MathBlockOperation(
+            "custom.identity",
+            1,
+            1,
+            types => types[0],
+            inputs => inputs[0],
+            [new MathBlockRegressionCase("identity", [MathBlockValue.Scalar(1f)], MathBlockValue.Scalar(1f))],
+            new MathBlockPerformanceCase([MathBlockValue.Scalar(1f)]));
+        var builder = new MathBlockProgramBuilder(new MathBlockRegistry([operation]));
+        var input = builder.Input("input", MathBlockType.Scalar());
+        return builder.Output("result", builder.Apply(operation.Identifier, operation.Version, input)).Build();
+    }
+
+    /// <summary>Verifies a pair-count overflow in the all-pairs Theil-Sen slope operation, an arithmetic failure, gives the invalid result.</summary>
     [Fact]
     public void AnArithmeticFailureIsTheInvalidResult()
     {
-        const int width = 65_537;
-        var contract = MathBlockCudaDeviceModule.GetOperation("window.statistics.theil-sen-slope@2");
-        var series = MathBlockValue.Vector(new float[width]);
+        const int count = 65_537;
+        var operation = MathBlockCatalog.Standard.Get("statistics.theil-sen-slope", 1);
+        var series = MathBlockValue.Vector(new float[count]);
 
-        var evaluation = contract.EvaluateCoreCLR(
-            [series, series, MathBlockValue.Scalar(width), MathBlockValue.Scalar(-9f)],
-            new float[width],
-            MathBlockDomainOptions.Default);
+        var result = operation.Evaluate(series, series);
 
-        Assert.False(evaluation.IsValid);
+        Assert.False(result.IsValid);
     }
 
     /// <summary>Verifies a missing-row maximum of the window width, an argument failure, gives the invalid result through the span evaluation.</summary>
@@ -82,12 +94,13 @@ public sealed class MathBlockCaughtFailureTests
 
     /// <summary>Verifies each failure of a formula export is the validation result with its own code.</summary>
     [Theory]
-    [InlineData("", 1f, MathBlockFormulaDiagnosticCode.InvalidOutputName)]
-    [InlineData("missing", 1f, MathBlockFormulaDiagnosticCode.MissingOutput)]
-    [InlineData("result", float.PositiveInfinity, MathBlockFormulaDiagnosticCode.InvalidProgram)]
-    public void AFormulaExportFailureIsTheValidationResult(string outputName, float value, MathBlockFormulaDiagnosticCode code)
+    [InlineData("", false, MathBlockFormulaDiagnosticCode.InvalidOutputName)]
+    [InlineData("missing", false, MathBlockFormulaDiagnosticCode.MissingOutput)]
+    [InlineData("result", true, MathBlockFormulaDiagnosticCode.OperationOutsideProfile)]
+    public void AFormulaExportFailureIsTheValidationResult(string outputName, bool outsideProfile, MathBlockFormulaDiagnosticCode code)
     {
-        var result = MathBlockFormulaInterchange.ValidateProgram(Constant(value), outputName, MathBlockFormulaFormat.OpenMath);
+        var program = outsideProfile ? OutsideProfileProgram() : Constant(1f);
+        var result = MathBlockFormulaInterchange.ValidateProgram(program, outputName, MathBlockFormulaFormat.OpenMath);
 
         Assert.False(result.IsValid);
         Assert.Equal(code, result.Diagnostic!.Code);
@@ -97,10 +110,11 @@ public sealed class MathBlockCaughtFailureTests
     [Fact]
     public void AnOpenMathExportFailureIsTheValidationResult()
     {
-        var result = MathBlockOpenMath.ValidateProgram(Constant(float.PositiveInfinity));
+        var result = MathBlockOpenMath.ValidateProgram(OutsideProfileProgram());
 
         Assert.False(result.IsValid);
         Assert.NotNull(result.Diagnostic);
+        Assert.Equal(MathBlockOpenMathDiagnosticCode.OperationOutsideProfile, result.Diagnostic.Code);
     }
 
     /// <summary>Verifies the failure kept in a part of an OpenMath program is thrown by the import.</summary>

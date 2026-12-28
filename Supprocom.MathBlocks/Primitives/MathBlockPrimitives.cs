@@ -12,7 +12,7 @@ internal static class MathBlockPrimitives
     /// <summary>The largest magnitude for which sine, cosine and tangent have a value (2^24); beyond it, and for NaN and the infinities, the row is invalid.</summary>
     public const float TrigonometricArgumentLimit = LargestExactIntegerRange;
     // UGG override: UGG7001
-    // Why: one, the largest value of a probability, a damping factor or a smoothing factor.
+    // Why: one, the largest value of a probability, a damping weight or a smoothing weight.
     public const float WholeShare = 1f;
     /// <summary>How far from 1 the sum of a probability distribution may be.</summary>
     // UGG override: UGG7001

@@ -78,7 +78,7 @@ internal static class MathBlockDoubleTrigonometric
     public const double DoubleTrigDomainLimit = 9007199254740992.0;
 
     // UGG override: UGG7001
-    // Why: the factor of fdlibm kernels, one half.
+    // Why: the multiplier of fdlibm kernels, one half.
     private const double Half = 0.5;
 
     // UGG override: UGG7001

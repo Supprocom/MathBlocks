@@ -562,7 +562,7 @@ public static partial class MathBlockFormulaInterchange
             return ParseApplication(element, state, format, depth);
 
         if (IsFormulaElement(element, "piecewise", MathMlNamespace) || IsFormulaElement(element, "vector", MathMlNamespace) ||
-            IsFormulaElement(element, "matrix", MathMlNamespace))
+            IsFormulaElement(element, "matrix", MathMlNamespace) || IsFormulaElement(element, "matrixrow", MathMlNamespace))
         {
             var written = new MathBlockFormulaSymbol(
                 OfficialContentDictionaryBase,

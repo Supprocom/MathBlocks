@@ -8,7 +8,7 @@ public static partial class MathBlockFormulaInterchange
 {
     private static readonly HashSet<string> BareContentElements = new(StringComparer.Ordinal)
     {
-        "apply", "ci", "cn", "csymbol", "semantics", "piecewise", "vector", "matrix",
+        "apply", "ci", "cn", "csymbol", "semantics", "piecewise", "vector", "matrix", "matrixrow",
         "true", "false", "pi", "exponentiale", "eulergamma", "imaginaryi"
     };
 
