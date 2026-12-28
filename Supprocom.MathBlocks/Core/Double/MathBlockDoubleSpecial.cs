@@ -50,7 +50,6 @@ internal static class MathBlockDoubleSpecial
         FourthFactorPart = 6,
         FifthFactorPart = 7;
 
-    // s_erf.c
     // UGG override: UGG7001
     // Why: the interval constant and rational approximation coefficients of fdlibm s_erf.c; another value changes the promised result bits.
     private const double
@@ -111,7 +110,6 @@ internal static class MathBlockDoubleSpecial
         ErfSb6 = 4.74528541206955367215e+02,
         ErfSb7 = -2.24409524465858183362e+01;
 
-    // e_lgamma_r.c
     // UGG override: UGG7001
     // Why: the constants and coefficients of fdlibm e_lgamma_r.c; another value changes the promised result bits.
     private const double
