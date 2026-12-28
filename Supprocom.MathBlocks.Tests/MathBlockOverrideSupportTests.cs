@@ -64,7 +64,9 @@ public sealed class MathBlockOverrideSupportTests
         Assert.Equal(BitConverter.DoubleToUInt64Bits(0.5d), (ulong)Number("MathBlockBits64", "HalfBits"));
         Assert.Equal(BitConverter.DoubleToUInt64Bits(1d), (ulong)Number("MathBlockBits64", "OneBits"));
         Assert.Equal(float.Epsilon, MathF.Pow(2f, (int)Number("MathBlockBits32", "SmallestSubnormalExponent")));
-        Assert.Equal(BitOperations.TrailingZeroCount(BitConverter.DoubleToInt64Bits(double.PositiveInfinity)), (int)Number("MathBlockSoftDouble", "FractionBits"));
+        Assert.Equal(
+            BitOperations.TrailingZeroCount(BitConverter.DoubleToInt64Bits(double.PositiveInfinity)),
+            (int)typeof(MathBlockOperation).Assembly.GetType("MathBlockSoftDouble", throwOnError: true)!.GetField("FractionBits", All)!.GetRawConstantValue()!);
         Assert.Equal(BitConverter.SingleToInt32Bits(float.PositiveInfinity), (int)Number("MathBlockFormulaInterchange", "SingleInfinityBits"));
         Assert.Equal(MathF.PI, (float)Number("MathBlockPrimitives", "PI"));
 
@@ -126,7 +128,6 @@ public sealed class MathBlockOverrideSupportTests
         Source("TheilSenSlope", ".statistics.theil-sen-slope", 2);
         Source("WeightedMean", ".statistics.weighted-mean");
         Source("WeightedPopulationVariance", ".statistics.weighted-population-variance");
-        Source("LongestTrueRun", ".path.longest-true-run");
         Source("GeometricMean", ".vector.geometric-mean");
         Source("Median", ".vector.median");
         Source("Quantile", ".vector.quantile");

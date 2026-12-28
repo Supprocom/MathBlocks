@@ -121,14 +121,16 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Equal(6, byValue.Count);
         // A value per thread and width: geometric mean, raw moment, power variation, the four entropies and Gini impurity.
         Assert.Equal(16, byValue[4_194_303]);
-        Assert.Equal(4, byValue[2_097_151]);
+        // Distance correlation: two rows of means per thread.
+        Assert.Equal(2, byValue[2_097_151]);
         var widestTheilSen = WidestTheilSen(128);
         Assert.Equal(2, byValue[widestTheilSen]);
         // Spearman: a thread's share of its block's shared bit rows.
         Assert.Equal(2, byValue[14_861_342]);
         // The order statistics: a thread's share of its block's sorted group.
         Assert.Equal(12, byValue[17_158_387]);
-        Assert.Equal(82, byValue[int.MaxValue]);
+        // Forms with constant or sub-limit scratch (including window-accurate segments).
+        Assert.Equal(84, byValue[int.MaxValue]);
         Assert.All(widths, limit => Assert.Equal(limit.Maximum, limit.Value));
         Assert.All(widths.Where(limit => limit.Value != int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Derived, limit.Kind));
         Assert.All(widths.Where(limit => limit.Value == int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Fixed, limit.Kind));

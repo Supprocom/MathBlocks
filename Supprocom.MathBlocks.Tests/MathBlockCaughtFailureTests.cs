@@ -52,24 +52,32 @@ public sealed class MathBlockCaughtFailureTests
         Assert.False(evaluation.IsValid);
     }
 
-    /// <summary>Verifies a masked window whose pair count overflows an int gets the fill.</summary>
+    /// <summary>Verifies a masked window whose arithmetic overflows to a non-finite value gets the fill and is marked invalid.</summary>
     [Fact]
     public void AnOverflowInAMaskedWindowKernelGivesTheFill()
     {
-        const int width = 65_537;
-        const string source = "statistics.theil-sen-slope";
-        var series = MathBlockValue.Vector(Enumerable.Range(0, width).Select(value => (float)value));
+        const string source = "vector.sum";
+        var series = MathBlockValue.Vector([1f, 0f, float.MaxValue, float.MaxValue]);
+        var presence = MathBlockValue.BooleanVector([true, false, true, true]);
+        var width = MathBlockValue.Scalar(3f);
+        var maxMissing = MathBlockValue.Scalar(1f);
 
         var result = MathBlockWindowMaskedTestSupport.MaskedForm(source).Evaluate(
             series,
-            series,
-            MathBlockValue.BooleanVector(Enumerable.Repeat(true, width)),
-            MathBlockValue.Scalar(width),
-            MathBlockValue.Scalar(0f),
+            presence,
+            width,
+            maxMissing,
             MathBlockValue.Scalar(-9f, MathBlockWindowMaskedTestSupport.FillUnit(source)));
+        var valid = MathBlockWindowMaskedTestSupport.MaskedValidity(source).Evaluate(
+            series,
+            presence,
+            width,
+            maxMissing);
 
         Assert.True(result.IsValid, result.InvalidReason);
-        Assert.Equal(-9f, result.AsVector()[width - 1]);
+        Assert.True(valid.IsValid, valid.InvalidReason);
+        Assert.Equal([-9f, -9f, float.MaxValue, -9f], result.AsVector().ToArray());
+        Assert.Equal([false, false, true, false], valid.AsBooleanVector().ToArray());
     }
 
     /// <summary>Verifies each failure of a formula export is the validation result with its own code.</summary>

@@ -336,8 +336,20 @@ public sealed class MathBlockFormulaInterchangeTests
             " cdgroup=\"https://raw.githubusercontent.com/Supprocom/MathBlocks/main/formula/v1/mathblocks_formula_profile1.cdg\"",
             string.Empty,
             StringComparison.Ordinal);
-        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(
+        var importedWithoutGroup = MathBlockFormulaInterchange.Import(
             withoutDictionaryGroup,
+            MathBlockFormulaFormat.ContentMathMl,
+            new Dictionary<string, MathBlockType>(StringComparer.Ordinal),
+            "result");
+        Assert.Equal(
+            MathF.Log(2f),
+            importedWithoutGroup.Program.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal))["result"].AsScalar(),
+            5);
+
+        const string unknownDictionaryGroup =
+            "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" cdgroup=\"https://example.com/unknown.cdg\"><apply><csymbol cd=\"arith1\">plus</csymbol><cn>1</cn><cn>2</cn></apply></math>";
+        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(
+            unknownDictionaryGroup,
             MathBlockFormulaFormat.ContentMathMl,
             new Dictionary<string, MathBlockType>(StringComparer.Ordinal),
             "result"));

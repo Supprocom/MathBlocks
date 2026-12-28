@@ -35,12 +35,20 @@ public sealed class MathBlockTypeSignatureTests
     public void EveryOperationOfTheScopeListHasATypeSignature()
     {
         var scope = ReadScope();
-        var unsigned = scope.Where(identity => MathBlockCatalog.Standard.Get(identity.Split('@')[0], 1).TypeSignature is null).ToList();
+        var unsigned = scope.Where(identity => GetOperation(identity).TypeSignature is null).ToList();
 
         Assert.Equal(341, scope.Count);
         Assert.Equal(scope.Count, scope.Distinct(StringComparer.Ordinal).Count());
         Assert.True(unsigned.Count == 0, $"{unsigned.Count} of {scope.Count} scope operations have no signature: {string.Join(", ", unsigned)}");
-        Assert.All(scope, identity => Assert.Equal(identity, MathBlockCatalog.Standard.Get(identity.Split('@')[0], 1).TypeSignature!.Identity));
+        Assert.All(scope, identity => Assert.Equal(identity, GetOperation(identity).TypeSignature!.Identity));
+    }
+
+    private static MathBlockOperation GetOperation(string identity)
+    {
+        var separator = identity.IndexOf('@', StringComparison.Ordinal);
+        return MathBlockCatalog.Standard.Get(
+            identity[..separator],
+            int.Parse(identity[(separator + 1)..], CultureInfo.InvariantCulture));
     }
 
     /// <summary>Verifies every row-causal operation of the registry, including any lift added later, has a type signature.</summary>
