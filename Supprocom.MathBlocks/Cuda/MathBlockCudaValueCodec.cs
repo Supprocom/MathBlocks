@@ -119,24 +119,29 @@ public static class MathBlockCudaValueCodec
     }
 
     /// <summary>Gets the number of elements encoded by a typed value.</summary>
-    public static int GetElementCount(MathBlockValue value) => value.Type.Kind switch
+    public static int GetElementCount(MathBlockValue value)
     {
-        MathBlockValueKind.Scalar or MathBlockValueKind.Boolean => 0,
-        MathBlockValueKind.Complex => 1,
-        MathBlockValueKind.Vector => value.Precision == MathBlockPrecision.Double ? value.AsDoubleVector().Count : value.AsVector().Count,
-        MathBlockValueKind.BooleanVector => value.AsBooleanVector().Count,
-        MathBlockValueKind.Matrix => value.Precision == MathBlockPrecision.Double
-            ? checked(value.AsDoubleMatrix().Rows * value.AsDoubleMatrix().Columns)
-            : checked(value.AsMatrix().Rows * value.AsMatrix().Columns),
-        MathBlockValueKind.ComplexVector => value.AsComplexVector().Count,
-        MathBlockValueKind.ComplexMatrix =>
-            checked(value.AsComplexMatrix().Rows * value.AsComplexMatrix().Columns),
-        MathBlockValueKind.PointSet => value.AsPointSet().Count,
-        MathBlockValueKind.Graph => value.AsGraph().Count,
-        MathBlockValueKind.RunSet => value.AsRunSet().Count,
-        _ => throw new NotSupportedException(
-            $"The CUDA value ABI does not support '{value.Type.Kind}'.")
-    };
+        // UGG override: UGG7001
+        // Why: a complex value occupies one pair slot (1 element) in the CUDA payload layout, not a configurable bound.
+        return value.Type.Kind switch
+        {
+            MathBlockValueKind.Scalar or MathBlockValueKind.Boolean => 0,
+            MathBlockValueKind.Complex => 1,
+            MathBlockValueKind.Vector => value.Precision == MathBlockPrecision.Double ? value.AsDoubleVector().Count : value.AsVector().Count,
+            MathBlockValueKind.BooleanVector => value.AsBooleanVector().Count,
+            MathBlockValueKind.Matrix => value.Precision == MathBlockPrecision.Double
+                ? checked(value.AsDoubleMatrix().Rows * value.AsDoubleMatrix().Columns)
+                : checked(value.AsMatrix().Rows * value.AsMatrix().Columns),
+            MathBlockValueKind.ComplexVector => value.AsComplexVector().Count,
+            MathBlockValueKind.ComplexMatrix =>
+                checked(value.AsComplexMatrix().Rows * value.AsComplexMatrix().Columns),
+            MathBlockValueKind.PointSet => value.AsPointSet().Count,
+            MathBlockValueKind.Graph => value.AsGraph().Count,
+            MathBlockValueKind.RunSet => value.AsRunSet().Count,
+            _ => throw new NotSupportedException(
+                $"The CUDA value ABI does not support '{value.Type.Kind}'.")
+        };
+    }
 
     /// <summary>Writes a formula or typed MathBlocks program in the selected interchange format.</summary>
     public static unsafe void WriteHeader(
@@ -206,12 +211,16 @@ public static class MathBlockCudaValueCodec
         RequireArena(arena);
         RequireOffset(slotOffset, nameof(slotOffset));
         ArgumentOutOfRangeException.ThrowIfNegative(capacity);
-        var count = value.IsValid ? GetElementCount(value) : 0;
-        if (count > capacity)
+        var count = 0;
+        if (value.IsValid)
         {
-            throw new ArgumentException(
-                $"The CUDA input requires {count} elements, but its capacity is {capacity}.",
-                nameof(value));
+            count = GetElementCount(value);
+            if (count > capacity)
+            {
+                throw new ArgumentException(
+                    $"The CUDA input requires {count} elements, but its capacity is {capacity}.",
+                    nameof(value));
+            }
         }
 
         var slot = new MathBlockCudaSlotDescriptor

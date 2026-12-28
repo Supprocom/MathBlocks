@@ -4,17 +4,6 @@ using System.Text;
 
 namespace Supprocom.MathBlocks.Cuda;
 
-// The argument values of the CUDA driver API that MathBlocks passes, with the numbers of the driver's own enumerations.
-internal enum CudaFlags : uint { None }
-
-internal enum CudaLongFlags : ulong { None }
-
-internal enum CudaStreamFlags : uint { Default, NonBlocking }
-
-internal enum CudaDeviceAttribute { MaxThreadsPerBlock = 1, MaxGridDimX = 5, MultiprocessorCount = 16, ComputeCapabilityMajor = 75, ComputeCapabilityMinor = 76 }
-
-internal enum CudaFunctionAttribute { MaxThreadsPerBlock }
-
 internal static class MathBlocksCudaNative
 {
     private static readonly Lock contextLock = new();
@@ -30,13 +19,13 @@ internal static class MathBlocksCudaNative
 
     public static bool IsAvailable()
     {
+        // UGG override: UGG3106
+        // Why: the answer false is the result: the probe asks whether CUDA can be used.
         try
         {
             EnsureContext(0);
             return true;
         }
-        // UGG override: UGG3106
-        // Why: the answer false is the result: the probe asks whether CUDA can be used.
         catch (Exception exception) when (MeansUnavailable(exception))
         {
             return false;
@@ -56,8 +45,12 @@ internal static class MathBlocksCudaNative
             return primaryContexts[ordinal];
     }
 
-    public static int cuMemAllocHost(out IntPtr pointer, UIntPtr bytes) =>
-        cuMemHostAlloc(out pointer, bytes, CudaFlags.None);
+    public static int cuMemAllocHost(out IntPtr pointer, UIntPtr bytes)
+    {
+        // UGG override: UGG7001
+        // Why: cuMemHostAlloc takes flag 0 (CudaFlags.None) for standard pinned host memory.
+        return cuMemHostAlloc(out pointer, bytes, CudaFlags.None);
+    }
 
     // Makes the primary context of the device with the given ordinal current on the calling thread. The ordinal is checked
     // against the number of CUDA devices, and the error names that number.
@@ -65,6 +58,8 @@ internal static class MathBlocksCudaNative
     {
         lock (contextLock)
         {
+            // UGG override: UGG7001
+            // Why: the CUDA driver API requires flags to be 0 (CudaFlags.None) for cuInit.
             ThrowIfFailed(cuInit(CudaFlags.None), "cuInit");
             if (!primaryContexts.TryGetValue(ordinal, out var context))
             {
@@ -96,8 +91,14 @@ internal static class MathBlocksCudaNative
     {
         EnsureContext(ordinal);
         var device = GetDevice(ordinal);
+        // UGG override: UGG7001
+        // Why: CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_BLOCK (1) is the CUDA driver API attribute ID being queried, not a bound.
         ThrowIfFailed(cuDeviceGetAttribute(out var threads, CudaDeviceAttribute.MaxThreadsPerBlock, device), "cuDeviceGetAttribute(max threads per block)");
+        // UGG override: UGG7001
+        // Why: CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_X (5) is the CUDA driver API attribute ID being queried, not a bound.
         ThrowIfFailed(cuDeviceGetAttribute(out var grid, CudaDeviceAttribute.MaxGridDimX, device), "cuDeviceGetAttribute(max grid dim x)");
+        // UGG override: UGG7001
+        // Why: CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT (16) is the CUDA driver API attribute ID being queried, not a bound.
         ThrowIfFailed(cuDeviceGetAttribute(out var multiprocessors, CudaDeviceAttribute.MultiprocessorCount, device), "cuDeviceGetAttribute(multiprocessor count)");
         return new MathBlockCudaDeviceLimits(threads, grid, multiprocessors);
     }
@@ -105,6 +106,8 @@ internal static class MathBlocksCudaNative
     // CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK (0): the most threads per block this compiled kernel can launch with.
     public static int GetKernelMaximumThreadsPerBlock(IntPtr function)
     {
+        // UGG override: UGG7001
+        // Why: CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK (0) is the CUDA driver API attribute ID being queried, not a bound.
         ThrowIfFailed(cuFuncGetAttribute(out var threads, CudaFunctionAttribute.MaxThreadsPerBlock, function), "cuFuncGetAttribute(max threads per block)");
         return threads;
     }
@@ -227,7 +230,11 @@ internal static class MathBlocksCudaNative
     private static string ResolvePtxArchitecture(int ordinal)
     {
         var device = GetDevice(ordinal);
+        // UGG override: UGG7001
+        // Why: CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR (75) is the CUDA driver API attribute ID being queried, not a bound.
         ThrowIfFailed(cuDeviceGetAttribute(out var major, CudaDeviceAttribute.ComputeCapabilityMajor, device), "cuDeviceGetAttribute(major)");
+        // UGG override: UGG7001
+        // Why: CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MINOR (76) is the CUDA driver API attribute ID being queried, not a bound.
         ThrowIfFailed(cuDeviceGetAttribute(out var minor, CudaDeviceAttribute.ComputeCapabilityMinor, device), "cuDeviceGetAttribute(minor)");
         return $"compute_{major}{minor}";
     }

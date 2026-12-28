@@ -113,10 +113,10 @@ internal static class MathBlockCudaValueCodecCorpus
 
             // Complex matrix.
             new("complex-matrix/1x1", MathBlockValue.ComplexMatrix(new MathBlockComplexMatrix(1, 1, [new Complex(1.5f, -2.5f)]))),
-            new("complex-matrix/2x3", MathBlockValue.ComplexMatrix(new MathBlockComplexMatrix(2, 3, ComplexRun(6)))),
-            new("complex-matrix/3x2", MathBlockValue.ComplexMatrix(new MathBlockComplexMatrix(3, 2, ComplexRun(6)))),
-            new("complex-matrix/unit", MathBlockValue.ComplexMatrix(new MathBlockComplexMatrix(2, 2, ComplexRun(4)), MathBlockUnit.Basis3)),
-            new("complex-matrix/spare-capacity", MathBlockValue.ComplexMatrix(new MathBlockComplexMatrix(2, 2, ComplexRun(4))), 2),
+            new("complex-matrix/2x3", MathBlockValue.ComplexMatrix(new MathBlockComplexMatrix(2, 3, [new Complex(0.5f, -1.25f), new Complex(1.5f, -2.25f), new Complex(2.5f, -3.25f), new Complex(3.5f, -4.25f), new Complex(4.5f, -5.25f), new Complex(5.5f, -6.25f)]))),
+            new("complex-matrix/3x2", MathBlockValue.ComplexMatrix(new MathBlockComplexMatrix(3, 2, [new Complex(0.5f, -1.25f), new Complex(1.5f, -2.25f), new Complex(2.5f, -3.25f), new Complex(3.5f, -4.25f), new Complex(4.5f, -5.25f), new Complex(5.5f, -6.25f)]))),
+            new("complex-matrix/unit", MathBlockValue.ComplexMatrix(new MathBlockComplexMatrix(2, 2, [new Complex(0.5f, -1.25f), new Complex(1.5f, -2.25f), new Complex(2.5f, -3.25f), new Complex(3.5f, -4.25f)]), MathBlockUnit.Basis3)),
+            new("complex-matrix/spare-capacity", MathBlockValue.ComplexMatrix(new MathBlockComplexMatrix(2, 2, [new Complex(0.5f, -1.25f), new Complex(1.5f, -2.25f), new Complex(2.5f, -3.25f), new Complex(3.5f, -4.25f)])), 2),
 
             // Point set.
             new("point-set/empty", MathBlockValue.PointSet(new MathBlockPointSet([]))),
@@ -248,18 +248,12 @@ internal static class MathBlockCudaValueCodecCorpus
         ];
     }
 
-    private static Complex[] ComplexRun(int count)
-    {
-        var values = new Complex[count];
-        for (var index = 0; index < count; index++)
-            values[index] = new Complex(index + 0.5f, -(index + 1.25f));
-        return values;
-    }
-
     /// <summary>A value written with WriteValue and read back with ReadValue.</summary>
     /// <param name="Name">The entry name, hashed with the bytes.</param>
     /// <param name="Value">The value.</param>
     /// <param name="SpareCapacity">The capacity added to the element count of a valid value.</param>
+    // UGG override: UGG7002
+    // Why: corpus cases omit spare capacity when testing exact-fit slots (0 extra elements); each case may pass its own.
     internal sealed record ValueCase(string Name, MathBlockValue Value, int SpareCapacity = 0);
 
     /// <summary>A header written with WriteHeader.</summary>

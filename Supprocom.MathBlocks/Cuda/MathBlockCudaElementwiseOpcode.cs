@@ -14,12 +14,10 @@ internal static class MathBlockCudaElementwiseOpcode
         WideMaskStep = 65_536,
         MaskCount = 8;
 
-    // The largest source index: 2 * source + 1 must stay below the wide mask step, and the largest opcode, with mask 7, below 2^31.
     // UGG override: UGG7001
-    // Why: derived from the opcode layout; a larger index has no opcode.
+    // Why: the largest source index derived from the opcode layout (2 * source + 1 must stay below the wide mask step, and the largest opcode with mask 7 below 2^31); a larger index has no opcode.
     internal const int MaximumSourceIndex = WideMaskStep / 2 - 1;
 
-    // The number of sources the encoding holds.
     // UGG override: UGG7001
     // Why: the number of sources the opcode encoding holds; a larger index has no opcode.
     internal const int MaximumSourceCount = MaximumSourceIndex + 1;
