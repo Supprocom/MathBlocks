@@ -6,9 +6,8 @@ public sealed class MathBlockOpenMathImportOptions
     /// <summary>Gets the compatibility-preserving option set.</summary>
     public static MathBlockOpenMathImportOptions Default { get; } = new();
 
-    // The longest .NET string: 0x3FFFFFDF characters.
     // UGG override: UGG7001
-    // Why: the longest .NET string.
+    // Why: the longest .NET string (0x3FFFFFDF characters).
     internal const int MaximumStringLength = 0x3FFFFFDF;
 
     /// <summary>Gets the maximum number of decoded document characters. The range is 1 to 1,073,741,791, the longest .NET string.</summary>

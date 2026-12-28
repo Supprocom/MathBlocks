@@ -53,8 +53,6 @@ internal static class MathBlockInterchangeShapes
     /// <summary>The hexadecimal digits of an IEEE double.</summary>
     internal const int HexDoubleDigits = sizeof(ulong) * 2;
 
-    // UGG override: UGG7001
-    // Why: the fewest items each form has; the format fixes them, and fewer items are not that form.
     internal const int
         MatrixHeadCount = 3, // the symbol, the rows and the columns
         GraphHeadCount = 2, // the symbol and the vertex count

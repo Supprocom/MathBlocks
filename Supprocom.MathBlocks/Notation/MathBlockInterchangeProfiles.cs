@@ -448,6 +448,8 @@ internal static class MathBlockInterchangeProfiles
     /// <summary>Formats registered operation versions as an invariant comma-separated list.</summary>
     internal static string FormatVersions(int[] versions)
     {
+        // UGG override: UGG7001
+        // Why: a single version needs no comma separator or StringBuilder.
         if (versions.Length == 1)
             return versions[0].ToString(CultureInfo.InvariantCulture);
         var builder = new StringBuilder();
@@ -464,8 +466,6 @@ internal static class MathBlockInterchangeProfiles
     internal static MathBlockOperation[] ResolveProfile2(MathBlockRegistry registry)
     {
         var result = MathBlockCollectionPrimitives.Copy(registry.Operations);
-        // UGG override: UGG7001
-        // Why: the published profile has this many operations; a different list is a build fault and is refused.
         if (result.Length != Profile2OperationCount)
         {
             throw new InvalidOperationException(
