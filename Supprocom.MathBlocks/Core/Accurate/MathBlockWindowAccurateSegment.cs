@@ -47,15 +47,21 @@ internal static unsafe class MathBlockWindowAccurateSegment
     internal const int Mean = 1;
     internal const int Moment = 2;
 
-    // The 4-byte words of one held state: for the sum, the ten parts and the count of non-finite values; for the moment,
-    // the three singles of D1 and of D2 and whether a value differs from the anchor.
+    // UGG override: UGG7001
+    // Why: ten 32-bit two's-complement words hold 320 bits, enough for 2^31 finite singles scaled to 2^-149 without overflow.
     private const int Parts = 10;
+    // UGG override: UGG7001
+    // Why: one held sum state is eleven 4-byte words: the ten sum parts plus the count of non-finite values.
     private const int SumFields = 11;
+    // UGG override: UGG7001
+    // Why: one held moment state is seven 4-byte words: three singles each for D1 and D2 plus whether a value differs from the anchor.
     private const int MomentFields = 7;
 
-    // The smallest power of two by which the differences from the anchor are divided, and the largest that is a normal
-    // single with a finite reciprocal.
+    // UGG override: UGG7001
+    // Why: 2^4 is the smallest power-of-two difference divisor that keeps sum (d * 2^-4)^2 finite when sum x^2 is finite for |anchor| < 32.
     private const int SmallestShift = 4;
+    // UGG override: UGG7001
+    // Why: 2^126 is the largest power-of-two difference divisor that stays a normal IEEE single with a finite reciprocal.
     private const int LargestShift = 126;
 
     // c = ceil(sqrt(width)): the spacing of the held suffixes, and the length of a rebuilt run.
@@ -105,8 +111,14 @@ internal static unsafe class MathBlockWindowAccurateSegment
         var begin = segment * width;
         var length = count - begin < width ? count - begin : width;
         var previous = begin - width;
+        // UGG override: UGG4002
+        // Why: the caller-allocated scratch buffer holds 32-bit words reinterpreted from float* to uint* for exact integer sum state in pointer code.
         var held = (uint*)scratch;
+        // UGG override: UGG7001
+        // Why: fixed layout size matching SumFields (ten 32-bit sum words plus the non-finite count word), kept as a literal for CUDA translation.
         uint* state = stackalloc uint[11];
+        // UGG override: UGG7001
+        // Why: fixed layout size matching SumFields (ten 32-bit sum words plus the non-finite count word), kept as a literal for CUDA translation.
         uint* suffix = stackalloc uint[11];
         if (segment > 0)
         {
@@ -134,12 +146,16 @@ internal static unsafe class MathBlockWindowAccurateSegment
             if (from < width)
             {
                 var first = from / chunk * chunk;
+                // UGG override: UGG7001
+                // Why: offset 1 is the first suffix offset of the previous segment (row 0 reads offsets 1 through width - 1).
                 if (from == 1 || from == first)
                 {
                     // The run of held offsets that starts here, from the next held suffix down.
                     var top = width - first > chunk ? first + chunk : width;
                     if (top < width)
                         LoadParts(held, stride, top / chunk, suffix);
+                    // UGG override: UGG7001
+                    // Why: offset 0 of the previous segment is never part of a window ending in this segment, so rebuilding stops at 1.
                     var lowest = first < 1 ? 1 : first;
                     for (var offset = top - 1; offset >= lowest; offset--)
                     {
@@ -173,7 +189,11 @@ internal static unsafe class MathBlockWindowAccurateSegment
         var anchor = x[begin];
         var shift = Shift(anchor);
         var shrink = System.BitConverter.Int32BitsToSingle((127 - shift) << 23);
+        // UGG override: UGG7001
+        // Why: fixed layout size matching MomentFields (three singles each for D1 and D2 plus the non-constant flag), kept as a literal for CUDA translation.
         float* state = stackalloc float[7];
+        // UGG override: UGG7001
+        // Why: fixed layout size matching MomentFields (three singles each for D1 and D2 plus the non-constant flag), kept as a literal for CUDA translation.
         float* suffix = stackalloc float[7];
         if (segment > 0)
         {
@@ -201,11 +221,15 @@ internal static unsafe class MathBlockWindowAccurateSegment
             if (from < width)
             {
                 var first = from / chunk * chunk;
+                // UGG override: UGG7001
+                // Why: offset 1 is the first suffix offset of the previous segment (row 0 reads offsets 1 through width - 1).
                 if (from == 1 || from == first)
                 {
                     var top = width - first > chunk ? first + chunk : width;
                     if (top < width)
                         Load(scratch, stride, top / chunk, suffix);
+                    // UGG override: UGG7001
+                    // Why: offset 0 of the previous segment is never part of a window ending in this segment, so rebuilding stops at 1.
                     var lowest = first < 1 ? 1 : first;
                     for (var offset = top - 1; offset >= lowest; offset--)
                     {
@@ -245,9 +269,13 @@ internal static unsafe class MathBlockWindowAccurateSegment
     {
         var bits = System.BitConverter.SingleToInt32Bits(value);
         var biased = (bits >> 23) & 255;
+        // UGG override: UGG7001
+        // Why: 8388607 (0x7FFFFF) is the 23-bit IEEE 754 single fraction mask.
         var significand = (uint)(bits & 8388607);
         if (biased != 0)
             significand |= 8388608U;
+        // UGG override: UGG7001
+        // Why: biased exponent 255 (0xFF) is the IEEE 754 single encoding for infinity and NaN.
         if (biased == 255)
         {
             significand = 0U;
@@ -289,6 +317,8 @@ internal static unsafe class MathBlockWindowAccurateSegment
     // leading three parts, at least 65 bits; the remainder and the parts below are the sticky bit.
     private static float Round(uint* state, int divisor)
     {
+        // UGG override: UGG7001
+        // Why: fixed layout size matching Parts (ten 32-bit magnitude words), kept as a literal for CUDA translation.
         uint* magnitude = stackalloc uint[10];
         var negative = (state[Parts - 1] >> 31) != 0U;
         var carry = negative ? 1UL : 0UL;
@@ -302,7 +332,11 @@ internal static unsafe class MathBlockWindowAccurateSegment
                 leading = index;
         }
 
+        // UGG override: UGG7001
+        // Why: long division reads the three leading 32-bit words (start through start + 2) so at least 65 bits remain.
         var start = leading > 2 ? leading - 2 : 0;
+        // UGG override: UGG7001
+        // Why: fixed buffer for the three 32-bit quotient words from the leading three magnitude words, kept as a literal for CUDA translation.
         uint* quotient = stackalloc uint[3];
         var leftover = 0UL;
         var top = -1;
@@ -323,6 +357,8 @@ internal static unsafe class MathBlockWindowAccurateSegment
         {
             var word = quotient[top];
             most = 32 * top;
+            // UGG override: UGG7001
+            // Why: binary search over the 32 bit positions of quotient[top] halves the shift step (16, 8, 4, 2, 1) each iteration.
             for (var step = 16; step > 0; step >>= 1)
             {
                 if ((word >> step) != 0U)
@@ -334,6 +370,8 @@ internal static unsafe class MathBlockWindowAccurateSegment
         }
 
         uint result;
+        // UGG override: UGG7001
+        // Why: IEEE 754 single has 24 significand bits, so values below 2^24 units are exact without exponent extraction.
         if (most < 24)
         {
             // Below 2^24 units every whole number of units is a single, and its bits are that number.
@@ -347,8 +385,12 @@ internal static unsafe class MathBlockWindowAccurateSegment
             var position = most - 23;
             var part = position >> 5;
             var pair = (ulong)quotient[part];
+            // UGG override: UGG7001
+            // Why: quotient has 3 words (indices 0..2), so quotient[part + 1] is only in bounds when part < 2.
             if (part < 2)
                 pair |= (ulong)quotient[part + 1] << 32;
+            // UGG override: UGG7001
+            // Why: 16777215U (0xFFFFFF) keeps the 24-bit IEEE 754 single significand including its implicit leading bit.
             var significand = (uint)(pair >> (position & 31)) & 16777215U;
             var half = position - 1;
             var roundBit = (quotient[half >> 5] >> (half & 31)) & 1U;
@@ -361,6 +403,8 @@ internal static unsafe class MathBlockWindowAccurateSegment
             result = ((uint)(most + 32 * start - 23) << 23) + significand;
         }
 
+        // UGG override: UGG7001
+        // Why: 2139095040U (0x7F800000) is the IEEE 754 single bit pattern for +Infinity, clamping overflowed sums.
         if (result >= 2139095040U)
             result = 2139095040U;
         if (negative)
@@ -432,6 +476,8 @@ internal static unsafe class MathBlockWindowAccurateSegment
         var none = System.BitConverter.Int32BitsToSingle(0x7fc00000);
         if (suffix[6] == 0.0f && prefix[6] == 0.0f)
             return divisor == 0 ? none : 0.0f;
+        // UGG override: UGG7001
+        // Why: each of D1 and D2 is held as a three-single expansion, so merging prefix into suffix adds 3 terms each.
         for (var term = 0; term < 3; term++)
         {
             AddTerm(suffix, prefix[term]);
@@ -454,9 +500,8 @@ internal static unsafe class MathBlockWindowAccurateSegment
         float squareHigh = 0.0f;
         float squareLow = 0.0f;
         TwoSum(product, error + meanHigh * low + meanLow * high, &squareHigh, &squareLow);
-        float momentHigh = 0.0f;
         float momentLow = 0.0f;
-        AddPairs(secondHigh, secondLow, -squareHigh, -squareLow, &momentHigh, &momentLow);
+        var momentHigh = AddPairs(secondHigh, secondLow, -squareHigh, -squareLow, &momentLow);
         // 2^p, applied twice for M: 2^(2 p) alone may not be a single.
         var grow = System.BitConverter.Int32BitsToSingle((127 + shift) << 23);
         var moment = momentHigh * grow * grow;
@@ -465,9 +510,8 @@ internal static unsafe class MathBlockWindowAccurateSegment
         float levelHigh = 0.0f;
         float levelLow = 0.0f;
         TwoProduct(anchor, width, &levelHigh, &levelLow);
-        float totalHigh = 0.0f;
         float totalLow = 0.0f;
-        AddPairs(levelHigh, levelLow, high * grow, low * grow, &totalHigh, &totalLow);
+        var totalHigh = AddPairs(levelHigh, levelLow, high * grow, low * grow, &totalLow);
         var square = totalHigh * totalHigh;
         var ratio = square / width;
         var second = moment + ratio;
@@ -512,7 +556,7 @@ internal static unsafe class MathBlockWindowAccurateSegment
 
     // The accurate addition of high-low pairs (Joldes, Muller and Popescu, ACM TOMS 44(2), 2017, Algorithm 6). The
     // result's high part is the single nearest the pair.
-    private static void AddPairs(float ah, float al, float bh, float bl, float* high, float* low)
+    private static float AddPairs(float ah, float al, float bh, float bl, float* low)
     {
         float sh = 0.0f;
         float sl = 0.0f;
@@ -523,7 +567,9 @@ internal static unsafe class MathBlockWindowAccurateSegment
         float vh = 0.0f;
         float vl = 0.0f;
         TwoSum(sh, sl + th, &vh, &vl);
-        TwoSum(vh, tl + vl, high, low);
+        float high = 0.0f;
+        TwoSum(vh, tl + vl, &high, low);
+        return high;
     }
 
     // (h + l) / w for an integer w >= 1: the quotient's high part, then the exact remainder h - q w plus l, over w.
