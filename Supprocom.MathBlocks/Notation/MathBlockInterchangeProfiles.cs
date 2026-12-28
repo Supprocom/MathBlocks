@@ -10,6 +10,8 @@ internal static class MathBlockInterchangeProfiles
     internal const string OperationNamePrefix = "op.";
 
     /// <summary>Gets the number of standard operations that Profile 1 binds.</summary>
+    // UGG override: UGG7001
+    // Why: immutable published Profile 1 operation count bound by openmath/v1 and formula/v1 artifacts.
     internal const int Profile1OperationCount = 337;
 
     /// <summary>Gets the number of active standard operations that Profile 1 resolves.</summary>

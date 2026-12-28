@@ -140,7 +140,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
         var fullBytes = Encoding.UTF8.GetBytes(fullSource);
         var fullHash = Convert.ToHexString(SHA256.HashData(fullBytes));
         const string expectedFullHash =
-            "997B67796272A9C0B5C510765740B1A53A5F7671F4947786857C3909FAACF90D";
+            "4D5EA19B93A46E48A4440475CD25BBD5A6CF0E27BC01A203120FF0FAB86C1A37";
         if (!string.Equals(fullHash, expectedFullHash, StringComparison.Ordinal))
             throw new InvalidOperationException(
                 $"Full CUDA source hash mismatch. Expected {expectedFullHash}, actual {fullHash}.");
@@ -182,7 +182,9 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                 ? CudaTranspiler.TranspileFiles(
                     [unitPath, .. coreFiles.Select(coreFile => Path.Combine(options.TranslationRoot, "..", "..", "Supprocom.MathBlocks", "Core", coreFile)),
                         // The card's bodies of shared functions whose CoreCLR form the translator does not map.
-                        .. string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockBitCount.cs")] : Array.Empty<string>()],
+                        .. string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockBitCount.cs")]
+                        : string.Equals(unit.Name, "Scalar", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockSoftDoubleExternals.cs")]
+                        : Array.Empty<string>()],
                     options: transpilationOptions)
                 : CudaTranspiler.TranspileFile(unitPath, options: transpilationOptions);
             if (!result.Succeeded)

@@ -695,6 +695,18 @@ struct MathBlockSlot
     int capacity;
 };
 
+#line 15 "Shared/MathBlockSoftDoubleExternals.cs"
+__device__ unsigned long long Div(unsigned long long left, unsigned long long right);
+
+#line 9 "Shared/MathBlockSoftDoubleExternals.cs"
+__device__ unsigned long long FromSingle(unsigned int bits);
+
+#line 12 "Shared/MathBlockSoftDoubleExternals.cs"
+__device__ unsigned long long Mul(unsigned long long left, unsigned long long right);
+
+#line 18 "Shared/MathBlockSoftDoubleExternals.cs"
+__device__ unsigned int ToSingle(unsigned long long value);
+
 #line 475 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_CosineKernel_557a4c1982e83b1b(float r, float low, float square, float squareError, float* resultLow);
 
@@ -725,7 +737,7 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Hyperbol
 #line 64 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
 
-#line 537 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 541 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_IntegerPower_5cb553ffc1e5fa86(float value, int exponent);
 
 #line 302 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
@@ -767,7 +779,7 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitud
 #line 66 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(int exponent);
 
-#line 558 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 563 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Power_053eb89714fe5c46(float value, float exponent);
 
 #line 87 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
@@ -878,6 +890,38 @@ __device__ float mathblocks_sine(float value);
 
 #line 58 "ScalarModule.cs"
 __device__ float mathblocks_square_root(float value);
+
+#line 15 "Shared/MathBlockSoftDoubleExternals.cs"
+__device__ unsigned long long Div(unsigned long long left, unsigned long long right)
+#line 15 "Shared/MathBlockSoftDoubleExternals.cs"
+{
+    return cs2cuda_global_namespace_MathBlockSoftDouble_Div_e0b15a19922764e8(left, right);
+#line 15 "Shared/MathBlockSoftDoubleExternals.cs"
+}
+
+#line 9 "Shared/MathBlockSoftDoubleExternals.cs"
+__device__ unsigned long long FromSingle(unsigned int bits)
+#line 9 "Shared/MathBlockSoftDoubleExternals.cs"
+{
+    return cs2cuda_global_namespace_MathBlockSoftDouble_FromSingle_b6df1c6fa35ace59(bits);
+#line 9 "Shared/MathBlockSoftDoubleExternals.cs"
+}
+
+#line 12 "Shared/MathBlockSoftDoubleExternals.cs"
+__device__ unsigned long long Mul(unsigned long long left, unsigned long long right)
+#line 12 "Shared/MathBlockSoftDoubleExternals.cs"
+{
+    return cs2cuda_global_namespace_MathBlockSoftDouble_Mul_1def8519b5034941(left, right);
+#line 12 "Shared/MathBlockSoftDoubleExternals.cs"
+}
+
+#line 18 "Shared/MathBlockSoftDoubleExternals.cs"
+__device__ unsigned int ToSingle(unsigned long long value)
+#line 18 "Shared/MathBlockSoftDoubleExternals.cs"
+{
+    return cs2cuda_global_namespace_MathBlockSoftDouble_ToSingle_beb6890c164566a0(value);
+#line 18 "Shared/MathBlockSoftDoubleExternals.cs"
+}
 
 #line 475 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_CosineKernel_557a4c1982e83b1b(float r, float low, float square, float squareError, float* resultLow)
@@ -1223,90 +1267,95 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity
 #line 64 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
 }
 
-#line 537 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 541 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_IntegerPower_5cb553ffc1e5fa86(float value, int exponent)
-#line 538 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 542 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
 {
     int csharp2cuda_temp_0;
-#line 539 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 543 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     if (((exponent) < (0)))
-#line 539 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 543 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
-#line 539 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 543 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         csharp2cuda_temp_0 = csharp2cuda_i32_neg(exponent);
-#line 539 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 543 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 539 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 543 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     else
-#line 539 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 543 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
-#line 539 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 543 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         csharp2cuda_temp_0 = exponent;
-#line 539 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 543 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 539 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 543 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     int remaining = csharp2cuda_temp_0;
-    double powerBase = ((double)(value));
-    double result = 1.0;
+    int csharp2cuda_temp_1 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ToBits_d44b5aaac11eda54(value);
+#line 544 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    unsigned long long powerBase = FromSingle(((unsigned int)(csharp2cuda_temp_1)));
+    unsigned long long result = 4607182418800017408ull;
     while (true)
-#line 542 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 546 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
-#line 542 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 546 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         if (!(((remaining) != (0))))
-#line 542 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 546 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             break;
         {
             if (((csharp2cuda_i32_and(remaining, 1)) != (0)))
-#line 544 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 548 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             {
-                double* csharp2cuda_temp_1 = &(result);
-#line 545 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-                double csharp2cuda_temp_2 = *(csharp2cuda_temp_1);
-#line 545 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-                (*(csharp2cuda_temp_1) = __dmul_rn(csharp2cuda_temp_2, powerBase));
-#line 544 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+                unsigned long long* csharp2cuda_temp_2 = &(result);
+#line 549 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+                unsigned long long csharp2cuda_temp_3 = Mul(result, powerBase);
+#line 549 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+                (*(csharp2cuda_temp_2) = csharp2cuda_temp_3);
+#line 548 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             }
-#line 548 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-            int* csharp2cuda_temp_3 = &(remaining);
-#line 548 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-            int csharp2cuda_temp_4 = *(csharp2cuda_temp_3);
-#line 548 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-            (*(csharp2cuda_temp_3) = csharp2cuda_i32_shr(csharp2cuda_temp_4, 1));
+#line 552 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            int* csharp2cuda_temp_4 = &(remaining);
+#line 552 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            int csharp2cuda_temp_5 = *(csharp2cuda_temp_4);
+#line 552 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            (*(csharp2cuda_temp_4) = csharp2cuda_i32_shr(csharp2cuda_temp_5, 1));
             if (((remaining) != (0)))
-#line 549 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 553 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             {
-                double* csharp2cuda_temp_5 = &(powerBase);
-#line 550 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-                double csharp2cuda_temp_6 = *(csharp2cuda_temp_5);
-#line 550 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-                (*(csharp2cuda_temp_5) = __dmul_rn(csharp2cuda_temp_6, powerBase));
-#line 549 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+                unsigned long long* csharp2cuda_temp_6 = &(powerBase);
+#line 554 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+                unsigned long long csharp2cuda_temp_7 = Mul(powerBase, powerBase);
+#line 554 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+                (*(csharp2cuda_temp_6) = csharp2cuda_temp_7);
+#line 553 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             }
-#line 543 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 547 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         }
-#line 542 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 546 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 553 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-    double csharp2cuda_temp_7;
-#line 553 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 557 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    unsigned long long csharp2cuda_temp_8;
+#line 557 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     if (((exponent) < (0)))
-#line 553 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 557 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
-#line 553 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-        csharp2cuda_temp_7 = __ddiv_rn(1.0, result);
-#line 553 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 557 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_8 = Div(4607182418800017408ull, result);
+#line 557 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 553 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 557 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     else
-#line 553 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 557 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
-#line 553 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-        csharp2cuda_temp_7 = result;
-#line 553 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 557 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_8 = result;
+#line 557 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 553 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-    return ((float)(csharp2cuda_temp_7));
-#line 538 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 557 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    unsigned long long finalValue = csharp2cuda_temp_8;
+    unsigned int csharp2cuda_temp_9 = ToSingle(finalValue);
+#line 558 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_FromBits_01761850b1be2be9(csharp2cuda_i32_from_bits(csharp2cuda_temp_9));
+#line 542 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
 }
 
 #line 302 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
@@ -2093,284 +2142,284 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfT
 #line 66 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
 }
 
-#line 558 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 563 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Power_053eb89714fe5c46(float value, float exponent)
-#line 559 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 564 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
 {
-#line 561 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 566 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     if (((exponent) == (2.0f)))
-#line 561 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 566 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
         return __fmul_rn(value, value);
-#line 561 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 566 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 563 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 568 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     float csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(exponent);
-#line 563 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 568 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     bool csharp2cuda_temp_1;
-#line 563 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 568 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     if (((csharp2cuda_temp_0) < (16777216.0f)))
-#line 563 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 568 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
-#line 563 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 568 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         csharp2cuda_temp_1 = ((((float)(csharp2cuda_f64_to_i32(exponent)))) == (exponent));
-#line 563 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 568 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 563 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 568 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     else
-#line 563 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 568 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
-#line 563 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 568 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         csharp2cuda_temp_1 = false;
-#line 563 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 568 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 563 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 568 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     if (csharp2cuda_temp_1)
-#line 563 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 568 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
         return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_IntegerPower_5cb553ffc1e5fa86(value, csharp2cuda_f64_to_i32(exponent));
-#line 563 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 568 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 565 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 570 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     bool csharp2cuda_temp_2;
-#line 565 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 570 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     if (!(isnan(value)))
-#line 565 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 570 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
-#line 565 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 570 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         csharp2cuda_temp_2 = isnan(exponent);
-#line 565 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 570 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 565 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 570 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     else
-#line 565 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 570 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
-#line 565 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 570 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         csharp2cuda_temp_2 = true;
-#line 565 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 570 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 565 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 570 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     if (csharp2cuda_temp_2)
-#line 565 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 570 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
         float csharp2cuda_temp_3;
-#line 566 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         if (((value) == (0.0f)))
-#line 566 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         {
-#line 566 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             csharp2cuda_temp_3 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
-#line 566 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         }
-#line 566 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         else
-#line 566 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         {
-#line 566 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             csharp2cuda_temp_3 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_QuietNaN_ebde4f02a54b6380();
-#line 566 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         }
-#line 566 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         return csharp2cuda_temp_3;
-#line 565 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 570 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 567 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 572 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     float magnitude = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(value);
     float size = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(exponent);
     float csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
-#line 569 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 574 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     bool finite = ((size) < (csharp2cuda_temp_4));
-#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 576 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     bool csharp2cuda_temp_5;
-#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 576 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     if (finite)
-#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 576 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
-#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 576 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         csharp2cuda_temp_5 = ((size) >= (16777216.0f));
-#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 576 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 576 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     else
-#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 576 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
-#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 576 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         csharp2cuda_temp_5 = false;
-#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 576 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 571 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 576 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     bool whole = csharp2cuda_temp_5;
     bool csharp2cuda_temp_6;
-#line 572 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     if (((value) < (0.0f)))
-#line 572 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
-#line 572 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         csharp2cuda_temp_6 = (!(whole));
-#line 572 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 572 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     else
-#line 572 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
-#line 572 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         csharp2cuda_temp_6 = false;
-#line 572 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 572 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     if (csharp2cuda_temp_6)
-#line 572 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
         return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_QuietNaN_ebde4f02a54b6380();
-#line 572 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-    }
-#line 574 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-    if (((magnitude) == (0.0f)))
-#line 574 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-    {
-        float csharp2cuda_temp_7;
-#line 575 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-        if (((exponent) > (0.0f)))
-#line 575 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-        {
-#line 575 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-            csharp2cuda_temp_7 = 0.0f;
-#line 575 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-        }
-#line 575 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-        else
-#line 575 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-        {
-#line 575 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-            csharp2cuda_temp_7 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
-#line 575 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-        }
-#line 575 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-        return csharp2cuda_temp_7;
-#line 574 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-    }
-#line 576 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-    float csharp2cuda_temp_8 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
-#line 576 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-    if ((!(((magnitude) < (csharp2cuda_temp_8)))))
-#line 576 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-    {
-        float csharp2cuda_temp_9;
 #line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-        if (((exponent) > (0.0f)))
-#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-        {
-#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-            csharp2cuda_temp_9 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
-#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-        }
-#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-        else
-#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-        {
-#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-            csharp2cuda_temp_9 = 0.0f;
-#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-        }
-#line 577 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-        return csharp2cuda_temp_9;
-#line 576 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
 #line 579 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((magnitude) == (0.0f)))
+#line 579 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    {
+        float csharp2cuda_temp_7;
+#line 580 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        if (((exponent) > (0.0f)))
+#line 580 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        {
+#line 580 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_7 = 0.0f;
+#line 580 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        }
+#line 580 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        else
+#line 580 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        {
+#line 580 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_7 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
+#line 580 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        }
+#line 580 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return csharp2cuda_temp_7;
+#line 579 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    }
+#line 581 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_8 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
+#line 581 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if ((!(((magnitude) < (csharp2cuda_temp_8)))))
+#line 581 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    {
+        float csharp2cuda_temp_9;
+#line 582 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        if (((exponent) > (0.0f)))
+#line 582 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        {
+#line 582 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_9 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
+#line 582 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        }
+#line 582 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        else
+#line 582 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        {
+#line 582 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_9 = 0.0f;
+#line 582 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        }
+#line 582 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return csharp2cuda_temp_9;
+#line 581 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    }
+#line 584 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     float logarithmLow;
     float* csharp2cuda_temp_10 = &(logarithmLow);
-#line 580 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 585 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     float logarithm = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_LogarithmForPower_7ca0ccfc0c48d9e4(magnitude, csharp2cuda_temp_10);
     float product = __fmul_rn(exponent, logarithm);
     float result;
     float csharp2cuda_temp_11 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(product);
-#line 583 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 588 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     if ((!(((csharp2cuda_temp_11) < (150.0f)))))
     {
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         float* csharp2cuda_temp_12 = &(result);
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         float csharp2cuda_temp_13;
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         if (((product) > (0.0f)))
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         {
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             csharp2cuda_temp_13 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         }
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         else
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         {
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             float csharp2cuda_temp_14;
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             if (((product) < (0.0f)))
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             {
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
                 csharp2cuda_temp_14 = 0.0f;
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             }
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             else
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             {
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
                 csharp2cuda_temp_14 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_QuietNaN_ebde4f02a54b6380();
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             }
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             csharp2cuda_temp_13 = csharp2cuda_temp_14;
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         }
-#line 586 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 591 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         (*(csharp2cuda_temp_12) = csharp2cuda_temp_13);
-#line 584 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-    }
-#line 583 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
-    else
 #line 589 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    }
+#line 588 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    else
+#line 594 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     {
         float csharp2cuda_temp_15;
-#line 590 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 595 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         if (finite)
-#line 590 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 595 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         {
-#line 590 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 595 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             float csharp2cuda_temp_16 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ProductError_b8340024fdd5079a(exponent, logarithm, product);
-#line 590 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 595 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             csharp2cuda_temp_15 = __fadd_rn(csharp2cuda_temp_16, __fmul_rn(exponent, logarithmLow));
-#line 590 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 595 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         }
-#line 590 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 595 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         else
-#line 590 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 595 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         {
-#line 590 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 595 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
             csharp2cuda_temp_15 = 0.0f;
-#line 590 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 595 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         }
-#line 590 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 595 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         float productLow = csharp2cuda_temp_15;
         float eLow;
         int scale;
         float* csharp2cuda_temp_17 = &(eLow);
-#line 593 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 598 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         int* csharp2cuda_temp_18 = &(scale);
-#line 593 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 598 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         float e = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ExponentialParts_2a99743cac23140a(product, productLow, csharp2cuda_temp_17, csharp2cuda_temp_18);
         float* csharp2cuda_temp_19 = &(result);
-#line 594 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 599 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         float csharp2cuda_temp_20 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Scale_2706a162264c46f1(__fadd_rn(e, eLow), scale);
-#line 594 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 599 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         (*(csharp2cuda_temp_19) = csharp2cuda_temp_20);
-#line 589 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 594 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     }
-#line 597 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 602 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     return result;
-#line 559 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 564 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
 }
 
 #line 87 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"

@@ -534,23 +534,28 @@ internal static class MathBlockSingleElementary
         return ToBits(value) < 0 ? -rounded : rounded;
     }
 
+    // UGG override: UGG7001
+    // Why: IEEE 754 binary64 bit pattern for 1.0 (exponent bias 1023, zero fraction).
+    private const ulong DoubleOneBits = 0x3FF0000000000000UL;
+
     private static float IntegerPower(float value, int exponent)
     {
         var remaining = exponent < 0 ? -exponent : exponent;
-        double powerBase = value;
-        var result = 1.0;
+        var powerBase = MathBlockSoftDoubleCalls.FromSingle((uint)ToBits(value));
+        var result = DoubleOneBits;
         while (remaining != 0)
         {
             if ((remaining & 1) != 0)
-                result *= powerBase;
+                result = MathBlockSoftDoubleCalls.Mul(result, powerBase);
             // UGG override: UGG7001
             // Why: binary exponentiation halves the remaining integer exponent by one bit per iteration.
             remaining >>= 1;
             if (remaining != 0)
-                powerBase *= powerBase;
+                powerBase = MathBlockSoftDoubleCalls.Mul(powerBase, powerBase);
         }
 
-        return (float)(exponent < 0 ? 1.0 / result : result);
+        var finalValue = exponent < 0 ? MathBlockSoftDoubleCalls.Div(DoubleOneBits, result) : result;
+        return FromBits((int)MathBlockSoftDoubleCalls.ToSingle(finalValue));
     }
 
     // x^y. An integer exponent below 2^24 is repeated multiplication in doubles, whose error of at most |y| * 2^-53 is far below a single's last
