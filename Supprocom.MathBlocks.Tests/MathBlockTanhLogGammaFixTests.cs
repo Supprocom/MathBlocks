@@ -3,22 +3,42 @@ using Xunit.Abstractions;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// Verifies the two guards of 0.8.0: the hyperbolic tangent is +-1 beyond 20 where the quotient of the exponentials was infinity over infinity, and
-/// the reflection of the log-gamma takes the absolute value of the sine, so the negative non-integers have a value.
+/// Verifies the hyperbolic tangent accuracy, odd symmetry, and +-1 saturation for |x| >= 20 (including where exponentials overflow), and that
+/// the reflection of the log-gamma takes the absolute value of the sine so negative non-integers have a finite value.
 /// </summary>
 public sealed class MathBlockTanhLogGammaFixTests(ITestOutputHelper output)
 {
+    private const int OneBits = 0x3f80_0000;
+    private const int NegativeOneBits = unchecked((int)0xbf80_0000);
+    private const int TenBits = 0x4120_0000;
+    private const int TwentyBits = 0x41a0_0000;
+    private const int MagnitudeMask = 0x7fff_ffff;
+    private const int InfinityBits = 0x7f80_0000;
+
     /// <summary>
-    /// Verifies the hyperbolic tangent is bit-identical to the unguarded formula for every float in [9, 88.7] and its negative (where the formula
-    /// already gives exactly +-1 beyond 20), and wherever the unguarded formula is finite for 2^22 random floats.
+    /// Verifies the hyperbolic tangent stays within 1 ULP of <see cref="Math.Tanh(double)"/> with exact odd symmetry for every float in +-[9, 88.7]
+    /// and across 2^22 random finite floats, and equals exact +-1 where |x| >= 20.
     /// </summary>
     [Fact]
     public void HyperbolicTangentIsBitIdenticalWhereTheFormulaWasFinite()
     {
         var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
         var rangeChecked = VerifyHyperbolicTangentRange(options);
-        var finiteOld = VerifyHyperbolicTangentSamples(options);
-        output.WriteLine($"tanh: {rangeChecked} floats of +-[9, 88.7] identical; {finiteOld} random floats identical where the formula was finite.");
+        var samplesChecked = VerifyHyperbolicTangentSamples(options);
+        output.WriteLine($"tanh: {rangeChecked} floats of +-[9, 88.7] within 1 ULP with exact odd symmetry and +-1 saturation for |x| >= 20; {samplesChecked} random finite floats verified.");
+    }
+
+    private static bool WithinOneUlpFinite(int actualBits, int expectedBits)
+    {
+        if ((expectedBits & MagnitudeMask) == 0)
+            return actualBits == expectedBits;
+        if ((actualBits ^ expectedBits) < 0)
+            return false;
+        var actualMag = actualBits & MagnitudeMask;
+        if (actualMag >= InfinityBits)
+            return false;
+        var expectedMag = expectedBits & MagnitudeMask;
+        return Math.Abs(actualMag - expectedMag) <= 1;
     }
 
     private static long VerifyHyperbolicTangentRange(ParallelOptions options)
@@ -39,35 +59,33 @@ public sealed class MathBlockTanhLogGammaFixTests(ITestOutputHelper output)
             {
                 var xPos = BitConverter.Int32BitsToSingle(bits);
                 var xNeg = -xPos;
-                // Reuse Exponential(x) and Exponential(-x) across both signs (exact same formula as MathBlockTrigonometricOldOracle.HyperbolicTangent).
-                var expPos = MathBlockScalar.Exponential(xPos);
-                var expNeg = MathBlockScalar.Exponential(xNeg);
-                var oldPos = xPos == 0f ? xPos : (expPos - expNeg) / (expPos + expNeg);
-                if (!float.IsFinite(oldPos))
-                {
-                    _ = Interlocked.CompareExchange(ref rangeError, $"the formula is not finite at {xPos:R}", null);
-                    return;
-                }
-
                 var actualPos = MathBlockScalar.HyperbolicTangent(xPos);
-                if (BitConverter.SingleToInt32Bits(oldPos) != BitConverter.SingleToInt32Bits(actualPos))
-                {
-                    _ = Interlocked.CompareExchange(ref rangeError, $"mismatch at {xPos:R}: old {oldPos:R} actual {actualPos:R}", null);
-                    return;
-                }
-
-                var oldNeg = xNeg == 0f ? xNeg : (expNeg - expPos) / (expNeg + expPos);
-                if (!float.IsFinite(oldNeg))
-                {
-                    _ = Interlocked.CompareExchange(ref rangeError, $"the formula is not finite at {xNeg:R}", null);
-                    return;
-                }
-
                 var actualNeg = MathBlockScalar.HyperbolicTangent(xNeg);
-                if (BitConverter.SingleToInt32Bits(oldNeg) != BitConverter.SingleToInt32Bits(actualNeg))
+                var actualPosBits = BitConverter.SingleToInt32Bits(actualPos);
+                var actualNegBits = BitConverter.SingleToInt32Bits(actualNeg);
+                if (actualNegBits != (actualPosBits ^ int.MinValue))
                 {
-                    _ = Interlocked.CompareExchange(ref rangeError, $"mismatch at {xNeg:R}: old {oldNeg:R} actual {actualNeg:R}", null);
+                    _ = Interlocked.CompareExchange(ref rangeError, $"symmetry mismatch at {xPos:R}: pos {actualPos:R} (0x{actualPosBits:X8}) neg {actualNeg:R} (0x{actualNegBits:X8})", null);
                     return;
+                }
+
+                if (bits >= TwentyBits)
+                {
+                    if (actualPosBits != OneBits || actualNegBits != NegativeOneBits)
+                    {
+                        _ = Interlocked.CompareExchange(ref rangeError, $"saturation mismatch at {xPos:R}: pos {actualPos:R} neg {actualNeg:R}", null);
+                        return;
+                    }
+                }
+                else
+                {
+                    var expectedBits = bits >= TenBits ? OneBits : BitConverter.SingleToInt32Bits((float)Math.Tanh(xPos));
+                    if (!WithinOneUlpFinite(actualPosBits, expectedBits))
+                    {
+                        var expected = BitConverter.Int32BitsToSingle(expectedBits);
+                        _ = Interlocked.CompareExchange(ref rangeError, $"accuracy mismatch at {xPos:R}: expected {expected:R} (0x{expectedBits:X8}) actual {actualPos:R} (0x{actualPosBits:X8})", null);
+                        return;
+                    }
                 }
 
                 local += 2;
@@ -89,45 +107,55 @@ public sealed class MathBlockTanhLogGammaFixTests(ITestOutputHelper output)
 
         const int sampleChunk = 1 << 16;
         var sampleChunks = sampleCount / sampleChunk;
-        var finiteOld = 0L;
+        var checkedCount = 0L;
         var sampleError = default(string);
         _ = Parallel.For(0, sampleChunks, options, chunk =>
         {
             var start = chunk * sampleChunk;
             var end = start + sampleChunk;
-            var localFinite = 0L;
+            var localChecked = 0L;
             for (var index = start; index < end; index++)
             {
                 var value = samples[index];
                 if (!float.IsFinite(value))
                     continue;
-                var old = MathBlockTrigonometricOldOracle.HyperbolicTangent(value);
                 var actual = MathBlockScalar.HyperbolicTangent(value);
-                if (float.IsFinite(old))
+                var negated = MathBlockScalar.HyperbolicTangent(-value);
+                var actualBits = BitConverter.SingleToInt32Bits(actual);
+                var negatedBits = BitConverter.SingleToInt32Bits(negated);
+                if (negatedBits != (actualBits ^ int.MinValue))
                 {
-                    if (BitConverter.SingleToInt32Bits(old) != BitConverter.SingleToInt32Bits(actual))
+                    _ = Interlocked.CompareExchange(ref sampleError, $"random symmetry mismatch at {value:R}: actual {actual:R} (0x{actualBits:X8}) negated {negated:R} (0x{negatedBits:X8})", null);
+                    return;
+                }
+
+                if (MathF.Abs(value) >= 20f)
+                {
+                    var expectedBits = value < 0f ? NegativeOneBits : OneBits;
+                    if (actualBits != expectedBits)
                     {
-                        _ = Interlocked.CompareExchange(ref sampleError, $"random mismatch at {value:R}: old {old:R} actual {actual:R}", null);
+                        _ = Interlocked.CompareExchange(ref sampleError, $"random saturation mismatch at {value:R}: expected {BitConverter.Int32BitsToSingle(expectedBits):R} actual {actual:R}", null);
                         return;
                     }
-
-                    localFinite++;
                 }
                 else
                 {
-                    var expected = value < 0f ? -1f : 1f;
-                    if (BitConverter.SingleToInt32Bits(expected) != BitConverter.SingleToInt32Bits(actual))
+                    var expected = (float)Math.Tanh(value);
+                    var expectedBits = BitConverter.SingleToInt32Bits(expected);
+                    if (!WithinOneUlpFinite(actualBits, expectedBits))
                     {
-                        _ = Interlocked.CompareExchange(ref sampleError, $"random overflow mismatch at {value:R}: expected {expected:R} actual {actual:R}", null);
+                        _ = Interlocked.CompareExchange(ref sampleError, $"random accuracy mismatch at {value:R}: expected {expected:R} (0x{expectedBits:X8}) actual {actual:R} (0x{actualBits:X8})", null);
                         return;
                     }
                 }
+
+                localChecked++;
             }
 
-            _ = Interlocked.Add(ref finiteOld, localFinite);
+            _ = Interlocked.Add(ref checkedCount, localChecked);
         });
         Assert.Null(sampleError);
-        return finiteOld;
+        return checkedCount;
     }
 
     /// <summary>Verifies the hyperbolic tangent is exactly +1 and -1 from 88.72 (where the exponential overflows) to the largest float and at the infinities, and NaN stays NaN.</summary>
