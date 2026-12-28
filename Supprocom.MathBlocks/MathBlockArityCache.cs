@@ -23,7 +23,7 @@ internal static class MathBlockArityCache
     // The array is cleared, so it holds no value alive between calls.
     public static void Return<T>(T[]?[]? table, T[] array)
     {
-        Array.Clear(array);
+        array.AsSpan().Clear();
         var target = table ?? throw new UnreachableException("Return is only called after Rent allocates the table.");
         target[array.Length] = array;
     }
