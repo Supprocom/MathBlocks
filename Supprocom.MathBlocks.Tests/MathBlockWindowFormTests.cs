@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -25,14 +26,18 @@ public sealed class MathBlockWindowFormTests
         Assert.Equal(53, SourceIdentifiers.Length);
         Assert.Equal(53, SourceIdentifiers.Distinct(StringComparer.Ordinal).Count());
         var expected = SourceIdentifiers
-            .SelectMany(source => new[] { $"window.{source}@1", $"window-valid.{source}@1" })
+            .SelectMany(source =>
+            {
+                var version = WindowFormVersion(source);
+                return new[] { $"window.{source}@{version}", $"window-valid.{source}@{version}" };
+            })
             .Concat(MathBlockWindowM2TestSupport.AccurateNames
                 .SelectMany(name => new[] { $"window-accurate.{name}@1", $"window-accurate-valid.{name}@1" }))
             .Order(StringComparer.Ordinal);
         Assert.Equal(expected, Windowed.Operations.Select(operation => operation.Identity), StringComparer.Ordinal);
         foreach (var source in SourceIdentifiers)
         {
-            var arity = MathBlockCatalog.Standard.Get(source).Arity;
+            var arity = MathBlockCatalog.Standard.Get(source, SourceVersion(source)).Arity;
             Assert.Equal(arity + 2, Form(source).Arity);
             Assert.Equal(arity + 1, Validity(source).Arity);
         }
@@ -49,7 +54,7 @@ public sealed class MathBlockWindowFormTests
     {
         ArgumentException.ThrowIfNullOrEmpty(identity);
         var separator = identity.LastIndexOf('@');
-        var operation = Windowed.Get(identity[..separator]);
+        var operation = Windowed.Get(identity[..separator], int.Parse(identity.AsSpan(separator + 1), CultureInfo.InvariantCulture));
 
         Assert.Equal(identity, operation.Identity);
         Assert.NotEmpty(operation.RegressionCases);
@@ -95,7 +100,7 @@ public sealed class MathBlockWindowFormTests
     {
         ArgumentException.ThrowIfNullOrEmpty(identity);
         var separator = identity.LastIndexOf('@');
-        var operation = Windowed.Get(identity[..separator]);
+        var operation = Windowed.Get(identity[..separator], int.Parse(identity.AsSpan(separator + 1), CultureInfo.InvariantCulture));
         for (var warmup = 0; warmup < 64; warmup++)
             _ = operation.Evaluate(operation.PerformanceCase.Inputs);
         const int batchCount = 101;

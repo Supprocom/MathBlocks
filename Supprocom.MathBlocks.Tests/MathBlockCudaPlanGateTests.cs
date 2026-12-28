@@ -39,7 +39,10 @@ public sealed class MathBlockCudaPlanGateTests
     public void CUDAPlanAcceptsEachOperationCompiledFromItsSample(string identity)
     {
         ArgumentException.ThrowIfNullOrEmpty(identity);
-        var operation = MathBlockCatalog.Standard.Get(identity.Split('@')[0]);
+        var separator = identity.LastIndexOf('@');
+        var operation = MathBlockCatalog.Standard.Get(
+            identity[..separator],
+            int.Parse(identity[(separator + 1)..], System.Globalization.CultureInfo.InvariantCulture));
         var sample = operation.RegressionCases[0].Inputs.ToArray();
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var nodes = sample.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();

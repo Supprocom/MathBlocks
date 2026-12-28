@@ -1,3 +1,4 @@
+using System.Globalization;
 using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -74,9 +75,10 @@ public sealed class MathBlockCudaDomainDeviceTests : IClassFixture<MathBlockCuda
     internal static (MathBlockProgram Program, Dictionary<string, MathBlockValue> Inputs) Build(string identity, IReadOnlyList<MathBlockValue> values)
     {
         var separator = identity.LastIndexOf('@');
+        var version = int.Parse(identity[(separator + 1)..], CultureInfo.InvariantCulture);
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var nodes = values.Select((value, index) => builder.Input($"input{index}", value.Type)).ToArray();
-        var program = builder.Output("result", builder.Apply(identity[..separator], 1, nodes)).Build();
+        var program = builder.Output("result", builder.Apply(identity[..separator], version, nodes)).Build();
         var named = values.Select((value, index) => (Name: $"input{index}", Value: value)).ToDictionary(item => item.Name, item => item.Value, StringComparer.Ordinal);
         return (program, named);
     }
