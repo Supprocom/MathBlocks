@@ -28,8 +28,6 @@ namespace Supprocom.MathBlocks;
 /// </remarks>
 public sealed class MathBlockFusedExpression
 {
-    // UGG override: UGG7001
-    // Why: a row operation reads at most three operands, a, b and c.
     private const int RowOperandCount = 3;
 
     // The source of the limit: the device kernel ORs one 64-bit invalid mask (unsigned long long, atomicOr).
@@ -282,7 +280,7 @@ public sealed class MathBlockFusedExpression
         var values = program.CreateValueBuffer(inputs);
         var rows = ResolveRows(values);
         var validityValues = ResolveValidity(validity, rows);
-        var columns = new Array[outputNodes.Length];
+        var columns = new OutputColumn[outputNodes.Length];
         var validityColumns = new bool[outputNodes.Length][];
         var contexts = new MathBlockDomainContext?[steps.Length];
         for (var stepIndex = 0; stepIndex < steps.Length; stepIndex++)
@@ -333,17 +331,17 @@ public sealed class MathBlockFusedExpression
         var validityValues = ResolveValidity(validity, rows);
         if (outputs.Count != outputNodes.Length || validityOutputs.Count != outputNodes.Length)
             throw new ArgumentException($"The fused expression has {outputNodes.Length} outputs.", nameof(outputs));
-        var columns = new Array[outputNodes.Length];
+        var columns = new OutputColumn[outputNodes.Length];
         var validityColumns = new bool[outputNodes.Length][];
         for (var index = 0; index < outputNodes.Length; index++)
         {
             var name = OutputNames[index];
             columns[index] = kinds[outputNodes[index]] == MathBlockFusedKind.Number
                 ? outputs[index] is float[] numbers && numbers.Length == rows
-                    ? MathBlockCollectionPrimitives.Copy(numbers)
+                    ? new OutputColumn(MathBlockCollectionPrimitives.Copy(numbers), null)
                     : throw new ArgumentException($"Output '{name}' requires {rows} single-precision values.", nameof(outputs))
                 : outputs[index] is int[] flags && flags.Length == rows
-                    ? MathBlockCollectionPrimitives.Map(flags, flag => flag != 0)
+                    ? new OutputColumn(null, MathBlockCollectionPrimitives.Map(flags, flag => flag != 0))
                     : throw new ArgumentException($"Output '{name}' requires {rows} int values.", nameof(outputs));
             validityColumns[index] = validityOutputs[index] is { } rowValidity && rowValidity.Length == rows
                 ? MathBlockCollectionPrimitives.Map(rowValidity, flag => flag != 0)
@@ -508,7 +506,7 @@ public sealed class MathBlockFusedExpression
         MathBlockValue[] values,
         MathBlockValue?[] validity,
         int rows,
-        Array[] columns,
+        OutputColumn[] columns,
         bool[][] validityColumns,
         MathBlockDomainContext?[] contexts,
         int rowBlock)
@@ -529,7 +527,9 @@ public sealed class MathBlockFusedExpression
 
         for (var index = 0; index < outputNodes.Length; index++)
         {
-            columns[index] = kinds[outputNodes[index]] == MathBlockFusedKind.Number ? new float[rows] : new bool[rows];
+            columns[index] = kinds[outputNodes[index]] == MathBlockFusedKind.Number
+                ? new OutputColumn(new float[rows], null)
+                : new OutputColumn(null, new bool[rows]);
             validityColumns[index] = new bool[rows];
         }
 
@@ -558,7 +558,7 @@ public sealed class MathBlockFusedExpression
         RowSource source,
         int start,
         int end,
-        Array[] columns,
+        OutputColumn[] columns,
         bool[][] validityColumns,
         MathBlockDomainContext?[] contexts)
     {
@@ -607,10 +607,13 @@ public sealed class MathBlockFusedExpression
             for (var index = 0; index < outputNodes.Length; index++)
             {
                 var node = outputNodes[index];
-                if (columns[index] is float[] numbers)
+                var column = columns[index];
+                if (column.Numbers is { } numbers)
                     numbers[row] = number[node];
+                else if (column.Flags is { } flags)
+                    flags[row] = flag[node];
                 else
-                    ((bool[])columns[index])[row] = flag[node];
+                    throw new UnreachableException($"Output column {index} has no buffer.");
                 validityColumns[index][row] = rowValid[node];
             }
         }
@@ -699,7 +702,7 @@ public sealed class MathBlockFusedExpression
         MathBlockValue[] values,
         MathBlockValue?[] validity,
         int rows,
-        Array[] columns,
+        OutputColumn[] columns,
         bool[][] validityColumns,
         ulong mask)
     {
@@ -761,12 +764,12 @@ public sealed class MathBlockFusedExpression
                 // UGG override: UGG4003
                 // Why: a node that is not valid got its reason in the pass above.
                 output = program.PlannedOutput(node, MathBlockValue.Invalid(types[node], reasons[node]!));
-            // UGG override: UGG4002
-            // Why: a column is a float or a bool array, by the kind of its output node; anything else fails the cast below.
-            else if (columns[index] is float[] numbers)
+            else if (columns[index].Numbers is { } numbers)
                 output = MathBlockValue.Vector(numbers, types[node].Unit, true);
+            else if (columns[index].Flags is { } flags)
+                output = MathBlockValue.BooleanVector(flags, true);
             else
-                output = MathBlockValue.BooleanVector((bool[])columns[index], true);
+                throw new UnreachableException($"Output column {index} has no buffer.");
             outputs.Add(OutputNames[index], output);
             validityOutputs.Add(OutputNames[index], CreateValidity(node, validity, rows, validityColumns[index]));
         }
@@ -785,6 +788,8 @@ public sealed class MathBlockFusedExpression
                     invalid.InvalidReason ?? "An input value is invalid.");
         return MathBlockValue.BooleanVector(rowValidity, true);
     }
+
+    private readonly record struct OutputColumn(float[]? Numbers, bool[]? Flags);
 
     private sealed class RowSource
     {

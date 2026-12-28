@@ -2,6 +2,8 @@ namespace Supprocom.MathBlocks;
 
 internal static class MathBlockOperationFactory
 {
+    // UGG override: UGG7002
+    // Why: tolerance is the default of a regression case whose operation states none, and every caller can pass its own.
     public static MathBlockOperation Create(
         string identifier,
         int arity,
@@ -9,11 +11,7 @@ internal static class MathBlockOperationFactory
         MathBlockEvaluator evaluator,
         IReadOnlyList<MathBlockValue> sampleInputs,
         MathBlockValue sampleOutput,
-        // UGG override: UGG7002
-        // Why: this is the tolerance of a regression case whose operation states none, and every caller can pass its own.
         float tolerance = 1e-5f,
-        // UGG override: UGG7002
-        // Why: the iteration count of a performance case whose operation states none, and every caller can pass its own.
         int performanceIterations = 64,
         MathBlockCausalityInfo? causality = null) =>
         CreateVersioned(
@@ -28,6 +26,8 @@ internal static class MathBlockOperationFactory
             performanceIterations,
             causality);
 
+    // UGG override: UGG7002
+    // Why: tolerance is the default of a regression case whose operation states none, and every caller can pass its own.
     internal static MathBlockOperation CreateVersioned(
         string identifier,
         int version,
@@ -36,11 +36,7 @@ internal static class MathBlockOperationFactory
         MathBlockEvaluator evaluator,
         IReadOnlyList<MathBlockValue> sampleInputs,
         MathBlockValue sampleOutput,
-        // UGG override: UGG7002
-        // Why: this is the tolerance of a regression case whose operation states none, and every caller can pass its own.
         float tolerance = 1e-5f,
-        // UGG override: UGG7002
-        // Why: the iteration count of a performance case whose operation states none, and every caller can pass its own.
         int performanceIterations = 64,
         MathBlockCausalityInfo? causality = null) =>
         new(
@@ -53,7 +49,8 @@ internal static class MathBlockOperationFactory
             new MathBlockPerformanceCase(sampleInputs, performanceIterations),
             causality ?? MathBlockCausalityIndex.Resolve($"{identifier}@{version}"));
 
-    // As Create, for an evaluator that reads domain options. Evaluate(inputs) runs it under the default context.
+    // UGG override: UGG7002
+    // Why: as Create, for an evaluator that reads domain options (Evaluate(inputs) runs it under the default context); tolerance is the default of a regression case whose operation states none, and every caller can pass its own.
     public static MathBlockOperation CreateDomain(
         string identifier,
         int arity,
@@ -61,11 +58,7 @@ internal static class MathBlockOperationFactory
         MathBlockDomainEvaluator evaluator,
         IReadOnlyList<MathBlockValue> sampleInputs,
         MathBlockValue sampleOutput,
-        // UGG override: UGG7002
-        // Why: this is the tolerance of a regression case whose operation states none, and every caller can pass its own.
         float tolerance = 1e-5f,
-        // UGG override: UGG7002
-        // Why: the iteration count of a performance case whose operation states none, and every caller can pass its own.
         int performanceIterations = 64,
         MathBlockCausalityInfo? causality = null)
     {
@@ -83,14 +76,14 @@ internal static class MathBlockOperationFactory
         return operation;
     }
 
+    // UGG override: UGG7002
+    // Why: tolerance is the default of a regression case whose operation states none, and every caller can pass its own.
     public static MathBlockOperation ScalarUnary(
         string identifier,
         Func<float, float> function,
         float sample,
         float expected,
         MathBlockTypeResolver? resolver = null,
-        // UGG override: UGG7002
-        // Why: this is the tolerance of a regression case whose operation states none, and every caller can pass its own.
         float tolerance = 1e-5f)
     {
         var operation = Create(
@@ -111,6 +104,8 @@ internal static class MathBlockOperationFactory
         return operation;
     }
 
+    // UGG override: UGG7002
+    // Why: tolerance is the default of a regression case whose operation states none, and every caller can pass its own.
     public static MathBlockOperation ScalarBinary(
         string identifier,
         Func<float, float, float> function,
@@ -118,8 +113,6 @@ internal static class MathBlockOperationFactory
         float right,
         float expected,
         MathBlockTypeResolver resolver,
-        // UGG override: UGG7002
-        // Why: this is the tolerance of a regression case whose operation states none, and every caller can pass its own.
         float tolerance = 1e-5f)
     {
         var operation = Create(
