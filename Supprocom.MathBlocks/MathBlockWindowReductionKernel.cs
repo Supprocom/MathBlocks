@@ -305,6 +305,8 @@ internal sealed class MathBlockWindowReductionKernel(MathBlockWindowReductionKer
         {
             for (var index = 0; index < x.Length; index++)
             {
+                // UGG override: UGG3105
+                // Why: absent slots are excluded from the covariance sum by the presence mask; the denominator uses the present row count.
                 if (present[index] == 0)
                     continue;
                 sum += (x[index] - xMean) * (y[index] - yMean);

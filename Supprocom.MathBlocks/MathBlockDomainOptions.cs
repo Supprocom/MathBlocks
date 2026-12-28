@@ -110,6 +110,8 @@ public sealed class MathBlockDomainOptions
     public int CubeRootNewtonSteps { get; init; } = 3;
 
     /// <summary>Gets the multiplier of the Jacobi eigenvalue rotation budget, which is the multiplier times n times n rotations for an n by n matrix. The range is 1 to 2,147,483,647; the budget is counted in 64-bit integers.</summary>
+    // UGG override: UGG7001
+    // Why: the documented default of this configurable option; a caller sets its own.
     public int JacobiRotationMultiplier { get; init; } = 64;
 
     /// <summary>Gets what the Jacobi eigenvalue computation returns when the rotation budget ends before the off-diagonal part is zero.</summary>

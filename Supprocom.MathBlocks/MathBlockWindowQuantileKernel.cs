@@ -12,11 +12,19 @@ internal sealed class MathBlockWindowQuantileKernel(bool median) : MathBlockWind
         Span<float> values,
         Span<bool> valid)
     {
-        var probability = median ? 0.5f : inputs[1].AsScalar();
-        if (probability is not (>= 0f and <= MathBlockBounds.UnitMaximum))
+        float probability;
+        if (median)
         {
-            MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
-            return;
+            probability = 0.5f;
+        }
+        else
+        {
+            probability = inputs[1].AsScalar();
+            if (probability is not (>= 0f and <= MathBlockBounds.UnitMaximum))
+            {
+                MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
+                return;
+            }
         }
 
         MathBlockOrderRows.Window(

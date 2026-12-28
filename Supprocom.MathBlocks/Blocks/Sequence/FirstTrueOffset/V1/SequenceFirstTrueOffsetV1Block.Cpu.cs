@@ -10,9 +10,8 @@ public static partial class MathBlockVectorMath
     private const int StopUnavailable = 0;
     private const int StopTrue = 1;
     private const int StopSegmentEnd = 2;
-    // The low bits of an encoded stop hold its kind; the bits above them hold its row.
     // UGG override: UGG7001
-    // Why: the layout of an encoded stop: two low bits for its kind.
+    // Why: the layout of an encoded stop: two low bits hold its kind and the bits above them hold its row.
     private const int
         StopKindBits = 2,
         StopKindMask = (1 << StopKindBits) - 1;

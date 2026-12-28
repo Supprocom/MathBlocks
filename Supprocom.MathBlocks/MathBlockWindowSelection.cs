@@ -75,6 +75,8 @@ internal static class MathBlockWindowSelection
                 slot -= width;
             deque[slot] = row;
             size++;
+            // UGG override: UGG7001
+            // Why: the first full window of width elements ends at row width - 1.
             if (row >= width - 1)
             {
                 var extreme = deque[head];

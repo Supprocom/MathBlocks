@@ -72,6 +72,8 @@ internal sealed class MathBlockWindowKendallTauBKernel : MathBlockWindowPairCoun
                 leftTies += left[lane];
                 rightTies += right[lane];
                 var row = first + lane;
+                // UGG override: UGG7001
+                // Why: rows before width - 1 do not yet have a full window of width elements.
                 if (row < width - 1)
                     continue;
                 var value = difference / Math.Sqrt((float)(pairs - rightTies) * (pairs - leftTies));

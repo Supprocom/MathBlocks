@@ -6,9 +6,9 @@ internal static partial class ProbabilityMathBlocks
     {
         internal const string Identity = "combinatorics.factorial@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-    // UGG override: UGG7001
-    // Why: 34! is the largest factorial that is finite in single precision.
-    private const int LargestSingleFactorial = 34;
+        // UGG override: UGG7001
+        // Why: 34! is the largest factorial that is finite in single precision.
+        private const int LargestSingleFactorial = 34;
 
         /// <summary>Factorial of an integer from 0 to 34: in single precision 34! is the largest finite value and 35! is +infinity, which is invalid.</summary>
         internal static MathBlockOperation Create() => CreateIntegerUnary("combinatorics.factorial", MathBlockProbability.Factorial, 5, 120f);

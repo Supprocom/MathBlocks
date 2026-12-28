@@ -11,6 +11,8 @@ internal static class MathBlockSampleSizes
     // Why: two values: the fewest that have an order, a difference, a pair, an edge or a segment.
     internal const int Pair = 2;
 
+    // UGG override: UGG7001
+    // Why: three values: the vertices of a triangle, or the smallest point set that forms a polygon or hull.
     internal const int Triangle = 3;
 
     internal const int CubicCoefficients = 4;

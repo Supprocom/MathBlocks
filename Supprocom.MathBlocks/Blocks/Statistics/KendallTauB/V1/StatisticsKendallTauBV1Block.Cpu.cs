@@ -2,7 +2,8 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockStatistics
 {
-    // The longest series whose working arrays are on the stack.
+    // UGG override: UGG7001
+    // Why: the longest series whose working arrays are allocated on the stack; longer series use the heap with identical results.
     private const int MaximumStackElements = 256;
 
     /// <summary>Computes the <c>statistics.kendall-tau-b@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
