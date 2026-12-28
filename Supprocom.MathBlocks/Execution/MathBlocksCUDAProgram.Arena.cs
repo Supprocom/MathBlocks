@@ -84,6 +84,8 @@ public sealed partial class MathBlocksCUDAProgram
                 "cuMemAllocHost(mathblocks download arena)");
             ClearArena(allocatedUploadArena, plannedUploadSize);
             ClearArena(allocatedDownloadArena, plannedDownloadArenaSize);
+            // UGG override: UGG7001
+            // Why: CUDA driver API flag selecting a stream that does not synchronize with the legacy default stream.
             MathBlocksCudaNative.ThrowIfFailed(
                 MathBlocksCudaNative.cuStreamCreate(out createdStream, CudaStreamFlags.NonBlocking),
                 "cuStreamCreate(mathblocks)");
@@ -140,6 +142,8 @@ public sealed partial class MathBlocksCUDAProgram
                     node.Inputs);
             }
 
+            // UGG override: UGG7001
+            // Why: CUDA driver API flags argument is zero for cuGraphCreate; no optional creation flags are used.
             MathBlocksCudaNative.ThrowIfFailed(
                 MathBlocksCudaNative.cuGraphCreate(out createdGraph, CudaFlags.None),
                 "cuGraphCreate(mathblocks)");
@@ -239,6 +243,8 @@ public sealed partial class MathBlocksCUDAProgram
                     MathBlocksCudaNative.ContextFor(options.DeviceOrdinal)),
                 "cuGraphAddMemcpyNode(mathblocks download)");
 
+            // UGG override: UGG7001
+            // Why: CUDA driver API flags argument is zero for standard graph instantiation without optional flags.
             MathBlocksCudaNative.ThrowIfFailed(
                 MathBlocksCudaNative.cuGraphInstantiateWithFlags(out createdExecutable, createdGraph, CudaLongFlags.None),
                 "cuGraphInstantiate(mathblocks)");

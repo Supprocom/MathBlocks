@@ -11,6 +11,9 @@ public sealed partial class MathBlocksCUDAProgram
 
     // A row-striped kernel: the window launch below, or one thread per elementwise row in blocks of the block size, with the
     // rows striped over at most MaximumGridX blocks and no scratch.
+
+    // UGG override: UGG7002
+    // Why: 0 means no device multiprocessor count was supplied, so order-statistic launches fall back to row-based block sizing.
     private static RowStripedPlan ResolveRowStripedLaunch(
         MathBlockProgramNode node,
         MathBlockCudaPayloadLayout payloadLayout,
@@ -103,6 +106,9 @@ public sealed partial class MathBlocksCUDAProgram
     // without one, the series length bounds the width of the O(w) sources. The grid is the smaller of the blocks
     // the rows need (WantedBlocks), MaximumGridX, and the blocks whose slices fit the scratch budget, and at least one
     // block. With enforceWindowBudget a budget below one block is an error.
+
+    // UGG override: UGG7002
+    // Why: 0 means no device multiprocessor count was supplied, so order-statistic launches fall back to row-based block sizing.
     internal static RowStripedPlan ResolveWindowLaunch(
         MathBlockProgramNode node,
         MathBlockCudaPayloadLayout payloadLayout,
@@ -176,6 +182,9 @@ public sealed partial class MathBlocksCUDAProgram
 
     // The launch geometry of every operation node that runs: one block of the block size for a family kernel (one thread for the
     // scalar family), the row-striped plan for the window and elementwise kernels.
+
+    // UGG override: UGG7002
+    // Why: 0 means no device multiprocessor count was supplied, so row-striped launches fall back to row-based block sizing.
     private static List<MathBlockCudaLaunch> ResolveLaunches(
         MathBlockProgram program,
         MathBlockCudaPayloadLayout payloadLayout,

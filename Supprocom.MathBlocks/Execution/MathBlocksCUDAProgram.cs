@@ -277,8 +277,12 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
         exception is InvalidOperationException or ArgumentException or ArithmeticException or KeyNotFoundException
             or NotSupportedException or IndexOutOfRangeException;
 
-    private static unsafe void WriteScratchPointer(IntPtr arena, int slotOffset, ulong pointer) =>
+    private static unsafe void WriteScratchPointer(IntPtr arena, int slotOffset, ulong pointer)
+    {
+        // UGG override: UGG4002
+        // Why: the planner placed an 8-byte scratch pointer field at slotOffset + ScratchPointerOffset inside the arena it sized.
         *(ulong*)((byte*)arena + slotOffset + MathBlockCudaSlotLayout.ScratchPointerOffset) = pointer;
+    }
 
     private static byte[] CloneBytes(byte[] source)
     {
@@ -304,11 +308,15 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
     // How a size reads a scalar input: its value, or only whether it is 0 or 1.
     private const byte ReadsValue = 1;
     private const byte ReadsEndpoint = 2;
+    // UGG override: UGG7001
+    // Why: each node stores 6 fixed long slots in facts (kind, count, rows, columns, and two value words for scalar, Boolean, or complex).
     private const int FactsPerNode = 6;
 
     // Records that the planner takes a size from the value of this node: the scalar inputs it comes from, through the scalar operations in between.
     private static void RecordSizeRead(IReadOnlyList<MathBlockProgramNode> nodes, int index, byte[]? reads, byte how)
     {
+        // UGG override: UGG3105
+        // Why: reads is null when dependency tracking is not requested, and MarkSizeRead returns false when the node is already recorded or invariant.
         if (reads is null || !MarkSizeRead(nodes, index, reads, how))
             return;
         // The nodes are walked with a stack of their own.
@@ -331,7 +339,8 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
         if ((reads[index] & how) != 0)
             return false;
         var node = nodes[index];
-        // A constant cannot change, and only a scalar, Boolean or complex input has a value that a size can come from.
+        // UGG override: UGG3105
+        // Why: a constant cannot change, and only a scalar, Boolean or complex input has a value that a size can come from.
         if (node.Kind == MathBlockProgramNodeKind.Constant ||
             (node.Kind == MathBlockProgramNodeKind.Input &&
              node.Type.Kind is not (MathBlockValueKind.Scalar or MathBlockValueKind.Boolean or MathBlockValueKind.Complex)))
@@ -366,6 +375,8 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
 
     private static void FillValueFacts(MathBlockValue value, byte how, long[] facts, int at)
     {
+        // UGG override: UGG3105
+        // Why: MarkSizeRead only marks scalar, Boolean, or complex inputs, and FillFacts already zeroes both value slots for all inputs.
         switch (value.Type.Kind)
         {
             case MathBlockValueKind.Scalar:
