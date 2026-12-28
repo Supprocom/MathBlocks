@@ -353,7 +353,7 @@ public static partial class MathBlockFormulaInterchange
         if (IsFormulaElement(element, "matrixrow", MathMlNamespace))
         {
             RequireFormulaWhitespace(element);
-            entries = [.. element.Children];
+            entries = CopyChildren(element.Children);
             return true;
         }
         return TryGetOfficialApplication(element, "linalg2", "matrixrow", out entries);
