@@ -76,10 +76,8 @@ public sealed class MathBlockInvalidStateTests
             ["extension.whitney/zero-lipschitz-overflowing-distance"] = ("extension.whitney@1", () =>
                 [Vector(-3.38e38f, 0f), Vector(5f, -3f), Vector(3.38e38f), Scalar(0f)]),
 
-            // The remaining overflow victims: a division by an infinity (a squared divisor, a slope's difference), a NaN cross product and a trace
+            // The remaining overflow victims: a crossing overflow, a NaN cross product, a slope's overflowing difference, and a trace
             // beyond ln(DBL_MAX) + ln(n) / 2 (the scaling and squaring of dense#596 collapsed to valid zeros without a non-finite value).
-            ["complex.divide/divisor-overflow"] = ("complex.divide@1", () =>
-                [MathBlockValue.Complex(new Complex(1f, 1f)), MathBlockValue.Complex(new Complex(1e25f, 1e25f))]),
             ["geometry.contains-point/crossing-overflow"] = ("geometry.contains-point@1", () =>
                 [Points((-1e25f, -1e25f), (1e25f, -1e25f), (1e25f, 1e25f)), Points((8.18e24f, 7.5e24f))]),
             ["geometry.convex-hull/nan-cross-product"] = ("geometry.convex-hull@1", () =>
@@ -88,9 +86,6 @@ public sealed class MathBlockInvalidStateTests
                 [Vector(-3.38e38f, 3.38e38f), Vector(1f, 2f)]),
             ["matrix.exponential/trace-overflow"] = ("matrix.exponential@1", () =>
                 [Matrix(2, 2, 1.56e25f, -4.8e12f, 5.52e37f, -1.0737128770591469f)]),
-
-            // The squared energy distance is NaN (inf - inf of overflowing pairwise means): CoreCLR's owned maximum propagates it.
-            ["transport.energy-distance/nan-squared"] = ("transport.energy-distance@1", () => [Vector(-3.38e38f, 3.38e38f), Vector(0f, 0f)]),
 
             // A row norm that overflows asked for int.MaxValue squarings.
             ["matrix.exponential/overflowing-norm"] = ("matrix.exponential@1", () => [Matrix(2, 2, 3.38e38f, 3.38e38f, 0f, 0f)]),
@@ -143,6 +138,32 @@ public sealed class MathBlockInvalidStateTests
 
         Assert.False(result.IsValid, $"{name} returned a valid {result.Type}.");
         Assert.Equal(declared, result.Type);
+    }
+
+    /// <summary>
+    /// Verifies that extreme inputs in <c>complex.divide</c> and <c>transport.energy-distance</c> return valid finite
+    /// results after scaling.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "InvalidState")]
+    public void ComplexDivideAndEnergyDistanceReturnValidFiniteResultsOnExtremeInputs()
+    {
+        var quotient = MathBlockCatalog.Standard.Get("complex.divide").Evaluate(
+            MathBlockValue.Complex(new Complex(1f, 1f)),
+            MathBlockValue.Complex(new Complex(1e25f, 1e25f)));
+        Assert.True(quotient.IsValid, $"complex.divide returned {quotient.InvalidReason}");
+        var complex = quotient.AsComplex();
+        Assert.True(float.IsFinite(complex.Real) && float.IsFinite(complex.Imaginary));
+        Assert.InRange(complex.Real, 0.99e-25f, 1.01e-25f);
+        Assert.Equal(0f, complex.Imaginary);
+
+        var distance = MathBlockCatalog.Standard.Get("transport.energy-distance").Evaluate(
+            Vector(-3.38e38f, 3.38e38f),
+            Vector(0f, 0f));
+        Assert.True(distance.IsValid, $"transport.energy-distance returned {distance.InvalidReason}");
+        var scalar = distance.AsScalar();
+        Assert.True(float.IsFinite(scalar) && scalar > 0f);
+        Assert.InRange(scalar, 1.83e19f, 1.85e19f);
     }
 
     /// <summary>Verifies an iteration count of exactly 10,000 still gives a valid result.</summary>

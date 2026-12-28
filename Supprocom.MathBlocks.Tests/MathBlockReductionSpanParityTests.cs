@@ -6,7 +6,7 @@ using Xunit.Abstractions;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// Verifies that the span paths of the reductions return exactly the bits of the enumeration path of pack 0.8.1-local.1
+/// Verifies that the span paths of the reductions return exactly the bits of the enumeration reference path
 /// (<see cref="MathBlockFrozenReductions"/>), for every container the paths read, and times both.
 /// </summary>
 public sealed class MathBlockReductionSpanParityTests(ITestOutputHelper output)
@@ -26,6 +26,7 @@ public sealed class MathBlockReductionSpanParityTests(ITestOutputHelper output)
         ("PopulationSkewness", MathBlockStatistics.PopulationSkewness, MathBlockFrozenReductions.PopulationSkewness),
         ("PopulationExcessKurtosis", MathBlockStatistics.PopulationExcessKurtosis, MathBlockFrozenReductions.PopulationExcessKurtosis),
         ("PopulationCovariance", values => MathBlockStatistics.PopulationCovariance(values, Rotate(values)), values => MathBlockFrozenReductions.PopulationCovariance(values, Rotate(values))),
+        ("WeightedMean", values => MathBlockStatistics.WeightedMean(values, Rotate(values)), values => MathBlockFrozenReductions.WeightedMean(values, Rotate(values))),
         ("WeightedPopulationVariance", values => MathBlockStatistics.WeightedPopulationVariance(values, Rotate(values)), values => MathBlockFrozenReductions.WeightedPopulationVariance(values, Rotate(values))),
         ("StandardizeChecksum", values => Checksum(MathBlockVectorMath.Standardize(values)), values => Checksum(MathBlockFrozenReductions.Standardize(values))),
     ];
@@ -199,6 +200,7 @@ public sealed class MathBlockReductionSpanParityTests(ITestOutputHelper output)
                 foreach (var (identifier, frozen) in new (string, Func<IReadOnlyList<float>, IReadOnlyList<float>, float>)[]
                 {
                     ("statistics.population-covariance", MathBlockFrozenReductions.PopulationCovariance),
+                    ("statistics.weighted-mean", MathBlockFrozenReductions.WeightedMean),
                     ("statistics.weighted-population-variance", MathBlockFrozenReductions.WeightedPopulationVariance),
                 })
                 {

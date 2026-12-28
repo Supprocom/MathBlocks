@@ -1,9 +1,9 @@
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// The reductions exactly as they were enumerated through <see cref="IReadOnlyList{T}"/> in pack 0.8.1-local.1 (fc7f140):
-/// the reference the span paths must match bit for bit. Only the library's primitive calls are replaced by local copies of
-/// the same bit operations, because the primitives are internal.
+/// Reference <see cref="IReadOnlyList{T}"/> enumeration implementations of the reductions that the span paths must
+/// match bit for bit. Only the library's internal primitive calls are replaced by local copies of the same bit
+/// operations.
 /// </summary>
 internal static class MathBlockFrozenReductions
 {
@@ -90,6 +90,7 @@ internal static class MathBlockFrozenReductions
         return sum / scaled.Length / scale / scale;
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1859", Justification = "Frozen copy keeps the interface signature of fc7f140.")]
     public static float Dot(IReadOnlyList<float> left, IReadOnlyList<float> right)
     {
         ArgumentNullException.ThrowIfNull(left);
@@ -132,12 +133,9 @@ internal static class MathBlockFrozenReductions
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        var leftMean = Mean(left);
-        var rightMean = Mean(right);
-        var sum = 0f;
-        for (var index = 0; index < left.Count; index++)
-            sum += (left[index] - leftMean) * (right[index] - rightMean);
-        return sum / left.Count;
+        var leftMean = MeanScaled(left);
+        var rightMean = MeanScaled(right);
+        return ScaleByPowerOfTwo(PairwiseCovariance(left, right, leftMean, rightMean, out var shift), -shift);
     }
 
     public static float PopulationSkewness(IReadOnlyList<float> values)
@@ -180,22 +178,164 @@ internal static class MathBlockFrozenReductions
         return fourth / (second * second) - 3f;
     }
 
-    public static float WeightedMean(IReadOnlyList<float> values, IReadOnlyList<float> weights) => Dot(values, weights) / Sum(weights);
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1859", Justification = "Frozen copy keeps the interface signature of fc7f140.")]
+    public static float WeightedMean(IReadOnlyList<float> values, IReadOnlyList<float> weights)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        ArgumentNullException.ThrowIfNull(weights);
+        WeightedScales(values, weights, out var valueScale, out var weightScale);
+        var weightSum = ScaledSum(weights, weightScale);
+        return ScaledWeightedSum(values, weights, valueScale, weightScale) / weightSum / valueScale;
+    }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1859", Justification = "Frozen copy keeps the interface signature of fc7f140.")]
     public static float WeightedPopulationVariance(IReadOnlyList<float> values, IReadOnlyList<float> weights)
     {
         ArgumentNullException.ThrowIfNull(values);
         ArgumentNullException.ThrowIfNull(weights);
-        var mean = WeightedMean(values, weights);
+        WeightedScales(values, weights, out var valueScale, out var weightScale);
+        var weightSum = ScaledSum(weights, weightScale);
+        var mean = ScaledWeightedSum(values, weights, valueScale, weightScale) / weightSum;
         var numerator = 0f;
         for (var index = 0; index < values.Count; index++)
         {
-            var difference = values[index] - mean;
-            numerator += weights[index] * difference * difference;
+            var difference = values[index] * valueScale - mean;
+            numerator += weights[index] != 0f ? weights[index] * weightScale * difference * difference : 0f;
         }
 
-        return numerator / Sum(weights);
+        return numerator / weightSum / valueScale / valueScale;
+    }
+
+    private static float Larger(float largest, float value)
+    {
+        var magnitude = Abs(value);
+        return magnitude > largest ? magnitude : largest;
+    }
+
+    private static float ScaledSum(IReadOnlyList<float> values, float scale)
+    {
+        var sum = 0f;
+        var correction = 0f;
+        for (var index = 0; index < values.Count; index++)
+        {
+            var value = values[index] * scale;
+            var next = sum + value;
+            correction += Abs(sum) >= Abs(value) ? sum - next + value : value - next + sum;
+            sum = next;
+        }
+
+        return sum + correction;
+    }
+
+    private static float MeanScaled(IReadOnlyList<float> values)
+    {
+        var largest = 0f;
+        for (var index = 0; index < values.Count; index++)
+            largest = Larger(largest, values[index]);
+        var exponent = (BitConverter.SingleToInt32Bits(largest) >> 23) - 127;
+        var useScale = exponent <= 127 && exponent >= 96;
+        var scale = useScale ? BitConverter.Int32BitsToSingle((127 + 96 - 1 - exponent) << 23) : 1f;
+        return useScale ? ScaledSum(values, scale) / values.Count / scale : ScaledSum(values, 1f) / values.Count;
+    }
+
+    private static int PairProductShift(int maxProductExponent) =>
+        maxProductExponent >= 93 ? 93 - maxProductExponent
+        : maxProductExponent < -14 ? -maxProductExponent
+        : 0;
+
+    private static float ScaleByPowerOfTwo(float value, int power)
+    {
+        if (power == 0 || value == 0f || !float.IsFinite(value))
+            return value;
+        var step = power > 0 ? 100 : -100;
+        var stepScale = BitConverter.Int32BitsToSingle((127 + step) << 23);
+        var remaining = power;
+        while (remaining > 100 || remaining < -100)
+        {
+            value *= stepScale;
+            if (value == 0f || !float.IsFinite(value))
+                return value;
+            remaining -= step;
+        }
+
+        return value * BitConverter.Int32BitsToSingle((127 + remaining) << 23);
+    }
+
+    private static float ScalePairProduct(float first, float second, int shift)
+    {
+        if (shift == 0 || first == 0f || second == 0f)
+            return first * second;
+        if (Abs(first) < Abs(second))
+            (first, second) = (second, first);
+
+        if (shift > 0)
+        {
+            var headroom = 126 - MathF.ILogB(first);
+            var firstShift = Math.Max(0, Math.Min(shift, headroom));
+            return ScaleByPowerOfTwo(first, firstShift) * ScaleByPowerOfTwo(second, shift - firstShift);
+        }
+
+        var downFirst = Math.Max(shift, -126);
+        return ScaleByPowerOfTwo(first, downFirst) * ScaleByPowerOfTwo(second, shift - downFirst);
+    }
+
+    private static float PairwiseCovariance(IReadOnlyList<float> left, IReadOnlyList<float> right, float leftMean, float rightMean, out int shift)
+    {
+        var hasProduct = false;
+        var maxProductExponent = int.MinValue;
+        var allFinite = true;
+        for (var index = 0; index < left.Count; index++)
+        {
+            var leftDeviation = left[index] - leftMean;
+            var rightDeviation = right[index] - rightMean;
+            if (!float.IsFinite(leftDeviation) || !float.IsFinite(rightDeviation))
+            {
+                allFinite = false;
+                break;
+            }
+
+            if (leftDeviation == 0f || rightDeviation == 0f)
+                continue;
+            var productExponent = MathF.ILogB(leftDeviation) + MathF.ILogB(rightDeviation);
+            if (!hasProduct || productExponent > maxProductExponent)
+            {
+                maxProductExponent = productExponent;
+                hasProduct = true;
+            }
+        }
+
+        shift = allFinite && hasProduct ? PairProductShift(maxProductExponent) : 0;
+        var sum = 0f;
+        for (var index = 0; index < left.Count; index++)
+            sum += ScalePairProduct(left[index] - leftMean, right[index] - rightMean, shift);
+        return sum / left.Count;
+    }
+
+    private static float WeightedScaleOf(float largest)
+    {
+        var exponent = (BitConverter.SingleToInt32Bits(largest) >> 23) - 127;
+        var power = exponent > 127 ? 0 : exponent >= 47 ? 46 - exponent : exponent < -7 ? -exponent : 0;
+        return BitConverter.Int32BitsToSingle((127 + power) << 23);
+    }
+
+    private static void WeightedScales(IReadOnlyList<float> values, IReadOnlyList<float> weights, out float valueScale, out float weightScale)
+    {
+        var largestValue = 0f;
+        for (var index = 0; index < values.Count; index++)
+            largestValue = weights[index] != 0f ? Larger(largestValue, values[index]) : largestValue;
+        var largestWeight = 0f;
+        for (var index = 0; index < weights.Count; index++)
+            largestWeight = Larger(largestWeight, weights[index]);
+        valueScale = WeightedScaleOf(largestValue);
+        weightScale = WeightedScaleOf(largestWeight);
+    }
+
+    private static float ScaledWeightedSum(IReadOnlyList<float> values, IReadOnlyList<float> weights, float valueScale, float weightScale)
+    {
+        var products = new float[values.Count];
+        for (var index = 0; index < products.Length; index++)
+            products[index] = weights[index] != 0f ? values[index] * valueScale * (weights[index] * weightScale) : 0f;
+        return Sum(products);
     }
 
     private static int SquarePower(IReadOnlyList<float> values)
