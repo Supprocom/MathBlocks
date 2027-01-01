@@ -151,6 +151,16 @@ public sealed partial class MathBlockCudaWorkerTests
             yield return new WindowCase($"n={count} w={width}", validity, validityInputs, validityInputs);
         }
 
+        // Stretches of one series at the scales from subnormal to near the largest single.
+        foreach (var width in new[] { 3, 33 })
+        {
+            var series = AtOwnScales(CreateSourceInputs(source, OwnScaleRows, width, width));
+            var formInputs = FormInputs(series, width, MathBlockValue.Scalar(WindowSentinel, FillUnit(source, series)));
+            var validityInputs = ValidityInputs(series, width);
+            yield return new WindowCase($"own scales w={width}", form, formInputs, formInputs);
+            yield return new WindowCase($"own scales w={width}", validity, validityInputs, validityInputs);
+        }
+
         var seeded = CreateSourceInputs(source, count, 17, 7_017);
         var computed = form.Evaluate(FormInputs(seeded, 17, MathBlockValue.Scalar(WindowSentinel, FillUnit(source, seeded))));
         var realValue = computed.IsValid
