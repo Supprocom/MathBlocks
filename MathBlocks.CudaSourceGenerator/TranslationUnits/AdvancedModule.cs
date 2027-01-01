@@ -135,7 +135,7 @@ internal static unsafe class AdvancedModule
     private static void mathblocks_statistics_sort_copy([CudaReadOnly] float* values, int count, float* result, bool descending) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static float mathblocks_statistics_gini([CudaReadOnly] float* sorted, int count, float total) => throw new NotSupportedException();
+    private static float mathblocks_statistics_gini([CudaReadOnly] float* sorted, int count) => throw new NotSupportedException();
 
     [CudaDevice(Name = "mathblocks_advanced_dispatch")]
     private static void mathblocks_advanced(
@@ -319,8 +319,7 @@ internal static unsafe class AdvancedModule
                         break;
                     }
                     mathblocks_statistics_sort_copy(a, first->count, scratch, false);
-                    output->scalar_value = mathblocks_statistics_gini(
-                        scratch, first->count, mathblocks_compensated_sum(a, first->count));
+                    output->scalar_value = mathblocks_statistics_gini(scratch, first->count);
                     break;
                 case 7:
                     if (!mathblocks_sequence_set_vector_shape(output, first->count + 1))

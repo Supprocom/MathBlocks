@@ -15,11 +15,17 @@ public static partial class MathBlockTransport
         for (var index = 0; index < right.Count; index++)
             largest = MathBlockSquareScale.Larger(largest, right[index]);
         var scale = MathBlockScale.EvenOf(largest, MathBlockSquareScale.SlopeHighExponent);
-        var leftSorted = MathBlockVectorMath.Sort(left);
-        var rightSorted = MathBlockVectorMath.Sort(right);
+        var leftCount = left.Count;
+        var rightCount = right.Count;
+        var longest = Math.Max(leftCount, rightCount);
+        var leftSorted = leftCount <= MathBlockVectorMath.MaximumStackSortElements ? stackalloc float[leftCount] : new float[leftCount];
+        var rightSorted = rightCount <= MathBlockVectorMath.MaximumStackSortElements ? stackalloc float[rightCount] : new float[rightCount];
+        var spare = longest <= MathBlockVectorMath.MaximumStackSortElements ? stackalloc float[longest] : new float[longest];
+        MathBlockVectorMath.SortInto(left, leftSorted, spare);
+        MathBlockVectorMath.SortInto(right, rightSorted, spare);
         fixed (float* leftFirst = leftSorted, rightFirst = rightSorted)
         {
-            var squared = MathBlockSortedColumns.EnergySquared(leftFirst, leftSorted.Length, rightFirst, rightSorted.Length, scale);
+            var squared = MathBlockSortedColumns.EnergySquared(leftFirst, leftCount, rightFirst, rightCount, scale);
             return MathBlockScalar.SquareRoot(squared) / MathBlockScalar.SquareRoot(scale);
         }
     }

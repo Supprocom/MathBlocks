@@ -4,23 +4,34 @@ namespace Supprocom.MathBlocks;
 // equal values changes no bit: their difference is zero.
 internal static unsafe class MathBlockSortedColumns
 {
-    // The Gini coefficient of the ascending column with the sum total: the sum over i of (2i - count + 1) x[i], over
-    // count * total. The members i and count - 1 - i have opposite weights and are taken as one difference, so that no term is
-    // negative and a constant column gives exactly 0. A column with a value that is not finite gives NaN.
-    public static float Gini([CudaReadOnly] float* sorted, int count, float total)
+    // UGG override: UGG7001
+    // Why: fewer than 2^31 rows times weights below 2^31 times differences below 2^(GiniHighExponent + 2) stay below 2^127, and
+    // so does the row count times the sum.
+    private const int GiniHighExponent = 62;
+
+    // The Gini coefficient of the ascending column: the sum over i of (2i - count + 1) x[i], over count times the sum of the
+    // column. The members i and count - 1 - i have opposite weights and are taken as one difference, so that no term is
+    // negative and a constant column gives exactly 0. Both sums are of the values times one power of two, which the ratio
+    // does not depend on. A column with a value that is not finite gives NaN.
+    public static float Gini([CudaReadOnly] float* sorted, int count)
     {
+        float largest = 0.0f;
+        for (int index = 0; index < count; index++)
+            largest = System.MathF.Abs(sorted[index]) > largest ? System.MathF.Abs(sorted[index]) : largest;
+        float scale = MathBlockScale.Of(largest, GiniHighExponent);
         float sum = 0.0f;
         float correction = 0.0f;
         // UGG override: UGG7001
         // Why: each step takes two members, one from each end, so half the count of steps takes all of them.
         for (int index = 0; index < count / 2; index++)
         {
-            float value = (count - 1 - (2 * index)) * (sorted[count - 1 - index] - sorted[index]);
+            float value = (count - 1 - (2 * index)) * ((sorted[count - 1 - index] * scale) - (sorted[index] * scale));
             float next = sum + value;
             correction += System.MathF.Abs(sum) >= System.MathF.Abs(value) ? sum - next + value : value - next + sum;
             sum = next;
         }
 
+        float total = MathBlockScale.ScaledSum(sorted, count, scale);
         return (sum + correction + Zero(sorted, count)) / (count * total);
     }
 

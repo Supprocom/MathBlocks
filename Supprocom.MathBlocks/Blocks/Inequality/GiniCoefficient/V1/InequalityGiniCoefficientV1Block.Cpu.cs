@@ -7,8 +7,11 @@ public static partial class MathBlockAdvanced
     public static unsafe float GiniCoefficient(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        var sorted = MathBlockVectorMath.Sort(values);
+        var count = values.Count;
+        var sorted = count <= MathBlockVectorMath.MaximumStackSortElements ? stackalloc float[count] : new float[count];
+        var spare = count <= MathBlockVectorMath.MaximumStackSortElements ? stackalloc float[count] : new float[count];
+        MathBlockVectorMath.SortInto(values, sorted, spare);
         fixed (float* first = sorted)
-            return MathBlockSortedColumns.Gini(first, sorted.Length, MathBlockVectorMath.Sum(values));
+            return MathBlockSortedColumns.Gini(first, count);
     }
 }

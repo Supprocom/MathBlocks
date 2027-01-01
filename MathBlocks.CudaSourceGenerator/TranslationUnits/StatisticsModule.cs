@@ -177,9 +177,9 @@ internal static unsafe class StatisticsModule
     }
 
     [CudaDevice]
-    private static float mathblocks_statistics_gini([CudaReadOnly] float* sorted, int count, float total)
+    private static float mathblocks_statistics_gini([CudaReadOnly] float* sorted, int count)
     {
-        return Supprocom.MathBlocks.MathBlockSortedColumns.Gini(sorted, count, total);
+        return Supprocom.MathBlocks.MathBlockSortedColumns.Gini(sorted, count);
     }
 
     [CudaDevice]
