@@ -259,7 +259,7 @@ jobs:
             -p:MathBlocksAnalyzerEvidence="$ANALYZER_EVIDENCE"
           shopt -s nullglob
           reports=("$ANALYZER_EVIDENCE"/*.sarif)
-          test "${#reports[@]}" -eq 6
+          test "${#reports[@]}" -eq "$(grep -c '<Project ' MathBlocks.slnx)"
           for report in "${reports[@]}"; do
             jq -e '[.runs[]?.results[]? |
               select(.level == "warning" or .level == "error") |
