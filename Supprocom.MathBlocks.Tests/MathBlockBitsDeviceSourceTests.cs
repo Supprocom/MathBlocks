@@ -6,9 +6,8 @@ using Supprocom.CSharp2CUDA;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// Transpiles the bit-level primitives of both precisions with CSharp2CUDA 0.3.1 together with the kernels of their device sweeps, compiles the
-/// result with NVRTC without a device and applies the PTX allow-list rules to it. The bit-level kernels must hold none of the forbidden forms;
-/// the findings of the hardware candidates are reported, because a candidate that breaks a rule is out.
+/// Transpiles the single-precision bit-level primitives with CSharp2CUDA together with the kernels of their device sweep, compiles the
+/// result with NVRTC without a device and applies the PTX allow-list rules to it: the kernels must hold none of the forbidden forms.
 /// </summary>
 public sealed class MathBlockBitsDeviceSourceTests
 {
@@ -18,7 +17,6 @@ public sealed class MathBlockBitsDeviceSourceTests
     [
         Path.Combine("Supprocom.MathBlocks", "MathBlockSampleSizes.cs"),
         Path.Combine("Supprocom.MathBlocks", "Core", "Bits", "MathBlockBits32.cs"),
-        Path.Combine("Supprocom.MathBlocks", "Core", "Bits", "MathBlockBits64.cs"),
         Path.Combine("MathBlocks.CudaSourceGenerator", "TranslationUnits", "MathBlockBitsSweep.cs"),
         Path.Combine("MathBlocks.CudaSourceGenerator", "TranslationUnits", "MathBlockBitsDevice.cs")
     ];
@@ -34,17 +32,17 @@ public sealed class MathBlockBitsDeviceSourceTests
         return result.Source;
     }
 
-    /// <summary>Verifies the translation succeeds and every bit-level function and every kernel is in the CUDA source.</summary>
+    /// <summary>Verifies the translation succeeds and both kernels are in the CUDA source.</summary>
     [Fact]
     [Trait("Category", "NvrtcInteropContract")]
     public void TheBitLevelPrimitivesTranspileWithCSharp2CUDA()
     {
         var source = TranspiledSource();
-        foreach (var kernel in new[] { "bits32_floor_ref", "bits32_floor_hw", "bits64_scaleb_ref", "bits64_other_ref", "bits32_ilogb_hw" })
+        foreach (var kernel in new[] { "bits32_checksum", "bits32_probe" })
             Assert.Contains(kernel, source, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies the source compiles with NVRTC and the bit-level kernels have no approximate, flushing, tensor, libdevice or float atomic form.</summary>
+    /// <summary>Verifies the source compiles with NVRTC and the kernels have no approximate, flushing, tensor, libdevice or float atomic form.</summary>
     [Fact]
     [Trait("Category", "PtxAllowList")]
     public void TheBitLevelKernelsCompileAndPassThePtxAllowList()
@@ -67,21 +65,13 @@ public sealed class MathBlockBitsDeviceSourceTests
             File.WriteAllText(Path.Combine(dump, "mathblocks-bits.ptx"), ptx);
         }
 
-        Assert.Contains(".entry bits32_floor_ref", ptx, StringComparison.Ordinal);
-        Assert.Contains(".entry bits64_floor_hy", ptx, StringComparison.Ordinal);
-        Assert.DoesNotContain("bits32_scaleb_hw", ptx, StringComparison.Ordinal);
-
-        var findings = MathBlockPtxAllowListTests.Scan(ptx);
-        var reference = findings.Where(finding => !finding.Contains("_hw", StringComparison.Ordinal) && !finding.Contains("_hy", StringComparison.Ordinal)).ToArray();
-        var hardware = findings.Where(finding => finding.Contains("_hw", StringComparison.Ordinal) || finding.Contains("_hy", StringComparison.Ordinal)).ToArray();
-        // The hardware candidates' findings are data for the choice table: a candidate with a finding is not chosen on the device.
-        Console.WriteLine("hardware candidates with an allow-list finding: " + hardware.Length);
-        foreach (var finding in hardware)
-            Console.WriteLine("  " + finding);
-        Assert.True(reference.Length == 0, string.Join(Environment.NewLine, reference));
+        Assert.Contains(".entry bits32_checksum", ptx, StringComparison.Ordinal);
+        Assert.Contains(".entry bits32_probe", ptx, StringComparison.Ordinal);
+        var findings = MathBlockPtxAllowListTests.Scan(ptx).ToArray();
+        Assert.True(findings.Length == 0, string.Join(Environment.NewLine, findings));
     }
 
-    internal static string FindRepositoryRoot([CallerFilePath] string sourceFile = "")
+    private static string FindRepositoryRoot([CallerFilePath] string sourceFile = "")
     {
         foreach (var start in new[] { Path.GetDirectoryName(sourceFile)!, Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
         {
