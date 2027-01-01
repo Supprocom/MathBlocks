@@ -7,11 +7,14 @@ public sealed class MathBlockRowProgramTests
 {
     private const int CostRows = 864_000;
 
-    // The formula of 8 row operations, in milliseconds on one thread.
+    // A formula of 8 row operations, in milliseconds on one thread.
     private const double CostBar = 2.0;
 
     // A row operation with a block, against vector.add.
     private const double BlockBar = 1.5;
+
+    // Division and square root against vector.add: the processor's own instructions are slower than its addition.
+    private const double DivisionBar = 4.0;
 
     private const int Measurements = 25;
 
@@ -40,6 +43,20 @@ public sealed class MathBlockRowProgramTests
     [Fact]
     public void AFormBehindAnOverflowDoesNotComputeThatRow()
     {
+        var (expression, inputs) = FormBehindAnOverflow();
+
+        var result = expression.EvaluateCoreCLR(inputs);
+
+        Assert.False(result.Outputs["a"].IsValid);
+        Assert.False(result.Outputs["b"].IsValid);
+        Assert.False(result.Outputs["c"].IsValid);
+        Assert.Equal(0b101ul, result.InvalidMask);
+        Assert.Equal([false, true], result.Validity["b"].AsBooleanVector().ToArray());
+    }
+
+    // x = [1e30, 2], a = square(x), b = the form of minimum(a, 1) with fill 0, c = x / b.
+    internal static (MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs) FormBehindAnOverflow()
+    {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var x = builder.Input("x", MathBlockType.Vector(length: 2));
         var one = builder.Constant(MathBlockValue.Scalar(1f));
@@ -52,14 +69,9 @@ public sealed class MathBlockRowProgramTests
             .Output("c", builder.Apply("vector.divide", 1, x, minimum))
             .Build();
 
-        var result = MathBlockFusedExpression.Create(program).EvaluateCoreCLR(
+        return (
+            MathBlockFusedExpression.Create(program),
             new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = MathBlockValue.Vector([1e30f, 2f]) });
-
-        Assert.False(result.Outputs["a"].IsValid);
-        Assert.False(result.Outputs["b"].IsValid);
-        Assert.False(result.Outputs["c"].IsValid);
-        Assert.Equal(0b101ul, result.InvalidMask);
-        Assert.Equal([false, true], result.Validity["b"].AsBooleanVector().ToArray());
     }
 
     /// <summary>Verifies that the positive part of a value that is not a number sets its bit for every row count.</summary>
@@ -71,19 +83,26 @@ public sealed class MathBlockRowProgramTests
     [InlineData(1025)]
     public void ThePositivePartBehindAnOverflowSetsItsBit(int rows)
     {
+        var (expression, inputs) = PositivePartBehindAnOverflow(rows);
+
+        Assert.Equal(0b111ul, expression.EvaluateCoreCLR(inputs).InvalidMask);
+    }
+
+    // The positive part of a - a, where a = square(x) overflows in every row.
+    internal static (MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs) PositivePartBehindAnOverflow(int rows)
+    {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var x = builder.Input("x", MathBlockType.Vector(length: rows));
         var square = builder.Apply("vector.square", 1, x);
         var difference = builder.Apply("vector.subtract", 1, square, square);
         var program = builder.Output("y", builder.Apply("vector.positive-part", 1, difference)).Build();
 
-        var result = MathBlockFusedExpression.Create(program).EvaluateCoreCLR(
+        return (
+            MathBlockFusedExpression.Create(program),
             new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
             {
                 ["x"] = MathBlockValue.Vector(Enumerable.Repeat(1e30f, rows)),
             });
-
-        Assert.Equal(0b111ul, result.InvalidMask);
     }
 
     /// <summary>Verifies that the type rule of a row operation is thrown directly, also beside other operations.</summary>
@@ -108,7 +127,7 @@ public sealed class MathBlockRowProgramTests
         Assert.Equal("The input row counts must be equal.", exception.Message);
     }
 
-    /// <summary>Measures the formula of 8 row operations and each row operation with a block, on one thread.</summary>
+    /// <summary>Measures a formula of 8 elementwise forms, one of 8 vector operations and each row operation with a block, on one thread.</summary>
     [Fact]
     [Trait("Category", "Performance")]
     public void RowOperationsStayWithinTheirCost()
@@ -117,28 +136,18 @@ public sealed class MathBlockRowProgramTests
         var y = MathBlockValue.Vector(Enumerable.Range(0, CostRows).Select(row => 2f + (row % 777)));
         var flags = MathBlockValue.BooleanVector(Enumerable.Range(0, CostRows).Select(row => row % 3 == 0));
         var number = MathBlockValue.Scalar(1.5f);
-
-        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var first = builder.Input("x", x.Type);
-        var second = builder.Input("y", y.Type);
-        var scale = builder.Constant(number);
-        var node = builder.Apply("vector.add", 1, first, second);
-        node = builder.Apply("vector.multiply", 1, node, first);
-        node = builder.Apply("vector.subtract", 1, node, second);
-        node = builder.Apply("vector.absolute", 1, node);
-        node = builder.Apply("vector.add-scalar", 1, node, scale);
-        node = builder.Apply("vector.scale", 1, node, scale);
-        node = builder.Apply("vector.positive-part", 1, node);
-        var program = builder.Output("result", builder.Apply("vector.add", 1, node, second)).Build();
         var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = x, ["y"] = y };
         var worker = new MathBlocksCoreCLRWorker(1);
 
-        var formula = Milliseconds(() => worker.Execute(program, inputs));
-        Assert.True(formula <= CostBar, $"The formula of 8 row operations took {formula:F3} ms.");
+        foreach (var (name, program) in new[] { ("elementwise", ElementwiseFormula()), ("vector", VectorFormula()) })
+        {
+            var formula = Milliseconds(() => worker.Execute(program, inputs));
+            Assert.True(formula <= CostBar, $"The formula of 8 {name} operations took {formula:F3} ms.");
+        }
 
         var add = Milliseconds(() => MathBlockCatalog.Standard.Get("vector.add").Evaluate(x, y));
-        (string Name, MathBlockValue[] Inputs)[] operations =
-        [
+        var operations = new List<(string Name, MathBlockValue[] Inputs)>
+        {
             ("vector.absolute", [x]), ("vector.square", [x]), ("vector.square-root", [x]), ("vector.positive-part", [x]),
             ("vector.subtract", [x, y]), ("vector.multiply", [x, y]), ("vector.divide", [x, y]),
             ("vector.add-scalar", [x, number]), ("vector.scale", [x, number]),
@@ -146,17 +155,62 @@ public sealed class MathBlockRowProgramTests
             ("vector.select", [flags, x, y]),
             ("boolean-vector.and", [flags, flags]), ("boolean-vector.or", [flags, flags]),
             ("boolean-vector.xor", [flags, flags]), ("boolean-vector.not", [flags]),
-        ];
+        };
+        foreach (var source in new[] { "absolute", "negate", "positive-part", "reciprocal", "square", "square-root" })
+            operations.Add(($"elementwise.scalar.{source}", [x, number]));
+        foreach (var source in new[] { "add", "subtract", "multiply", "divide", "minimum", "maximum" })
+        {
+            operations.Add(($"elementwise.scalar.{source}", [x, y, number]));
+            operations.Add(($"elementwise.scalar.{source}", [x, number, number]));
+        }
+
         var slow = new List<string>();
         foreach (var (name, values) in operations)
         {
             var operation = MathBlockCatalog.Standard.Get(name);
             var time = Milliseconds(() => operation.Evaluate(values));
-            if (time > BlockBar * add)
-                slow.Add($"{name} {time:F3} ms");
+            var bar = name.EndsWith(".divide", StringComparison.Ordinal) || name.EndsWith(".square-root", StringComparison.Ordinal)
+                ? DivisionBar
+                : BlockBar;
+            if (time > bar * add)
+                slow.Add($"{name} ({values.Length} arguments) {time:F3} ms");
         }
 
-        Assert.True(slow.Count == 0, $"vector.add took {add:F3} ms; slower than {BlockBar} times that: {string.Join(", ", slow)}.");
+        Assert.True(slow.Count == 0, $"vector.add took {add:F3} ms; above the bar: {string.Join(", ", slow)}.");
+    }
+
+    // Eight elementwise forms with a fill, over two columns and over a column and a number.
+    private static MathBlockProgram ElementwiseFormula()
+    {
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var x = builder.Input("x", MathBlockType.Vector(length: CostRows));
+        var y = builder.Input("y", MathBlockType.Vector(length: CostRows));
+        var number = builder.Constant(MathBlockValue.Scalar(1.5f));
+        var fill = builder.Constant(MathBlockValue.Scalar(0f));
+        var node = builder.Apply("elementwise.scalar.add", 1, x, y, fill);
+        node = builder.Apply("elementwise.scalar.multiply", 1, node, x, fill);
+        node = builder.Apply("elementwise.scalar.subtract", 1, node, y, fill);
+        node = builder.Apply("elementwise.scalar.divide", 1, node, x, fill);
+        node = builder.Apply("elementwise.scalar.minimum", 1, node, y, fill);
+        node = builder.Apply("elementwise.scalar.maximum", 1, node, number, fill);
+        node = builder.Apply("elementwise.scalar.absolute", 1, node, fill);
+        return builder.Output("result", builder.Apply("elementwise.scalar.add", 1, node, number, fill)).Build();
+    }
+
+    private static MathBlockProgram VectorFormula()
+    {
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var x = builder.Input("x", MathBlockType.Vector(length: CostRows));
+        var y = builder.Input("y", MathBlockType.Vector(length: CostRows));
+        var number = builder.Constant(MathBlockValue.Scalar(1.5f));
+        var node = builder.Apply("vector.add", 1, x, y);
+        node = builder.Apply("vector.multiply", 1, node, x);
+        node = builder.Apply("vector.subtract", 1, node, y);
+        node = builder.Apply("vector.absolute", 1, node);
+        node = builder.Apply("vector.add-scalar", 1, node, number);
+        node = builder.Apply("vector.scale", 1, node, number);
+        node = builder.Apply("vector.positive-part", 1, node);
+        return builder.Output("result", builder.Apply("vector.add", 1, node, y)).Build();
     }
 
     private static double Milliseconds(Action action)
