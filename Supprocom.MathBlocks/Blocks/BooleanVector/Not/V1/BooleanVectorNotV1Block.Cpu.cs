@@ -8,11 +8,10 @@ internal static partial class VectorMathBlocks
         private static MathBlockType BooleanVectorNotType(IReadOnlyList<MathBlockType> types) =>
             MathBlockTypeRules.Unary(types, MathBlockValueKind.BooleanVector);
 
-        private static MathBlockOperation CreateBooleanVectorNot() => MathBlockOperationFactory.Create(
+        private static MathBlockOperation CreateBooleanVectorNot() => MathBlockOperationFactory.CreateKernel(
             "boolean-vector.not",
             1,
             BooleanVectorNotType,
-            inputs => MathBlockSpanKernels.EvaluateValue("boolean-vector.not@1", BooleanVectorNotType, inputs, MathBlockDomainOptions.Default),
             [MathBlockValue.BooleanVector([true, false])],
             MathBlockValue.BooleanVector([false, true]),
             performanceIterations: 64);

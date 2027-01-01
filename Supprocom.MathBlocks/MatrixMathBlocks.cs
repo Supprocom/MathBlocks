@@ -226,11 +226,7 @@ internal static partial class MatrixMathBlocks
         MathBlockTypeResolver resolver,
         MathBlockValue? sample = null) => MathBlockOperationFactory.Create(
         identifier, 1, resolver,
-        inputs =>
-        {
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            return MathBlockValue.Matrix(function(inputs[0].AsMatrix()), type.Unit);
-        },
+        (inputs, type, _) => MathBlockValue.Matrix(function(inputs[0].AsMatrix()), type.Unit),
         [sample ?? matrixA], MathBlockValue.Matrix(expected), 3e-5f, 8);
 
     private static MathBlockOperation CreateBinaryMatrix(
@@ -240,15 +236,14 @@ internal static partial class MatrixMathBlocks
         MathBlockTypeResolver resolver,
         bool sameShape = true) => MathBlockOperationFactory.Create(
         identifier, 2, resolver,
-        inputs =>
+        (inputs, type, _) =>
         {
             var left = inputs[0].AsMatrix();
             var right = inputs[1].AsMatrix();
             if (sameShape && (left.Rows != right.Rows || left.Columns != right.Columns))
-                return MathBlockOperationFactory.Invalid(resolver, inputs, "The matrices must have the same shape.");
+                return MathBlockValue.Invalid(type, "The matrices must have the same shape.");
             if (!sameShape && left.Columns != right.Rows)
-                return MathBlockOperationFactory.Invalid(resolver, inputs, "The inner matrix dimensions must be equal.");
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
+                return MathBlockValue.Invalid(type, "The inner matrix dimensions must be equal.");
             return MathBlockValue.Matrix(function(left, right), type.Unit);
         },
         [matrixA, matrixB], MathBlockValue.Matrix(expected), 3e-5f, 8);
@@ -259,11 +254,10 @@ internal static partial class MatrixMathBlocks
         Func<float[], float> function,
         MathBlockValue sample,
         float expected,
-        MathBlockTypeResolver resolver) => MathBlockOperationFactory.CreateDomain(
+        MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
         identifier, 1, resolver,
-        (inputs, domain) =>
+        (inputs, type, domain) =>
         {
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
             if (!MathBlockGuard.IsSquare(inputs[0].AsMatrix()))
                 return MathBlockValue.Invalid(type, "The matrix is not square.");
             var eigenvalues = MathBlockLinearAlgebra.SymmetricEigenvalues(inputs[0].AsMatrix(), domain);
@@ -281,11 +275,10 @@ internal static partial class MatrixMathBlocks
         MathBlockTypeResolver resolver,
         bool square = false) => MathBlockOperationFactory.Create(
         identifier, 1, resolver,
-        inputs =>
+        (inputs, type, _) =>
         {
             if (square && !MathBlockGuard.IsSquare(inputs[0].AsMatrix()))
-                return MathBlockOperationFactory.Invalid(resolver, inputs, "The matrix is not square.");
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
+                return MathBlockValue.Invalid(type, "The matrix is not square.");
             return MathBlockValue.Scalar(function(inputs[0].AsMatrix()), type.Unit);
         },
         [sample], MathBlockValue.Scalar(expected), 3e-5f, 8);
