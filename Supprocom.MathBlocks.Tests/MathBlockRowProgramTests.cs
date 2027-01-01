@@ -98,7 +98,8 @@ public sealed class MathBlockRowProgramTests
                 continue;
             var context = Activator.CreateInstance(
                 contextType, BindingFlags.Instance | BindingFlags.NonPublic, null, [options, true], null)!;
-            _ = kernel.DynamicInvoke(operation.Arity == 1 ? [0.3f, context] : [0.3f, 2f, 3f, context]);
+            object[] arguments = operation.Arity == 1 ? [0.3f, context] : [0.3f, 2f, 3f, context];
+            _ = kernel.DynamicInvoke(arguments);
             if ((long)nonConverged.GetValue(context)! > 0)
                 counting.Add(operation.Identity);
         }
