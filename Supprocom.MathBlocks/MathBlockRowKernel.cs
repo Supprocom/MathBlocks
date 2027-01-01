@@ -129,7 +129,6 @@ internal static class MathBlockRowKernels
     private static MathBlockRowKernel Binary(Func<float, float, float> function) =>
         (in MathBlockRowBlock block) => Binary(function, in block);
 
-    // A row whose call throws is not computed, and the loop goes on after it.
     private static bool Unary<TFunction>(TFunction function, in MathBlockRowBlock block)
         where TFunction : struct, IScalarFunction
     {
@@ -140,20 +139,8 @@ internal static class MathBlockRowKernels
         var fill = block.Fill;
         var count = block.Rows;
         var computed = true;
-        var row = 0;
-        while (row < count)
-        {
-            try
-            {
-                for (; row < count; row++)
-                    computed &= MathBlockSimd.WriteRow(function.Apply(first[row]), row, isForm, fill, numbers, flags);
-            }
-            catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
-            {
-                computed = MathBlockSimd.WriteRow(float.NaN, row, isForm, fill, numbers, flags);
-                row++;
-            }
-        }
+        for (var row = 0; row < count; row++)
+            computed &= MathBlockSimd.WriteRow(function.Apply(first[row]), row, isForm, fill, numbers, flags);
 
         return computed;
     }
@@ -168,20 +155,8 @@ internal static class MathBlockRowKernels
         var fill = block.Fill;
         var count = block.Rows;
         var computed = true;
-        var row = 0;
-        while (row < count)
-        {
-            try
-            {
-                for (; row < count; row++)
-                    computed &= MathBlockSimd.WriteRow(function(first[row], second[row]), row, isForm, fill, numbers, flags);
-            }
-            catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
-            {
-                computed = MathBlockSimd.WriteRow(float.NaN, row, isForm, fill, numbers, flags);
-                row++;
-            }
-        }
+        for (var row = 0; row < count; row++)
+            computed &= MathBlockSimd.WriteRow(function(first[row], second[row]), row, isForm, fill, numbers, flags);
 
         return computed;
     }
@@ -199,20 +174,8 @@ internal static class MathBlockRowKernels
             var domain = block.Domain;
             var count = block.Rows;
             var computed = true;
-            var row = 0;
-            while (row < count)
-            {
-                try
-                {
-                    for (; row < count; row++)
-                        computed &= MathBlockSimd.WriteRow(function(first[row], second[row], third[row], domain), row, isForm, fill, numbers, flags);
-                }
-                catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
-                {
-                    computed = MathBlockSimd.WriteRow(float.NaN, row, isForm, fill, numbers, flags);
-                    row++;
-                }
-            }
+            for (var row = 0; row < count; row++)
+                computed &= MathBlockSimd.WriteRow(function(first[row], second[row], third[row], domain), row, isForm, fill, numbers, flags);
 
             return computed;
         };
