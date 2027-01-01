@@ -68,7 +68,10 @@ public sealed partial class MathBlockReleasedCostTests
     private static bool IsWindow(string identifier) => identifier.StartsWith("window", StringComparison.Ordinal);
 
     private static CardCase[] CardCases(MathBlockOperation operation) =>
-        [.. CardShapes.SelectMany(shape => CardClasses.Select(label => new CardCase(operation, shape.Width, shape.Rows, label)))];
+        [
+            .. CardShapes.SelectMany(shape => CardClasses.Select(label => new CardCase(operation, shape.Width, shape.Rows, label))),
+            .. Jumps(operation.Identifier) ? [new CardCase(operation, JumpWidth, LeastRows, JumpClass)] : Array.Empty<CardCase>()
+        ];
 
     private sealed record CardCase(MathBlockOperation Operation, int Width, int Rows, string Label);
 

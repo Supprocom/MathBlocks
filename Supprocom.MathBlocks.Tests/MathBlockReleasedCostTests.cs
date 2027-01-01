@@ -55,6 +55,19 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
 
     private static readonly int[] WindowWidths = [12, 89, 2_016];
 
+    // The case in which a median jumps across a whole group of equal values from row to row: a wide window on two levels.
+    // Few rows after the first window show it, so it is measured on the least.
+    private const int JumpWidth = 16_385;
+
+    private const string JumpClass = "two-levels";
+
+    // The sources whose window forms, the masked ones included, are measured on that case.
+    private static readonly string[] JumpSources =
+    [
+        "vector.median", "vector.quantile", "vector.rank", "statistics.interquartile-range",
+        "statistics.median-absolute-deviation", "statistics.pseudomedian"
+    ];
+
     private static readonly string[] Classes = ["noise", "zeros-ones", "price-walk"];
 
     // The last two make the median and the Theil-Sen slope slow.
@@ -221,6 +234,9 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
             ]));
     }
 
+    private static bool Jumps(string identifier) =>
+        JumpSources.Contains(identifier[(identifier.IndexOf('.', StringComparison.Ordinal) + 1)..], StringComparer.Ordinal);
+
     // Whether the operation computes these inputs; one that refuses their length or their values does not.
     private static bool Fits(MathBlockOperation operation, Func<int, MathBlockValue[]> inputs, int rows)
     {
@@ -242,6 +258,13 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
                     yield return new Case(operation, $"w={width} {label}",
                         rows => MathBlockWindowCostBarTests.Inputs(operation, width, rows + width - 1, label),
                         WindowRows, Warm: width == WindowWidths[0]);
+            }
+
+            if (Jumps(identifier))
+            {
+                yield return new Case(operation, $"w={JumpWidth} {JumpClass}",
+                    rows => MathBlockWindowCostBarTests.Inputs(operation, JumpWidth, rows + JumpWidth - 1, JumpClass),
+                    LeastRows, Warm: false);
             }
         }
         else if (operation.RegressionCases[0].Inputs.Any(value => Length(value) > 0))
