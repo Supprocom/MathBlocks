@@ -105,6 +105,7 @@ internal static unsafe class MathBlockOrderRows
         fixed (int* present = presence)
         {
             int* activeCounts = kind == MathBlockOrderStatistic.Pseudomedian ||
+                kind == MathBlockOrderStatistic.MedianAbsoluteDeviation ||
                 kind == MathBlockOrderStatistic.Rank || firstMaximum ? countsPointer : null;
             for (var first = 0; first < rows; first += groupRows)
             {

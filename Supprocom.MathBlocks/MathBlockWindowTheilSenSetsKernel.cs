@@ -129,10 +129,10 @@ internal sealed unsafe class MathBlockWindowTheilSenSetsKernel : MathBlockWindow
                             started = true;
                         }
 
-                        var middle = MathBlockOrderStatistic.Seek(word, cursor, 0, lower, members);
+                        var middle = MathBlockOrderStatistic.Seek(word, capacity, cursor, 0, lower, members);
                         result = sorted[middle];
                         if ((members & 1) == 0)
-                            result = MathBlockPseudomedian.Middle(result, sorted[MathBlockRankSet.Next(word, middle)]);
+                            result = MathBlockPseudomedian.Middle(result, sorted[MathBlockRankSet.Next(word, capacity, middle)]);
                     }
 
                     MathBlockWindowSliceKernel.StoreRow(first + row, result, fill, values, valid);
