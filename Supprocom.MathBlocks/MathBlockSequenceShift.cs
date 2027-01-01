@@ -22,8 +22,7 @@ internal static class MathBlockSequenceShift
             sample,
             CreateExpected(lead, validity),
             2e-6f,
-            64,
-            MathBlockCausalityInfo.Expanding);
+            64);
         return operation;
     }
 
