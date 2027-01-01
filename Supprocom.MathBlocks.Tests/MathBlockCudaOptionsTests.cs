@@ -316,8 +316,8 @@ public sealed class MathBlockCudaOptionsTests
         var launch = Assert.Single(Plan(program, inputs, new MathBlocksCudaOptions { BlockSize = blockSize }, enforce: true).Launches);
 
         Assert.Equal(reference.ScratchBytesPerBlock, launch.ScratchBytesPerBlock);
-        // The ranks and sorted values of the 300 rows, and one set of ranks of 64 bytes per thread.
-        var expected = 300L * 8 + MathBlockCudaDeviceModule.VirtualLaneCount * 64L;
+        // The ranks and sorted values of the 300 rows, and one set of ranks of 88 bytes per thread.
+        var expected = 300L * 8 + MathBlockCudaDeviceModule.VirtualLaneCount * 88L;
         Assert.Equal(expected, launch.ScratchBytesPerBlock);
     }
 

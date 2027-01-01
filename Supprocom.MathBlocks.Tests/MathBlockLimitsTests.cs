@@ -126,7 +126,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Equal(2, byValue[3_024_616]);
         Assert.Equal(2, byValue[453_500_362]);
         // The order statistics: a thread's share of its block's sorted group.
-        Assert.Equal(12, byValue[17_158_387]);
+        Assert.Equal(12, byValue[16_986_086]);
         // Forms with constant or sub-limit scratch (including window-accurate segments).
         Assert.Equal(84, byValue[int.MaxValue]);
         Assert.All(widths, limit => Assert.Equal(limit.Maximum, limit.Value));
@@ -134,8 +134,8 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.All(widths, limit => Assert.Equal(
             fixedWidths.Contains(limit.Value!.Value) ? MathBlockLimitKind.Fixed : MathBlockLimitKind.Derived, limit.Kind));
         Assert.Equal(453_500_362, Width(widths, "window.statistics.theil-sen-slope@2"));
-        Assert.Equal(17_158_387, Width(widths, "window.statistics.pseudomedian@2"));
-        Assert.Equal(17_158_387, Width(widths, "window.vector.rank@1"));
+        Assert.Equal(16_986_086, Width(widths, "window.statistics.pseudomedian@2"));
+        Assert.Equal(16_986_086, Width(widths, "window.vector.rank@1"));
         Assert.Equal(65_536, Width(widths, "window.statistics.distance-correlation@1"));
         Assert.Equal(65_536, Width(widths, "window-valid.statistics.distance-correlation@1"));
         Assert.Equal(int.MaxValue, Width(widths, "window-accurate.sum@1"));
@@ -173,7 +173,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
                 string.Equals(source, "vector.rank", StringComparison.Ordinal);
             if (orderStatistic)
             {
-                Assert.Equal(17_158_387L, value);
+                Assert.Equal(16_986_086L, value);
                 continue;
             }
 

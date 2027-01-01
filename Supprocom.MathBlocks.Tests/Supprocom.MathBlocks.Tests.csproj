@@ -33,6 +33,8 @@
     <Compile Include="..\Supprocom.MathBlocks\Blocks\**\*.Tests.cs" LinkBase="Blocks" />
     <Compile Include="..\Supprocom.MathBlocks\Core\SoftDouble\MathBlockSoftDouble.cs" Link="SoftDouble\MathBlockSoftDouble.cs" />
     <!-- The bit-level primitives are internal and the library grants no friend assembly, so the tests compile their own copy of the sources. -->
+    <Compile Include="..\Supprocom.MathBlocks\Core\Bits\MathBlockBitCount.cs" Link="Bits\MathBlockBitCount.cs" />
+    <Compile Include="..\Supprocom.MathBlocks\Core\Order\MathBlockRankSet.cs" Link="Order\MathBlockRankSet.cs" />
     <Compile Include="..\Supprocom.MathBlocks\Core\Bits\MathBlockBits32.cs" Link="Bits\MathBlockBits32.cs" />
     <Compile Include="..\Supprocom.MathBlocks\Core\Bits\MathBlockBits64.cs" Link="Bits\MathBlockBits64.cs" />
     <Compile Include="..\Supprocom.MathBlocks\MathBlockSampleSizes.cs" Link="Bits\MathBlockSampleSizes.cs" />

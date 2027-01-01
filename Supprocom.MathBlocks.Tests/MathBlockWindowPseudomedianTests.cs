@@ -313,6 +313,7 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
                     Pointer.Box(sortedPointer, typeof(float*)),
                     Pointer.Box(null, typeof(ulong*)),
                     0,
+                    0,
                     width - 1
                 ])!;
         }
