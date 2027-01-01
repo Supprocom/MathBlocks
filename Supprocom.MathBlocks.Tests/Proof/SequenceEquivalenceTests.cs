@@ -289,7 +289,7 @@ public sealed class SequenceEquivalenceTests
 
     /// <summary>
     /// Verifies a count that is negative or not an integer makes the whole call invalid wherever it stands in the series (inside a block of four or in the tail), and that counts
-    /// which are integers by value (negative zero, 1e15, 2^52 + 1) do not.
+    /// which are integers by value (negative zero, 1e7, 2^24) do not.
     /// </summary>
     [Fact]
     public void ABadCountInvalidatesTheCallAtEveryPosition()
@@ -325,8 +325,8 @@ public sealed class SequenceEquivalenceTests
     }
 
     /// <summary>
-    /// Verifies the overflow decision of the sum: alternating plus and minus 1.7e308, a single huge value at every position of a span of 256, and partial sums that land a few units in
-    /// the last place below, at and above the point where a sum rounds to infinity, with the huge values cancelled again later in the span.
+    /// Verifies the overflow decision of the sum: alternating plus and minus 3.38e38, a single huge value at every position of a series of 300, and sums a few units in the last place
+    /// below, at and above the point where a single rounds to infinity, some with the huge values cancelled again right after.
     /// </summary>
     [Fact]
     public void RunningSumsAtTheLargestDoubleMatchTheDesign()

@@ -2,11 +2,11 @@ namespace Supprocom.MathBlocks;
 
 // The bit-level specification of the single-precision primitives. Every function reads the bit pattern with
 // System.BitConverter.SingleToInt32Bits (the device's __float_as_int) and uses integer and bit operations only, so a result is
-// the same on CoreCLR and on every device. The semantics are those of MathBlockPrimitives before this class existed,
-// including NaN and signed zero: a NaN operand of Abs, CopySign, Truncate, Floor, Ceiling, Round and ScaleB comes back
+// the same on CoreCLR and on every device. MathBlockPrimitives
+// has the same semantics, including NaN and signed zero: a NaN operand of Abs, CopySign, Truncate, Floor, Ceiling, Round and ScaleB comes back
 // with its bits; Min and Max give the canonical NaN 0x7fc00000. The file holds ordinary static methods only, with no
-// CSharp2CUDA type: MathBlocks.CudaSourceGenerator transpiles it from its own translation unit.
-// Cost does not depend on the value: the loops of the earlier code are replaced by a fixed sequence of shifts.
+// CSharp2CUDA type, so the tests transpile it next to their device entry points (MathBlockBitsDevice.cs).
+// Cost does not depend on the value: a fixed sequence of shifts, not a loop over the bits.
 internal static class MathBlockBits32
 {
     public const uint SignMask = 0x8000_0000u;
