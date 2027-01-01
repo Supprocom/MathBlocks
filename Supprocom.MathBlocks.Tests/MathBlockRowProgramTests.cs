@@ -18,6 +18,19 @@ public sealed class MathBlockRowProgramTests
 
     private const int Measurements = 25;
 
+    // A formula over a short column against its operations one at a time: the spread of the measurement.
+    private const double ShortColumnBar = 1.1;
+
+    // The rows that one measurement of a short column adds up to, so that it is long against the clock's step.
+    private const int ShortColumnRowsMeasured = 100_000;
+
+    // The elementwise formula: each operation takes the result so far (the first takes x), the other argument and the fill.
+    private static readonly (string Name, string? Other)[] ElementwiseSteps =
+    [
+        ("add", "y"), ("multiply", "x"), ("subtract", "y"), ("divide", "x"),
+        ("minimum", "y"), ("maximum", "number"), ("absolute", null), ("add", "number"),
+    ];
+
     private static readonly MathBlockDomainOptions Options = new() { IncompleteBetaMaximumIterations = 1 };
 
     private static readonly float[] Special = [0f, -0f, 1f, -1f, 0.5f, 2f, 1e30f, -1e30f, float.MaxValue, float.Epsilon];
@@ -185,7 +198,7 @@ public sealed class MathBlockRowProgramTests
         var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = x, ["y"] = y };
         var worker = new MathBlocksCoreCLRWorker(1);
 
-        foreach (var (name, program) in new[] { ("elementwise", ElementwiseFormula()), ("vector", VectorFormula()) })
+        foreach (var (name, program) in new[] { ("elementwise", ElementwiseFormula(CostRows)), ("vector", VectorFormula()) })
         {
             var formula = Milliseconds(() => worker.Execute(program, inputs));
             Assert.True(formula <= CostBar, $"The formula of 8 {name} operations took {formula:F3} ms.");
@@ -227,22 +240,73 @@ public sealed class MathBlockRowProgramTests
         Assert.True(slow.Count == 0, $"vector.add took {add:F3} ms; above the bar: {string.Join(", ", slow)}.");
     }
 
+    /// <summary>Measures the formula of 8 elementwise forms over short columns against the same operations one at a time.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void AFormulaOverAShortColumnCostsNoMoreThanItsOperations()
+    {
+        var worker = new MathBlocksCoreCLRWorker(1);
+        var slow = new List<string>();
+        foreach (var rows in new[] { 10, 100, 1000 })
+        {
+            var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
+            {
+                ["x"] = MathBlockValue.Vector(Enumerable.Range(0, rows).Select(row => 1f + row)),
+                ["y"] = MathBlockValue.Vector(Enumerable.Range(0, rows).Select(row => 2f + (row % 777))),
+            };
+            var number = MathBlockValue.Scalar(1.5f);
+            var fill = MathBlockValue.Scalar(0f);
+            var steps = ElementwiseSteps.Select(step => (
+                Operation: MathBlockCatalog.Standard.Get($"elementwise.scalar.{step.Name}"),
+                Other: step.Other is null ? (MathBlockValue?)null : step.Other == "number" ? number : inputs[step.Other])).ToArray();
+            var program = ElementwiseFormula(rows);
+            var calls = ShortColumnRowsMeasured / rows;
+
+            var formula = double.MaxValue;
+            var single = double.MaxValue;
+            for (var run = 0; run < Measurements; run++)
+            {
+                var watch = Stopwatch.StartNew();
+                for (var call = 0; call < calls; call++)
+                    worker.Execute(program, inputs);
+                formula = Math.Min(formula, watch.Elapsed.TotalMilliseconds);
+
+                watch = Stopwatch.StartNew();
+                for (var call = 0; call < calls; call++)
+                {
+                    var value = inputs["x"];
+                    foreach (var (operation, other) in steps)
+                        value = other is { } argument ? operation.Evaluate(value, argument, fill) : operation.Evaluate(value, fill);
+                }
+
+                single = Math.Min(single, watch.Elapsed.TotalMilliseconds);
+            }
+
+            if (formula > ShortColumnBar * single)
+                slow.Add($"{rows} rows: {formula:F3} ms against {single:F3} ms");
+        }
+
+        Assert.True(slow.Count == 0, $"The formula of 8 operations: {string.Join(", ", slow)}.");
+    }
+
     // Eight elementwise forms with a fill, over two columns and over a column and a number.
-    private static MathBlockProgram ElementwiseFormula()
+    private static MathBlockProgram ElementwiseFormula(int rows)
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var x = builder.Input("x", MathBlockType.Vector(length: CostRows));
-        var y = builder.Input("y", MathBlockType.Vector(length: CostRows));
+        var x = builder.Input("x", MathBlockType.Vector(length: rows));
+        var y = builder.Input("y", MathBlockType.Vector(length: rows));
         var number = builder.Constant(MathBlockValue.Scalar(1.5f));
         var fill = builder.Constant(MathBlockValue.Scalar(0f));
-        var node = builder.Apply("elementwise.scalar.add", 1, x, y, fill);
-        node = builder.Apply("elementwise.scalar.multiply", 1, node, x, fill);
-        node = builder.Apply("elementwise.scalar.subtract", 1, node, y, fill);
-        node = builder.Apply("elementwise.scalar.divide", 1, node, x, fill);
-        node = builder.Apply("elementwise.scalar.minimum", 1, node, y, fill);
-        node = builder.Apply("elementwise.scalar.maximum", 1, node, number, fill);
-        node = builder.Apply("elementwise.scalar.absolute", 1, node, fill);
-        return builder.Output("result", builder.Apply("elementwise.scalar.add", 1, node, number, fill)).Build();
+        var node = x;
+        foreach (var (name, other) in ElementwiseSteps)
+        {
+            var identifier = $"elementwise.scalar.{name}";
+            node = other is null
+                ? builder.Apply(identifier, 1, node, fill)
+                : builder.Apply(identifier, 1, node, other == "x" ? x : other == "y" ? y : number, fill);
+        }
+
+        return builder.Output("result", node).Build();
     }
 
     private static MathBlockProgram VectorFormula()
