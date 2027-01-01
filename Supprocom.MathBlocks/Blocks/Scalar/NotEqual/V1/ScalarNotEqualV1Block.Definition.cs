@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class ScalarMathBlocks
 {
-    internal static class ScalarNotEqualV1Block
-    {
-        internal const string Identity = "scalar.not-equal@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create() => ScalarNotEqualV1BlockCpu.Create();
-    }
+    internal static readonly MathBlockFeature ScalarNotEqualV1 = new(
+        "scalar.not-equal@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Scalar, 45,
+        () => ScalarNotEqualV1BlockCpu.Create());
 }

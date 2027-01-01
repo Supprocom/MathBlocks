@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class StatisticalMathBlocks
 {
-    internal static class StatisticsWeightedMeanV1Block
-    {
-        internal const string Identity = "statistics.weighted-mean@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => CreateWeighted("statistics.weighted-mean", MathBlockStatistics.WeightedMean, 3f, StandardDeviationType);
-    }
+    internal static readonly MathBlockFeature StatisticsWeightedMeanV1 = new(
+        "statistics.weighted-mean@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Statistics, 25,
+        () => CreateWeighted("statistics.weighted-mean", MathBlockStatistics.WeightedMean, 3f, StandardDeviationType));
 }

@@ -2,21 +2,18 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class AdvancedMathBlocks
 {
-    internal static class MatrixMaximalMinorsV1Block
-    {
-        internal const string Identity = "matrix.maximal-minors@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create() => CreateMaximalMinors();
-        private static MathBlockOperation CreateMaximalMinors() => MathBlockOperationFactory.CreateDomain("matrix.maximal-minors", 1, MaximalMinorsType, (inputs, domain) => MathBlockSpanKernels.EvaluateValue("matrix.maximal-minors@1", MaximalMinorsType, inputs, domain.Options), [MathBlockValue.Matrix(new MathBlockMatrix(2, 3, [1f, 0f, 1f, 0f, 1f, 1f]))], MathBlockValue.Vector([1f, 1f, -1f]), performanceIterations: 4);
+    internal static readonly MathBlockFeature MatrixMaximalMinorsV1 = new(
+        "matrix.maximal-minors@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Matrix, 34,
+        () => CreateMaximalMinors());
+    private static MathBlockOperation CreateMaximalMinors() => MathBlockOperationFactory.CreateDomain("matrix.maximal-minors", 1, MaximalMinorsType, (inputs, domain) => MathBlockSpanKernels.EvaluateValue("matrix.maximal-minors@1", MaximalMinorsType, inputs, domain.Options), [MathBlockValue.Matrix(new MathBlockMatrix(2, 3, [1f, 0f, 1f, 0f, 1f, 1f]))], MathBlockValue.Vector([1f, 1f, -1f]), performanceIterations: 4);
 
-        private static MathBlockType MaximalMinorsType(IReadOnlyList<MathBlockType> types)
-        {
-            MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
-            if (types[0].Rows != 0 && types[0].Columns != 0 && types[0].Rows > types[0].Columns)
-                throw new InvalidOperationException("The matrix cannot have more rows than columns.");
-            if (types[0].Rows == 0 && !types[0].Unit.IsDimensionless)
-                throw new InvalidOperationException("A dimensional minor requires a known order.");
-            return MathBlockType.Vector(types[0].Unit.Pow(new MathRational(types[0].Rows)));
-        }
+    private static MathBlockType MaximalMinorsType(IReadOnlyList<MathBlockType> types)
+    {
+        MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
+        if (types[0].Rows != 0 && types[0].Columns != 0 && types[0].Rows > types[0].Columns)
+            throw new InvalidOperationException("The matrix cannot have more rows than columns.");
+        if (types[0].Rows == 0 && !types[0].Unit.IsDimensionless)
+            throw new InvalidOperationException("A dimensional minor requires a known order.");
+        return MathBlockType.Vector(types[0].Unit.Pow(new MathRational(types[0].Rows)));
     }
 }

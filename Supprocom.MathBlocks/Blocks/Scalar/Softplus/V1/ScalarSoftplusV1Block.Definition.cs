@@ -2,15 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class ScalarMathBlocks
 {
-    internal static class ScalarSoftplusV1Block
-    {
-        internal const string Identity = "scalar.softplus@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create()
-        {
-            var operations = new List<MathBlockOperation>();
-            AddDimensionlessUnary(operations, "scalar.softplus", MathBlockScalar.Softplus, 0f, MathBlockScalar.NaturalLogarithm(2f));
-            return operations[0];
-        }
-    }
+    internal static readonly MathBlockFeature ScalarSoftplusV1 = new(
+        "scalar.softplus@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Scalar, 41,
+        () => CreateDimensionlessUnary("scalar.softplus", MathBlockScalar.Softplus, 0f, MathBlockScalar.NaturalLogarithm(2f)));
 }

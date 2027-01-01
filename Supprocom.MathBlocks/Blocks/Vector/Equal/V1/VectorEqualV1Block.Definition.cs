@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class VectorMathBlocks
 {
-    internal static class VectorEqualV1Block
-    {
-        internal const string Identity = "vector.equal@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Pointwise;
-        internal static MathBlockOperation Create() => CreateVectorComparison("vector.equal", [false, false, false, false]);
-    }
+    internal static readonly MathBlockFeature VectorEqualV1 = new(
+        "vector.equal@1", MathBlockCausalityInfo.Pointwise, MathBlockCudaFamily.Vector, 11,
+        () => CreateVectorComparison("vector.equal", [false, false, false, false]));
 }

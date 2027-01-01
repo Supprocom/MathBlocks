@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class PathMathBlocks
 {
-    internal static class PathHysteresisMaskedV1Block
-    {
-        internal const string Identity = "path.hysteresis-masked@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Expanding;
-        internal static MathBlockOperation Create() => MathBlockPath.MaskedHysteresis();
-    }
+    internal static readonly MathBlockFeature PathHysteresisMaskedV1 = new(
+        "path.hysteresis-masked@1", MathBlockCausalityInfo.Expanding, MathBlockCudaFamily.SequencePath, 51,
+        () => MathBlockPath.MaskedHysteresis());
 }

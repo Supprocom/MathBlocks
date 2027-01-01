@@ -2,15 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class ScalarMathBlocks
 {
-    internal static class ScalarExponentialV1Block
-    {
-        internal const string Identity = "scalar.exponential@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create()
-        {
-            var operations = new List<MathBlockOperation>();
-            AddDimensionlessUnary(operations, "scalar.exponential", MathBlockScalar.Exponential, 1f, Math.E);
-            return operations[0];
-        }
-    }
+    internal static readonly MathBlockFeature ScalarExponentialV1 = new(
+        "scalar.exponential@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Scalar, 17,
+        () => CreateDimensionlessUnary("scalar.exponential", MathBlockScalar.Exponential, 1f, Math.E));
 }

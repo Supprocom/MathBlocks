@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class AdvancedMathBlocks
 {
-    internal static class StatisticsCentralMomentV1Block
-    {
-        internal const string Identity = "statistics.central-moment@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => CreateMoment("statistics.central-moment", MathBlockAdvanced.CentralMoment, 2f / 3f);
-    }
+    internal static readonly MathBlockFeature StatisticsCentralMomentV1 = new(
+        "statistics.central-moment@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Statistics, 1,
+        () => CreateMoment("statistics.central-moment", MathBlockAdvanced.CentralMoment, 2f / 3f));
 }

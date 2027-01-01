@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class GraphMathBlocks
 {
-    internal static class GraphDegreeV1Block
-    {
-        internal const string Identity = "graph.degree@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create() => CreateVector("graph.degree", path, [1f, 2f, 1f], DimensionlessGraphVector);
-    }
+    internal static readonly MathBlockFeature GraphDegreeV1 = new(
+        "graph.degree@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Graph, 3,
+        () => CreateVector("graph.degree", path, [1f, 2f, 1f], DimensionlessGraphVector));
 }

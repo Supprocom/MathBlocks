@@ -74,8 +74,8 @@ public sealed class MathBlockOverrideSupportTests
         var largest = 0;
         while (float.IsFinite(factorial * (largest + 1)))
             factorial *= ++largest;
-        var block = Internal("ProbabilityMathBlocks").GetNestedType("CombinatoricsFactorialV1Block", All)!;
-        Assert.Equal(largest, (int)block.GetField("LargestSingleFactorial", All)!.GetRawConstantValue()!);
+        var family = Internal("ProbabilityMathBlocks");
+        Assert.Equal(largest, (int)family.GetField("LargestSingleFactorial", All)!.GetRawConstantValue()!);
     }
 
     /// <summary>Verifies the numbers the device type rules mirror from the host enums.</summary>

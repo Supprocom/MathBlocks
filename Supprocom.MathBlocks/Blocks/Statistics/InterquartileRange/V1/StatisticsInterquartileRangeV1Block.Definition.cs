@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class StatisticalMathBlocks
 {
-    internal static class StatisticsInterquartileRangeV1Block
-    {
-        internal const string Identity = "statistics.interquartile-range@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => CreateUnary("statistics.interquartile-range", MathBlockStatistics.InterquartileRange, 1.5f, StandardDeviationType);
-    }
+    internal static readonly MathBlockFeature StatisticsInterquartileRangeV1 = new(
+        "statistics.interquartile-range@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Statistics, 5,
+        () => CreateUnary("statistics.interquartile-range", MathBlockStatistics.InterquartileRange, 1.5f, StandardDeviationType));
 }

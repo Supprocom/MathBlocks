@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class StatisticalMathBlocks
 {
-    internal static class StatisticsPopulationCovarianceV1Block
-    {
-        internal const string Identity = "statistics.population-covariance@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => CreateBinary("statistics.population-covariance", MathBlockStatistics.PopulationCovariance, 2.5f, CovarianceType);
-    }
+    internal static readonly MathBlockFeature StatisticsPopulationCovarianceV1 = new(
+        "statistics.population-covariance@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Statistics, 12,
+        () => CreateBinary("statistics.population-covariance", MathBlockStatistics.PopulationCovariance, 2.5f, CovarianceType));
 }

@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class StructuralMathBlocks
 {
-    internal static class MatrixRowSumsV1Block
-    {
-        internal const string Identity = "matrix.row-sums@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create() => CreateMatrixReduction("matrix.row-sums", [3f, 7f], rows: true);
-    }
+    internal static readonly MathBlockFeature MatrixRowSumsV1 = new(
+        "matrix.row-sums@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Matrix, 18,
+        () => CreateMatrixReduction("matrix.row-sums", [3f, 7f], rows: true));
 }

@@ -2,15 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class ScalarMathBlocks
 {
-    internal static class ScalarHyperbolicTangentV1Block
-    {
-        internal const string Identity = "scalar.hyperbolic-tangent@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create()
-        {
-            var operations = new List<MathBlockOperation>();
-            AddDimensionlessUnary(operations, "scalar.hyperbolic-tangent", MathBlockScalar.HyperbolicTangent, 0f, 0f);
-            return operations[0];
-        }
-    }
+    internal static readonly MathBlockFeature ScalarHyperbolicTangentV1 = new(
+        "scalar.hyperbolic-tangent@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Scalar, 30,
+        () => CreateDimensionlessUnary("scalar.hyperbolic-tangent", MathBlockScalar.HyperbolicTangent, 0f, 0f));
 }

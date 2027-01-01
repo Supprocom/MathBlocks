@@ -38,21 +38,21 @@ internal static class WindowAccurateMathBlocks
     // Name, type source and regression rows for the sample Level at width 3; NaN marks a filled row.
     private static readonly AccurateDefinition[] Definitions =
     [
-        new("sum", MathBlockWindowAccurateStatistic.Sum, VectorMathBlocks.VectorSumV1Block.Create,
+        new("sum", MathBlockWindowAccurateStatistic.Sum, VectorMathBlocks.VectorSumV1.Create,
             [float.NaN, float.NaN, 6f, 9f, 8f, 10f]),
-        new("mean", MathBlockWindowAccurateStatistic.Mean, VectorMathBlocks.VectorMeanV1Block.Create,
+        new("mean", MathBlockWindowAccurateStatistic.Mean, VectorMathBlocks.VectorMeanV1.Create,
             [float.NaN, float.NaN, 2f, 3f, 8f / 3f, 10f / 3f]),
         new("population-variance", MathBlockWindowAccurateStatistic.PopulationVariance,
-            StatisticalMathBlocks.StatisticsPopulationVarianceV1Block.Create,
+            StatisticalMathBlocks.StatisticsPopulationVarianceV1.Create,
             [float.NaN, float.NaN, 0f, 2f, 78f / 27f, 78f / 27f]),
         new("sample-variance", MathBlockWindowAccurateStatistic.SampleVariance,
-            StatisticalMathBlocks.StatisticsSampleVarianceV1Block.Create,
+            StatisticalMathBlocks.StatisticsSampleVarianceV1.Create,
             [float.NaN, float.NaN, 0f, 3f, 78f / 18f, 78f / 18f]),
         new("population-standard-deviation", MathBlockWindowAccurateStatistic.PopulationStandardDeviation,
-            StatisticalMathBlocks.StatisticsPopulationStandardDeviationV1Block.Create,
+            StatisticalMathBlocks.StatisticsPopulationStandardDeviationV1.Create,
             [float.NaN, float.NaN, 0f, Math.Sqrt(2f), Math.Sqrt(78f / 27f), Math.Sqrt(78f / 27f)]),
         new("sample-standard-deviation", MathBlockWindowAccurateStatistic.SampleStandardDeviation,
-            StatisticalMathBlocks.StatisticsSampleStandardDeviationV1Block.Create,
+            StatisticalMathBlocks.StatisticsSampleStandardDeviationV1.Create,
             [float.NaN, float.NaN, 0f, Math.Sqrt(3f), Math.Sqrt(78f / 18f), Math.Sqrt(78f / 18f)])
     ];
 

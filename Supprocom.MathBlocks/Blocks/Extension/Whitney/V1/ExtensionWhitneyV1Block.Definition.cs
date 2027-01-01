@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class AdvancedMathBlocks
 {
-    internal static class ExtensionWhitneyV1Block
-    {
-        internal const string Identity = "extension.whitney@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => CreateLipschitzExtension("extension.whitney");
-    }
+    internal static readonly MathBlockFeature ExtensionWhitneyV1 = new(
+        "extension.whitney@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Advanced, 5,
+        () => CreateLipschitzExtension("extension.whitney"));
 }

@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class ProbabilityMathBlocks
 {
-    internal static class ProbabilityNormalCdfV1Block
-    {
-        internal const string Identity = "probability.normal-cdf@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create() => MathBlockOperationFactory.ScalarUnary("probability.normal-cdf", MathBlockProbability.NormalCdf, 0f, 0.5f, MathBlockTypeRules.DimensionlessScalar, 2e-6f);
-    }
+    internal static readonly MathBlockFeature ProbabilityNormalCdfV1 = new(
+        "probability.normal-cdf@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Probability, 23,
+        () => MathBlockOperationFactory.ScalarUnary("probability.normal-cdf", MathBlockProbability.NormalCdf, 0f, 0.5f, MathBlockTypeRules.DimensionlessScalar, 2e-6f));
 }

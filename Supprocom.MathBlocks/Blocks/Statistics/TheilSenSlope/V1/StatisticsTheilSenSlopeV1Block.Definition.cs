@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class StatisticalMathBlocks
 {
-    internal static class StatisticsTheilSenSlopeV1Block
-    {
-        internal const string Identity = "statistics.theil-sen-slope@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => CreateBinary("statistics.theil-sen-slope", MathBlockStatistics.TheilSenSlope, 2f, SlopeType);
-    }
+    internal static readonly MathBlockFeature StatisticsTheilSenSlopeV1 = new(
+        "statistics.theil-sen-slope@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Statistics, 24,
+        () => CreateBinary("statistics.theil-sen-slope", MathBlockStatistics.TheilSenSlope, 2f, SlopeType));
 }

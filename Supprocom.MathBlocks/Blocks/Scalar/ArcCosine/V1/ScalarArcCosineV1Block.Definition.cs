@@ -2,15 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class ScalarMathBlocks
 {
-    internal static class ScalarArcCosineV1Block
-    {
-        internal const string Identity = "scalar.arc-cosine@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create()
-        {
-            var operations = new List<MathBlockOperation>();
-            AddDimensionlessUnary(operations, "scalar.arc-cosine", MathBlockScalar.ArcCosine, -1f, Math.PI);
-            return operations[0];
-        }
-    }
+    internal static readonly MathBlockFeature ScalarArcCosineV1 = new(
+        "scalar.arc-cosine@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Scalar, 25,
+        () => CreateDimensionlessUnary("scalar.arc-cosine", MathBlockScalar.ArcCosine, -1f, Math.PI));
 }

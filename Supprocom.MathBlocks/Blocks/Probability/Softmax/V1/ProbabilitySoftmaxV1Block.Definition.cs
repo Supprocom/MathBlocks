@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class ProbabilityMathBlocks
 {
-    internal static class ProbabilitySoftmaxV1Block
-    {
-        internal const string Identity = "probability.softmax@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => CreateVectorUnary("probability.softmax", MathBlockValue.Vector([0f, 0f]), [0.5f, 0.5f], requireDimensionlessInput: true);
-    }
+    internal static readonly MathBlockFeature ProbabilitySoftmaxV1 = new(
+        "probability.softmax@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Probability, 27,
+        () => CreateVectorUnary("probability.softmax", MathBlockValue.Vector([0f, 0f]), [0.5f, 0.5f], requireDimensionlessInput: true));
 }

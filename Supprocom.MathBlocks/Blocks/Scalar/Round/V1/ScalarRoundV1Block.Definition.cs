@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class ScalarMathBlocks
 {
-    internal static class ScalarRoundV1Block
-    {
-        internal const string Identity = "scalar.round@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create() => MathBlockOperationFactory.ScalarUnary("scalar.round", MathBlockScalar.Round, 2.5f, 2f);
-    }
+    internal static readonly MathBlockFeature ScalarRoundV1 = new(
+        "scalar.round@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Scalar, 36,
+        () => MathBlockOperationFactory.ScalarUnary("scalar.round", MathBlockScalar.Round, 2.5f, 2f));
 }

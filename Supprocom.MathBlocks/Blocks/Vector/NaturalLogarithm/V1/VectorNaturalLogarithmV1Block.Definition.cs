@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class VectorMathBlocks
 {
-    internal static class VectorNaturalLogarithmV1Block
-    {
-        internal const string Identity = "vector.natural-logarithm@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Pointwise;
-        internal static MathBlockOperation Create() => CreateFromKernel("vector.natural-logarithm", [MathBlockValue.Vector([1f, Math.E])], [0f, 1f], DimensionlessVector);
-    }
+    internal static readonly MathBlockFeature VectorNaturalLogarithmV1 = new(
+        "vector.natural-logarithm@1", MathBlockCausalityInfo.Pointwise, MathBlockCudaFamily.Vector, 27,
+        () => CreateFromKernel("vector.natural-logarithm", [MathBlockValue.Vector([1f, Math.E])], [0f, 1f], DimensionlessVector));
 }

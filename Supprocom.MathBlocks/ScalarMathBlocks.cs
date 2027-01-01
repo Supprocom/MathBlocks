@@ -142,14 +142,12 @@ public static partial class MathBlockScalar
 internal static partial class ScalarMathBlocks
 {
 
-    private static void AddDimensionlessUnary(
-        ICollection<MathBlockOperation> operations,
+    private static MathBlockOperation CreateDimensionlessUnary(
         string identifier,
         Func<float, float> function,
         float sample,
-        float expected) =>
-        operations.Add(MathBlockOperationFactory.ScalarUnary(
-            identifier, function, sample, expected, MathBlockTypeRules.DimensionlessScalar));
+        float expected) => MathBlockOperationFactory.ScalarUnary(
+        identifier, function, sample, expected, MathBlockTypeRules.DimensionlessScalar);
 
     private static MathBlockOperation CreateBooleanBinary(
         string identifier,
