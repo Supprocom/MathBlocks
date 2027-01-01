@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowMaskedTestSupport;
 
@@ -51,7 +50,7 @@ public sealed class MathBlockWindowMaskedPlanTests
             Assert.Equal(MathBlockCudaDeviceModule.GetOperation($"window.{Sources[index]}@1").Opcode / 2, FrozenSourceMap[index]);
 
         var text = File.ReadAllText(Path.Combine(
-            FindRepositoryRoot(), "MathBlocks.CudaSourceGenerator", "TranslationUnits", "WindowModule.cs"));
+            RepositoryRoot.Find(), "MathBlocks.CudaSourceGenerator", "TranslationUnits", "WindowModule.cs"));
         var start = text.IndexOf("mathblocks_window_masked_source(int index)", StringComparison.Ordinal);
         Assert.True(start > 0, "The device source table was not found.");
         var end = text.IndexOf("[CudaDevice]", start, StringComparison.Ordinal);
@@ -181,21 +180,5 @@ public sealed class MathBlockWindowMaskedPlanTests
         if (source >= 53)
             return width ?? 256;
         return 1;
-    }
-
-    private static string FindRepositoryRoot([CallerFilePath] string sourceFile = "")
-    {
-        foreach (var start in new[] { Path.GetDirectoryName(sourceFile)!, Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
-        {
-            var directory = new DirectoryInfo(start);
-            while (directory is not null)
-            {
-                if (Path.Exists(Path.Combine(directory.FullName, ".git")) &&
-                    Directory.Exists(Path.Combine(directory.FullName, "MathBlocks.CudaSourceGenerator")))
-                    return directory.FullName;
-                directory = directory.Parent;
-            }
-        }
-        throw new DirectoryNotFoundException("The repository root was not found.");
     }
 }

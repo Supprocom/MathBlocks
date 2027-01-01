@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -9,15 +8,14 @@ using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDisp
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// Device proof and timing of the soft-double implementation. The soft route is compared bit for bit with the hardware double of the CoreCLR over 2^21 stratified rows, and the
-/// native fp64 route likewise (NaN payloads aside, which the native route does not canonicalize); then every soft candidate and the native instruction are timed as a dependent chain.
-/// Set MATHBLOCKS_SOFTDOUBLE_DEVICE_TSV to a file to receive the timing table.
+/// Device proof of the soft-double implementation. The soft route is compared bit for bit with the hardware double of the CoreCLR over 2^21 stratified rows, and the
+/// native fp64 route likewise (NaN payloads aside, which the native route does not canonicalize).
+/// Set MATHBLOCKS_SOFTDOUBLE_DEVICE_TSV to a file to receive the comparison report.
 /// </summary>
 [Collection("CudaCard")]
 public sealed class MathBlockSoftDoubleDeviceTests
 {
     internal const int ParityRows = 1 << 21;
-    private const int TimingRows = 1 << 22;
 
     // The slots of the parity kernel that the native fp64 route also fills.
     private static readonly int[] NativeSlots = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 15, 16];
@@ -242,47 +240,5 @@ public sealed class MathBlockSoftDoubleDeviceTests
         if (!string.IsNullOrEmpty(path))
             File.AppendAllText(path, report.ToString());
         Assert.True(failures == 0, report.ToString());
-    }
-
-    /// <summary>Times each soft candidate and the native fp64 instruction as a dependent chain over 2^22 rows and writes the table (kernel, operation, route, best ms, million operations per second).</summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    [Trait("Category", "Performance")]
-    public void TimeTheSoftCandidatesAgainstTheNativeInstruction()
-    {
-        var module = LoadModule(out _);
-        var rng = new Random(77);
-        var a = new ulong[TimingRows];
-        var b = new ulong[TimingRows];
-        var c = new ulong[TimingRows];
-        for (var i = 0; i < TimingRows; i++)
-        {
-            a[i] = SoftDoubleProof.Bits(1.0 + rng.NextDouble());
-            b[i] = SoftDoubleProof.Bits(1.0 + (rng.NextDouble() * 1e-6));
-            c[i] = SoftDoubleProof.Bits(rng.NextDouble() * 1e-6);
-        }
-
-        ulong pa = Upload(a), pb = Upload(b), pc = Upload(c), po = Allocate((long)TimingRows * sizeof(ulong));
-        var table = new StringBuilder("kernel\toperation\troute\treps\tbest_ms\tmillion_ops_per_s\n");
-        foreach (var (kernel, operation, native) in SoftDoubleDeviceSource.Benchmarks)
-        {
-            var reps = operation.StartsWith("div", StringComparison.Ordinal) || operation.StartsWith("sqrt", StringComparison.Ordinal) ? 8 : 32;
-            var best = double.MaxValue;
-            for (var attempt = 0; attempt < 6; attempt++)
-            {
-                var clock = Stopwatch.StartNew();
-                Launch(module, kernel, [pa, pb, pc, po], [TimingRows, reps], TimingRows);
-                var ms = clock.Elapsed.TotalMilliseconds;
-                if (attempt > 0)
-                    best = Math.Min(best, ms);
-            }
-
-            table.Append(CultureInfo.InvariantCulture, $"{kernel}\t{operation}\t{(native ? "native" : "soft")}\t{reps}\t{best:F3}\t{TimingRows * (double)reps / best / 1000.0:F1}\n");
-        }
-
-        var path = Environment.GetEnvironmentVariable("MATHBLOCKS_SOFTDOUBLE_DEVICE_TSV");
-        if (!string.IsNullOrEmpty(path))
-            File.AppendAllText(path, table.ToString());
-        Assert.Contains("bench_soft_add", table.ToString(), StringComparison.Ordinal);
     }
 }

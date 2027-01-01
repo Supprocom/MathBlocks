@@ -44,8 +44,8 @@ public sealed class LaneRouteCostTests
 
     /// <summary>
     /// Verifies bar (iii) on the lane route at multi-lane occupancy: a grid of MATHBLOCKS_LANE_GRID lanes (default 114, which is 38 SMs x 3 resident blocks), each lane a block of 128 threads
-    /// on its own slots and data, using the same harness as LaneRouteGrowthProfileTests.MultiLaneGrowthProfile. Four times the rows (262,144 to 1,048,576, Typical and Spoof classes) costs at most
-    /// five times the launch time, for every block. The growth of one lane alone stays reported by SingleLaneGrowthProfile and is not the bar. Three blocks are excluded from the failure logic and
+    /// on its own slots and data, using the LaneGrid harness. Four times the rows (262,144 to 1,048,576, Typical and Spoof classes) costs at most
+    /// five times the launch time, for every block. The growth of one lane alone is not the bar. Three blocks are excluded from the failure logic and
     /// still print their numbers: vector.rank (O(n^2) whole-series operation on the device; timed at 65,536 and 262,144 rows), and vector.linspace and vector.repeat (their output length comes from a scalar, not from the rows).
     /// </summary>
     [Fact]

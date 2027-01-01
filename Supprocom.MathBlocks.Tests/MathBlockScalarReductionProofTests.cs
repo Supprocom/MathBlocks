@@ -2,14 +2,13 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
-using System.Text;
 using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// Proves the bit-level argument reduction and reconstruction of the single-precision exponential, natural logarithm and power bit for bit against the frozen implementation
-/// (<see cref="MathBlockFrozenScalarReductions"/>), NaN payloads included, and times old against new.
+/// (<see cref="MathBlockFrozenScalarReductions"/>), NaN payloads included.
 /// </summary>
 public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
 {
@@ -18,9 +17,6 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
     private const uint ChunkSize = 1u << 24;
     private const int RandomPairs = 100_000_000;
     private const int PairChunk = 1_000_000;
-    private const int TimedRows = 1_000_000;
-    private const int Rounds = 21;
-    private uint sink;
 
     /// <summary>The lane numbers of the exhaustive exponential and logarithm theories.</summary>
     public static TheoryData<int> LaneNumbers
@@ -105,103 +101,6 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         });
         output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"power random: {(long)(endChunk - firstChunk) * PairChunk} pairs, {mismatches} mismatches"));
         Assert.True(mismatches == 0L, $"{mismatches} mismatches; first {Array.Find(firsts, text => text is not null)}");
-    }
-
-    /// <summary>
-    /// Times the exponential, natural logarithm and power, new against frozen, per input class. Within each class the two sides alternate in 21 short rounds over the same input array (the first side alternates per round, both warmed up first);
-    /// the table reports the median and minimum ns per row over the rounds and the median ratio, and is written to MATHBLOCKS_REDUCTION_TIMING_TSV when it is set.
-    /// </summary>
-    [Fact]
-    [Trait("Category", "Performance")]
-    public void TimesTheBitLevelReductionsAgainstTheFrozenImplementation()
-    {
-        var random = new Random(20_261_202);
-        var typicalExponent = new float[TimedRows];
-        var anyBits = new float[TimedRows];
-        var positiveTypical = new float[TimedRows];
-        var positiveBits = new float[TimedRows];
-        var exponents = new float[TimedRows];
-        for (var index = 0; index < TimedRows; index++)
-        {
-            typicalExponent[index] = (float)((random.NextDouble() * 194.0) - 105.0);
-            anyBits[index] = MathBlockBits32.FromBits((uint)random.NextInt64(0, 1L << 32));
-            positiveTypical[index] = (float)(random.NextDouble() * 10_000.0);
-            positiveBits[index] = MathBlockBits32.FromBits((uint)random.NextInt64(0, 1L << 32) & MathBlockBits32.MagnitudeMask);
-            exponents[index] = (float)((random.NextDouble() * 20.0) - 10.0);
-        }
-
-        var table = new StringBuilder("function\tclass\trows\trounds\tnew_median_ns\tfrozen_median_ns\tnew_min_ns\tfrozen_min_ns\tratio_median\n");
-        TimeExponential(table, "typical [-105, 89]", typicalExponent);
-        TimeExponential(table, "all bit patterns", anyBits);
-        TimeLogarithm(table, "typical (0, 1e4]", positiveTypical);
-        TimeLogarithm(table, "all positive bit patterns", positiveBits);
-        var spoof = MathBlockSpoofFrameColumns.Get();
-        var logRatios = TileToTimedRows(spoof.Ratios.Select(MathBlockScalar.NaturalLogarithm).ToArray());
-        var ratios = TileToTimedRows(spoof.Ratios);
-        var prices = TileToTimedRows(spoof.Prices);
-        TimeExponential(table, "spoof-exp-logratio", logRatios);
-        TimeExponential(table, "spoof-price-level", prices);
-        TimeLogarithm(table, "spoof-logratio", ratios);
-        TimeLogarithm(table, "spoof-price-level", prices);
-
-        TimeBinary(table, "positive (0, 1e4] to non-integer exponents in [-10, 10]", positiveTypical, exponents);
-
-        var powerRandom = new Random(20_261_204);
-        var bases = new float[TimedRows];
-        var powers = new float[TimedRows];
-        for (var index = 0; index < TimedRows; index++)
-        {
-            bases[index] = (float)(powerRandom.NextDouble() * 100.0);
-            powers[index] = (float)Math.Round((powerRandom.NextDouble() * 20.0) - 10.0, 0, MidpointRounding.ToEven);
-        }
-
-        TimeBinary(table, "positive (0, 100] to integer exponents in [-10, 10]", bases, powers);
-        for (var index = 0; index < TimedRows; index++)
-        {
-            bases[index] = (float)(1.0 + ((powerRandom.NextDouble() - 0.5) * 0.02));
-            powers[index] = (float)((powerRandom.NextDouble() * 2_000.0) - 1_000.0);
-        }
-
-        TimeBinary(table, "base near 1 (1 +- 0.01) to exponents in [-1000, 1000]", bases, powers);
-        for (var index = 0; index < TimedRows; index++)
-        {
-            var value = 1.5 + (powerRandom.NextDouble() * 2.5);
-            bases[index] = (float)value;
-            powers[index] = (float)((86.5 + (powerRandom.NextDouble() * 2.0)) / Math.Log(value));
-        }
-
-        TimeBinary(table, "large results near overflow (e^86.5 .. e^88.5)", bases, powers);
-        for (var index = 0; index < TimedRows; index++)
-        {
-            bases[index] = (float)(-0.01 - (powerRandom.NextDouble() * 100.0));
-            powers[index] = (float)Math.Round((powerRandom.NextDouble() * 20.0) - 10.0, 0, MidpointRounding.ToEven);
-        }
-
-        TimeBinary(table, "negative base [-100, -0.01] to integer exponents in [-10, 10]", bases, powers);
-        float[] specials =
-        [
-            0f, -0f, 1f, -1f, 0.5f, -0.5f, 2f, -2f, float.PositiveInfinity, float.NegativeInfinity, float.NaN, float.MaxValue, float.MinValue, float.Epsilon,
-        ];
-        for (var index = 0; index < TimedRows; index++)
-        {
-            bases[index] = specials[powerRandom.Next(specials.Length)];
-            powers[index] = specials[powerRandom.Next(specials.Length)];
-        }
-
-        TimeBinary(table, "special values (0, inf, NaN, +-1, +-0.5, +-2, extremes)", bases, powers);
-        output.WriteLine($"sink {sink}");
-        var path = Environment.GetEnvironmentVariable("MATHBLOCKS_REDUCTION_TIMING_TSV");
-        if (!string.IsNullOrEmpty(path))
-            File.WriteAllText(path, table.ToString());
-    }
-
-    // The values repeated to TimedRows rows.
-    private static float[] TileToTimedRows(float[] values)
-    {
-        var tiled = new float[TimedRows];
-        for (var index = 0; index < tiled.Length; index++)
-            tiled[index] = values[index % values.Length];
-        return tiled;
     }
 
     private static float DrawOperand(Random random, int kind) => kind switch
@@ -596,115 +495,5 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
             : ProveNaturalLogarithmLane(laneFirst, firstChunk, endChunk, firsts);
         output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{name} lane {lane}: {(endChunk - firstChunk) * (long)ChunkSize} inputs, {mismatches} mismatches"));
         Assert.True(mismatches == 0L, $"{name} lane {lane}: {mismatches} mismatches; first {Array.Find(firsts, text => text is not null)}");
-    }
-
-    private void TimeExponential(StringBuilder table, string className, float[] values) =>
-        Report(table, "exponential", className, values.Length, () => MeasureExpCurrent(values), () => MeasureExpFrozen(values));
-
-    private void TimeLogarithm(StringBuilder table, string className, float[] values) =>
-        Report(table, "natural logarithm", className, values.Length, () => MeasureLogCurrent(values), () => MeasureLogFrozen(values));
-
-    private void TimeBinary(StringBuilder table, string className, float[] values, float[] exponents) =>
-        Report(table, "power", className, values.Length, () => MeasurePowerCurrent(values, exponents), () => MeasurePowerFrozen(values, exponents));
-
-    private void Report(StringBuilder table, string function, string className, int rows, Func<double> currentBlock, Func<double> frozenBlock)
-    {
-        for (var warm = 0; warm < 2; warm++)
-        {
-            currentBlock();
-            frozenBlock();
-        }
-
-        var currentNs = new double[Rounds];
-        var frozenNs = new double[Rounds];
-        for (var round = 0; round < Rounds; round++)
-        {
-            if ((round & 1) == 0)
-            {
-                currentNs[round] = currentBlock();
-                frozenNs[round] = frozenBlock();
-            }
-            else
-            {
-                frozenNs[round] = frozenBlock();
-                currentNs[round] = currentBlock();
-            }
-        }
-
-        Array.Sort(currentNs);
-        Array.Sort(frozenNs);
-        var currentMedian = currentNs[Rounds / 2];
-        var frozenMedian = frozenNs[Rounds / 2];
-        var line = string.Create(
-            CultureInfo.InvariantCulture,
-            $"{function}\t{className}\t{rows}\t{Rounds}\t{currentMedian:F2}\t{frozenMedian:F2}\t{currentNs[0]:F2}\t{frozenNs[0]:F2}\t{currentMedian / frozenMedian:F3}\n");
-        table.Append(line);
-        output.WriteLine(line.TrimEnd());
-    }
-
-    private double MeasureExpCurrent(float[] values)
-    {
-        var accumulated = 0u;
-        var started = System.Diagnostics.Stopwatch.GetTimestamp();
-        for (var index = 0; index < values.Length; index++)
-            accumulated += MathBlockBits32.ToBits(MathBlockScalar.Exponential(values[index]));
-        var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds * 1_000_000.0 / values.Length;
-        sink += accumulated;
-        return elapsed;
-    }
-
-    private double MeasureExpFrozen(float[] values)
-    {
-        var accumulated = 0u;
-        var started = System.Diagnostics.Stopwatch.GetTimestamp();
-        for (var index = 0; index < values.Length; index++)
-            accumulated += MathBlockBits32.ToBits(MathBlockFrozenScalarReductions.Exponential(values[index]));
-        var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds * 1_000_000.0 / values.Length;
-        sink += accumulated;
-        return elapsed;
-    }
-
-    private double MeasureLogCurrent(float[] values)
-    {
-        var accumulated = 0u;
-        var started = System.Diagnostics.Stopwatch.GetTimestamp();
-        for (var index = 0; index < values.Length; index++)
-            accumulated += MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(values[index]));
-        var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds * 1_000_000.0 / values.Length;
-        sink += accumulated;
-        return elapsed;
-    }
-
-    private double MeasureLogFrozen(float[] values)
-    {
-        var accumulated = 0u;
-        var started = System.Diagnostics.Stopwatch.GetTimestamp();
-        for (var index = 0; index < values.Length; index++)
-            accumulated += MathBlockBits32.ToBits(MathBlockFrozenScalarReductions.NaturalLogarithm(values[index]));
-        var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds * 1_000_000.0 / values.Length;
-        sink += accumulated;
-        return elapsed;
-    }
-
-    private double MeasurePowerCurrent(float[] values, float[] exponents)
-    {
-        var accumulated = 0u;
-        var started = System.Diagnostics.Stopwatch.GetTimestamp();
-        for (var index = 0; index < values.Length; index++)
-            accumulated += MathBlockBits32.ToBits(MathBlockScalar.Power(values[index], exponents[index]));
-        var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds * 1_000_000.0 / values.Length;
-        sink += accumulated;
-        return elapsed;
-    }
-
-    private double MeasurePowerFrozen(float[] values, float[] exponents)
-    {
-        var accumulated = 0u;
-        var started = System.Diagnostics.Stopwatch.GetTimestamp();
-        for (var index = 0; index < values.Length; index++)
-            accumulated += MathBlockBits32.ToBits(MathBlockFrozenScalarReductions.Power(values[index], exponents[index]));
-        var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds * 1_000_000.0 / values.Length;
-        sink += accumulated;
-        return elapsed;
     }
 }

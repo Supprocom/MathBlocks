@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Text;
 using Supprocom.CSharp2CUDA;
 
@@ -34,7 +33,7 @@ public sealed class MathBlockWindowMaskedExtremeTranspileTests
     [Trait("Category", "PtxAllowList")]
     public void ExtremeTranslatesAndCompilesWithoutADevice()
     {
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var gather = Path.Combine(root, "Supprocom.MathBlocks", "Core", "Masked", "MathBlockMaskedExtreme.cs");
         var directory = Directory.CreateTempSubdirectory("masked-extreme-");
         try
@@ -63,21 +62,5 @@ public sealed class MathBlockWindowMaskedExtremeTranspileTests
         {
             directory.Delete(recursive: true);
         }
-    }
-
-    private static string FindRepositoryRoot([CallerFilePath] string sourceFile = "")
-    {
-        foreach (var start in new[] { Path.GetDirectoryName(sourceFile)!, Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
-        {
-            var directory = new DirectoryInfo(start);
-            while (directory is not null)
-            {
-                if (Path.Exists(Path.Combine(directory.FullName, ".git")) &&
-                    Directory.Exists(Path.Combine(directory.FullName, "Supprocom.MathBlocks")))
-                    return directory.FullName;
-                directory = directory.Parent;
-            }
-        }
-        throw new DirectoryNotFoundException("The repository root was not found.");
     }
 }

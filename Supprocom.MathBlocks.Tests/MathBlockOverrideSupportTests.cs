@@ -2,7 +2,6 @@ using System.Collections;
 using System.Globalization;
 using System.Numerics;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -82,7 +81,7 @@ public sealed class MathBlockOverrideSupportTests
     [Fact]
     public void DeviceTypeRuleNumbersMatchTheHostEnums()
     {
-        var source = File.ReadAllText(Path.Combine(RepositoryRoot(), "MathBlocks.CudaSourceGenerator", "TranslationUnits", "TypeRuleUnit.cs"));
+        var source = File.ReadAllText(Path.Combine(RepositoryRoot.Find(), "MathBlocks.CudaSourceGenerator", "TranslationUnits", "TypeRuleUnit.cs"));
         int Device(string name)
         {
             var match = Regex.Match(source, @"\b" + name + @" = (-?\d+)", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
@@ -140,7 +139,4 @@ public sealed class MathBlockOverrideSupportTests
         Assert.Equal(Constant("FirstMaskedSource") * 2, Constant("MaskedFirstOpcode"));
         Assert.StartsWith("window-masked", identities[Constant("MaskedFirstOpcode")], StringComparison.Ordinal);
     }
-
-    private static string RepositoryRoot([CallerFilePath] string sourceFile = "") =>
-        Path.GetDirectoryName(Path.GetDirectoryName(sourceFile)!)!;
 }

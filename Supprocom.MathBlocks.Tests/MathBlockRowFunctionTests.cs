@@ -210,7 +210,7 @@ public sealed class MathBlockRowFunctionTests
 
         _ = Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, key + ".ptx");
-        using var held = AcquireLock(Path.Combine(directory, key + ".lock"));
+        using var held = FileLock.Acquire(Path.Combine(directory, key + ".lock"));
         if (File.Exists(path))
             return Encoding.UTF8.GetString(File.ReadAllBytes(path));
 
@@ -237,21 +237,6 @@ public sealed class MathBlockRowFunctionTests
         }
 
         return Encoding.UTF8.GetString(bytes);
-    }
-
-    private static FileStream AcquireLock(string path)
-    {
-        while (true)
-        {
-            try
-            {
-                return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-            }
-            catch (IOException exception) when (exception.GetType() == typeof(IOException))
-            {
-                Thread.Sleep(25);
-            }
-        }
     }
 
     private static string Extract(string text, string start, string end)

@@ -2,6 +2,7 @@ using System.Globalization;
 using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowMaskedTestSupport;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
+using static Supprocom.MathBlocks.Tests.ValueBits;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -133,17 +134,5 @@ public sealed class MathBlockWindowMaskedDeviceTests
         cases.Add(("invalid-series-with-k-absent", MaskedInputs(source, brokenInputs, brokenPresence, 5, 2, Fill, true), validPrototype));
 
         return cases;
-    }
-
-    private static bool IsExact(MathBlockValue expected, MathBlockValue actual)
-    {
-        if (expected.IsValid != actual.IsValid || expected.Type.Kind != actual.Type.Kind)
-            return false;
-        if (!expected.IsValid)
-            return true;
-        if (expected.Type.Kind == MathBlockValueKind.BooleanVector)
-            return expected.AsBooleanVector().SequenceEqual(actual.AsBooleanVector());
-        return expected.AsVector().Select(BitConverter.SingleToInt32Bits)
-            .SequenceEqual(actual.AsVector().Select(BitConverter.SingleToInt32Bits));
     }
 }

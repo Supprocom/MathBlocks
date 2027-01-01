@@ -1,5 +1,6 @@
 using System.Globalization;
 using Supprocom.MathBlocks.Cuda;
+using static Supprocom.MathBlocks.Tests.ValueBits;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -158,17 +159,5 @@ public sealed class MathBlockMaskedExpansionDeviceTests
         }
 
         return cases;
-    }
-
-    private static bool IsExact(MathBlockValue expected, MathBlockValue actual)
-    {
-        if (expected.IsValid != actual.IsValid || expected.Type.Kind != actual.Type.Kind)
-            return false;
-        if (!expected.IsValid)
-            return true;
-        if (expected.Type.Kind == MathBlockValueKind.BooleanVector)
-            return expected.AsBooleanVector().SequenceEqual(actual.AsBooleanVector());
-        return expected.AsVector().Select(BitConverter.SingleToInt32Bits)
-            .SequenceEqual(actual.AsVector().Select(BitConverter.SingleToInt32Bits));
     }
 }

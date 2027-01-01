@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using Supprocom.MathBlocks.Cuda;
 using Xunit.Abstractions;
 
@@ -152,7 +151,7 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
     [Trait("Category", "CudaSourceContract")]
     public void CUDAWorkerExposesOnlyOneGraphUploadAndOneGraphDownloadPath()
     {
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var nativeSource = File.ReadAllText(Path.Combine(
             root,
             "Supprocom.MathBlocks",
@@ -175,7 +174,7 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
     [Trait("Category", "CudaSourceContract")]
     public void CUDAKernelABIPreservesReadonlyInputsAcrossTheDispatchBridge()
     {
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var workerSource = ReadProgramSource(root);
         var dispatchSource = File.ReadAllText(Path.Combine(
             root,
@@ -1358,16 +1357,4 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             .EnumerateFiles(Path.Combine(root, "Supprocom.MathBlocks", "Execution"), "MathBlocksCUDAProgram*.cs")
             .Order(StringComparer.Ordinal)
             .Select(File.ReadAllText));
-
-    private static string FindRepositoryRoot([CallerFilePath] string sourceFile = "")
-    {
-        var directory = new DirectoryInfo(Path.GetDirectoryName(sourceFile)!);
-        while (directory is not null)
-        {
-            if (Path.Exists(Path.Combine(directory.FullName, ".git")))
-                return directory.FullName;
-            directory = directory.Parent;
-        }
-        throw new DirectoryNotFoundException("The repository root was not found.");
-    }
 }

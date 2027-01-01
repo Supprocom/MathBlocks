@@ -301,40 +301,6 @@ public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
         Assert.Equal(1_000_000, windows);
     }
 
-    /// <summary>Prints the cost of each masked source against the unmasked one on 10^5 rows at width 64.</summary>
-    [Theory]
-    [MemberData(nameof(AdmittedSources))]
-    [Trait("Category", "Performance")]
-    public void MaskedCostAgainstUnmasked(string source)
-    {
-        const int count = 100_000;
-        const int width = 64;
-        var inputs = CreateSourceInputs(source, count, width, 3);
-        var present = Enumerable.Repeat(true, count).ToArray();
-        var random = new Random(9);
-        var sparse = present.Select(_ => random.Next(20) != 0).ToArray();
-        var unmasked = Windowed.Get($"window.{source}");
-        var plain = Time(() => unmasked.Evaluate(UnmaskedInputs(source, inputs, width, Fill)));
-        var all = Time(() => MaskedForm(source).Evaluate(MaskedInputs(source, inputs, present, width, 0, Fill, true)));
-        var gaps = Time(() => MaskedForm(source).Evaluate(MaskedInputs(source, inputs, sparse, width, 8, Fill, true)));
-        output.WriteLine(string.Create(
-            CultureInfo.InvariantCulture,
-            $"{source}\tunmasked {plain:F1} ms\tmasked all-present {all:F1} ms ({all / plain:F2}x)\tmasked 5% absent K=8 {gaps:F1} ms ({gaps / plain:F2}x)"));
-    }
-
-    private static double Time(Action action)
-    {
-        action();
-        var best = double.MaxValue;
-        for (var run = 0; run < 3; run++)
-        {
-            var stopwatch = Stopwatch.StartNew();
-            action();
-            best = Math.Min(best, stopwatch.Elapsed.TotalMilliseconds);
-        }
-        return best;
-    }
-
     private static MathBlockValue[] BuildMaskedInputs(
         int seriesCount,
         MathBlockValue[] sourceInputs,

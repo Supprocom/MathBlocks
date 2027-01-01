@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// <summary>
 /// Bit parity, in value bits and validity, between CoreCLR and the lane route (one 128-thread block calls the device dispatch on whole columns: the one-block
 /// harness VectorBlockDevice and VectorBlockRun), for every block of ProductRouteBlocks.All at 0, 1, 31, 32, 33, 127, 128, 129, 4,095 and 262,144 rows (except vector.rank@1, which substitutes
-/// 65,537 rows for 262,144 to match ProductRouteParityTests while the device rank compares every row with every other in O(n^2) time). Each count runs the classes Typical,
+/// 65,537 rows for 262,144 to match ProductRouteParityTests while the device rank compares every row with every other in O(n^2) time). vector.add@1, boolean-vector.any@1 and vector.slice@1 also run at 65,536 rows. Each count runs the classes Typical,
 /// Mixed, SignedZeros, Ties, Invalid (the vector operands are invalid values) and NonFinite (the blocks that can overflow or leave their domain), then the raw rows: a NaN and an infinity
 /// written into a valid slot at the first, the middle and the last row of each float vector operand, which must give the invalid result CoreCLR gives for an invalid operand. Any, all and
 /// true-count also run flags that mix true and false inside one warp (a single true or false at each lane position, alternating, first only, last only). A chained program cannot be built in
@@ -21,6 +21,11 @@ public sealed class LaneRouteParityTests
     private const int RankRowLimit = 65_537;
 
     private static readonly int[] Counts = [0, 1, 31, 32, 33, 127, 128, 129, 4095, 262_144];
+
+    // Blocks that also run at this row count.
+    private static readonly string[] ExtraCountBlocks = ["vector.add@1", "boolean-vector.any@1", "vector.slice@1"];
+
+    private const int ExtraCount = 65_536;
 
     // The reducers that combine the rows of a warp.
     private static readonly string[] WarpMixed = ["boolean-vector.any@1", "boolean-vector.all@1", "boolean-vector.true-count@1"];
@@ -54,9 +59,10 @@ public sealed class LaneRouteParityTests
         using var device = new VectorBlockDevice();
         for (var identityIndex = 0; identityIndex < identities.Length; identityIndex++)
         {
-            for (var countIndex = 0; countIndex < Counts.Length; countIndex++)
+            int[] counts = Array.IndexOf(ExtraCountBlocks, identities[identityIndex]) >= 0 ? [.. Counts, ExtraCount] : Counts;
+            for (var countIndex = 0; countIndex < counts.Length; countIndex++)
             {
-                var rows = Counts[countIndex];
+                var rows = counts[countIndex];
                 if (SmallRun && rows > 129)
                     continue;
                 if (string.Equals(identities[identityIndex], ProductRouteBlocks.Rank, StringComparison.Ordinal) && rows > RankRowLimit)
