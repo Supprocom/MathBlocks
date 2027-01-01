@@ -71,7 +71,7 @@ internal sealed class CostHarness(CostSettings settings)
                     times = TimeDevice(compiled, named);
                 }
 
-                var target = route == CostRoute.CoreClr ? MathBlockImplementationChoices.DetectTarget() : settings.DeviceName;
+                var target = route == CostRoute.CoreClr ? CostTarget.Detect() : settings.DeviceName;
                 rows.Add(new CostRow(operation, precision, CostRoutes.Name(route), classes[index].Name, settings.Rows, times.Best, times.Median, target, settings.Candidate, times.Timer));
             }
         }
