@@ -19,7 +19,9 @@ public sealed class MathBlockLongColumnTests
     [InlineData(3)]
     [InlineData(1000)]
     [InlineData(4096)]
+    [InlineData(8192)]
     [InlineData(16384)]
+    [InlineData(50000)]
     [InlineData(100000)]
     public void LongColumnsMatchTheDoubleReference(int rows)
     {
@@ -28,6 +30,33 @@ public sealed class MathBlockLongColumnTests
         Close(GiniReference(x), MathBlockAdvanced.GiniCoefficient(x));
         Close(EnergyReference(x, y), MathBlockTransport.EnergyDistance(x, y));
         Close(CorrelationReference(x, y), MathBlockStatistics.DistanceCorrelation(x, y));
+    }
+
+    /// <summary>Verifies the Gini coefficient of columns whose sum, or row count times sum, does not fit a single, and of tiny values.</summary>
+    [Theory]
+    [InlineData(5e37f, 4)]
+    [InlineData(2e37f, 100)]
+    [InlineData(1e34f, 10000)]
+    [InlineData(4e-38f, 4)]
+    public void GiniOfVeryLargeAndVerySmallValues(float largest, int rows)
+    {
+        var x = Linear(largest, rows);
+
+        Close(GiniReference(x), MathBlockAdvanced.GiniCoefficient(x));
+    }
+
+    /// <summary>
+    /// Verifies the distance correlation of 1,000,000 rows. At this width the window rounds the first column to steps of 1/16
+    /// of a range of 10, which moves the result by less than 1e-4 of itself.
+    /// </summary>
+    [Fact]
+    public void CorrelationOfAMillionRowsMatchesTheDoubleReference()
+    {
+        var (x, y) = Columns(1_000_000);
+        var expected = CorrelationReference(x, y);
+        var actual = MathBlockStatistics.DistanceCorrelation(x, y);
+
+        Assert.True(Math.Abs(actual - expected) <= 2e-4 * expected, $"Expected {expected:R}, got {actual:R}.");
     }
 
     /// <summary>Verifies the three operations against the sums over all pairs, with and without ties.</summary>
@@ -89,7 +118,9 @@ public sealed class MathBlockLongColumnTests
     [InlineData(3)]
     [InlineData(1000)]
     [InlineData(4096)]
+    [InlineData(8192)]
     [InlineData(16384)]
+    [InlineData(50000)]
     [InlineData(100000)]
     public void CUDAMatchesCoreCLROnLongColumns(int rows)
     {
@@ -99,6 +130,16 @@ public sealed class MathBlockLongColumnTests
         AssertDeviceMatches(Energy, x, y);
         AssertDeviceMatches(Correlation, x, y);
     }
+
+    /// <summary>Verifies the device gives the CoreCLR bits on the Gini coefficient of very large and very small values.</summary>
+    [Theory]
+    [Trait("Category", "CudaDevice")]
+    [InlineData(5e37f, 4)]
+    [InlineData(2e37f, 100)]
+    [InlineData(1e34f, 10000)]
+    [InlineData(4e-38f, 4)]
+    public void CUDAMatchesCoreCLROnVeryLargeAndVerySmallValues(float largest, int rows) =>
+        AssertDeviceMatches(Gini, Linear(largest, rows));
 
     /// <summary>Verifies the device and CoreCLR on ties, constant columns, one row and values that are not finite.</summary>
     [Fact]
@@ -163,6 +204,10 @@ public sealed class MathBlockLongColumnTests
 
         return (x, y);
     }
+
+    // rows values in equal steps from a quarter of largest to largest.
+    private static float[] Linear(float largest, int rows) =>
+        [.. Enumerable.Range(0, rows).Select(row => (float)(largest * (0.25 + (0.75 * row / (rows - 1)))))];
 
     // The same columns rounded down to whole numbers.
     private static (float[] X, float[] Y) Tied(int rows)
