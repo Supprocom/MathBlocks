@@ -1,12 +1,13 @@
 using System.Collections;
 using System.Globalization;
 using System.Reflection;
+using Supprocom.MathBlocks.Cuda;
 using Supprocom.MathBlocks.Tests.Proof;
 
 namespace Supprocom.MathBlocks.Tests;
 
 // The card half: the kernel time of every window operation against the released version of it, from the device's events.
-// The released version runs with its own runner, and the version built here through MathBlockCudaHarness.
+// The released version runs with its own runner, and the version built here through MathBlockCudaHarness, over as many blocks.
 public sealed partial class MathBlockReleasedCostTests
 {
     // The kernel time of the samples of one case: a slow kernel gets fewer rounds than asked, and at least
@@ -107,7 +108,14 @@ public sealed partial class MathBlockReleasedCostTests
             var named = MathBlockWindowCostBarTests.DeviceTimer.Named(item.Operation, item.Width, item.Label, item.Rows);
             var program = MathBlockWindowCostBarTests.DeviceTimer.Build(item.Operation, named);
             var line = string.Empty;
-            _ = MathBlockCudaHarness.Run(program, named, whileLoaded: (built, launch) => line = Alternate(
+            // One block is the kernel that calls the dispatcher. Several are the two window kernels, over no more blocks than the
+            // scratch size of a slot can say.
+            var scratch = MathBlockCudaDeviceModule.GetOperation(item.Operation.Identity)
+                .PlanCUDA([.. Enumerable.Range(0, named.Count).Select(index => named[$"input-{index}"])], MathBlockDomainOptions.Default)
+                .ScratchBytes;
+            var blocks = scratch == 0 ? old.Blocks : Math.Min(old.Blocks, int.MaxValue / 2 / scratch);
+            var window = blocks > 1 ? MathBlockCudaWindowBlocks.Of(blocks) : null;
+            _ = MathBlockCudaHarness.Run(program, named, window: window, whileLoaded: (built, launch) => line = Alternate(
                 item,
                 rounds,
                 pass,
@@ -159,8 +167,9 @@ public sealed partial class MathBlockReleasedCostTests
         }
     }
 
-    // A program that a released version compiled and that has run once; Identity names the operation and the version that it runs.
-    private sealed record ResidentProgram(string Identity, IDisposable Program, bool IsValid) : IDisposable
+    // A program that a released version compiled and that has run once; Identity names the operation and the version that it runs,
+    // and Blocks is the number of blocks that version launches its rows over.
+    private sealed record ResidentProgram(string Identity, IDisposable Program, bool IsValid, int Blocks) : IDisposable
     {
         public void Dispose() => Program.Dispose();
     }
@@ -183,7 +192,8 @@ public sealed partial class MathBlockReleasedCostTests
                 var results = (IEnumerable)Call(compiled, "Execute", named);
                 var valid = results.Cast<object>().All(pair => (bool)Property(Property(pair, "Value"), "IsValid"));
                 return new ResidentProgram(
-                    string.Create(CultureInfo.InvariantCulture, $"{identifier}@{version}"), compiled, valid);
+                    string.Create(CultureInfo.InvariantCulture, $"{identifier}@{version}"), compiled, valid,
+                    ((IEnumerable)Property(compiled, "Launches")).Cast<object>().Max(launch => (int)Property(launch, "Blocks")));
             }
             catch
             {

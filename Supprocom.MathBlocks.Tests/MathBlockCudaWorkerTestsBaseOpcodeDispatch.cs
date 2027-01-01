@@ -409,6 +409,9 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
         public static extern int cuMemsetD8(ulong destination, byte value, UIntPtr count);
 
         [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
+        public static extern int cuOccupancyMaxActiveBlocksPerMultiprocessor(out int blocks, IntPtr function, int blockSize, UIntPtr dynamicSharedBytes);
+
+        [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
         public static extern int cuFuncGetAttribute(out int value, int attribute, IntPtr function);
 
         [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]

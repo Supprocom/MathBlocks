@@ -17,6 +17,16 @@ internal sealed record MathBlockCudaHarnessResult(
 }
 
 /// <summary>
+/// The blocks a program of window operations runs over, each operation on the same number: those of the launch that evaluates the rows, the
+/// number the launch that writes the headers says it has, and the number the scratch of each operation is sized for.
+/// </summary>
+internal sealed record MathBlockCudaWindowBlocks(int Rows, int Header, int Scratch)
+{
+    /// <summary>The same number of blocks for both launches and the scratch.</summary>
+    internal static MathBlockCudaWindowBlocks Of(int blocks) => new(blocks, blocks, blocks);
+}
+
+/// <summary>
 /// Runs a program on the card with what a customer has: <see cref="MathBlockCudaOperationContract.PlanCUDA(IReadOnlyList{MathBlockValue}, MathBlockDomainOptions, int)"/>
 /// plans every operation node, <see cref="MathBlockCudaValueCodec"/> writes and reads the slots, and one kernel compiled after
 /// <see cref="MathBlockCudaDeviceModule.ComposeSource(string, MathBlockDomainOptions)"/> calls <c>mathblocks_operation_dispatch</c> for each node in
@@ -55,11 +65,54 @@ internal static class MathBlockCudaHarness
                 steps += 4 + input_count;
             }
         }
+
+        // Phase 1 of every window operation of a program, one block each.
+        extern "C" __global__ void mathblocks_test_window_header(MathBlockSlot* slots, const int* steps, int blocks)
+        {
+            for (int window = 0; window < (int)blockIdx.x; ++window)
+                steps += 4 + steps[2];
+            const MathBlockSlot* inputs[16];
+            for (int index = 0; index < steps[2]; ++index)
+                inputs[index] = &slots[steps[4 + index]];
+            mathblocks_window_run(steps[1], inputs, steps[2], &slots[steps[3]], 0, blocks, 1);
+        }
+
+        // Phase 2 of every window operation of a program, blocks blocks each.
+        extern "C" __global__ void mathblocks_test_window_rows(MathBlockSlot* slots, const int* steps, int blocks)
+        {
+            for (int window = 0; window < (int)blockIdx.x / blocks; ++window)
+                steps += 4 + steps[2];
+            const MathBlockSlot* inputs[16];
+            for (int index = 0; index < steps[2]; ++index)
+                inputs[index] = &slots[steps[4 + index]];
+            mathblocks_window_run(steps[1], inputs, steps[2], &slots[steps[3]], (int)blockIdx.x % blocks, blocks, 2);
+        }
         """;
 #pragma warning restore MA0136
 
     // One loaded module per device source; the process releases them when it ends.
     private static readonly ConcurrentDictionary<string, Lazy<(IntPtr Module, IntPtr Function)>> Modules = new(StringComparer.Ordinal);
+
+    private const string WindowHeaderKernelName = "mathblocks_test_window_header";
+
+    private const string WindowRowsKernelName = "mathblocks_test_window_rows";
+
+    // CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT
+    private const int MultiprocessorCount = 16;
+
+    /// <summary>The blocks of the rows of a window operation that device 0 runs at once. Needs a device.</summary>
+    internal static int WindowBlocksAtOnce()
+    {
+        var (module, _) = Load(MathBlockDomainOptions.Default);
+        Driver.Require(Driver.cuModuleGetFunction(out var function, module, WindowRowsKernelName), "cuModuleGetFunction");
+        Driver.Require(
+            Driver.cuOccupancyMaxActiveBlocksPerMultiprocessor(
+                out var blocks, function, MathBlockCudaDeviceModule.DispatcherBlockSize, UIntPtr.Zero),
+            "cuOccupancyMaxActiveBlocksPerMultiprocessor");
+        Driver.Require(Driver.cuDeviceGet(out var device, 0), "cuDeviceGet");
+        Driver.Require(Driver.cuDeviceGetAttribute(out var multiprocessors, MultiprocessorCount, device), "cuDeviceGetAttribute");
+        return blocks * multiprocessors;
+    }
 
     /// <summary>Runs the program and returns its outputs. Needs a device.</summary>
     internal static IReadOnlyDictionary<string, MathBlockValue> Execute(
@@ -85,6 +138,10 @@ internal static class MathBlockCudaHarness
     /// <param name="relaunchInputs">When non-null, writes these inputs into the arena the launches left, slots as they are, and launches once more.</param>
     /// <param name="readRefusalsAsInvalid">Reads a slot refused for too little working memory as an invalid value, in place of the exception, so the other outputs can be read.</param>
     /// <param name="whileLoaded">Is called after the run, while the arena is still on the card, with the result and one launch of the kernel.</param>
+    /// <param name="window">
+    /// When non-null, every operation of the program is a window operation on inputs of the program, and one launch is the two kernels that call
+    /// <c>mathblocks_window_run</c> over these blocks, in place of the kernel that calls the dispatcher.
+    /// </param>
     internal static MathBlockCudaHarnessResult Run(
         MathBlockProgram program,
         IReadOnlyDictionary<string, MathBlockValue> inputs,
@@ -98,14 +155,15 @@ internal static class MathBlockCudaHarness
         Action<IntPtr, Layout>? editArena = null,
         IReadOnlyDictionary<string, MathBlockValue>? relaunchInputs = null,
         bool readRefusalsAsInvalid = false,
-        Action<MathBlockCudaHarnessResult, Action>? whileLoaded = null)
+        Action<MathBlockCudaHarnessResult, Action>? whileLoaded = null,
+        MathBlockCudaWindowBlocks? window = null)
     {
         domainOptions ??= MathBlockDomainOptions.Default;
-        var layout = Plan(program, planInputs ?? inputs, domainOptions, blockSize, scratchGuardBytes, inputs);
+        var layout = Plan(program, planInputs ?? inputs, domainOptions, blockSize, scratchGuardBytes, inputs, window?.Scratch ?? 1);
         if (scratchPlanInputs is not null)
             layout = layout with { ScratchBytes = Plan(program, scratchPlanInputs, domainOptions, blockSize).ScratchBytes };
         var (module, function) = Load(domainOptions);
-        return Launch(program, inputs, InternalPrecisionReflection.GetPrecision(domainOptions), blockSize, scratchGuardBytes, scratchShortBytes, launches, editArena, relaunchInputs, readRefusalsAsInvalid, whileLoaded, layout, module, function);
+        return Launch(program, inputs, InternalPrecisionReflection.GetPrecision(domainOptions), blockSize, scratchGuardBytes, scratchShortBytes, launches, editArena, relaunchInputs, readRefusalsAsInvalid, whileLoaded, layout, module, function, window);
     }
 
     /// <summary>Where every slot, payload and scratch of a program lies in one arena, and the steps of the kernel. Needs no device.</summary>
@@ -131,7 +189,8 @@ internal static class MathBlockCudaHarness
         MathBlockDomainOptions domainOptions,
         int blockSize,
         int scratchGuardBytes = 0,
-        IReadOnlyDictionary<string, MathBlockValue>? launchInputs = null)
+        IReadOnlyDictionary<string, MathBlockValue>? launchInputs = null,
+        int scratchBlocks = 1)
     {
         var nodes = program.PlanNodes;
         var precision = InternalPrecisionReflection.GetPrecision(domainOptions);
@@ -155,7 +214,7 @@ internal static class MathBlockCudaHarness
                 var plan = contract.PlanCUDA(planned, domainOptions, blockSize);
                 types[node.Index] = new MathBlockType(plan.OutputType.Kind, plan.OutputType.Unit, plan.OutputRows, plan.OutputColumns);
                 capacities[node.Index] = plan.OutputCapacity;
-                scratchBytes[node.Index] = plan.ScratchBytes;
+                scratchBytes[node.Index] = checked(plan.ScratchBytes * scratchBlocks);
                 prototypes[node.Index] = contract.EvaluateCoreCLR(arguments, domainOptions);
                 steps.Add((int)contract.Family);
                 steps.Add(contract.Opcode);
@@ -248,7 +307,8 @@ internal static class MathBlockCudaHarness
         Action<MathBlockCudaHarnessResult, Action>? whileLoaded,
         Layout layout,
         IntPtr module,
-        IntPtr function)
+        IntPtr function,
+        MathBlockCudaWindowBlocks? window)
     {
         var host = Marshal.AllocHGlobal(layout.DataBytes);
         var stepsHost = Marshal.AllocHGlobal(checked((layout.Steps.Length + 1) * sizeof(int)));
@@ -285,9 +345,34 @@ internal static class MathBlockCudaHarness
             Marshal.WriteIntPtr(arguments, 0, slotsArgument);
             Marshal.WriteIntPtr(arguments, IntPtr.Size, stepsArgument);
             Marshal.WriteIntPtr(arguments, 2 * IntPtr.Size, countArgument);
-            void LaunchKernel() => Driver.Require(
-                Driver.cuLaunchKernel(function, 1, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
+            var header = IntPtr.Zero;
+            var rows = IntPtr.Zero;
+            if (window is not null)
+            {
+                Driver.Require(Driver.cuModuleGetFunction(out header, module, WindowHeaderKernelName), "cuModuleGetFunction");
+                Driver.Require(Driver.cuModuleGetFunction(out rows, module, WindowRowsKernelName), "cuModuleGetFunction");
+            }
+
+            void LaunchBlocks(IntPtr kernel, int blocks) => Driver.Require(
+                Driver.cuLaunchKernel(kernel, (uint)blocks, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
                 "cuLaunchKernel");
+            void LaunchKernel()
+            {
+                if (window is null)
+                {
+                    LaunchBlocks(function, 1);
+                    return;
+                }
+
+                // The third argument of the window kernels is the number of blocks of one operation. A launch copies its arguments,
+                // and the stream starts the second kernel once the first has ended.
+                Marshal.WriteInt32(countArgument, window.Header);
+                LaunchBlocks(header, layout.StepCount);
+                Marshal.WriteInt32(countArgument, window.Rows);
+                LaunchBlocks(rows, checked(layout.StepCount * window.Rows));
+            }
+
+
             var fastest = TimeSpan.MaxValue;
             for (var launch = 0; launch < launches; launch++)
             {
@@ -316,9 +401,7 @@ internal static class MathBlockCudaHarness
                 }
 
                 Driver.Require(Driver.cuMemcpyHtoD(arena, host, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyHtoD");
-                Driver.Require(
-                    Driver.cuLaunchKernel(function, 1, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
-                    "cuLaunchKernel");
+                LaunchKernel();
                 Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
             }
 
