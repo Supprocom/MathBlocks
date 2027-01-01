@@ -52,9 +52,13 @@ internal static class MathBlockWindowTestSupport
     // Ordinary, subnormal, near 1e-25, near 1e25 and near 1e38. A stretch of rows for each, and one stretch that mixes them.
     private static readonly float[] Scales = [1f, 1e-40f, 1e-25f, 1e25f, 1e38f];
 
+    // The same with returns near 1e-2 and 1e-4 and volumes near 1e9, for the two-series statistics.
+    public static readonly float[] PairScales = [.. Scales, 1e-2f, 1e-4f, 1e9f];
+
     // Each vector series with its stretches of rows at the scales; values of every scale but the first keep their sign and stay below it.
-    public static MathBlockValue[] AtOwnScales(MathBlockValue[] inputs)
+    public static MathBlockValue[] AtOwnScales(MathBlockValue[] inputs, float[]? scales = null)
     {
+        scales ??= Scales;
         var random = new Random(71);
         var result = (MathBlockValue[])inputs.Clone();
         for (var index = 0; index < result.Length; index++)
@@ -65,7 +69,7 @@ internal static class MathBlockWindowTestSupport
             for (var row = 0; row < values.Length; row++)
             {
                 var stretch = row / StretchRows;
-                var scale = Scales[stretch < Scales.Length ? stretch : random.Next(Scales.Length)];
+                var scale = scales[stretch < scales.Length ? stretch : random.Next(scales.Length)];
                 if (scale != 1f)
                     values[row] = values[row] / (1f + Math.Abs(values[row])) * scale;
             }

@@ -75,6 +75,13 @@ public sealed class MathBlockRangeTests
         Assert.True(float.IsFinite(finiteMatrix[0, 0]));
     }
 
+    /// <summary>
+    /// Verifies the covariance that the two series' own scales alone give as 0: beside 1e20, the deviations 1e-30 and -1e-30 vanish when scaled.
+    /// </summary>
+    [Fact]
+    public void CovarianceOfTinyPairsBesideHugeValuesIsKept() =>
+        Assert.Equal(5e-31f, MathBlockStatistics.PopulationCovariance([1e20f, -1e20f, 1e-30f, -1e-30f], [0f, 0f, 1f, -1f]));
+
     /// <summary>The line through (0, -3e38) and (4, 3e38), and a tiny-x / huge-y line whose intercept stays in range.</summary>
     [Fact]
     public void SlopeAndInterceptOfLargeValuesAreFinite()
