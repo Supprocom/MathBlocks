@@ -173,9 +173,40 @@ internal static unsafe class StatisticsModule
         return mathblocks_scaled_sum(values, count, scale) / count / scale;
     }
 
+    // The shift of the largest exponent sum over the pairs with two nonzero deviations: 0 without such a pair or with a
+    // deviation that is not finite.
+    [CudaDevice]
+    private static int mathblocks_statistics_exact_pair_shift(
+        [CudaReadOnly] float* left,
+        [CudaReadOnly] float* right,
+        int count,
+        int stride,
+        float left_mean,
+        float right_mean)
+    {
+        bool has_product = false;
+        int max_product_exponent = -2147483647 - 1;
+        for (int index = 0; index < count; index++)
+        {
+            float left_deviation = left[index * stride] - left_mean;
+            float right_deviation = right[index * stride] - right_mean;
+            if (!float.IsFinite(left_deviation) || !float.IsFinite(right_deviation))
+                return 0;
+            if (left_deviation == 0.0f || right_deviation == 0.0f)
+                continue;
+            int product_exponent = mathblocks_binary_exponent(left_deviation) + mathblocks_binary_exponent(right_deviation);
+            if (!has_product || product_exponent > max_product_exponent)
+            {
+                max_product_exponent = product_exponent;
+                has_product = true;
+            }
+        }
+        return has_product ? mathblocks_pair_product_shift(max_product_exponent) : 0;
+    }
+
     // Pairwise-scaled covariance over strided vectors (stride 1 for vectors, columns for matrix columns). The plain products
-    // are summed while the shift is chosen; only a shift other than 0 reads the values again. left_squares receives the sum
-    // of the squared left deviations.
+    // are summed with their largest magnitude; only a largest magnitude that does not settle the shift at 0 reads the values
+    // again. left_squares receives the sum of the squared left deviations.
     [CudaDevice]
     private static float mathblocks_statistics_pairwise_covariance(
         [CudaReadOnly] float* left,
@@ -187,32 +218,24 @@ internal static unsafe class StatisticsModule
         int* shift,
         float* left_squares)
     {
-        bool has_product = false;
-        int max_product_exponent = -2147483647 - 1;
-        bool all_finite = true;
+        float largest = 0.0f;
         float sum = 0.0f;
         float squares = 0.0f;
         for (int index = 0; index < count; index++)
         {
             float left_deviation = left[index * stride] - left_mean;
-            float right_deviation = right[index * stride] - right_mean;
-            sum += left_deviation * right_deviation;
+            float product = left_deviation * (right[index * stride] - right_mean);
+            sum += product;
             squares += left_deviation * left_deviation;
-            if (!float.IsFinite(left_deviation) || !float.IsFinite(right_deviation))
-            {
-                all_finite = false;
-                continue;
-            }
-            if (left_deviation == 0.0f || right_deviation == 0.0f)
-                continue;
-            int product_exponent = mathblocks_binary_exponent(left_deviation) + mathblocks_binary_exponent(right_deviation);
-            if (!has_product || product_exponent > max_product_exponent)
-            {
-                max_product_exponent = product_exponent;
-                has_product = true;
-            }
+            float magnitude = MathF.Abs(product);
+            largest = magnitude > largest ? magnitude : largest;
         }
-        int selected_shift = all_finite && has_product ? mathblocks_pair_product_shift(max_product_exponent) : 0;
+        // MathBlockSquareScale.PairShiftIsZero, with its PairLowExponent and PairHighExponent.
+        const int pair_low_exponent = -14;
+        const int pair_high_exponent = 93;
+        bool settled = largest >= BitConverter.Int32BitsToSingle((127 + pair_low_exponent + 1) << 23)
+            && largest < BitConverter.Int32BitsToSingle((127 + pair_high_exponent) << 23);
+        int selected_shift = settled ? 0 : mathblocks_statistics_exact_pair_shift(left, right, count, stride, left_mean, right_mean);
         *shift = selected_shift;
         *left_squares = squares;
         if (selected_shift != 0)

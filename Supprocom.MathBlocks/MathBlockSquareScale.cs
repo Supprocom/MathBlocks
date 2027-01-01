@@ -107,6 +107,13 @@ internal static class MathBlockSquareScale
         : maxProductExponent < PairLowExponent ? -maxProductExponent
         : 0;
 
+    // Whether the largest magnitude of the rounded pair products settles the shift at 0. Its exponent is the largest exponent sum or one
+    // more, so from 2^(PairLowExponent + 1) to below 2^PairHighExponent that sum needs no shift. A NaN product never becomes the largest,
+    // and a deviation that is not finite has a shift of 0 as well.
+    internal static bool PairShiftIsZero(float largestProduct) =>
+        largestProduct >= BitConverter.Int32BitsToSingle((MathBlockBits32.Bias + PairLowExponent + 1) << MathBlockBits32.ExponentShift)
+        && largestProduct < BitConverter.Int32BitsToSingle((MathBlockBits32.Bias + PairHighExponent) << MathBlockBits32.ExponentShift);
+
     // The product of first and second with 2^shift applied onto the larger operand first (clamped to keep it finite), and any remainder onto the smaller operand.
     internal static float ScalePairProduct(float first, float second, int shift)
     {
@@ -136,11 +143,54 @@ internal static class MathBlockSquareScale
         var largest = 0f;
         foreach (ref readonly var value in values)
             largest = Larger(largest, value);
+        return Mean(values, largest, ScaledSum(values, 1f));
+    }
+
+    // The same mean, given the largest magnitude and the compensated sum of the values.
+    internal static float Mean(ReadOnlySpan<float> values, float largest, float sum)
+    {
         var exponent = (BitConverter.SingleToInt32Bits(largest) >> MathBlockBits32.ExponentShift) - MathBlockBits32.Bias;
         if (exponent > MathBlockBits32.Bias || exponent < MeanHighExponent)
-            return ScaledSum(values, 1f) / values.Length;
+            return sum / values.Length;
         var scale = BitConverter.Int32BitsToSingle((MathBlockBits32.Bias + MeanHighExponent - 1 - exponent) << MathBlockBits32.ExponentShift);
         return ScaledSum(values, scale) / values.Length / scale;
+    }
+
+    // The largest magnitude and the compensated sum of each of two series of one length, all read in one pass.
+    internal static void LargestAndSums(
+        ReadOnlySpan<float> left,
+        ReadOnlySpan<float> right,
+        out float leftLargest,
+        out float rightLargest,
+        out float leftSum,
+        out float rightSum)
+    {
+        var firstLargest = 0f;
+        var firstSum = 0f;
+        var firstCorrection = 0f;
+        var secondLargest = 0f;
+        var secondSum = 0f;
+        var secondCorrection = 0f;
+        for (var index = 0; index < left.Length; index++)
+        {
+            var first = left[index];
+            var firstMagnitude = Math.Abs(first);
+            firstLargest = firstMagnitude > firstLargest ? firstMagnitude : firstLargest;
+            var firstNext = firstSum + first;
+            firstCorrection += Math.Abs(firstSum) >= firstMagnitude ? firstSum - firstNext + first : first - firstNext + firstSum;
+            firstSum = firstNext;
+            var second = right[index];
+            var secondMagnitude = Math.Abs(second);
+            secondLargest = secondMagnitude > secondLargest ? secondMagnitude : secondLargest;
+            var secondNext = secondSum + second;
+            secondCorrection += Math.Abs(secondSum) >= secondMagnitude ? secondSum - secondNext + second : second - secondNext + secondSum;
+            secondSum = secondNext;
+        }
+
+        leftLargest = firstLargest;
+        rightLargest = secondLargest;
+        leftSum = firstSum + firstCorrection;
+        rightSum = secondSum + secondCorrection;
     }
 
     // The mean of column in a row-major matrix, matching the plain accumulation order for ordinary values and scaling only extreme magnitudes.

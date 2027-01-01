@@ -14,7 +14,7 @@ public static partial class MathBlockStatistics
             return PopulationCovarianceSpan(leftSpan, rightSpan);
         var leftMean = MathBlockSquareScale.Mean(leftSpan);
         var rightMean = MathBlockSquareScale.Mean(rightSpan);
-        return MathBlockSquareScale.ScaleByPowerOfTwo(PairwiseCovariance(leftSpan, rightSpan, leftMean, rightMean, out var shift), -shift);
+        return MathBlockSquareScale.ScaleByPowerOfTwo(PairwiseCovariance(leftSpan, rightSpan, leftSpan.Length, 1, leftMean, rightMean, out var shift, out _), -shift);
     }
 
     // The covariance over the first argument's length where the second is longer. The second mean is that of the whole
@@ -29,23 +29,64 @@ public static partial class MathBlockStatistics
         return sum / leftSpan.Length;
     }
 
-    // Computes mean((left[i] - leftMean) * (right[i] - rightMean) * 2^shift) over leftSpan.Length pairs. The power of two follows the largest
-    // nonzero pair product and goes onto the larger operand of each pair, keeping tiny pairs intact when other pairs have a zero operand.
-    internal static float PairwiseCovariance(ReadOnlySpan<float> leftSpan, ReadOnlySpan<float> rightSpan, float leftMean, float rightMean, out int shift)
+    // Computes mean((left[i] - leftMean) * (right[i] - rightMean) * 2^shift) over count pairs, stride apart (1 for vectors, the column
+    // count for matrix columns). The power of two follows the largest nonzero pair product and goes onto the larger operand of each pair,
+    // keeping tiny pairs intact when other pairs have a zero operand. The plain products are summed with their largest magnitude; only a
+    // largest magnitude that does not settle the shift at 0 reads the values again. leftSquares receives the sum of the squared left
+    // deviations.
+    internal static float PairwiseCovariance(
+        ReadOnlySpan<float> leftSpan,
+        ReadOnlySpan<float> rightSpan,
+        int count,
+        int stride,
+        float leftMean,
+        float rightMean,
+        out int shift,
+        out float leftSquares)
+    {
+        var largest = 0f;
+        var sum = 0f;
+        var squares = 0f;
+        for (var index = 0; index < count; index++)
+        {
+            var leftDeviation = leftSpan[index * stride] - leftMean;
+            var product = leftDeviation * (rightSpan[index * stride] - rightMean);
+            sum += product;
+            squares += leftDeviation * leftDeviation;
+            var magnitude = Math.Abs(product);
+            largest = magnitude > largest ? magnitude : largest;
+        }
+
+        leftSquares = squares;
+        shift = MathBlockSquareScale.PairShiftIsZero(largest) ? 0 : ExactPairShift(leftSpan, rightSpan, count, stride, leftMean, rightMean);
+        if (shift != 0)
+        {
+            sum = 0f;
+            for (var index = 0; index < count; index++)
+                sum += MathBlockSquareScale.ScalePairProduct(leftSpan[index * stride] - leftMean, rightSpan[index * stride] - rightMean, shift);
+        }
+
+        return sum / count;
+    }
+
+    // The shift of the largest exponent sum over the pairs with two nonzero deviations: 0 without such a pair or with a deviation that
+    // is not finite.
+    private static int ExactPairShift(
+        ReadOnlySpan<float> leftSpan,
+        ReadOnlySpan<float> rightSpan,
+        int count,
+        int stride,
+        float leftMean,
+        float rightMean)
     {
         var hasProduct = false;
         var maxProductExponent = int.MinValue;
-        var allFinite = true;
-        for (var index = 0; index < leftSpan.Length; index++)
+        for (var index = 0; index < count; index++)
         {
-            var leftDeviation = leftSpan[index] - leftMean;
-            var rightDeviation = rightSpan[index] - rightMean;
+            var leftDeviation = leftSpan[index * stride] - leftMean;
+            var rightDeviation = rightSpan[index * stride] - rightMean;
             if (!float.IsFinite(leftDeviation) || !float.IsFinite(rightDeviation))
-            {
-                allFinite = false;
-                break;
-            }
-
+                return 0;
             if (leftDeviation == 0f || rightDeviation == 0f)
                 continue;
             var productExponent = MathBlockSquareScale.PairProductExponent(leftDeviation, rightDeviation);
@@ -56,19 +97,16 @@ public static partial class MathBlockStatistics
             }
         }
 
-        shift = allFinite && hasProduct ? MathBlockSquareScale.PairProductShift(maxProductExponent) : 0;
-        var sum = 0f;
-        for (var index = 0; index < leftSpan.Length; index++)
-            sum += MathBlockSquareScale.ScalePairProduct(leftSpan[index] - leftMean, rightSpan[index] - rightMean, shift);
-        return sum / leftSpan.Length;
+        return hasProduct ? MathBlockSquareScale.PairProductShift(maxProductExponent) : 0;
     }
 
     internal static float PopulationCovarianceSpan(ReadOnlySpan<float> leftSpan, ReadOnlySpan<float> rightSpan)
     {
         var rightSlice = rightSpan[..leftSpan.Length];
-        var leftMean = MathBlockSquareScale.Mean(leftSpan);
-        var rightMean = MathBlockSquareScale.Mean(rightSlice);
-        return MathBlockSquareScale.ScaleByPowerOfTwo(PairwiseCovariance(leftSpan, rightSlice, leftMean, rightMean, out var shift), -shift);
+        MathBlockSquareScale.LargestAndSums(leftSpan, rightSlice, out var leftLargest, out var rightLargest, out var leftSum, out var rightSum);
+        var leftMean = MathBlockSquareScale.Mean(leftSpan, leftLargest, leftSum);
+        var rightMean = MathBlockSquareScale.Mean(rightSlice, rightLargest, rightSum);
+        return MathBlockSquareScale.ScaleByPowerOfTwo(PairwiseCovariance(leftSpan, rightSlice, leftSpan.Length, 1, leftMean, rightMean, out var shift, out _), -shift);
     }
 
     // The population covariance of the left values times leftScale and the right values times rightScale. The covariance
