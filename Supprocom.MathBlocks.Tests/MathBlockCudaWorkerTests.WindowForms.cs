@@ -116,11 +116,7 @@ public sealed partial class MathBlockCudaWorkerTests
             .Output("rows", builder.Apply(form.Identifier, form.Version, [series, series, summed, fill]))
             .Output("valid", builder.Apply(validity.Identifier, validity.Version, [series, series, summed]))
             .Build();
-        var worker = new MathBlocksCUDAWorker();
-        using var compiled = worker.Compile(program, inputs);
-
-        compiled.ExecuteResident();
-        var outputs = compiled.ReadOutputs();
+        var outputs = MathBlockCudaHarness.Execute(program, inputs);
 
         var rows = outputs["rows"];
         Assert.True(rows.IsValid, rows.InvalidReason);

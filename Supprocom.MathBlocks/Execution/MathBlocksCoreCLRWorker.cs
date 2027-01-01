@@ -237,7 +237,7 @@ public sealed class MathBlocksCoreCLRWorker
             state.Result = result;
         }
 
-        var failedSteps = rowProgram.Run(rows, MathBlocksCudaOptions.Default.FusedRowBlock, MaximumConcurrency);
+        var failedSteps = rowProgram.Run(rows, MathBlockFusedExpression.RowsPerTask, MaximumConcurrency);
         for (var step = 0; step < failedSteps.Length; step++)
             group[step].Failed = failedSteps[step];
     }
