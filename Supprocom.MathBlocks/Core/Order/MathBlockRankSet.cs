@@ -18,21 +18,21 @@ internal static unsafe class MathBlockRankSet
     // The words of the first level, one bit per plain word.
     private static int SummaryCount(int capacity) => (capacity + 4095) >> 12;
 
-    internal static int WordCount(int capacity) =>
-        PlainWordCount(capacity) + SummaryCount(capacity) + ((capacity + 262143) >> 18);
+    internal static long WordCount(long capacity) =>
+        ((capacity + 63L) >> 6) + ((capacity + 4095L) >> 12) + ((capacity + 262143L) >> 18);
 
     internal static int CoarseLength(int capacity) => (capacity + 16383) >> 14;
 
-    internal static int CountLength(int capacity) => CoarseLength(capacity) + ((capacity + 511) >> 9);
+    internal static long CountLength(long capacity) => ((capacity + 16383L) >> 14) + ((capacity + 511L) >> 9);
 
     internal static void Clear(ulong* words, int* counts, int capacity)
     {
-        var wordCount = WordCount(capacity);
+        var wordCount = (int)WordCount(capacity);
         for (var index = 0; index < wordCount; index++)
             words[index] = 0UL;
         if (counts == null)
             return;
-        var countLength = CountLength(capacity);
+        var countLength = (int)CountLength(capacity);
         for (var index = 0; index < countLength; index++)
             counts[index] = 0;
     }

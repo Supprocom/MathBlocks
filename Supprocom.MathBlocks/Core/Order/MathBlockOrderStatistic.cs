@@ -42,8 +42,8 @@ internal static unsafe class MathBlockOrderStatistic
     // and its cursors, a multiple of 8.
     internal static long SetBytes(long capacity)
     {
-        long words = (capacity + 63L) / 64L + (capacity + 4095L) / 4096L + (capacity + 262143L) / 262144L;
-        long counts = (capacity + 16383L) / 16384L + (capacity + 511L) / 512L;
+        long words = MathBlockRankSet.WordCount(capacity);
+        long counts = MathBlockRankSet.CountLength(capacity);
         return (8L * words + 4L * (counts + Cursors) + 7L) / 8L * 8L;
     }
 

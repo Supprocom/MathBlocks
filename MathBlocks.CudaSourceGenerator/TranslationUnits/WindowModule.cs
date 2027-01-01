@@ -1202,7 +1202,7 @@ internal static unsafe class WindowModule
             int begin = (int)begin_long;
             int stop = rows - begin < share ? rows : begin + share;
             byte* set = pool + (int)(8L * size + lane * Supprocom.MathBlocks.MathBlockOrderStatistic.SetBytes(size));
-            int word_count = Supprocom.MathBlocks.MathBlockRankSet.WordCount(size);
+            int word_count = (int)Supprocom.MathBlocks.MathBlockRankSet.WordCount(size);
             ulong* words = word_count <= 20 ? local_words : (ulong*)set;
             int* counts = need_counts ? (int*)((ulong*)set + word_count) : null;
             Supprocom.MathBlocks.MathBlockRankSet.Clear(words, counts, size);
