@@ -528,20 +528,23 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
             return bits.Length > 0;
         }
 
-        // The rows of a long series: the full number, or fewer where a call of either version would take too long. A
-        // program has the rows that it is listed with.
+        // The rows of a long series: the full number, or fewer where a call of either version would take too long. They are
+        // enough that a call takes twice the time of the least rows, so that what comes before the first row, as sorting a
+        // wide window, is at most half of it. A program has the rows that it is listed with.
         private int Rows(Case item)
         {
             if (item.Rows == 0 || item.Operation is not { } operation)
                 return item.Rows;
             var rows = LeastRows;
+            var least = long.MaxValue;
             while (true)
             {
                 var inputs = item.Inputs(rows);
                 var time = Math.Max(
                     Time(released.Prepare(item.Identifier, inputs), 1),
                     Time(current.Prepare(item.Identifier, inputs), 1));
-                if (rows == item.Rows || time >= CallNanoseconds / 2)
+                least = Math.Min(least, time);
+                if (rows == item.Rows || (time >= CallNanoseconds / 2 && time >= 2 * least))
                     return rows;
                 var next = (int)Math.Min(item.Rows, rows * Math.Clamp(CallNanoseconds / Math.Max(1L, time), 2L, 16L));
                 // A list that is refused at this length, as one that is no power of two or above a size limit, is tried
