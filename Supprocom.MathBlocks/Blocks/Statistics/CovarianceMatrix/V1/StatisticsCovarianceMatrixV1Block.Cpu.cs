@@ -18,50 +18,13 @@ public static partial class MathBlockLinearAlgebra
         {
             for (var right = left; right < columns; right++)
             {
-                var covariance = PairwiseColumnCovariance(span, rows, columns, left, right, means[left], means[right]);
+                var scaled = MathBlockStatistics.PairwiseCovariance(span[left..], span[right..], rows, columns, means[left], means[right], out var shift, out _);
+                var covariance = MathBlockSquareScale.ScaleByPowerOfTwo(scaled, -shift);
                 result[left * columns + right] = covariance;
                 result[right * columns + left] = covariance;
             }
         }
 
         return new MathBlockMatrix(columns, columns, result, true);
-    }
-
-    // Computes mean((obs[r, left] - leftMean) * (obs[r, right] - rightMean)) with the pair-product power of two applied onto the larger operand of each pair.
-    private static float PairwiseColumnCovariance(ReadOnlySpan<float> values, int rows, int columns, int left, int right, float leftMean, float rightMean)
-    {
-        var hasProduct = false;
-        var maxProductExponent = int.MinValue;
-        var allFinite = true;
-        for (var row = 0; row < rows; row++)
-        {
-            var offset = row * columns;
-            var leftDeviation = values[offset + left] - leftMean;
-            var rightDeviation = values[offset + right] - rightMean;
-            if (!float.IsFinite(leftDeviation) || !float.IsFinite(rightDeviation))
-            {
-                allFinite = false;
-                break;
-            }
-
-            if (leftDeviation == 0f || rightDeviation == 0f)
-                continue;
-            var productExponent = MathBlockSquareScale.PairProductExponent(leftDeviation, rightDeviation);
-            if (!hasProduct || productExponent > maxProductExponent)
-            {
-                maxProductExponent = productExponent;
-                hasProduct = true;
-            }
-        }
-
-        var shift = allFinite && hasProduct ? MathBlockSquareScale.PairProductShift(maxProductExponent) : 0;
-        var sum = 0f;
-        for (var row = 0; row < rows; row++)
-        {
-            var offset = row * columns;
-            sum += MathBlockSquareScale.ScalePairProduct(values[offset + left] - leftMean, values[offset + right] - rightMean, shift);
-        }
-
-        return MathBlockSquareScale.ScaleByPowerOfTwo(sum / rows, -shift);
     }
 }

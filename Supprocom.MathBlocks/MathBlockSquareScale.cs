@@ -107,6 +107,13 @@ internal static class MathBlockSquareScale
         : maxProductExponent < PairLowExponent ? -maxProductExponent
         : 0;
 
+    // Whether the largest magnitude of the rounded pair products settles the shift at 0. Its exponent is the largest exponent sum or one
+    // more, so from 2^(PairLowExponent + 1) to below 2^PairHighExponent that sum needs no shift. A NaN product never becomes the largest,
+    // and a deviation that is not finite has a shift of 0 as well.
+    internal static bool PairShiftIsZero(float largestProduct) =>
+        largestProduct >= BitConverter.Int32BitsToSingle((MathBlockBits32.Bias + PairLowExponent + 1) << MathBlockBits32.ExponentShift)
+        && largestProduct < BitConverter.Int32BitsToSingle((MathBlockBits32.Bias + PairHighExponent) << MathBlockBits32.ExponentShift);
+
     // The product of first and second with 2^shift applied onto the larger operand first (clamped to keep it finite), and any remainder onto the smaller operand.
     internal static float ScalePairProduct(float first, float second, int shift)
     {

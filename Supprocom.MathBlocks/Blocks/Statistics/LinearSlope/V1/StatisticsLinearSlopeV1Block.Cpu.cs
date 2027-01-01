@@ -23,7 +23,7 @@ public static partial class MathBlockStatistics
         var xScale = MathBlockSquareScale.Of(xLargest, MathBlockSquareScale.SlopeHighExponent);
         var xMean = MathBlockSquareScale.Mean(x, xLargest, xSum);
         var yMean = y.Length == x.Length ? MathBlockSquareScale.Mean(y, yLargest, ySum) : MathBlockSquareScale.Mean(y);
-        var covariance = PairwiseCovariance(x, y, xMean, yMean, out var shift, out var xSquares);
+        var covariance = PairwiseCovariance(x, y, x.Length, 1, xMean, yMean, out var shift, out var xSquares);
         // A scale of 1 means the largest |x| is below 2^47 (or not finite), so xMean is the plain mean and the squares summed with the
         // covariance are those of the variance.
         var variance = xScale == 1f ? xSquares / x.Length : ScaledPopulationVariance(x, xScale);
