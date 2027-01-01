@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
-// The distance correlation of trailing windows, shared by CoreCLR and the device (window.statistics.distance-correlation
-// and its masked forms). Each series is rounded to whole multiples of 2^E, with E from the window's own range (max - min),
+// The distance correlation of trailing windows, shared by CoreCLR and the device (window.statistics.distance-correlation).
+// Each series is rounded to whole multiples of 2^E, with E from the window's own range (max - min),
 // in steps of 4, so that the range takes at most bits bits; distances are differences, so the level of the values does not
 // matter. With a[i] the sum of member i's distances in x and b[i] in y, P the sum over pairs of dx dy and Tx, Ty the sums
 // over pairs of the squared distances, the doubly centred moment times width^4 is

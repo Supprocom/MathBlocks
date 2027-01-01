@@ -4,8 +4,7 @@ namespace Supprocom.MathBlocks;
 
 // The kernel of window.statistics.distance-correlation: the parts of MathBlockDistanceWindow, which the device runs too,
 // slid over the series, with four slots a step in Vector128. The last operations of a row are the hardware's here and
-// MathBlockSoftDouble's on the device (MathBlockDistanceWindow.Correlation), with the same bits. A masked window is one
-// call with its gathered values as the series.
+// MathBlockSoftDouble's on the device (MathBlockDistanceWindow.Correlation), with the same bits.
 internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindowKernel
 {
     // UGG override: UGG7001
