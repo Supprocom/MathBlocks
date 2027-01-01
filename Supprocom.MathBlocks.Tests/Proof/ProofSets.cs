@@ -55,7 +55,8 @@ internal static class ProofSets
         return [.. sets];
     }
 
-    private static bool[] AllTrue(int count)
+    /// <summary>Builds flags that are all true.</summary>
+    internal static bool[] AllTrue(int count)
     {
         var flags = new bool[count];
         Array.Fill(flags, true);

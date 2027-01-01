@@ -13,6 +13,53 @@ internal static class ProofCounts
 
     private const float RandomGapShare = 0.05f;
 
+    /// <summary>The shapes of the counts that the random series draw.</summary>
+    internal enum Shape
+    {
+        /// <summary>t, one contiguous series.</summary>
+        Contiguous,
+
+        /// <summary>Contiguity counts with random restarts.</summary>
+        Restarts,
+
+        /// <summary>Contiguity counts with random restarts and a first count above zero.</summary>
+        RestartsAboveZero,
+
+        /// <summary>Arbitrary counts below 12.</summary>
+        Small,
+
+        /// <summary>Arbitrary counts below 50 with many zeros.</summary>
+        Sparse,
+
+        /// <summary>Counts that drop to a random smaller value, still growing by at most 1.</summary>
+        Drops,
+
+        /// <summary>Contiguity counts with one jump upwards, which breaks the growth rule.</summary>
+        Jump
+    }
+
+    /// <summary>Draws counts of the shape from the generator.</summary>
+    internal static float[] Draw(Random random, int length, Shape shape)
+    {
+        var counts = new float[length];
+        for (var row = 0; row < length; row++)
+        {
+            var previous = row == 0 ? 0f : counts[row - 1];
+            counts[row] = shape switch
+            {
+                Shape.Contiguous => row,
+                Shape.Restarts => row == 0 || random.NextSingle() < 0.1f ? 0f : previous + 1f,
+                Shape.RestartsAboveZero => row == 0 ? random.Next(1, 5) : (random.NextSingle() < 0.1f ? 0f : previous + 1f),
+                Shape.Small => random.Next(0, 12),
+                Shape.Sparse => random.NextSingle() < 0.2f ? 0f : MathF.Floor(random.NextSingle() * 50f),
+                Shape.Drops => row == 0 ? random.Next(0, 4) : Math.Max(0f, random.NextSingle() < 0.15f ? random.Next(0, (int)previous + 2) : previous + 1f),
+                _ => row == 0 ? 0f : (row == length / 2 && length > 4 ? previous + 3f : previous + 1f)
+            };
+        }
+
+        return counts;
+    }
+
     /// <summary>Gets the name of a counts class for the report.</summary>
     internal static string Name(int kind, int gapPeriod, int seriesPeriod) =>
         kind switch

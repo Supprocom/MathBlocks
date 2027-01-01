@@ -4,7 +4,7 @@ using System.Reflection;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// The kernel of sequence.maximum-over-offsets@1 and its validity against the sequential scan it replaced (a maximum from negative infinity by Math.Max, row by row), compared bit for bit
+/// The kernel of sequence.maximum-over-offsets@1 and its validity against the row by row scan of <see cref="SequenceOracle"/> (a maximum from negative infinity by Math.Max, the first NaN kept), compared bit for bit
 /// in value (NaN payloads, signed zeros, infinities) and in validity. A vector cannot hold a NaN or an infinity, so the public operation never sees one; these tests call the internal kernel
 /// directly with such values, so the result does not depend on that guard. They cover a NaN at every position of the window with every payload, several NaNs with different payloads, all-NaN
 /// windows, signed zeros in every order, infinities, spans wider than the series, negative and positive span ends, unavailable rows inside the window (also holding a NaN), and the proof class
@@ -24,6 +24,8 @@ public sealed class MaximumOverOffsetsKernelTests
     [
         Bits(0x7FC00000u), Bits(0x7FC00001u), Bits(0x7FC0ABCDu), Bits(0xFFC00000u), Bits(0xFFC00042u), Bits(0x7F800001u), Bits(0x7FA00000u)
     ];
+
+    private static readonly ProofCounts.Shape[] CountShapes = [ProofCounts.Shape.Restarts, ProofCounts.Shape.RestartsAboveZero, ProofCounts.Shape.Small];
 
     private static readonly (int Start, int End)[] WideRanges =
     [
@@ -57,8 +59,8 @@ public sealed class MaximumOverOffsetsKernelTests
             var background = new float[length];
             for (var row = 0; row < length; row++)
                 background[row] = random.Next(0, 9) switch { 0 => float.PositiveInfinity, 1 => float.NegativeInfinity, 2 => 0f, 3 => -0f, _ => Tenth((random.NextSingle() - 0.5f) * 8f) };
-            var available = AllTrue(length);
-            var counts = Contiguous(length);
+            var available = ProofSets.AllTrue(length);
+            var counts = ProofCounts.Build(0, length, 1, 1);
             (int Start, int End)[] spans = [(0, width - 1), (-(width - 1), 0), (-(width / 2), width - 1 - (width / 2)), (1, width), (-width, -1)];
             for (var position = 0; position < length; position++)
             {
@@ -82,8 +84,8 @@ public sealed class MaximumOverOffsetsKernelTests
         var random = new Random(12);
         var failures = new List<string>();
         const int length = 36;
-        var available = AllTrue(length);
-        var counts = Contiguous(length);
+        var available = ProofSets.AllTrue(length);
+        var counts = ProofCounts.Build(0, length, 1, 1);
         int[] widths = [2, 3, 5, 8, 17];
         (int First, int Second)[] payloads = [(0, 1), (1, 0), (3, 2), (5, 6), (4, 3), (2, 2)];
         for (var widthIndex = 0; widthIndex < widths.Length && failures.Count < MaximumFailures; widthIndex++)
@@ -136,8 +138,8 @@ public sealed class MaximumOverOffsetsKernelTests
                 finite[row] = (row * 7 % 11) - 5f;
             }
 
-            var available = AllTrue(length);
-            var counts = Contiguous(length);
+            var available = ProofSets.AllTrue(length);
+            var counts = ProofCounts.Build(0, length, 1, 1);
             for (var start = -45; start <= 45; start++)
             {
                 for (var end = start; end <= start + 50 && failures.Count < MaximumFailures; end += end < start + 8 ? 1 : 7)
@@ -187,7 +189,7 @@ public sealed class MaximumOverOffsetsKernelTests
                 available[row] = random.NextSingle() >= invalidShare;
             }
 
-            var counts = Counts(random, length, round % 3);
+            var counts = ProofCounts.Draw(random, length, CountShapes[round % 3]);
             var spanLength = random.Next(0, 4) switch { 0 => 3, 1 => 12, 2 => 70, _ => 400 };
             var start = random.Next(-spanLength, spanLength);
             var end = start + random.Next(0, spanLength);
@@ -206,7 +208,7 @@ public sealed class MaximumOverOffsetsKernelTests
     {
         var failures = new List<string>();
         const int length = 40;
-        var counts = Contiguous(length);
+        var counts = ProofCounts.Build(0, length, 1, 1);
         int[] widths = [1, 2, 3, 4, 7, 8, 16];
         for (var widthIndex = 0; widthIndex < widths.Length && failures.Count < MaximumFailures; widthIndex++)
         {
@@ -215,7 +217,7 @@ public sealed class MaximumOverOffsetsKernelTests
             for (var position = 0; position < length; position++)
             {
                 var series = new float[length];
-                var available = AllTrue(length);
+                var available = ProofSets.AllTrue(length);
                 for (var row = 0; row < length; row++)
                     series[row] = (row * 5 % 9) - 4f;
                 series[position] = Nans[position % Nans.Length];
@@ -258,39 +260,6 @@ public sealed class MaximumOverOffsetsKernelTests
         ProofBar.Fail("Class matrix against the sequential scan", failures);
     }
 
-    // The scan that the van Herk kernel replaced: the maximum of the span of each reachable row from negative infinity by Math.Max, the row invalid at the first unavailable row.
-    // The first NaN of a span keeps its bits (Larger): Math.Max leaves the bits of the NaN it returns to the runtime, so the scan's rule is written out.
-    private static void OldScan(float[] x, bool[] available, float[] counts, int start, int end, float[] values, bool[] valid)
-    {
-        for (var row = 0; row < x.Length; row++)
-        {
-            var ok = Reachable(counts, row, start, end);
-            var maximum = float.NegativeInfinity;
-            for (long index = row + (long)start; ok && index <= row + (long)end; index++)
-            {
-                if (!available[(int)index])
-                    ok = false;
-                else
-                    maximum = Larger(maximum, x[(int)index]);
-            }
-
-            valid[row] = ok;
-            values[row] = ok ? maximum : Fill;
-        }
-    }
-
-    private static float Larger(float maximum, float value) => float.IsNaN(maximum) ? maximum : float.IsNaN(value) ? value : Math.Max(maximum, value);
-
-    private static bool Reachable(float[] counts, int row, int start, int end)
-    {
-        long before = start < 0 ? -(long)start : 0L;
-        long after = end > 0 ? end : 0L;
-        if (row + (long)start < 0 || counts[row] < before)
-            return false;
-        var last = row + after;
-        return last < counts.Length && counts[(int)last] >= after;
-    }
-
     private static void CheckBoth(ProofSet set, float[] withNans, float[] counts, int kind, (int Start, int End) span, List<string> failures)
     {
         var label = string.Create(CultureInfo.InvariantCulture, $"class {set.Name} counts {kind} [{span.Start},{span.End}]");
@@ -303,9 +272,7 @@ public sealed class MaximumOverOffsetsKernelTests
         if (failures.Count >= MaximumFailures)
             return;
         var length = x.Length;
-        var expectedValues = new float[length];
-        var expectedValid = new bool[length];
-        OldScan(x, available, counts, start, end, expectedValues, expectedValid);
+        var (expectedValues, expectedValid) = SequenceOracle.Run("maximum-over-offsets", x, available, counts, start, end, Fill);
 
         // The kernel writes every row: start from values that no row would hold.
         var actualValues = new float[length];
@@ -331,8 +298,8 @@ public sealed class MaximumOverOffsetsKernelTests
     {
         for (var length = 1; length <= maximumLength && failures.Count < MaximumFailures; length++)
         {
-            var available = AllTrue(length);
-            var counts = Contiguous(length);
+            var available = ProofSets.AllTrue(length);
+            var counts = ProofCounts.Build(0, length, 1, 1);
             var series = new float[length];
             var total = 1L;
             for (var row = 0; row < length; row++)
@@ -366,39 +333,6 @@ public sealed class MaximumOverOffsetsKernelTests
             5 => -3.38e38f,
             _ => Tenth((random.NextSingle() - 0.5f) * 6f)
         };
-
-    // Class 0: contiguity counts with random restarts. Class 1: contiguity counts with a first count above zero. Class 2: arbitrary counts.
-    private static float[] Counts(Random random, int length, int kind)
-    {
-        var counts = new float[length];
-        for (var row = 0; row < length; row++)
-        {
-            var previous = row == 0 ? 0f : counts[row - 1];
-            counts[row] = kind switch
-            {
-                0 => row == 0 || random.NextSingle() < 0.1f ? 0f : previous + 1f,
-                1 => row == 0 ? random.Next(1, 5) : (random.NextSingle() < 0.1f ? 0f : previous + 1f),
-                _ => random.Next(0, 12)
-            };
-        }
-
-        return counts;
-    }
-
-    private static float[] Contiguous(int length)
-    {
-        var counts = new float[length];
-        for (var row = 0; row < length; row++)
-            counts[row] = row;
-        return counts;
-    }
-
-    private static bool[] AllTrue(int length)
-    {
-        var flags = new bool[length];
-        Array.Fill(flags, true);
-        return flags;
-    }
 
     private static string Label(string text, (int Start, int End) span) => string.Create(CultureInfo.InvariantCulture, $"{text} [{span.Start},{span.End}]");
 
