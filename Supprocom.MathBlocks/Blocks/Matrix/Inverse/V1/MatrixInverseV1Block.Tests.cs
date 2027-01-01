@@ -1,18 +1,8 @@
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Verifies the <c>matrix.inverse@1</c> operation contract.</summary>
+/// <summary>Verifies the cases of <c>matrix.inverse@1</c> that go beyond the shared operation contract.</summary>
 public sealed class MatrixInverseV1BlockTests
 {
-    /// <summary>Checks the <c>matrix.inverse@1</c> operation contract.</summary>
-    [Fact]
-    [Trait("Category", "BlockContract")]
-    public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("matrix.inverse@1");
-
-    /// <summary>Checks the <c>matrix.inverse@1</c> warm latency bar.</summary>
-    [Fact]
-    [Trait("Category", "Performance")]
-    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("matrix.inverse@1");
-
     /// <summary>Verifies that a tall matrix is refused before working memory is reserved.</summary>
     [Fact]
     public void ATallMatrixIsRefusedWithoutWorkingMemory()

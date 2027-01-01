@@ -1,18 +1,8 @@
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Verifies the <c>matrix.solve@1</c> operation contract.</summary>
+/// <summary>Verifies the cases of <c>matrix.solve@1</c> that go beyond the shared operation contract.</summary>
 public sealed class MatrixSolveV1BlockTests
 {
-    /// <summary>Checks the <c>matrix.solve@1</c> operation contract.</summary>
-    [Fact]
-    [Trait("Category", "BlockContract")]
-    public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("matrix.solve@1");
-
-    /// <summary>Checks the <c>matrix.solve@1</c> warm latency bar.</summary>
-    [Fact]
-    [Trait("Category", "Performance")]
-    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("matrix.solve@1");
-
     /// <summary>Verifies that the function reads the leading square of a matrix with more columns than rows.</summary>
     [Fact]
     public void AWideMatrixIsReadAsItsLeadingSquare()
