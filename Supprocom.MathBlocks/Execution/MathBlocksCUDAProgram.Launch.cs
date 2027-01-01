@@ -148,18 +148,26 @@ public sealed partial class MathBlocksCUDAProgram
         if (rowBlocks > options.MaximumGridX)
             rowBlocks = options.MaximumGridX;
         var perThread = WindowCudaBlockCatalog.BlockScratchDoubles(source, width, options.BlockSize, rows);
+        // A width known to the plan that is past the source's arithmetic is refused here; one known only when the program
+        // runs leaves every row invalid in the kernel.
+        var arithmetic = MathBlockWindowWidth.Largest(source);
+        if (plannedWidth > arithmetic || perThread > int.MaxValue / (elementBytes * blockSize))
+        {
+            var scratchWidth = WindowCudaBlockCatalog.MaximumScratchWidth(source, options.BlockSize, precision);
+            var (maximum, reason) = plannedWidth > arithmetic && arithmetic < scratchWidth
+                ? (arithmetic, "exact arithmetic")
+                : (scratchWidth, "scratch byte count");
+            throw new InvalidOperationException(string.Create(
+                System.Globalization.CultureInfo.InvariantCulture,
+                $"{identity}: CUDA supports widths of at most {maximum:N0} for this operation ({reason}); got {width:N0}."));
+        }
+
         if (perThread == 0L)
             return new RowStripedPlan(
                 new WindowLaunch((int)rowBlocks, 0, 0),
                 wantedBlocks,
                 0L,
                 rowBlocks < wantedBlocks ? ClampedByMaximumGridX : null);
-        if (perThread > int.MaxValue / (elementBytes * blockSize))
-        {
-            throw new InvalidOperationException(string.Create(
-                System.Globalization.CultureInfo.InvariantCulture,
-                $"{identity}: CUDA supports widths of at most {WindowCudaBlockCatalog.MaximumWidth(source, options.BlockSize, precision):N0} for this operation (scratch byte count); got {width:N0}."));
-        }
         var blockBytes = perThread * elementBytes * blockSize;
         if (enforceWindowBudget)
             MathBlocksCudaOptionsValidator.ValidateWindowBudget(options, identity, perThread, blockBytes);

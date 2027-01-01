@@ -278,16 +278,22 @@ internal static class WindowCudaBlockCatalog
         return result;
     }
 
-    // The largest width whose scratch for one block of threads fits the int byte count of the plan (the plan needs at least
-    // one block); a source whose scratch does not depend on the width has no limit.
+    // The largest width the plan takes: the smaller of what the scratch of one block allows (MaximumScratchWidth) and what the
+    // source's arithmetic allows (MathBlockWindowWidth).
     internal static long MaximumWidth(int source) => MaximumWidth(source, (int)BlockSize);
 
     // The same for a launch of blockSize threads per block: the one block's scratch grows with the block size, so the largest
     // width shrinks with it (the results of the widths that fit do not depend on it).
     internal static long MaximumWidth(int source, int blockSize) => MaximumWidth(source, blockSize, MathBlockPrecision.Single);
 
-    // The same for a precision: a scratch element is one number of the precision, 4 bytes for Single and 8 for Double.
-    internal static long MaximumWidth(int source, int blockSize, MathBlockPrecision precision)
+    // The same for a precision, which the scratch depends on.
+    internal static long MaximumWidth(int source, int blockSize, MathBlockPrecision precision) =>
+        Math.Min(MaximumScratchWidth(source, blockSize, precision), MathBlockWindowWidth.Largest(source));
+
+    // The largest width whose scratch for one block of threads fits the int byte count of the plan (the plan needs at least
+    // one block); a source whose scratch does not depend on the width has no limit. A scratch element is one number of the
+    // precision, 4 bytes for Single and 8 for Double.
+    internal static long MaximumScratchWidth(int source, int blockSize, MathBlockPrecision precision)
     {
         long limit = int.MaxValue / (MathBlockElementLayout.For(precision).ElementBytes * (long)blockSize);
         // A source has no limit only when even the widest width fits: the scratch at width 1 can be 0 while it grows with the width

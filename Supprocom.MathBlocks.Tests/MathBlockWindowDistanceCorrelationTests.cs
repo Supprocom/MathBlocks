@@ -182,13 +182,13 @@ public sealed class MathBlockWindowDistanceCorrelationTests
     }
 
     /// <summary>
-    /// Checks, planning only, the widest window of a block of 128 threads and the first that does not fit: the 32 threads
-    /// of a warp share a window, so a thread holds 4 * ceil(w / 32) + 26 values.
+    /// Checks, planning only, the widest window and the first that is refused, where the error is no longer stated: the 32
+    /// threads of a warp share a window, so a thread holds 4 * ceil(w / 32) + 26 values.
     /// </summary>
     [Fact]
     public void ThePlanTakesTheWidestWindowAndRefusesTheNext()
     {
-        const int widest = 33_554_208;
+        const int widest = 65_536;
         var series = MathBlockValue.Vector(new float[widest + 1]);
         var contract = MathBlockCudaDeviceModule.GetOperation($"window.{Source}@1");
 
@@ -196,7 +196,7 @@ public sealed class MathBlockWindowDistanceCorrelationTests
         Assert.Equal(((4 * (widest / 32)) + 26) * sizeof(float) * 128, plan.ScratchBytes);
         var refusal = Assert.ThrowsAny<Exception>(
             () => contract.PlanCUDA(FormInputs([series, series], widest + 1, MathBlockValue.Scalar(0f))));
-        Assert.Contains("scratch", refusal.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("arithmetic", refusal.Message, StringComparison.Ordinal);
     }
 
     /// <summary>

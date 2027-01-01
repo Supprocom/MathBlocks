@@ -279,7 +279,7 @@ internal static unsafe class WindowModule
         for (int end = first_row; end < last_row; end++)
         {
             int first = end - width + 1;
-            bool window = end >= width - 1;
+            bool window = end >= width - 1 && width <= Supprocom.MathBlocks.MathBlockWindowWidth.DistanceCorrelation;
             int exponent_x = 0;
             int exponent_y = 0;
             if (window)
@@ -449,7 +449,7 @@ internal static unsafe class WindowModule
         for (int end = first_row; end < last_row; end++)
         {
             int first = end - width + 1;
-            if (first < 0)
+            if (first < 0 || width > Supprocom.MathBlocks.MathBlockWindowWidth.SpearmanCorrelation)
             {
                 if (lane == 0)
                 {
@@ -558,7 +558,7 @@ internal static unsafe class WindowModule
         {
             bool row_valid = false;
             float value = 0.0f;
-            if (width >= 2 && end >= width - 1)
+            if (width >= 2 && width <= Supprocom.MathBlocks.MathBlockWindowWidth.TheilSenSlope && end >= width - 1)
             {
                 if (begun)
                     Supprocom.MathBlocks.MathBlockTheilSen.Advance(x, y, end, width, held, tally);

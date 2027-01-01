@@ -21,6 +21,12 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
         Span<float> values,
         Span<bool> valid)
     {
+        if (width > MathBlockWindowWidth.DistanceCorrelation)
+        {
+            MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
+            return;
+        }
+
         MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
         // UGG override: UGG7001
         // Why: holds the four arrays q, r, a and b, each of width 4-byte values.
