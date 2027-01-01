@@ -9,8 +9,8 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// Device and CoreCLR proof of the six <c>CpuExpensive</c> window forms (<c>window.vector.rank@1</c>,
 /// <c>window.statistics.pseudomedian@2</c>, <c>window.statistics.kendall-tau-b@1</c>,
 /// <c>window.statistics.spearman-correlation@1</c>, <c>window.statistics.theil-sen-slope@2</c> and
-/// <c>window.statistics.distance-correlation@1</c>): bit-for-bit parity and validity parity between CoreCLR and the
-/// multi-lane CUDA route, zero-scratch pointer refusal for the six scratch-using forms, prefix causality across four cut fractions,
+/// <c>window.statistics.distance-correlation@2</c>): bit-for-bit parity and validity parity between CoreCLR and the
+/// multi-lane CUDA route, zero-scratch pointer refusal for the scratch-using forms, prefix causality across four cut fractions,
 /// and per-class cost profile gating <c>Spoof &lt;= 2.0x Typical</c> on both CoreCLR and CUDA.
 /// </summary>
 #pragma warning disable MA0051
@@ -32,7 +32,7 @@ public sealed class ExpensiveWindowCudaProofTests
         ("window.statistics.kendall-tau-b@1", 2, true),
         ("window.statistics.spearman-correlation@1", 2, true),
         ("window.statistics.theil-sen-slope@2", 2, true),
-        ("window.statistics.distance-correlation@1", 2, true)
+        ("window.statistics.distance-correlation@2", 2, false)
     ];
 
     private static readonly int[] ParityWidths = [3, 12, 36, 89];
@@ -103,7 +103,7 @@ public sealed class ExpensiveWindowCudaProofTests
 
     /// <summary>
     /// Verifies the scratch-pointer guard marks both the form and its <c>window-valid.*</c> sibling invalid without
-    /// device fault when <c>scratch_pointer == 0</c> on the six scratch-using forms, while matching CoreCLR with the
+    /// device fault when <c>scratch_pointer == 0</c> on the scratch-using forms, while matching CoreCLR with the
     /// library's per-block scratch budget.
     /// </summary>
     [Fact]
