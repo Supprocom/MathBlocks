@@ -108,76 +108,6 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
 """;
 #pragma warning restore MA0136
 
-    // The identities that have a counter slot; the counters are indexed by position in MathBlockCudaDeviceModule.Operations.
-    internal static IEnumerable<string> CountedIdentities
-    {
-        get
-        {
-            foreach (var recorder in Recorders)
-            {
-                foreach (var identity in recorder.Identities)
-                    yield return identity;
-            }
-        }
-    }
-
-    internal const string RuntimeLimitsSymbol = "mathblocks_runtime_limits";
-
-    internal static string CreateRuntime(MathBlockDomainOptions domain, IReadOnlyList<string> operations)
-    {
-        var text = new StringBuilder();
-        text.Append("// MathBlocks runtime domain limits and non-convergence counters.\n#define MATHBLOCKS_DOMAIN_PRELUDE 1\n");
-        if (domain.Precision == MathBlockPrecision.Double)
-        {
-            text.Append("// MathBlocks precision: double.\n#define MATHBLOCKS_PRECISION_DOUBLE 1\n");
-            if (domain.DoubleRoute == MathBlockDoubleRoute.Emulated)
-                text.Append("// MathBlocks double route: emulated from 32-bit integer operations.\n#define MATHBLOCKS_DOUBLE_ROUTE_EMULATED 1\n");
-        }
-
-        text.Append(
-            "struct MathBlocksRuntimeLimits\n{\n" +
-            "    int explicit_subset_size;\n" +
-            "    int state_count;\n" +
-            "    int generated_vector_length;\n" +
-            "    int submodular_set_function_values;\n" +
-            "    int shapley_coalition_values;\n" +
-            "    int choquet_player_count;\n" +
-            "    int maximal_minor_columns;\n" +
-            "    int totally_nonnegative_size;\n" +
-            "    int matrix_size;\n" +
-            "    int iteration_count;\n" +
-            "    int incomplete_beta_maximum_iterations;\n" +
-            "    float incomplete_beta_tolerance;\n" +
-            "    int incomplete_beta_policy;\n" +
-            "    int matrix_exponential_taylor_terms;\n" +
-            "    int cube_root_newton_steps;\n" +
-            "    int jacobi_policy;\n" +
-            "    int jacobi_rotation_multiplier;\n};\n");
-        text.Append("extern \"C\" __constant__ MathBlocksRuntimeLimits ").Append(RuntimeLimitsSymbol).Append(";\n");
-        RuntimeLimit(text, "explicit_subset_size");
-        RuntimeLimit(text, "state_count");
-        RuntimeLimit(text, "generated_vector_length");
-        RuntimeLimit(text, "submodular_set_function_values");
-        RuntimeLimit(text, "shapley_coalition_values");
-        RuntimeLimit(text, "choquet_player_count");
-        RuntimeLimit(text, "maximal_minor_columns");
-        RuntimeLimit(text, "totally_nonnegative_size");
-        RuntimeLimit(text, "matrix_size");
-        RuntimeLimit(text, "iteration_count");
-        RuntimeLimit(text, "incomplete_beta_maximum_iterations");
-        text.Append("static __device__ __forceinline__ float mathblocks_limit_incomplete_beta_tolerance() { return ")
-            .Append(RuntimeLimitsSymbol).Append(".incomplete_beta_tolerance; }\n");
-        RuntimeLimit(text, "incomplete_beta_policy");
-        RuntimeLimit(text, "matrix_exponential_taylor_terms");
-        RuntimeLimit(text, "cube_root_newton_steps");
-        RuntimeLimit(text, "jacobi_policy");
-        text.Append("static __device__ __forceinline__ long long mathblocks_limit_jacobi_rotation_budget(int size) { return (long long)")
-            .Append(RuntimeLimitsSymbol).Append(".jacobi_rotation_multiplier * size * size; }\n");
-        Limit(text, "elementwise_source_count", ElementwiseMathBlocks.SourceCount);
-        AppendGlobalsAndRows(text, operations);
-        return text.ToString();
-    }
-
     internal static string Create(MathBlockDomainOptions domain, IReadOnlyList<string> operations)
     {
         var text = new StringBuilder();
@@ -239,10 +169,6 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
             AppendRecorder(text, suffix, family, identities, operations);
         text.Append(RowFunctions.ReplaceLineEndings("\n")).Append('\n');
     }
-
-    private static void RuntimeLimit(StringBuilder text, string name) =>
-        text.Append("static __device__ __forceinline__ int mathblocks_limit_").Append(name).Append("() { return ")
-            .Append(RuntimeLimitsSymbol).Append('.').Append(name).Append("; }\n");
 
     private static void Limit(StringBuilder text, string name, int value) =>
         text.Append("static __device__ __forceinline__ int mathblocks_limit_").Append(name).Append("() { return ")

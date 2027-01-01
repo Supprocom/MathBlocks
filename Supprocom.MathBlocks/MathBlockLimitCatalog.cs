@@ -56,7 +56,7 @@ internal static class MathBlockLimitCatalog
     private static void AddSlotLayout(List<MathBlockLimit> limits)
     {
         limits.Add(Fixed("cuda.slot.size-bytes", MathBlockLimitDevice.Cuda, MathBlockCudaSlotLayout.Size, "bytes",
-            "one value slot is 48 bytes: scalar, data and scratch pointers, boolean, valid, rows, columns, count and capacity"));
+            "one value slot is 56 bytes: scalar, data and scratch pointers, boolean, valid, rows, columns, count, capacity and scratch bytes"));
         limits.Add(Fixed("cuda.slot.maximum-count", MathBlockLimitDevice.Cuda, int.MaxValue, "elements",
             "rows, columns, count and capacity of a slot are 32-bit ints, so no value holds more than 2,147,483,647 elements"));
         limits.Add(Fixed("cuda.run.size-bytes", MathBlockLimitDevice.Cuda, MathBlockCudaRunLayout.Size, "bytes",

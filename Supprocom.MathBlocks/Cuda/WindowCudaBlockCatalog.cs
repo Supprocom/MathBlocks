@@ -229,20 +229,6 @@ internal static class WindowCudaBlockCatalog
 
     internal static bool IsOrderStatisticSource(int source) => IsOrderStatistic(UnmaskedSource(source));
 
-    // On a device with multiprocessorCount multiprocessors, an order-statistic launch runs two blocks per multiprocessor at
-    // short widths (up to 32) and one block per multiprocessor above that, bounded by the blocks that keep at least four widths
-    // and four rows per thread in each group (at least one block).
-    internal static long OrderStatisticDeviceBlocks(long rows, long? plannedWidth, long blockSize, int multiprocessorCount)
-    {
-        long blocksPerMultiprocessor = plannedWidth is > 0L and <= MathBlockOrderStatistic.ShortWidthLimit ? 2L : 1L;
-        long target = blocksPerMultiprocessor * multiprocessorCount;
-        long effectiveWidth = plannedWidth is > 0L ? plannedWidth.Value : 1L;
-        long ends = rows >= effectiveWidth ? rows - effectiveWidth + 1L : 1L;
-        long leastGroup = plannedWidth is { } groupWidth ? Math.Max(4L * groupWidth, 4L * blockSize) : 4L * blockSize;
-        long useful = leastGroup <= 0L ? 1L : Math.Max(1L, ends / leastGroup);
-        return target < useful ? target : useful;
-    }
-
     // The scratch of the per-window function of a source, which the other masked forms run on their gathered values.
     private static long SourceScratch(int source, long width)
     {
