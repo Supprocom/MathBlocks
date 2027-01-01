@@ -101,7 +101,7 @@ internal static class MathBlockSimd
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Apply<TOp, TRight>(ReadOnlySpan<float> left, TRight right, Span<float> result)
         where TOp : struct, IElementwiseBinaryOp
-        where TRight : struct, IRows, allows ref struct
+        where TRight : struct, IBlockRows, allows ref struct
     {
         var index = 0;
         for (; UseBlocks && index <= result.Length - BlockWidth; index += BlockWidth)
@@ -245,8 +245,8 @@ internal static class MathBlockSimd
         Span<float> output,
         Span<bool> rowValid)
         where TOp : struct, IElementwiseBinaryOp
-        where TLeft : struct, IRows, allows ref struct
-        where TRight : struct, IRows, allows ref struct
+        where TLeft : struct, IBlockRows, allows ref struct
+        where TRight : struct, IBlockRows, allows ref struct
     {
         var count = output.Length;
         var index = 0;
@@ -447,15 +447,18 @@ internal static class MathBlockSimd
     }
 
     // One operand of a row loop: a span, or one value for all rows.
-    private interface IRows
+    internal interface IRows
     {
         float this[int row] { get; }
+    }
 
+    private interface IBlockRows : IRows
+    {
         // The BlockWidth rows that start at row.
         Vector128<float> Load(int row);
     }
 
-    private readonly ref struct SpanRows(ReadOnlySpan<float> values) : IRows
+    internal readonly ref struct SpanRows(ReadOnlySpan<float> values) : IBlockRows
     {
         private readonly ReadOnlySpan<float> _values = values;
 
@@ -469,7 +472,7 @@ internal static class MathBlockSimd
         public Vector128<float> Load(int row) => Vector128.Create<float>(_values[row..]);
     }
 
-    private readonly struct ConstantRows(float value) : IRows
+    internal readonly struct ConstantRows(float value) : IBlockRows
     {
         private readonly float _value = value;
         private readonly Vector128<float> _block = Vector128.Create(value);
@@ -482,6 +485,20 @@ internal static class MathBlockSimd
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector128<float> Load(int row) => _block;
+    }
+
+    // One operand whose shape is read for each row: a span when isVector, and one value for all rows otherwise.
+    internal readonly ref struct MixedRows(ReadOnlySpan<float> values, bool isVector, float constant) : IRows
+    {
+        private readonly ReadOnlySpan<float> _values = values;
+        private readonly bool _isVector = isVector;
+        private readonly float _constant = constant;
+
+        public float this[int row]
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => _isVector ? _values[row] : _constant;
+        }
     }
 
     private interface IElementwiseUnaryOp

@@ -296,7 +296,10 @@ internal sealed class MathBlockElementwiseForm
         {
             if (source.UnaryDomainKernel is { } unaryDomain)
             {
-                RunUnaryDomainRows(unaryDomain, first, firstIsVector, c0, count, fill, values, valid, domain);
+                var x = new MathBlockSimd.MixedRows(first, firstIsVector, c0);
+                MathBlockSpanKernels.RunGuardedRows(
+                    new MathBlockSpanKernels.UnaryDomainRows<MathBlockSimd.MixedRows>(unaryDomain, x, domain),
+                    new ListSink(fill, values, valid), count);
             }
             else if (firstIsVector && MathBlockSingleElementaryVector.Find(source.Identity) is { } vector)
             {
@@ -307,7 +310,10 @@ internal sealed class MathBlockElementwiseForm
             }
             else
             {
-                RunUnaryRows(source.RowUnaryKernel, first, firstIsVector, c0, count, fill, values, valid);
+                var x = new MathBlockSimd.MixedRows(first, firstIsVector, c0);
+                MathBlockSpanKernels.RunGuardedRows(
+                    new MathBlockSpanKernels.UnaryRows<MathBlockSimd.MixedRows>(source.RowUnaryKernel, x),
+                    new ListSink(fill, values, valid), count);
             }
 
             return;
@@ -344,169 +350,32 @@ internal sealed class MathBlockElementwiseForm
                 return;
             }
 
-            RunBinaryRows(binary, first, second, firstIsVector, secondIsVector, c0, c1, count, fill, values, valid);
+            var rows = new MathBlockSpanKernels.BinaryRows<MathBlockSimd.MixedRows, MathBlockSimd.MixedRows>(
+                binary,
+                new MathBlockSimd.MixedRows(first, firstIsVector, c0),
+                new MathBlockSimd.MixedRows(second, secondIsVector, c1));
+            MathBlockSpanKernels.RunGuardedRows(rows, new ListSink(fill, values, valid), count);
             return;
         }
 
-        RunTernaryDomainRows(source.RowTernaryKernel, first, second, third, firstIsVector, secondIsVector, thirdIsVector, c0, c1, c2, count, fill, values, valid, domain);
+        var ternary = new MathBlockSpanKernels.TernaryRows(
+            source.RowTernaryKernel,
+            new MathBlockSimd.MixedRows(first, firstIsVector, c0),
+            new MathBlockSimd.MixedRows(second, secondIsVector, c1),
+            new MathBlockSimd.MixedRows(third, thirdIsVector, c2),
+            domain);
+        MathBlockSpanKernels.RunGuardedRows(ternary, new ListSink(fill, values, valid), count);
     }
 
-    private static void RunUnaryRows(
-        Func<float, float> unary,
-        ReadOnlySpan<float> first,
-        bool firstIsVector,
-        float c0,
-        int count,
-        float fill,
-        Span<float> values,
-        Span<bool> valid)
+    // The sink of the list evaluation, which writes the values or the validity and checks each row's arguments.
+    private readonly ref struct ListSink(float fill, Span<float> values, Span<bool> valid) : MathBlockSpanKernels.IRowSink
     {
-        var row = 0;
-        while (row < count)
-        {
-            try
-            {
-                for (; row < count; row++)
-                {
-                    var x = firstIsVector ? first[row] : c0;
-                    var computed = Math.IsFinite(x);
-                    var result = 0f;
-                    if (computed)
-                    {
-                        result = unary(x);
-                        computed = Math.IsFinite(result);
-                    }
-                    Store(row, computed, result, fill, values, valid);
-                }
-            }
-            catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
-            {
-                Store(row, false, 0f, fill, values, valid);
-                row++;
-            }
-        }
-    }
+        private readonly Span<float> _values = values;
+        private readonly Span<bool> _valid = valid;
 
-    private static void RunUnaryDomainRows(
-        Func<float, MathBlockDomainContext, float> unaryDomain,
-        ReadOnlySpan<float> first,
-        bool firstIsVector,
-        float c0,
-        int count,
-        float fill,
-        Span<float> values,
-        Span<bool> valid,
-        MathBlockDomainContext domain)
-    {
-        var row = 0;
-        while (row < count)
-        {
-            try
-            {
-                for (; row < count; row++)
-                {
-                    var x = firstIsVector ? first[row] : c0;
-                    var computed = Math.IsFinite(x);
-                    var result = 0f;
-                    if (computed)
-                    {
-                        result = unaryDomain(x, domain);
-                        computed = Math.IsFinite(result);
-                    }
-                    Store(row, computed, result, fill, values, valid);
-                }
-            }
-            catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
-            {
-                Store(row, false, 0f, fill, values, valid);
-                row++;
-            }
-        }
-    }
+        public static bool ChecksInputs => true;
 
-    private static void RunBinaryRows(
-        Func<float, float, float> binary,
-        ReadOnlySpan<float> first,
-        ReadOnlySpan<float> second,
-        bool firstIsVector,
-        bool secondIsVector,
-        float c0,
-        float c1,
-        int count,
-        float fill,
-        Span<float> values,
-        Span<bool> valid)
-    {
-        var row = 0;
-        while (row < count)
-        {
-            try
-            {
-                for (; row < count; row++)
-                {
-                    var x = firstIsVector ? first[row] : c0;
-                    var y = secondIsVector ? second[row] : c1;
-                    var computed = Math.IsFinite(x) && Math.IsFinite(y);
-                    var result = 0f;
-                    if (computed)
-                    {
-                        result = binary(x, y);
-                        computed = Math.IsFinite(result);
-                    }
-                    Store(row, computed, result, fill, values, valid);
-                }
-            }
-            catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
-            {
-                Store(row, false, 0f, fill, values, valid);
-                row++;
-            }
-        }
-    }
-
-    private static void RunTernaryDomainRows(
-        Func<float, float, float, MathBlockDomainContext, float> ternaryDomain,
-        ReadOnlySpan<float> first,
-        ReadOnlySpan<float> second,
-        ReadOnlySpan<float> third,
-        bool firstIsVector,
-        bool secondIsVector,
-        bool thirdIsVector,
-        float c0,
-        float c1,
-        float c2,
-        int count,
-        float fill,
-        Span<float> values,
-        Span<bool> valid,
-        MathBlockDomainContext domain)
-    {
-        var row = 0;
-        while (row < count)
-        {
-            try
-            {
-                for (; row < count; row++)
-                {
-                    var x = firstIsVector ? first[row] : c0;
-                    var y = secondIsVector ? second[row] : c1;
-                    var z = thirdIsVector ? third[row] : c2;
-                    var computed = Math.IsFinite(x) && Math.IsFinite(y) && Math.IsFinite(z);
-                    var result = 0f;
-                    if (computed)
-                    {
-                        result = ternaryDomain(x, y, z, domain);
-                        computed = Math.IsFinite(result);
-                    }
-                    Store(row, computed, result, fill, values, valid);
-                }
-            }
-            catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
-            {
-                Store(row, false, 0f, fill, values, valid);
-                row++;
-            }
-        }
+        public void Write(int row, bool computed, float result) => Store(row, computed, result, fill, _values, _valid);
     }
 
     private static void RunBlocks(

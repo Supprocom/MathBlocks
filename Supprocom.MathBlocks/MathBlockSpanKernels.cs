@@ -426,7 +426,12 @@ internal static partial class MathBlockSpanKernels
         if (source.Arity == MathBlockSampleSizes.Single)
         {
             if (source.UnaryDomainKernel is { } unaryDomain && !ReferenceEquals(options, MathBlockDomainOptions.Default))
-                RunUnaryDomainElementwiseRows(unaryDomain, inputs[0].AsVector().Span, context, fill, mode, output, rowValid);
+            {
+                var x = new MathBlockSimd.SpanRows(inputs[0].AsVector().Span);
+                RunGuardedRows(
+                    new UnaryDomainRows<MathBlockSimd.SpanRows>(unaryDomain, x, context),
+                    new ModeSink(mode, output, rowValid, fill), output.Length);
+            }
             else
                 RunUnaryElementwiseRows(source.RowUnaryKernel, inputs[0].AsVector().Span, fill, mode, output, rowValid);
             return;
@@ -454,7 +459,13 @@ internal static partial class MathBlockSpanKernels
         var v0IsVector = ReadArgument(in inputs[0], out var v0, out var c0);
         var v1IsVector = ReadArgument(in inputs[1], out var v1, out var c1);
         var v2IsVector = ReadArgument(in inputs[2], out var v2, out var c2);
-        RunTernaryDomainElementwiseRows(source.RowTernaryKernel, v0, c0, v0IsVector, v1, c1, v1IsVector, v2, c2, v2IsVector, context, fill, mode, output, rowValid);
+        var rows = new TernaryRows(
+            source.RowTernaryKernel,
+            new MathBlockSimd.MixedRows(v0, v0IsVector, c0),
+            new MathBlockSimd.MixedRows(v1, v1IsVector, c1),
+            new MathBlockSimd.MixedRows(v2, v2IsVector, c2),
+            context);
+        RunGuardedRows(rows, new ModeSink(mode, output, rowValid, fill), output.Length);
     }
 
     private static bool TryGetDirectTranscendentalUnary(
@@ -463,8 +474,8 @@ internal static partial class MathBlockSpanKernels
     {
         kernel = sourceIdentity switch
         {
-            "scalar.natural-logarithm@1" => RunNaturalLogarithmRows,
-            "scalar.exponential@1" => RunExponentialRows,
+            "scalar.natural-logarithm@1" => RunScalarRows<NaturalLogarithmFunction>,
+            "scalar.exponential@1" => RunScalarRows<ExponentialFunction>,
             _ => null
         };
         if (kernel is null && MathBlockSingleElementaryVector.Find(sourceIdentity) is { } vector)
@@ -486,43 +497,30 @@ internal static partial class MathBlockSpanKernels
             }
         };
 
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static void RunNaturalLogarithmRows(ReadOnlySpan<float> values, float fill, bool validityOnly, Span<float> output, Span<bool> rowValid)
+    // A function that a direct row loop calls without a delegate.
+    private interface IScalarFunction
     {
-        if (validityOnly)
-        {
-            for (var row = 0; row < output.Length; row++)
-                output[row] = Math.IsFinite(MathBlockScalar.NaturalLogarithm(values[row])) ? 1f : 0f;
-            return;
-        }
+        static abstract float Apply(float value);
+    }
 
-        if (rowValid.IsEmpty)
-        {
-            for (var row = 0; row < output.Length; row++)
-            {
-                var result = MathBlockScalar.NaturalLogarithm(values[row]);
-                output[row] = Math.IsFinite(result) ? result : fill;
-            }
+    private readonly struct NaturalLogarithmFunction : IScalarFunction
+    {
+        public static float Apply(float value) => MathBlockScalar.NaturalLogarithm(value);
+    }
 
-            return;
-        }
-
-        for (var row = 0; row < output.Length; row++)
-        {
-            var result = MathBlockScalar.NaturalLogarithm(values[row]);
-            var finite = Math.IsFinite(result);
-            output[row] = finite ? result : fill;
-            rowValid[row] = finite;
-        }
+    private readonly struct ExponentialFunction : IScalarFunction
+    {
+        public static float Apply(float value) => MathBlockScalar.Exponential(value);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static void RunExponentialRows(ReadOnlySpan<float> values, float fill, bool validityOnly, Span<float> output, Span<bool> rowValid)
+    private static void RunScalarRows<TFunction>(ReadOnlySpan<float> values, float fill, bool validityOnly, Span<float> output, Span<bool> rowValid)
+        where TFunction : struct, IScalarFunction
     {
         if (validityOnly)
         {
             for (var row = 0; row < output.Length; row++)
-                output[row] = Math.IsFinite(MathBlockScalar.Exponential(values[row])) ? 1f : 0f;
+                output[row] = Math.IsFinite(TFunction.Apply(values[row])) ? 1f : 0f;
             return;
         }
 
@@ -530,7 +528,7 @@ internal static partial class MathBlockSpanKernels
         {
             for (var row = 0; row < output.Length; row++)
             {
-                var result = MathBlockScalar.Exponential(values[row]);
+                var result = TFunction.Apply(values[row]);
                 output[row] = Math.IsFinite(result) ? result : fill;
             }
 
@@ -539,7 +537,7 @@ internal static partial class MathBlockSpanKernels
 
         for (var row = 0; row < output.Length; row++)
         {
-            var result = MathBlockScalar.Exponential(values[row]);
+            var result = TFunction.Apply(values[row]);
             var finite = Math.IsFinite(result);
             output[row] = finite ? result : fill;
             rowValid[row] = finite;
@@ -605,55 +603,50 @@ internal static partial class MathBlockSpanKernels
         Span<float> output,
         Span<bool> rowValid)
     {
-        var count = output.Length;
-        var row = 0;
-        while (row < count)
+        var sink = new ModeSink(mode, output, rowValid, fill);
+        if (firstIsVector && secondIsVector)
         {
-            try
-            {
-                if (firstIsVector && secondIsVector)
-                {
-                    for (; row < count; row++)
-                    {
-                        var result = binary(first[row], second[row]);
-                        StoreRow(mode, output, rowValid, row, Math.IsFinite(result), result, fill);
-                    }
-                }
-                else if (firstIsVector)
-                {
-                    for (; row < count; row++)
-                    {
-                        var result = binary(first[row], constantSecond);
-                        StoreRow(mode, output, rowValid, row, Math.IsFinite(result), result, fill);
-                    }
-                }
-                else
-                {
-                    for (; row < count; row++)
-                    {
-                        var result = binary(constantFirst, second[row]);
-                        StoreRow(mode, output, rowValid, row, Math.IsFinite(result), result, fill);
-                    }
-                }
-            }
-            catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
-            {
-                StoreRow(mode, output, rowValid, row, false, 0f, fill);
-                row++;
-            }
+            RunGuardedRows(
+                new BinaryRows<MathBlockSimd.SpanRows, MathBlockSimd.SpanRows>(
+                    binary, new MathBlockSimd.SpanRows(first), new MathBlockSimd.SpanRows(second)),
+                sink, output.Length);
+        }
+        else if (firstIsVector)
+        {
+            RunGuardedRows(
+                new BinaryRows<MathBlockSimd.SpanRows, MathBlockSimd.ConstantRows>(
+                    binary, new MathBlockSimd.SpanRows(first), new MathBlockSimd.ConstantRows(constantSecond)),
+                sink, output.Length);
+        }
+        else
+        {
+            RunGuardedRows(
+                new BinaryRows<MathBlockSimd.ConstantRows, MathBlockSimd.SpanRows>(
+                    binary, new MathBlockSimd.ConstantRows(constantFirst), new MathBlockSimd.SpanRows(second)),
+                sink, output.Length);
         }
     }
 
-    private static void RunUnaryDomainElementwiseRows(
-        Func<float, MathBlockDomainContext, float> unaryDomain,
-        ReadOnlySpan<float> values,
-        MathBlockDomainContext context,
-        float fill,
-        ElementwiseOutput mode,
-        Span<float> output,
-        Span<bool> rowValid)
+    // The function of one row of a guarded row loop. With checkInputs a row with a nonfinite argument gives NaN
+    // without a call.
+    internal interface IRowFunction
     {
-        var count = output.Length;
+        float Apply(int row, bool checkInputs);
+    }
+
+    // Where a guarded row loop writes a row, and whether its rows check their arguments.
+    internal interface IRowSink
+    {
+        static abstract bool ChecksInputs { get; }
+
+        void Write(int row, bool computed, float result);
+    }
+
+    // The rows of a function that can throw: a row whose call throws is invalid, and the loop goes on after it.
+    internal static void RunGuardedRows<TFunction, TSink>(TFunction function, TSink sink, int count)
+        where TFunction : struct, IRowFunction, allows ref struct
+        where TSink : struct, IRowSink, allows ref struct
+    {
         var row = 0;
         while (row < count)
         {
@@ -661,56 +654,90 @@ internal static partial class MathBlockSpanKernels
             {
                 for (; row < count; row++)
                 {
-                    var result = unaryDomain(values[row], context);
-                    StoreRow(mode, output, rowValid, row, Math.IsFinite(result), result, fill);
+                    var result = function.Apply(row, TSink.ChecksInputs);
+                    sink.Write(row, Math.IsFinite(result), result);
                 }
             }
             catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
             {
-                StoreRow(mode, output, rowValid, row, false, 0f, fill);
+                sink.Write(row, false, 0f);
                 row++;
             }
         }
     }
 
-    private static void RunTernaryDomainElementwiseRows(
-        Func<float, float, float, MathBlockDomainContext, float> ternaryDomain,
-        ReadOnlySpan<float> first,
-        float c0,
-        bool firstIsVector,
-        ReadOnlySpan<float> second,
-        float c1,
-        bool secondIsVector,
-        ReadOnlySpan<float> third,
-        float c2,
-        bool thirdIsVector,
-        MathBlockDomainContext context,
-        float fill,
-        ElementwiseOutput mode,
-        Span<float> output,
-        Span<bool> rowValid)
+    internal readonly ref struct UnaryRows<TX>(Func<float, float> function, TX x) : IRowFunction
+        where TX : struct, MathBlockSimd.IRows, allows ref struct
     {
-        var count = output.Length;
-        var row = 0;
-        while (row < count)
+        private readonly TX _x = x;
+
+        public float Apply(int row, bool checkInputs)
         {
-            try
-            {
-                for (; row < count; row++)
-                {
-                    var x = firstIsVector ? first[row] : c0;
-                    var y = secondIsVector ? second[row] : c1;
-                    var z = thirdIsVector ? third[row] : c2;
-                    var result = ternaryDomain(x, y, z, context);
-                    StoreRow(mode, output, rowValid, row, Math.IsFinite(result), result, fill);
-                }
-            }
-            catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
-            {
-                StoreRow(mode, output, rowValid, row, false, 0f, fill);
-                row++;
-            }
+            var a = _x[row];
+            return !checkInputs || Math.IsFinite(a) ? function(a) : float.NaN;
         }
+    }
+
+    internal readonly ref struct UnaryDomainRows<TX>(
+        Func<float, MathBlockDomainContext, float> function, TX x, MathBlockDomainContext context) : IRowFunction
+        where TX : struct, MathBlockSimd.IRows, allows ref struct
+    {
+        private readonly TX _x = x;
+
+        public float Apply(int row, bool checkInputs)
+        {
+            var a = _x[row];
+            return !checkInputs || Math.IsFinite(a) ? function(a, context) : float.NaN;
+        }
+    }
+
+    internal readonly ref struct BinaryRows<TX, TY>(Func<float, float, float> function, TX x, TY y) : IRowFunction
+        where TX : struct, MathBlockSimd.IRows, allows ref struct
+        where TY : struct, MathBlockSimd.IRows, allows ref struct
+    {
+        private readonly TX _x = x;
+        private readonly TY _y = y;
+
+        public float Apply(int row, bool checkInputs)
+        {
+            var a = _x[row];
+            var b = _y[row];
+            return !checkInputs || (Math.IsFinite(a) && Math.IsFinite(b)) ? function(a, b) : float.NaN;
+        }
+    }
+
+    internal readonly ref struct TernaryRows(
+        Func<float, float, float, MathBlockDomainContext, float> function,
+        MathBlockSimd.MixedRows x,
+        MathBlockSimd.MixedRows y,
+        MathBlockSimd.MixedRows z,
+        MathBlockDomainContext context) : IRowFunction
+    {
+        private readonly MathBlockSimd.MixedRows _x = x;
+        private readonly MathBlockSimd.MixedRows _y = y;
+        private readonly MathBlockSimd.MixedRows _z = z;
+
+        public float Apply(int row, bool checkInputs)
+        {
+            var a = _x[row];
+            var b = _y[row];
+            var c = _z[row];
+            return !checkInputs || (Math.IsFinite(a) && Math.IsFinite(b) && Math.IsFinite(c))
+                ? function(a, b, c, context)
+                : float.NaN;
+        }
+    }
+
+    // The sink of the span evaluators, whose arguments are valid.
+    private readonly ref struct ModeSink(ElementwiseOutput mode, Span<float> output, Span<bool> rowValid, float fill) : IRowSink
+    {
+        private readonly Span<float> _output = output;
+        private readonly Span<bool> _rowValid = rowValid;
+
+        public static bool ChecksInputs => false;
+
+        public void Write(int row, bool computed, float result) =>
+            StoreRow(mode, _output, _rowValid, row, computed, result, fill);
     }
 
     private static void StoreRow(ElementwiseOutput mode, Span<float> output, Span<bool> rowValid, int row, bool computed, float result, float fill)
