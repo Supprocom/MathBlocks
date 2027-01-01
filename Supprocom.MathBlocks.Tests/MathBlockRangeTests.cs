@@ -75,6 +75,52 @@ public sealed class MathBlockRangeTests
         Assert.True(float.IsFinite(finiteMatrix[0, 0]));
     }
 
+    /// <summary>
+    /// Verifies the covariance that the two series' own scales alone give as 0: beside 1e20, the deviations 1e-30 and -1e-30 vanish when scaled.
+    /// </summary>
+    [Fact]
+    public void CovarianceOfTinyPairsBesideHugeValuesIsKept() =>
+        Assert.Equal(5e-31f, MathBlockStatistics.PopulationCovariance([1e20f, -1e20f, 1e-30f, -1e-30f], [0f, 0f, 1f, -1f]));
+
+    /// <summary>
+    /// Verifies the covariance and slopes of windows whose large pairs cancel, where the definition's own products lose bits.
+    /// </summary>
+    [Fact]
+    public void PairStatisticsOfCancellingLargePairsKeepTheDefinitionsBits()
+    {
+        var (x, y) = CancellingPairs8();
+        // 0x1.55f1b8p-122 and 0x1.2eb992p-112
+        AssertBits(0x02AAF8DC, MathBlockStatistics.PopulationCovariance(x, y));
+        AssertBits(0x07975CC9, MathBlockStatistics.LinearSlope(x, y));
+        (x, y) = CancellingPairs60();
+        // -0x1.630020p-116
+        AssertBits(0x85B18010, MathBlockStatistics.LinearSlope(x, y));
+    }
+
+    private static void AssertBits(uint expected, float actual) => Assert.Equal(expected, BitConverter.SingleToUInt32Bits(actual));
+
+    /// <summary>Large pairs that cancel exactly beside far smaller ones, which the definition, taking no shift, multiplies into subnormals.</summary>
+    internal static (float[] X, float[] Y) CancellingPairs8()
+    {
+        // X = 0x1.80c6c8p-5, u = 0x1.a780fap-66, v = 0x1.7a14acp-57
+        float X = F(0x3D406364), u = F(0x1ED3C07D), v = F(0x233D0A56);
+        // Y = 0x1.7b5a3ep-8, s = 0x1.336052p-63, t = 0x1.cdb7fep-64
+        float Y = F(0x3BBDAD1F), s = F(0x2019B029), t = F(0x1FE6DBFF);
+        return ([X, -X, X, -X, u, -u, v, -v], [Y, Y, -Y, -Y, s, -s, t, -t]);
+    }
+
+    /// <summary>The same with rests that cancel too, followed by 52 zeros.</summary>
+    internal static (float[] X, float[] Y) CancellingPairs60()
+    {
+        // X = 0x1.4da4fap-6, u = 0x1.27ac44p-57, v = 0x1.27b0e2p-57
+        float X = F(0x3CA6D27D), u = F(0x2313D622), v = F(0x2313D871);
+        // Y = 0x1.b8a1acp-7, s = 0x1.0512bep-55
+        float Y = F(0x3C5C50D6), s = F(0x2402895F);
+        return ([X, -X, X, -X, u, -u, v, -v, .. new float[52]], [Y, Y, -Y, -Y, s, -s, -s, s, .. new float[52]]);
+    }
+
+    private static float F(uint bits) => BitConverter.UInt32BitsToSingle(bits);
+
     /// <summary>The line through (0, -3e38) and (4, 3e38), and a tiny-x / huge-y line whose intercept stays in range.</summary>
     [Fact]
     public void SlopeAndInterceptOfLargeValuesAreFinite()

@@ -28,7 +28,7 @@ public static partial class MathBlockOpenMath
     public static int GetUtf8ByteCount(MathBlockProgram program)
     {
         ArgumentNullException.ThrowIfNull(program);
-        return GetUtf8ByteCountCore(program, SelectProfile(program, PublishedProfiles));
+        return ExportUtf8Core(program, SelectProfile(program, PublishedProfiles)).Length;
     }
 
     /// <summary>Gets the exact canonical UTF-8 byte count in the specified profile.</summary>
@@ -37,7 +37,7 @@ public static partial class MathBlockOpenMath
         MathBlockOpenMathProfileDescriptor profile)
     {
         RequireExportProfile(program, profile);
-        return GetUtf8ByteCountCore(program, profile);
+        return ExportUtf8Core(program, profile).Length;
     }
 
     /// <summary>Tries to write canonical UTF-8 into a supplied destination.</summary>
@@ -137,80 +137,42 @@ public static partial class MathBlockOpenMath
         RequireProfileOperations(program, profile);
     }
 
+    // Every writer makes the whole document in memory first: nothing reaches a destination when the program cannot be written.
     private static byte[] ExportUtf8Core(
         MathBlockProgram program,
         MathBlockOpenMathProfileDescriptor profile)
     {
-        var byteCount = GetUtf8ByteCountCore(program, profile);
-        var result = new byte[byteCount];
-        using var stream = new MemoryStream(result, 0, result.Length, true, true);
-        using var writer = XmlWriter.Create(stream, CreateWriterSettings(StrictUtf8));
-        WriteDocument(writer, program, profile);
-        writer.Flush();
-        return result;
+        using var stream = new MemoryStream();
+        using (var writer = XmlWriter.Create(stream, CreateWriterSettings(StrictUtf8)))
+            WriteDocument(writer, program, profile);
+        return stream.ToArray();
     }
 
-    private static int GetUtf8ByteCountCore(
-        MathBlockProgram program,
-        MathBlockOpenMathProfileDescriptor profile)
-    {
-        using var stream = new CountingWriteStream();
-        using var writer = XmlWriter.Create(stream, CreateWriterSettings(StrictUtf8));
-        WriteDocument(writer, program, profile);
-        writer.Flush();
-        return stream.ByteCount;
-    }
-
-    private static unsafe bool TryWriteUtf8Core(
+    private static bool TryWriteUtf8Core(
         MathBlockProgram program,
         MathBlockOpenMathProfileDescriptor profile,
         Span<byte> destination,
         out int bytesWritten)
     {
-        var byteCount = GetUtf8ByteCountCore(program, profile);
-        if (destination.Length < byteCount)
-        {
-            bytesWritten = 0;
-            return false;
-        }
-
-        fixed (byte* pointer = destination)
-        {
-            using var stream = new UnmanagedMemoryStream(
-                pointer,
-                0,
-                byteCount,
-                FileAccess.Write);
-            using var writer = XmlWriter.Create(stream, CreateWriterSettings(StrictUtf8));
-            WriteDocument(writer, program, profile);
-            writer.Flush();
-        }
-
-        bytesWritten = byteCount;
-        return true;
+        var document = ExportUtf8Core(program, profile);
+        var fits = document.AsSpan().TryCopyTo(destination);
+        bytesWritten = fits ? document.Length : 0;
+        return fits;
     }
 
     private static void WriteUtf8Core(
         MathBlockProgram program,
         MathBlockOpenMathProfileDescriptor profile,
-        IBufferWriter<byte> destination)
-    {
-        _ = GetUtf8ByteCountCore(program, profile);
-        using var stream = new BufferWriterStream(destination);
-        using var writer = XmlWriter.Create(stream, CreateWriterSettings(StrictUtf8));
-        WriteDocument(writer, program, profile);
-        writer.Flush();
-    }
+        IBufferWriter<byte> destination) =>
+        destination.Write(ExportUtf8Core(program, profile));
 
     private static void WriteUtf8Core(
         MathBlockProgram program,
         MathBlockOpenMathProfileDescriptor profile,
         Stream destination)
     {
-        _ = GetUtf8ByteCountCore(program, profile);
-        using var writer = XmlWriter.Create(destination, CreateWriterSettings(StrictUtf8));
-        WriteDocument(writer, program, profile);
-        writer.Flush();
+        destination.Write(ExportUtf8Core(program, profile));
+        destination.Flush();
     }
 
     private static void WriteCore(
@@ -218,109 +180,13 @@ public static partial class MathBlockOpenMath
         MathBlockOpenMathProfileDescriptor profile,
         TextWriter destination)
     {
-        _ = GetUtf8ByteCountCore(program, profile);
-        using var writer = XmlWriter.Create(destination, CreateWriterSettings());
-        WriteDocument(writer, program, profile);
-        writer.Flush();
+        destination.Write(ExportCharacters(program, profile));
+        destination.Flush();
     }
 
-    private sealed class CountingWriteStream : Stream
-    {
-        public int ByteCount { get; private set; }
-
-        public override bool CanRead => false;
-        public override bool CanSeek => false;
-        public override bool CanWrite => true;
-        public override long Length => ByteCount;
-        public override long Position
-        {
-            get => ByteCount;
-            set => throw new NotSupportedException();
-        }
-
-        public override void Flush()
-        {
-        }
-
-        public override void Write(byte[] buffer, int offset, int count)
-        {
-            ArgumentNullException.ThrowIfNull(buffer);
-            ArgumentOutOfRangeException.ThrowIfNegative(offset);
-            ArgumentOutOfRangeException.ThrowIfNegative(count);
-            if (offset > buffer.Length - count)
-                throw new ArgumentException("The buffer range is invalid.", nameof(buffer));
-            ByteCount = checked(ByteCount + count);
-        }
-
-        public override void Write(ReadOnlySpan<byte> buffer) =>
-            ByteCount = checked(ByteCount + buffer.Length);
-
-        public override void WriteByte(byte value) => ByteCount = checked(ByteCount + 1);
-
-        public override int Read(byte[] buffer, int offset, int count) =>
-            throw new NotSupportedException();
-
-        public override long Seek(long offset, SeekOrigin origin) =>
-            throw new NotSupportedException();
-
-        public override void SetLength(long value) => throw new NotSupportedException();
-    }
-
-    private sealed class BufferWriterStream(IBufferWriter<byte> destination) : Stream
-    {
-        public override bool CanRead => false;
-        public override bool CanSeek => false;
-        public override bool CanWrite => true;
-        public override long Length => throw new NotSupportedException();
-        public override long Position
-        {
-            get => throw new NotSupportedException();
-            set => throw new NotSupportedException();
-        }
-
-        public override void Flush()
-        {
-        }
-
-        public override void Write(byte[] buffer, int offset, int count)
-        {
-            ArgumentNullException.ThrowIfNull(buffer);
-            ArgumentOutOfRangeException.ThrowIfNegative(offset);
-            ArgumentOutOfRangeException.ThrowIfNegative(count);
-            if (offset > buffer.Length - count)
-                throw new ArgumentException("The buffer range is invalid.", nameof(buffer));
-            Write(buffer.AsSpan(offset, count));
-        }
-
-        public override void Write(ReadOnlySpan<byte> buffer)
-        {
-            while (!buffer.IsEmpty)
-            {
-                var target = destination.GetSpan(buffer.Length);
-                if (target.IsEmpty)
-                    throw new InvalidOperationException("The buffer writer returned an empty span.");
-                var count = Math.Min(target.Length, buffer.Length);
-                buffer[..count].CopyTo(target);
-                destination.Advance(count);
-                buffer = buffer[count..];
-            }
-        }
-
-        public override void WriteByte(byte value)
-        {
-            var target = destination.GetSpan(1);
-            if (target.IsEmpty)
-                throw new InvalidOperationException("The buffer writer returned an empty span.");
-            target[0] = value;
-            destination.Advance(1);
-        }
-
-        public override int Read(byte[] buffer, int offset, int count) =>
-            throw new NotSupportedException();
-
-        public override long Seek(long offset, SeekOrigin origin) =>
-            throw new NotSupportedException();
-
-        public override void SetLength(long value) => throw new NotSupportedException();
-    }
+    // An array, because TextWriter passes array-backed memory on to its asynchronous overloads.
+    private static char[] ExportCharacters(
+        MathBlockProgram program,
+        MathBlockOpenMathProfileDescriptor profile) =>
+        StrictUtf8.GetChars(ExportUtf8Core(program, profile));
 }

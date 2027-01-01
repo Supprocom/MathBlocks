@@ -121,6 +121,47 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// The root mean square of the error against the median of all pair averages stays below the given share of the standard
+    /// deviation of the exact values, over windows that do not overlap; the measured ratios are written to the test output.
+    /// </summary>
+    /// <param name="kind">The kind of noise.</param>
+    /// <param name="bound">The share of the standard deviation that the error stays below.</param>
+    [Theory]
+    [InlineData("uniform", 0.2)]
+    [InlineData("normal", 0.2)]
+    [InlineData("student-t", 0.2)]
+    [InlineData("exponential", 0.2)]
+    public void ErrorIsBelowTheBoundShareOfTheVariationOfTheExactValue(string kind, double bound)
+    {
+        const int Windows = 400;
+        var lines = new List<string>();
+        var within = true;
+        // Width 17 is the first that is not exact.
+        foreach (var width in new[] { Samples + 1, 24, 89, 256 })
+        {
+            var series = NoiseSeries(kind, Windows * width, 41 + width);
+            var values = Run(series, width);
+            var scratch = new float[width];
+            var results = new float[Windows];
+            var exact = new float[Windows];
+            for (var window = 0; window < Windows; window++)
+            {
+                var start = window * width;
+                results[window] = values[start + width - 1];
+                exact[window] = ExactPairAverageMedian(series.AsSpan(start, width), scratch);
+            }
+
+            var ratio = ErrorOverExactVariation(results, exact);
+            lines.Add($"{kind} w={width}: error {ratio:G3} of the exact value's standard deviation");
+            within &= ratio < bound;
+        }
+
+        var text = string.Join(Environment.NewLine, lines);
+        output.WriteLine(text);
+        Assert.True(within, text);
+    }
+
+    /// <summary>
     /// Two levels with small noise, in shares near the two at which the median jumps between a level and the level between them
     /// (0.293 and 0.707): the largest error over the window's spread stays at or below NearJumpError.
     /// </summary>
@@ -271,6 +312,7 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
                     width,
                     Pointer.Box(sortedPointer, typeof(float*)),
                     Pointer.Box(null, typeof(ulong*)),
+                    0,
                     0,
                     width - 1
                 ])!;

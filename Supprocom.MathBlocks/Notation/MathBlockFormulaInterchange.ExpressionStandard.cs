@@ -306,6 +306,12 @@ public static partial class MathBlockFormulaInterchange
             parts.Add(state.Builder.Apply("vector.pair", 1, entries[index], entries[index + 1]));
         if (entries.Length % 2 != 0)
             parts[^1] = state.Builder.Apply("vector.append", 1, parts[^1], entries[^1]);
+        return Concatenate(state, parts);
+    }
+
+    // The vectors one after the other, joined in pairs, so that each element is copied a logarithmic number of times.
+    private static int Concatenate(VisibleExpressionState state, IReadOnlyList<int> parts)
+    {
         // UGG override: UGG7001
         // Why: pairwise concatenation (two by two, logarithmic copy depth) terminates once all parts are reduced to parts[0].
         while (parts.Count > 1)
@@ -329,21 +335,8 @@ public static partial class MathBlockFormulaInterchange
     // A matrix of the given row vectors, which all have the given number of elements (0 when the type does not say).
     private static int JoinRows(VisibleExpressionState state, MathBlockFormulaSymbol symbol, int[] rows, int columns)
     {
-        int result;
-        // UGG override: UGG7001
-        // Why: matrix.stack-rows requires at least two rows, so a single-row matrix is formed with matrix.outer-product by [1].
-        if (rows.Length == 1)
-        {
-            // 1 times each element is that element, bit for bit.
-            var one = state.Builder.Apply("vector.repeat", 1, Number(state, 1f), Number(state, 1f));
-            result = ApplyElement(state, symbol, "matrix.outer-product", 1, one, rows[0]);
-        }
-        else
-        {
-            result = ApplyElement(state, symbol, "matrix.stack-rows", 1, rows[0], rows[1]);
-            for (var row = BinaryArity; row < rows.Length; row++)
-                result = ApplyElement(state, symbol, "matrix.append-row", 1, result, rows[row]);
-        }
+        var width = columns > 0 ? Number(state, columns) : state.Builder.Apply("vector.length", 1, rows[0]);
+        var result = ApplyElement(state, symbol, "matrix.reshape", 1, Concatenate(state, rows), Number(state, rows.Length), width);
         state.SetShape(result, rows.Length, columns);
         return result;
     }
@@ -528,18 +521,12 @@ public static partial class MathBlockFormulaInterchange
         int depth)
     {
         var outer = state.Active;
-        var known = new HashSet<string>(state.Ids.Keys, StringComparer.Ordinal);
+        var known = state.Ids;
+        state.Ids = new Dictionary<string, int>(known, StringComparer.Ordinal);
         state.Active = active;
         var result = ParseExpression(element, state, format, depth + BinaryArity);
         state.Active = outer;
-        var added = new List<string>();
-        foreach (var id in state.Ids.Keys)
-        {
-            if (!known.Contains(id))
-                added.Add(id);
-        }
-        foreach (ref readonly var id in CollectionsMarshal.AsSpan(added))
-            state.Ids.Remove(id);
+        state.Ids = known;
         return result;
     }
 }

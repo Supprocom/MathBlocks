@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Reflection;
 using Xunit.Abstractions;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowMaskedTestSupport;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
@@ -31,6 +32,23 @@ public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
                 Windowed.Get($"window-valid.{source}"),
                 MaskedForm(source),
                 MaskedValidity(source));
+    }
+
+    /// <summary>Verifies the source numbers that the card takes for masked forms are those of the sources that have one.</summary>
+    [Fact]
+    public void TheSourceNumbersWithAMaskedFormAreThoseOfTheMaskedSources()
+    {
+        var assembly = typeof(MathBlockCatalog).Assembly;
+        var sources = (string[])assembly.GetType("Supprocom.MathBlocks.WindowMaskedMathBlocks", throwOnError: true)!
+            .GetField("Sources", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+        var hasMaskedForm = assembly.GetType("Supprocom.MathBlocks.MathBlockWindowSource", throwOnError: true)!
+            .GetMethod("HasMaskedForm")!;
+        var firstMasked = (int)hasMaskedForm.DeclaringType!
+            .GetField("FirstMasked", BindingFlags.Static | BindingFlags.NonPublic)!.GetRawConstantValue()!;
+
+        Assert.Equal(
+            sources.Select(source => Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.GetOperation($"window.{source}@1").Opcode / 2).Order(),
+            Enumerable.Range(0, firstMasked).Where(number => (bool)hasMaskedForm.Invoke(null, [number])!));
     }
 
     /// <summary>Gets the admitted sources in usage order.</summary>

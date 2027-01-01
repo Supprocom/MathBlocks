@@ -85,9 +85,8 @@ internal static partial class ProbabilityMathBlocks
         bool requireDimensionlessInput = false)
     {
         MathBlockTypeResolver resolver = types => DimensionlessVectorType(types, requireDimensionlessInput);
-        return MathBlockOperationFactory.Create(
+        return MathBlockOperationFactory.CreateKernel(
             identifier, 1, resolver,
-            inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
             [sample], MathBlockValue.Vector(expected), 3e-5f, 32);
     }
 

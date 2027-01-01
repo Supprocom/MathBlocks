@@ -67,22 +67,6 @@ public sealed class MathBlockBufferSizeTests
         Assert.Equal(values, (int[])copy.Invoke(null, [values])!);
     }
 
-    /// <summary>Verifies a number one limb longer than the first capacity keeps every bit.</summary>
-    [Fact]
-    public void ANumberOneLimbLongerThanTheFirstCapacityKeepsItsBits()
-    {
-        var natural = typeof(MathBlockFormulaInterchange).GetNestedType("Natural", BindingFlags.NonPublic)!;
-        var number = Activator.CreateInstance(natural, nonPublic: true)!;
-        var multiplyAdd = natural.GetMethod("MultiplyAdd")!;
-
-        _ = multiplyAdd.Invoke(number, [1u, 1u]);
-        for (var step = 0; step < 5; step++)
-            _ = multiplyAdd.Invoke(number, [1u << 31, 0u]);
-
-        // 2^155: five limbs of 32 bits.
-        Assert.Equal(156, (int)natural.GetProperty("BitLength")!.GetValue(number)!);
-    }
-
     /// <summary>Verifies a failure that no list names gets the general code, with its own message.</summary>
     [Theory]
     [InlineData(typeof(MathBlockFormulaInterchange), "CreateDiagnostic", typeof(FormatException))]

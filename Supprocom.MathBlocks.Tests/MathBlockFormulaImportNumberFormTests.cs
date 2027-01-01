@@ -298,6 +298,18 @@ public sealed class MathBlockFormulaImportNumberFormTests(ITestOutputHelper outp
         return new string(result, position, result.Length - position);
     }
 
+    /// <summary>Verifies the sign of a zero: a negative value that rounds to zero keeps its sign, a rational with numerator zero has none.</summary>
+    [Theory]
+    [InlineData(" type=\"e-notation\"", "-1<sep/>-60", int.MinValue)]
+    [InlineData(" type=\"e-notation\"", "-1<sep/>-1000000000000", int.MinValue)]
+    [InlineData(" type=\"e-notation\"", "-0<sep/>5", int.MinValue)]
+    [InlineData(" type=\"rational\"", "-1<sep/>1000000000000000000000000000000000000000000000000000000000000", int.MinValue)]
+    [InlineData(" type=\"rational\"", "0<sep/>-5", 0)]
+    [InlineData(" type=\"rational\"", "-0<sep/>5", 0)]
+    [InlineData(" base=\"16\"", "-0.00000000000000000000000000000000000000001", int.MinValue)]
+    public void ZeroKeepsTheSignItsFormGivesIt(string attributes, string content, int expected) =>
+        Assert.Equal(expected, Bits(Cn(attributes, content)));
+
     /// <summary>Verifies the refusals for rationals.</summary>
     [Theory]
     [InlineData("1<sep/>0", "denominator")]

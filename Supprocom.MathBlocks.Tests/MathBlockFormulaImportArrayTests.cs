@@ -260,6 +260,56 @@ public sealed class MathBlockFormulaImportArrayTests
         CheckInvalid(A("arith1", "root", Y), Vectors());
     }
 
+    /// <summary>Verifies that a function of a matrix takes the same number of nodes for any number of rows, and gives each entry's value.</summary>
+    [Fact]
+    public void AFunctionOfAMatrixTakesTheSameNodesForAnyNumberOfRows()
+    {
+        var scalar = MathBlockFormulaInterchange.Import(
+            Element(A("transc1", "sin", S)),
+            MathBlockFormulaFormat.ContentMathMl,
+            Types(Values(("s", Scalar(0f)))),
+            "result").Program;
+        var nodes = new List<int>();
+        foreach (var rows in new[] { 3, 300 })
+        {
+            var entries = Enumerable.Range(0, rows * 2).Select(index => (index * 0.37f) - 5f).ToArray();
+            var inputs = Values(("a", Matrix(rows, 2, entries)));
+            var program = MathBlockFormulaInterchange.Import(
+                Element(A("transc1", "sin", A2)),
+                MathBlockFormulaFormat.ContentMathMl,
+                Types(inputs),
+                "result").Program;
+            nodes.Add(program.PlanNodes.Count);
+            var result = program.Evaluate(inputs)["result"];
+            Assert.Equal(rows, result.AsMatrix().Rows);
+            Assert.Equal(2, result.AsMatrix().Columns);
+            Assert.Equal(entries.SelectMany(entry => Bits(scalar.Evaluate(Values(("s", Scalar(entry))))["result"])), Bits(result));
+        }
+
+        Assert.Equal(nodes[0], nodes[1]);
+    }
+
+    /// <summary>Verifies that one entry outside the domain makes the whole matrix invalid.</summary>
+    [Fact]
+    public void OneEntryOutsideTheDomainMakesTheMatrixInvalid() =>
+        CheckInvalid(A("transc1", "ln", A2), Values(("a", Matrix(2, 2, 1f, 2f, -1f, 4f))));
+
+    /// <summary>Verifies a function of a matrix whose type says neither the rows nor the columns.</summary>
+    [Fact]
+    public void AFunctionOfAMatrixOfUnknownShapeHasTheShapeOfTheMatrix()
+    {
+        var inputs = Values(("a", Matrix(3, 2, 1f, 4f, 9f, 16f, 25f, 36f)));
+        var types = new Dictionary<string, MathBlockType>(StringComparer.Ordinal) { ["a"] = MathBlockType.Matrix() };
+        foreach (var (format, write) in Forms)
+        {
+            var program = MathBlockFormulaInterchange.Import(write(A("arith1", "root", A2)), format, types, "result").Program;
+            var result = program.Evaluate(inputs)["result"].AsMatrix();
+            Assert.Equal(3, result.Rows);
+            Assert.Equal(2, result.Columns);
+            Assert.Equal([1f, 2f, 3f, 4f, 5f, 6f], result.ToArray());
+        }
+    }
+
     /// <summary>Verifies max and min of vectors element by element.</summary>
     [Fact]
     public void MaximumAndMinimumOfVectorsAreElementwise()

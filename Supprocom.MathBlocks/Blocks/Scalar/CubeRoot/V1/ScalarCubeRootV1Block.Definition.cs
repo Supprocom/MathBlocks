@@ -8,12 +8,8 @@ internal static partial class ScalarMathBlocks
         {
             var operation = MathBlockOperationFactory.ScalarUnary("scalar.cube-root", MathBlockScalar.CubeRoot, -8f, -2f, MathBlockTypeRules.CubeRootScalar);
             // The same evaluation with the Newton step count of the domain options; the unary kernel is the default's.
-            operation.DomainEvaluator = (inputs, domain) =>
-            {
-                MathBlockTypeResolver resolver = MathBlockTypeRules.CubeRootScalar;
-                var outputType = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-                return MathBlockValue.Scalar(MathBlockScalar.CubeRoot(inputs[0].AsScalar(), domain.Options.CubeRootNewtonSteps), outputType.Unit);
-            };
+            operation.Evaluator = (inputs, outputType, context) =>
+                MathBlockValue.Scalar(MathBlockScalar.CubeRoot(inputs[0].AsScalar(), context.Options.CubeRootNewtonSteps), outputType.Unit);
             operation.UnaryDomainKernel = static (value, domain) => MathBlockScalar.CubeRoot(value, domain.Options.CubeRootNewtonSteps);
             return operation;
         });

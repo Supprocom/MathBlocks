@@ -13,5 +13,5 @@ internal static partial class GraphMathBlocks
         return MathBlockType.Vector(types[0].Unit, types[0].Rows);
     }
 
-    private static MathBlockOperation CreateShortestPaths() => MathBlockOperationFactory.Create("graph.undirected-shortest-paths", 2, ShortestPathsType, inputs => MathBlockSpanKernels.EvaluateValue("graph.undirected-shortest-paths@1", ShortestPathsType, inputs, MathBlockDomainOptions.Default), [path, MathBlockValue.Scalar(0f)], MathBlockValue.Vector([0f, 1f, 3f]), performanceIterations: 4);
+    private static MathBlockOperation CreateShortestPaths() => MathBlockOperationFactory.CreateKernel("graph.undirected-shortest-paths", 2, ShortestPathsType, [path, MathBlockValue.Scalar(0f)], MathBlockValue.Vector([0f, 1f, 3f]), performanceIterations: 4);
 }

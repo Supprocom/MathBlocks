@@ -34,9 +34,10 @@ public static partial class MathBlockGraphMath
             start[vertex + 1] += start[vertex];
         // The pairs are sorted, so every list is filled in ascending order.
         var neighbours = new int[pairs.Length];
-        var next = new int[ids.Length];
+        // The degrees have been read; their array now counts the neighbours filled in.
+        Array.Clear(degrees);
         for (var index = 0; index < pairs.Length; index++)
-            neighbours[start[sources[index]] + next[sources[index]]++] = targets[index];
+            neighbours[start[sources[index]] + degrees[sources[index]]++] = targets[index];
 
         var count = 0L;
         for (var index = 0; index < pairs.Length; index++)

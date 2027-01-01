@@ -12,7 +12,7 @@ public static partial class MathBlockGeometry
         var largest = 0f;
         foreach (ref readonly var edge in (ReadOnlySpan<MathBlockPoint>)[oppositeFirst, toSecond, toThird])
             largest = MathBlockSquareScale.Larger(MathBlockSquareScale.Larger(largest, edge.X), edge.Y);
-        var scale = MathBlockSquareScale.Of(largest);
+        var scale = MathBlockScale.Of(largest);
         oppositeFirst = new MathBlockPoint(oppositeFirst.X * scale, oppositeFirst.Y * scale);
         toSecond = new MathBlockPoint(toSecond.X * scale, toSecond.Y * scale);
         toThird = new MathBlockPoint(toThird.X * scale, toThird.Y * scale);

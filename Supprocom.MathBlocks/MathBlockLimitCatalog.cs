@@ -86,7 +86,8 @@ internal static class MathBlockLimitCatalog
             "the fill of the values form is the last input, inputs[arity], a Scalar slot with the source result unit of which CUDA reads only scalar_value; the validity form has no fill input"));
     }
 
-    // One record per window form: the largest width whose scratch for one block of the default block size fits int byte offsets.
+    // One record per window form: the largest width whose scratch for one block fits int byte offsets, which follows
+    // from the block size, or the smaller one at which the form's arithmetic ends (MathBlockWindowWidth).
     private static void AddWindowWidths(List<MathBlockLimit> limits)
     {
         foreach (var feature in WindowCudaBlockCatalog.Features)
@@ -102,6 +103,15 @@ internal static class MathBlockLimitCatalog
                 continue;
             }
 
+            if (maximum == MathBlockWindowWidth.Largest(source))
+            {
+                limits.Add(new MathBlockLimit(
+                    "cuda.window.maximum-width", feature.Identity, MathBlockLimitKind.Fixed, MathBlockLimitDevice.All,
+                    1, maximum, maximum, "rows", null, NoDrivers,
+                    "the largest width at which the arithmetic of this form is exact or within its stated error; the plan throws above it, and every row of a wider window is invalid on CoreCLR and on CUDA"));
+                continue;
+            }
+
             limits.Add(new MathBlockLimit(
                 "cuda.window.maximum-width", feature.Identity, MathBlockLimitKind.Derived, MathBlockLimitDevice.Cuda,
                 1, maximum, maximum, "rows", null, ["cuda.device-module.dispatcher-block-size"],
@@ -110,7 +120,7 @@ internal static class MathBlockLimitCatalog
     }
 
     // The width limit of the plan: the scratch values of one thread times 4 bytes times the block size must not
-    // exceed int.MaxValue.
+    // exceed int.MaxValue, and the width must not pass the source's arithmetic.
     internal static long MaximumWindowWidth(int source, int blockSize) => WindowCudaBlockCatalog.MaximumWidth(source, blockSize);
 
     private static void AddFused(List<MathBlockLimit> limits)

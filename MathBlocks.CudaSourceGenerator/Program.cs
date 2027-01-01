@@ -103,6 +103,9 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
 
     // Functions that one unit calls and a later unit defines.
     private const string ForwardDeclarations =
+        "// Defined in the Statistics unit.\n" +
+        "__device__ float mathblocks_square_scale(float largest, int high_exponent);\n" +
+        "__device__ float mathblocks_scaled_sum(const float* values, int count, float scale);\n" +
         "// Defined in the Window unit.\n" +
         "__device__ float mathblocks_pseudomedian_of_sorted(float* sorted, int count);\n" +
         "__device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_FromSingle_b6df1c6fa35ace59(unsigned int f);\n" +
@@ -175,15 +178,18 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                     "Order/MathBlockRankSet.cs", "Order/MathBlockOrderStatistic.cs",
                     "Distance/MathBlockDistanceWindow.cs", "Order/MathBlockPseudomedian.cs",
                     "Order/MathBlockTheilSen.cs",
-                    "SoftDouble/MathBlockSoftDouble.cs", "Accurate/MathBlockWindowAccurateSegment.cs"]
+                    "SoftDouble/MathBlockSoftDouble.cs", "Accurate/MathBlockWindowAccurateSum.cs", "MathBlockWindowSource.cs", "MathBlockWindowTile.cs", "MathBlockWindowWidth.cs"]
                 : string.Equals(unit.Name, "Scalar", StringComparison.Ordinal) ? ["Single/MathBlockSingleElementary.cs"]
+                : string.Equals(unit.Name, "Statistics", StringComparison.Ordinal) ? ["../MathBlockSampleSizes.cs", "Bits/MathBlockBits32.cs",
+                    "Statistics/MathBlockScale.cs", "Statistics/MathBlockPairMoments.cs"]
                 : [];
             var result = coreFiles.Length > 0
                 ? CudaTranspiler.TranspileFiles(
                     [unitPath, .. coreFiles.Select(coreFile => Path.Combine(options.TranslationRoot, "..", "..", "Supprocom.MathBlocks", "Core", coreFile)),
                         // The card's bodies of shared functions whose CoreCLR form the translator does not map.
-                        .. string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockBitCount.cs")]
+                        .. string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockBitCount.cs"), Path.Combine(options.TranslationRoot, "Shared", "MathBlockWindowRoot.cs")]
                         : string.Equals(unit.Name, "Scalar", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockSoftDoubleExternals.cs")]
+                        : string.Equals(unit.Name, "Statistics", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockSquareRoot.cs")]
                         : Array.Empty<string>()],
                     options: transpilationOptions)
                 : CudaTranspiler.TranspileFile(unitPath, options: transpilationOptions);

@@ -11,5 +11,5 @@ internal static partial class StructuralMathBlocks
         return MathBlockType.Vector(types[0].Unit);
     }
 
-    private static MathBlockOperation CreateUnique() => MathBlockOperationFactory.Create("vector.unique", 1, UniqueType, inputs => MathBlockSpanKernels.EvaluateValue("vector.unique@1", UniqueType, inputs, MathBlockDomainOptions.Default), [MathBlockValue.Vector([1f, 2f, 1f])], MathBlockValue.Vector([1f, 2f]), performanceIterations: 16);
+    private static MathBlockOperation CreateUnique() => MathBlockOperationFactory.CreateKernel("vector.unique", 1, UniqueType, [MathBlockValue.Vector([1f, 2f, 1f])], MathBlockValue.Vector([1f, 2f]), performanceIterations: 16);
 }

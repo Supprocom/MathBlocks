@@ -11,5 +11,5 @@ internal static partial class AdvancedMathBlocks
         return MathBlockType.Vector(types[0].Unit);
     }
 
-    private static MathBlockOperation CreateShapley() => MathBlockOperationFactory.CreateDomain("cooperative.shapley-values", 1, ShapleyType, (inputs, domain) => MathBlockSpanKernels.EvaluateValue("cooperative.shapley-values@1", ShapleyType, inputs, domain.Options), [MathBlockValue.Vector([0f, 1f, 2f, 4f])], MathBlockValue.Vector([1.5f, 2.5f]), performanceIterations: 4);
+    private static MathBlockOperation CreateShapley() => MathBlockOperationFactory.CreateKernel("cooperative.shapley-values", 1, ShapleyType, [MathBlockValue.Vector([0f, 1f, 2f, 4f])], MathBlockValue.Vector([1.5f, 2.5f]), performanceIterations: 4);
 }

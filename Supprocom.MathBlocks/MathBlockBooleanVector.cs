@@ -22,6 +22,7 @@ public sealed class MathBlockBooleanVector : IReadOnlyList<bool>
     /// <summary>Gets the value at the specified index.</summary>
     public bool this[int index] => values[index];
     internal ReadOnlySpan<bool> Span => values;
+    internal ReadOnlyMemory<bool> Memory => values;
     /// <summary>Returns a copy of the Boolean vector elements.</summary>
     public bool[] ToArray() => MathBlockCollectionPrimitives.Copy(values);
     /// <summary>Enumerates the contained values.</summary>

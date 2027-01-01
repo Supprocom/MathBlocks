@@ -5,12 +5,12 @@ internal static partial class MatrixMathBlocks
     internal static readonly MathBlockFeature MatrixIdentityV1 = new(
         "matrix.identity@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Matrix, 12,
         () => CreateIdentity());
-    private static MathBlockOperation CreateIdentity() => MathBlockOperationFactory.CreateDomain("matrix.identity", 1, types =>
+    private static MathBlockOperation CreateIdentity() => MathBlockOperationFactory.Create("matrix.identity", 1, types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Scalar);
         MathBlockTypeRules.RequireDimensionless(types[0]);
         return MathBlockType.Matrix();
-    }, (inputs, domain) =>
+    }, (inputs, _, domain) =>
     {
         var sizeValue = inputs[0].AsScalar();
         var size = (int)sizeValue;

@@ -180,7 +180,7 @@ internal static class Program
         try
         {
             var profile = MathBlockFormulaInterchange.Profile;
-            Require(profile.Operations.Count == 337, "The formula profile must map 337 operations.");
+            Require(profile.Operations.Count == 336, "The formula profile must map 336 operations.");
             Require(profile.Artifacts.Count == 9, "The formula profile must expose nine artifacts.");
             Require(
                 profile.Operations.All(mapping =>
@@ -217,7 +217,7 @@ internal static class Program
 
             // These fixed tokens are CI evidence, not localized user-facing text.
 #pragma warning disable CA1303
-            Console.WriteLine("formula-operations=337");
+            Console.WriteLine("formula-operations=336");
             Console.WriteLine("formula-artifacts=9");
             Console.WriteLine("formula-formats=2");
             Console.WriteLine("status=passed");

@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockOpenMath
@@ -48,8 +46,6 @@ public static partial class MathBlockOpenMath
         Stream destination,
         CancellationToken cancellationToken)
     {
-        // The whole document is written to memory first: nothing reaches the destination when
-        // the program cannot be written.
         var document = ExportUtf8Core(program, profile);
         cancellationToken.ThrowIfCancellationRequested();
         await destination.WriteAsync(document.AsMemory(), cancellationToken).ConfigureAwait(false);
@@ -68,18 +64,5 @@ public static partial class MathBlockOpenMath
         await destination.WriteAsync(document.AsMemory(), cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    // An array, because TextWriter passes array-backed memory on to its asynchronous overloads.
-    private static char[] ExportCharacters(
-        MathBlockProgram program,
-        MathBlockOpenMathProfileDescriptor profile)
-    {
-        using var text = new StringWriter(CultureInfo.InvariantCulture);
-        WriteCore(program, profile, text);
-        var builder = text.GetStringBuilder();
-        var characters = new char[builder.Length];
-        builder.CopyTo(0, characters, builder.Length);
-        return characters;
     }
 }

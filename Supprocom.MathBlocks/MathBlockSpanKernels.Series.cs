@@ -819,7 +819,7 @@ internal static partial class MathBlockSpanKernels
                 return Invalid(context, "The graph does not have a unique anchored potential.");
             if (!MathBlockSimd.AllFinite(potential))
                 return Invalid(context, "The vector result contains a nonfinite value.");
-            potential.AsSpan().CopyTo(context.Output(output, potential.Length));
+            context.Deliver(potential, output);
             return Result(true, potential.Length, context);
         };
 
@@ -1267,7 +1267,7 @@ internal static partial class MathBlockSpanKernels
             var weights = MathBlockGeometry.ZeroDimensionalPersistence(points);
             if (!MathBlockSimd.AllFinite(weights))
                 return Invalid(context, "The vector result contains a nonfinite value.");
-            weights.AsSpan().CopyTo(context.Output(output, weights.Length));
+            context.Deliver(weights, output);
             return Result(true, weights.Length, context);
         };
 

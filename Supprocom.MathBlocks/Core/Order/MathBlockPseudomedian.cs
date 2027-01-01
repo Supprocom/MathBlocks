@@ -40,8 +40,9 @@ internal static unsafe class MathBlockPseudomedian
 
     // count samples in ascending order, of width values; the data themselves as MathBlockRankSet holds them: the values
     // sorted[r] of the ranks r set in words, or of every rank from first to last where words is null, the smallest at rank
-    // first and the largest at rank last. A result that is not finite makes the row invalid.
-    internal static float Value(float* samples, int count, int width, float* sorted, ulong* words, int first, int last)
+    // first and the largest at rank last; capacity is the set's, unused where words is null. A result that is not finite makes the row invalid.
+    internal static float Value(
+        float* samples, int count, int width, float* sorted, ulong* words, int capacity, int first, int last)
     {
         var pairs = count * (count + 1) / 2;
         var lower = width <= count ? (pairs - 1) / 2 : pairs * 47 / 100;
@@ -58,7 +59,7 @@ internal static unsafe class MathBlockPseudomedian
         // UGG override: UGG7001
         // Why: Walk outputs two neighbours: largest pair average below the pivot (0) and smallest above it (1).
         float* nearest = stackalloc float[2];
-        Walk(sorted, words, first, last, width, estimate, tally, nearest);
+        Walk(sorted, words, capacity, first, last, width, estimate, tally, nearest);
         var below = tally[0];
         var notAbove = below + tally[1];
         if (below <= middle && after < notAbove)
@@ -72,7 +73,7 @@ internal static unsafe class MathBlockPseudomedian
         // UGG override: UGG7001
         // Why: Walk outputs two sample-pair neighbours: largest pair average below the estimate (0) and smallest above it (1).
         float* sampleNearest = stackalloc float[2];
-        Walk(samples, null, 0, count - 1, count, estimate, sampleTally, sampleNearest);
+        Walk(samples, null, 0, 0, count - 1, count, estimate, sampleTally, sampleNearest);
         // The rank among the samples' pair averages at the moved share, in halves of 1 / total: whole numbers, and the mirror
         // of it for negated data.
         var unit = 2L * total;
@@ -102,7 +103,7 @@ internal static unsafe class MathBlockPseudomedian
     // tally[1] those at it, nearest[0] the largest below it and nearest[1] the smallest above it. Two ranks come down from
     // the largest value as value i goes up.
     private static void Walk(
-        float* sorted, ulong* words, int first, int last, int width, float pivot, long* tally, float* nearest)
+        float* sorted, ulong* words, int capacity, int first, int last, int width, float pivot, long* tally, float* nearest)
     {
         var below = 0L;
         var at = 0L;
@@ -131,7 +132,7 @@ internal static unsafe class MathBlockPseudomedian
                     break;
                 under--;
                 if (under >= 0)
-                    underRank = words == null ? underRank - 1 : MathBlockRankSet.Previous(words, underRank);
+                    underRank = words == null ? underRank - 1 : MathBlockRankSet.Previous(words, capacity, underRank);
             }
             while (notAbove >= index)
             {
@@ -143,7 +144,7 @@ internal static unsafe class MathBlockPseudomedian
                 notAbove--;
                 aboveRank = notAboveRank;
                 if (notAbove >= 0)
-                    notAboveRank = words == null ? notAboveRank - 1 : MathBlockRankSet.Previous(words, notAboveRank);
+                    notAboveRank = words == null ? notAboveRank - 1 : MathBlockRankSet.Previous(words, capacity, notAboveRank);
             }
             var lower = under >= index ? under - index + 1 : 0;
             below += lower;
@@ -162,7 +163,7 @@ internal static unsafe class MathBlockPseudomedian
                     smallest = pair;
             }
             if (index + 1 < width)
-                rank = words == null ? rank + 1 : MathBlockRankSet.Next(words, rank);
+                rank = words == null ? rank + 1 : MathBlockRankSet.Next(words, capacity, rank);
         }
         tally[0] = below;
         tally[1] = at;

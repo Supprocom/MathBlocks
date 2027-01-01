@@ -45,6 +45,75 @@ internal static class MathBlockWindowTestSupport
 
     public static MathBlockRegistry Windowed => windowed.Value;
 
+    // The rows of one stretch of a series at one scale, and the rows of a series that holds every stretch.
+    public const int StretchRows = 48;
+    public const int OwnScaleRows = StretchRows * 6;
+
+    // Ordinary, subnormal, near 1e-25, near 1e25 and near 1e38. A stretch of rows for each, and one stretch that mixes them.
+    private static readonly float[] Scales = [1f, 1e-40f, 1e-25f, 1e25f, 1e38f];
+
+    // The same with returns near 1e-2 and 1e-4 and volumes near 1e9, for the two-series statistics.
+    public static readonly float[] PairScales = [.. Scales, 1e-2f, 1e-4f, 1e9f];
+
+    // Each vector series with its stretches of rows at the scales; values of every scale but the first keep their sign and stay below it.
+    public static MathBlockValue[] AtOwnScales(MathBlockValue[] inputs, float[]? scales = null)
+    {
+        scales ??= Scales;
+        var random = new Random(71);
+        var result = (MathBlockValue[])inputs.Clone();
+        for (var index = 0; index < result.Length; index++)
+        {
+            if (result[index].Type.Kind != MathBlockValueKind.Vector)
+                continue;
+            var values = result[index].AsVector().ToArray();
+            for (var row = 0; row < values.Length; row++)
+            {
+                var stretch = row / StretchRows;
+                var scale = scales[stretch < scales.Length ? stretch : random.Next(scales.Length)];
+                if (scale != 1f)
+                    values[row] = values[row] / (1f + Math.Abs(values[row])) * scale;
+            }
+
+            result[index] = MathBlockValue.Vector(values, result[index].Type.Unit);
+        }
+
+        return result;
+    }
+
+    // Seeded noise of one kind: uniform, normal, student-t (2 degrees of freedom), walk (of normal steps) or exponential.
+    public static float[] NoiseSeries(string kind, int count, int seed)
+    {
+        var random = new Random(seed);
+        var series = new float[count];
+        var walk = 0.0;
+        for (var row = 0; row < count; row++)
+        {
+            var normal = Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+            walk += normal;
+            series[row] = kind switch
+            {
+                "uniform" => random.NextSingle(),
+                "normal" => (float)normal,
+                // A chi-squared value of 2 degrees over 2 is an exponential value.
+                "student-t" => (float)(normal / Math.Sqrt(-Math.Log(1 - random.NextDouble()))),
+                "walk" => (float)walk,
+                "exponential" => (float)-Math.Log(1 - random.NextDouble()),
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown kind of noise.")
+            };
+        }
+
+        return series;
+    }
+
+    // The root mean square of (result - exact) over the standard deviation of the exact values.
+    public static double ErrorOverExactVariation(float[] results, float[] exact)
+    {
+        var mean = exact.Average(value => (double)value);
+        var variance = exact.Average(value => (value - mean) * (value - mean));
+        var square = results.Zip(exact, (result, value) => (double)result - value).Average(error => error * error);
+        return Math.Sqrt(square / variance);
+    }
+
     public static int WindowFormVersion(string source) =>
         string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal) ||
         string.Equals(source, "statistics.theil-sen-slope", StringComparison.Ordinal)

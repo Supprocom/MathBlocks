@@ -4,8 +4,7 @@ namespace Supprocom.MathBlocks;
 public sealed class MathBlockOperation
 {
     private readonly MathBlockTypeResolver typeResolver;
-    private readonly MathBlockEvaluator evaluator;
-    private MathBlockDomainEvaluator? domainEvaluator;
+    private MathBlockResolvedEvaluator evaluator;
     private readonly MathBlockCausalityInfo? causality;
     private readonly Lazy<MathBlockTypeSignature?> typeSignature;
 
@@ -21,7 +20,7 @@ public sealed class MathBlockOperation
         MathBlockEvaluator evaluator,
         IEnumerable<MathBlockRegressionCase> regressionCases,
         MathBlockPerformanceCase performanceCase)
-        : this(identifier, version, arity, typeResolver, evaluator, regressionCases, performanceCase, null, false)
+        : this(identifier, version, arity, typeResolver, Resolved(evaluator), regressionCases, performanceCase, null, false)
     {
     }
 
@@ -35,16 +34,16 @@ public sealed class MathBlockOperation
         IEnumerable<MathBlockRegressionCase> regressionCases,
         MathBlockPerformanceCase performanceCase,
         MathBlockCausalityInfo causality)
-        : this(identifier, version, arity, typeResolver, evaluator, regressionCases, performanceCase, causality, true)
+        : this(identifier, version, arity, typeResolver, Resolved(evaluator), regressionCases, performanceCase, causality, true)
     {
     }
 
-    private MathBlockOperation(
+    internal MathBlockOperation(
         string identifier,
         int version,
         int arity,
         MathBlockTypeResolver typeResolver,
-        MathBlockEvaluator evaluator,
+        MathBlockResolvedEvaluator evaluator,
         IEnumerable<MathBlockRegressionCase> regressionCases,
         MathBlockPerformanceCase performanceCase,
         MathBlockCausalityInfo? causality,
@@ -90,20 +89,20 @@ public sealed class MathBlockOperation
         return Evaluate(inputs, new MathBlockDomainContext(domainOptions));
     }
 
-    // Evaluates under the context's options; the context counts the evaluations that do not converge. An operation with no
-    // domain-dependent check evaluates as Evaluate(inputs) does.
+    // Evaluates under the context's options; the context counts the evaluations that do not converge.
     internal MathBlockValue Evaluate(IReadOnlyList<MathBlockValue> inputs, MathBlockDomainContext context) =>
-        domainEvaluator is { } domain
-            ? EvaluateWith(inputs, values => domain(values, context))
-            : Evaluate(inputs);
+        EvaluateUnder(inputs, evaluator, context);
 
-    // The evaluator that reads domain options; set by MathBlockOperationFactory.CreateDomain, whose Evaluate(inputs) is this
-    // evaluator under the default context.
-    internal MathBlockDomainEvaluator? DomainEvaluator
+    // The evaluator, for an operation whose factory gives it a second one that reads the domain options.
+    internal MathBlockResolvedEvaluator Evaluator
     {
-        get => domainEvaluator;
-        set => domainEvaluator = value;
+        set => evaluator = value;
     }
+
+    // A public evaluator reads neither the resolved type nor the context. A null one stays null, which the constructor
+    // refuses.
+    private static MathBlockResolvedEvaluator Resolved(MathBlockEvaluator evaluator) =>
+        evaluator is null ? null! : (inputs, _, _) => evaluator(inputs);
 
     /// <summary>Gets the limits that apply to the operation, resolved with <see cref="MathBlockDomainOptions.Default"/>.</summary>
     public IReadOnlyList<MathBlockLimit> Limits => MathBlockLimitCatalog.For(Identity, MathBlockDomainOptions.Default);
@@ -189,16 +188,29 @@ public sealed class MathBlockOperation
         return typeResolver(types);
     }
 
+    // The type rule of an evaluation, for a row program, which applies it before its rows run.
+    internal MathBlockType ResolveEvaluationType(MathBlockType[] types)
+    {
+        RequireArity(types.Length);
+        return typeResolver(types);
+    }
+
     /// <summary>Evaluates the operation with positional input values.</summary>
     public MathBlockValue Evaluate(params MathBlockValue[] inputs) => Evaluate((IReadOnlyList<MathBlockValue>)inputs);
 
     /// <summary>Evaluates the operation with a read-only input list.</summary>
-    public MathBlockValue Evaluate(IReadOnlyList<MathBlockValue> inputs) => EvaluateWith(inputs, evaluator);
+    public MathBlockValue Evaluate(IReadOnlyList<MathBlockValue> inputs) => Evaluate(inputs, MathBlockDomainContext.Default);
 
     // Runs the public evaluation contract (arity, type resolution, invalid inputs, caught domain exceptions and the
     // declared-type check) around another evaluator for the same operation. The window batch uses it to share
     // width-independent work across widths while each result goes through the same checks as Evaluate.
-    internal MathBlockValue EvaluateWith(IReadOnlyList<MathBlockValue> inputs, MathBlockEvaluator replacement)
+    internal MathBlockValue EvaluateWith(IReadOnlyList<MathBlockValue> inputs, MathBlockEvaluator replacement) =>
+        EvaluateUnder(inputs, Resolved(replacement), MathBlockDomainContext.Default);
+
+    private MathBlockValue EvaluateUnder(
+        IReadOnlyList<MathBlockValue> inputs,
+        MathBlockResolvedEvaluator run,
+        MathBlockDomainContext context)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         RequireArity(inputs.Count);
@@ -218,23 +230,24 @@ public sealed class MathBlockOperation
             return MathBlockValue.Invalid(outputType, reason);
         }
 
-        return EvaluateResolvedValidWith(inputs, outputType, replacement);
+        return EvaluateResolvedValidWith(inputs, outputType, run, context);
     }
 
     // Evaluates inputs whose arity, resolved output type and validity have already been checked for a batch loop
     // (such as the direct-lift window oracle), preserving the exact exception-to-invalid and declared-type checks.
     internal MathBlockValue EvaluateResolvedValid(IReadOnlyList<MathBlockValue> inputs, MathBlockType outputType) =>
-        EvaluateResolvedValidWith(inputs, outputType, evaluator);
+        EvaluateResolvedValidWith(inputs, outputType, evaluator, MathBlockDomainContext.Default);
 
     private MathBlockValue EvaluateResolvedValidWith(
         IReadOnlyList<MathBlockValue> inputs,
         MathBlockType outputType,
-        MathBlockEvaluator replacement)
+        MathBlockResolvedEvaluator run,
+        MathBlockDomainContext context)
     {
         MathBlockValue result;
         try
         {
-            result = replacement(inputs);
+            result = run(inputs, outputType, context);
         }
         catch (ArithmeticException exception)
         {

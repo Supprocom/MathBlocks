@@ -11,7 +11,8 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// Enforces a hard 30-minute execution time limit on every <c>Supprocom.MathBlocks.Tests</c> run by terminating the test host process
-/// from a dedicated background watchdog thread if the suite has not finished before the deadline.
+/// from a dedicated background watchdog thread if the suite has not finished before the deadline. A run that finishes after
+/// more than 15 minutes prints one line that says so.
 /// </summary>
 public sealed class MathBlockTestSuiteTimeLimitFramework : XunitTestFramework
 {
@@ -20,6 +21,10 @@ public sealed class MathBlockTestSuiteTimeLimitFramework : XunitTestFramework
     internal const int MaximumDurationMinutes = 30;
 
     internal static readonly TimeSpan MaximumDuration = TimeSpan.FromMinutes(MaximumDurationMinutes);
+
+    // UGG override: UGG7001
+    // Why: a full run above 15 minutes passes, and its line says that the next patch should make the tests faster.
+    internal static readonly TimeSpan NotedDuration = TimeSpan.FromMinutes(15);
 
     // UGG override: UGG7001
     // Why: half-second polling interval for the dedicated time-limit watchdog thread.
@@ -32,7 +37,7 @@ public sealed class MathBlockTestSuiteTimeLimitFramework : XunitTestFramework
         : base(messageSink)
     {
         var startedAt = Stopwatch.GetTimestamp();
-        var watchdogState = new WatchdogState();
+        var watchdogState = new WatchdogState(startedAt);
         state = watchdogState;
 #pragma warning disable CA2000 // Disposed by Xunit.Sdk.TestFramework.DisposalTracker in TestFramework.Dispose().
         DisposalTracker.Add(new DiscoveryCompletionGuard(watchdogState));
@@ -49,6 +54,13 @@ public sealed class MathBlockTestSuiteTimeLimitFramework : XunitTestFramework
     /// <inheritdoc />
     protected override ITestFrameworkExecutor CreateExecutor(AssemblyName assemblyName) =>
         new TimeLimitExecutor(assemblyName, SourceInformationProvider, DiagnosticMessageSink, state);
+
+    // The line for a finished run, or null for one that took no more than 15 minutes.
+    internal static string? SlowRunNote(TimeSpan elapsed) => elapsed <= NotedDuration
+        ? null
+        : string.Create(
+            CultureInfo.InvariantCulture,
+            $"SLOW TEST RUN: Supprocom.MathBlocks.Tests took {elapsed.TotalMinutes:F1} minutes, more than {NotedDuration.TotalMinutes:F0}. The next patch should make the tests faster.");
 
     private static void EnforceTimeLimit(long startedAt, WatchdogState state)
     {
@@ -85,10 +97,12 @@ public sealed class MathBlockTestSuiteTimeLimitFramework : XunitTestFramework
         }
     }
 
-    private sealed class WatchdogState
+    private sealed class WatchdogState(long startedAt)
     {
         private int executionStarted;
         private int completed;
+
+        public TimeSpan Elapsed => Stopwatch.GetElapsedTime(startedAt);
 
         public bool IsCompleted => Volatile.Read(ref completed) != 0;
 
@@ -120,18 +134,23 @@ public sealed class MathBlockTestSuiteTimeLimitFramework : XunitTestFramework
             ITestFrameworkExecutionOptions executionOptions)
         {
             state.MarkExecutionStarted();
-            var sink = new CompletionMessageSink(executionMessageSink, state);
+            var sink = new CompletionMessageSink(executionMessageSink, DiagnosticMessageSink, state);
             base.RunTestCases(testCases, sink, executionOptions);
         }
     }
 
-    private sealed class CompletionMessageSink(IMessageSink inner, WatchdogState state) : LongLivedMarshalByRefObject, IMessageSink
+    private sealed class CompletionMessageSink(IMessageSink inner, IMessageSink diagnostics, WatchdogState state) : LongLivedMarshalByRefObject, IMessageSink
     {
         public bool OnMessage(IMessageSinkMessage message)
         {
             var result = inner.OnMessage(message);
             if (message is ITestAssemblyFinished)
+            {
                 state.MarkCompleted();
+                if (SlowRunNote(state.Elapsed) is { } note)
+                    _ = diagnostics.OnMessage(new DiagnosticMessage(note));
+            }
+
             return result;
         }
     }

@@ -66,6 +66,36 @@ public sealed class MathBlockWindowDistanceCorrelationTests
     }
 
     /// <summary>
+    /// Checks a built row and a slid row against the definition up to the widest window. The values are spread evenly over a
+    /// range that takes the coarsest unit of its width: the unit's exponent is the range's, less the bits, rounded up to a
+    /// multiple of 4. Each bound is just above the grid's own error on these windows, which is the definition on the values
+    /// rounded to the unit against the definition on the values, both in exact whole-number arithmetic: 3.4e-7 at 16,384
+    /// (unit 2^-12) and 4.0e-8 at 65,536 (unit 2^-8), and the row's last rounding to single adds at most 3e-8.
+    /// </summary>
+    [Theory]
+    [InlineData(16_384, 3.5f, 5e-7)]
+    [InlineData(65_536, 15f, 1e-7)]
+    public void RowsOfWideWindowsAreWithinTheGridsError(int width, float range, double bound)
+    {
+        var x = new float[width + 1];
+        var y = new float[width + 1];
+        for (var row = 0; row < x.Length; row++)
+        {
+            x[row] = row * 40_503L % 65_537 / 65_537f * range;
+            y[row] = x[row] + (row * 12_345L % 65_521 / 65_521f * range);
+        }
+        MathBlockValue[] series = [MathBlockValue.Vector(x), MathBlockValue.Vector(y)];
+
+        var rows = Form(Source).Evaluate(FormInputs(series, width, MathBlockValue.Scalar(-7f))).AsVector();
+
+        for (var end = width - 1; end < x.Length; end++)
+        {
+            var exact = Exact(x.AsSpan(end - width + 1, width), y.AsSpan(end - width + 1, width));
+            Assert.True(Math.Abs(exact - rows[end]) <= bound, $"w={width} row {end}: {rows[end]:R} {exact:R}");
+        }
+    }
+
+    /// <summary>
     /// Checks that a value that is not finite leaves nothing behind in the slid state. A vector value holds finite values
     /// only, so this calls the kernel's row, whose parts the device also runs on its input memory.
     /// </summary>
@@ -182,13 +212,13 @@ public sealed class MathBlockWindowDistanceCorrelationTests
     }
 
     /// <summary>
-    /// Checks, planning only, the widest window of a block of 128 threads and the first that does not fit: the 32 threads
-    /// of a warp share a window, so a thread holds 4 * ceil(w / 32) + 26 values.
+    /// Checks, planning only, the widest window and the first that is refused, where the error is no longer stated: the 32
+    /// threads of a warp share a window, so a thread holds 4 * ceil(w / 32) + 26 values.
     /// </summary>
     [Fact]
     public void ThePlanTakesTheWidestWindowAndRefusesTheNext()
     {
-        const int widest = 33_554_208;
+        const int widest = 65_536;
         var series = MathBlockValue.Vector(new float[widest + 1]);
         var contract = MathBlockCudaDeviceModule.GetOperation($"window.{Source}@1");
 
@@ -196,7 +226,20 @@ public sealed class MathBlockWindowDistanceCorrelationTests
         Assert.Equal(((4 * (widest / 32)) + 26) * sizeof(float) * 128, plan.ScratchBytes);
         var refusal = Assert.ThrowsAny<Exception>(
             () => contract.PlanCUDA(FormInputs([series, series], widest + 1, MathBlockValue.Scalar(0f))));
-        Assert.Contains("scratch", refusal.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("arithmetic", refusal.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Checks, planning only, that the first Spearman window past its arithmetic is refused.</summary>
+    [Fact]
+    public void ThePlanRefusesTheFirstSpearmanWindowPastItsArithmetic()
+    {
+        const int widest = 3_024_616;
+        var series = MathBlockValue.Vector(new float[widest + 1]);
+        var contract = MathBlockCudaDeviceModule.GetOperation("window.statistics.spearman-correlation@1");
+
+        var refusal = Assert.ThrowsAny<Exception>(
+            () => contract.PlanCUDA(FormInputs([series, series], widest + 1, MathBlockValue.Scalar(0f))));
+        Assert.Contains("arithmetic", refusal.Message, StringComparison.Ordinal);
     }
 
     /// <summary>

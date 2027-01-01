@@ -11,7 +11,7 @@ public static partial class MathBlockGeometry
         var toY = point.Y - start.Y;
         // The projection is a ratio of products of differences: all four are scaled alike, and the foot uses the unscaled edge.
         var largest = MathBlockSquareScale.Larger(MathBlockSquareScale.Larger(0f, x), y);
-        var scale = MathBlockSquareScale.Of(MathBlockSquareScale.Larger(MathBlockSquareScale.Larger(largest, toX), toY));
+        var scale = MathBlockScale.Of(MathBlockSquareScale.Larger(MathBlockSquareScale.Larger(largest, toX), toY));
         var scaledX = x * scale;
         var scaledY = y * scale;
         var lengthSquare = scaledX * scaledX + scaledY * scaledY;

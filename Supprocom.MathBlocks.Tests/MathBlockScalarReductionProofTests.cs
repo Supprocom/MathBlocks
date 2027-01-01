@@ -18,6 +18,17 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
     private const int RandomPairs = 100_000_000;
     private const int PairChunk = 1_000_000;
 
+    // A large odd step over the single patterns: it meets every exponent of both signs with many mantissas.
+    private const uint ShortStep = 4_099;
+
+    // Zeros, ones, the subnormal and normal limits, infinities and quiet and signalling NaNs, with both signs.
+    private static readonly uint[] SpecialPatterns =
+    [
+        0x0000_0000u, 0x8000_0000u, 0x0000_0001u, 0x8000_0001u, 0x007f_ffffu, 0x807f_ffffu, 0x0080_0000u, 0x8080_0000u,
+        0x3f80_0000u, 0xbf80_0000u, 0x7f7f_ffffu, 0xff7f_ffffu, 0x7f80_0000u, 0xff80_0000u, 0x7fc0_0000u, 0xffc0_0000u,
+        0x7fa0_0000u, 0xffa0_0000u, 0x7f80_0001u, 0xff80_0001u
+    ];
+
     /// <summary>The lane numbers of the exhaustive exponential and logarithm theories.</summary>
     public static TheoryData<int> LaneNumbers
     {
@@ -44,9 +55,32 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
     public void NaturalLogarithmMatchesTheFrozenImplementationOverEveryBitPattern(int lane) =>
         ProveLane("natural logarithm", lane, exponential: false);
 
+    /// <summary>Compares the exponential with the frozen one over the special values and a sample of the single bit patterns.</summary>
+    [Fact]
+    public void ExponentialMatchesTheFrozenImplementationOverASampleOfThePatterns()
+    {
+        var mismatches = 0L;
+        var firsts = new string[1];
+        CheckExpChunkScalar(0u, 0, ref mismatches, firsts, ShortStep, 1UL << 32);
+        foreach (var bits in SpecialPatterns)
+            CheckExpChunkScalar(bits, 0, ref mismatches, firsts, length: 1);
+        Assert.True(mismatches == 0L, $"{mismatches} mismatches; first {firsts[0]}");
+    }
+
+    /// <summary>Compares the natural logarithm with the frozen one over the special values and a sample of the single bit patterns.</summary>
+    [Fact]
+    public void NaturalLogarithmMatchesTheFrozenImplementationOverASampleOfThePatterns()
+    {
+        var mismatches = 0L;
+        var firsts = new string[1];
+        CheckLogChunkScalar(0u, 0, ref mismatches, firsts, ShortStep, 1UL << 32);
+        foreach (var bits in SpecialPatterns)
+            CheckLogChunkScalar(bits, 0, ref mismatches, firsts, length: 1);
+        Assert.True(mismatches == 0L, $"{mismatches} mismatches; first {firsts[0]}");
+    }
+
     /// <summary>Compares the power with the frozen one over the class matrix of operands.</summary>
     [Fact]
-    [Trait("Category", "Exhaustive")]
     public void PowerMatchesTheFrozenImplementationOverTheClassMatrix()
     {
         var classes = PowerClasses();
@@ -82,8 +116,24 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         var slice = ExhaustiveSlice.FromEnvironment();
         var (firstChunk, endChunk) = slice.Chunks(chunks);
         output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{slice}: power random chunks {firstChunk}..{endChunk - 1} of {chunks}, pairs {(long)firstChunk * PairChunk}..{((long)endChunk * PairChunk) - 1}"));
-        var mismatches = 0L;
         var firsts = new string[chunks];
+        var mismatches = PowerRandomMismatches(firstChunk, endChunk, firsts);
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"power random: {(long)(endChunk - firstChunk) * PairChunk} pairs, {mismatches} mismatches"));
+        Assert.True(mismatches == 0L, $"{mismatches} mismatches; first {Array.Find(firsts, text => text is not null)}");
+    }
+
+    /// <summary>Compares the power with the frozen one over the first 10^6 of the random pairs.</summary>
+    [Fact]
+    public void PowerMatchesTheFrozenImplementationOverOneMillionRandomPairs()
+    {
+        var firsts = new string[1];
+        var mismatches = PowerRandomMismatches(0, 1, firsts);
+        Assert.True(mismatches == 0L, $"{mismatches} mismatches; first {firsts[0]}");
+    }
+
+    private static long PowerRandomMismatches(int firstChunk, int endChunk, string[] firsts)
+    {
+        var mismatches = 0L;
         Parallel.For(firstChunk, endChunk, chunk =>
         {
             var random = new Random(20_261_202 + chunk);
@@ -99,8 +149,7 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
                 firsts[chunk] ??= Describe(value, exponent, expected, actual);
             }
         });
-        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"power random: {(long)(endChunk - firstChunk) * PairChunk} pairs, {mismatches} mismatches"));
-        Assert.True(mismatches == 0L, $"{mismatches} mismatches; first {Array.Find(firsts, text => text is not null)}");
+        return mismatches;
     }
 
     private static float DrawOperand(Random random, int kind) => kind switch
@@ -187,33 +236,35 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         return Avx.Add(Avx.Add(reduced, correction), Avx.Multiply(expF, Vector256.Create(0.693359375f))).AsUInt32();
     }
 
-    private static void CheckExpChunkScalar(uint start, int chunk, ref long mismatches, string[] firsts)
+    private static void CheckExpChunkScalar(uint start, int chunk, ref long mismatches, string[] firsts, uint step = 1, ulong length = ChunkSize)
     {
-        for (uint offset = 0; offset < ChunkSize; offset++)
+        for (var offset = 0UL; offset < length; offset += step)
         {
-            var value = MathBlockBits32.FromBits(start + offset);
+            var bits = (uint)(start + offset);
+            var value = MathBlockBits32.FromBits(bits);
             var expected = MathBlockFrozenScalarReductions.Exponential(value);
             var actual = MathBlockScalar.Exponential(value);
             if (MathBlockBits32.ToBits(expected) == MathBlockBits32.ToBits(actual))
                 continue;
             Interlocked.Increment(ref mismatches);
             firsts[chunk] ??=
-                $"{start + offset:x8}: frozen {MathBlockBits32.ToBits(expected):x8}, new {MathBlockBits32.ToBits(actual):x8}";
+                $"{bits:x8}: frozen {MathBlockBits32.ToBits(expected):x8}, new {MathBlockBits32.ToBits(actual):x8}";
         }
     }
 
-    private static void CheckLogChunkScalar(uint start, int chunk, ref long mismatches, string[] firsts)
+    private static void CheckLogChunkScalar(uint start, int chunk, ref long mismatches, string[] firsts, uint step = 1, ulong length = ChunkSize)
     {
-        for (uint offset = 0; offset < ChunkSize; offset++)
+        for (var offset = 0UL; offset < length; offset += step)
         {
-            var value = MathBlockBits32.FromBits(start + offset);
+            var bits = (uint)(start + offset);
+            var value = MathBlockBits32.FromBits(bits);
             var expected = MathBlockFrozenScalarReductions.NaturalLogarithm(value);
             var actual = MathBlockScalar.NaturalLogarithm(value);
             if (MathBlockBits32.ToBits(expected) == MathBlockBits32.ToBits(actual))
                 continue;
             Interlocked.Increment(ref mismatches);
             firsts[chunk] ??=
-                $"{start + offset:x8}: frozen {MathBlockBits32.ToBits(expected):x8}, new {MathBlockBits32.ToBits(actual):x8}";
+                $"{bits:x8}: frozen {MathBlockBits32.ToBits(expected):x8}, new {MathBlockBits32.ToBits(actual):x8}";
         }
     }
 

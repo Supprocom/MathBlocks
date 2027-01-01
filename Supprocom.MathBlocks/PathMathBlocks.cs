@@ -27,30 +27,25 @@ internal static partial class PathMathBlocks
         float expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
         identifier, 1, resolver,
-        inputs =>
-        {
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            return inputs[0].AsVector().Count > 0
+        (inputs, type, _) =>
+            inputs[0].AsVector().Count > 0
                 ? MathBlockValue.Scalar(function(inputs[0].AsVector()), type.Unit)
-                : MathBlockValue.Invalid(type, "The path is empty.");
-        },
+                : MathBlockValue.Invalid(type, "The path is empty."),
         [sample], MathBlockValue.Scalar(expected), 3e-5f, 16);
 
     private static MathBlockOperation CreatePathVector(
         string identifier,
         MathBlockValue sample,
         float[] expected,
-        MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
+        MathBlockTypeResolver resolver) => MathBlockOperationFactory.CreateKernel(
         identifier, 1, resolver,
-        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
         [sample], MathBlockValue.Vector(expected), 3e-5f, 16);
 
     private static MathBlockOperation CreateComplexProjection(
         string identifier,
-        float[] expected) => MathBlockOperationFactory.Create(
+        float[] expected) => MathBlockOperationFactory.CreateKernel(
         identifier, 1,
         ComplexProjectionType,
-        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", ComplexProjectionType, inputs, MathBlockDomainOptions.Default),
         [MathBlockValue.ComplexVector([new(1f, 2f), new(3f, 4f)])], MathBlockValue.Vector(expected),
         3e-5f, 16);
 

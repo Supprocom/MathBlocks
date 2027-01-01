@@ -109,9 +109,8 @@ internal static partial class VectorMathBlocks
         string identifier,
         MathBlockValue[] sample,
         float[] expected,
-        MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
+        MathBlockTypeResolver resolver) => MathBlockOperationFactory.CreateKernel(
         identifier, sample.Length, resolver,
-        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
         sample, MathBlockValue.Vector(expected), 3e-5f, 64);
 
     private static MathBlockOperation CreateReduction(
@@ -120,11 +119,7 @@ internal static partial class VectorMathBlocks
         float expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
         identifier, 1, resolver,
-        inputs =>
-        {
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            return MathBlockValue.Scalar(function(inputs[0].AsVector()), type.Unit);
-        },
+        (inputs, type, _) => MathBlockValue.Scalar(function(inputs[0].AsVector()), type.Unit),
         [sampleVector], MathBlockValue.Scalar(expected), 3e-5f, 64);
 
     private static MathBlockOperation CreateRolling(
@@ -170,16 +165,14 @@ internal static partial class VectorMathBlocks
 
     private static MathBlockOperation CreateVectorComparison(
         string identifier,
-        bool[] expected) => MathBlockOperationFactory.Create(
+        bool[] expected) => MathBlockOperationFactory.CreateKernel(
         identifier, 2, VectorComparisonType,
-        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", VectorComparisonType, inputs, MathBlockDomainOptions.Default),
         [sampleVector, secondVector], MathBlockValue.BooleanVector(expected), performanceIterations: 64);
 
     private static MathBlockOperation CreateBooleanVectorBinary(
         string identifier,
-        bool[] expected) => MathBlockOperationFactory.Create(
+        bool[] expected) => MathBlockOperationFactory.CreateKernel(
         identifier, 2, BooleanVectorBinaryType,
-        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", BooleanVectorBinaryType, inputs, MathBlockDomainOptions.Default),
         [MathBlockValue.BooleanVector([true, false, true]), MathBlockValue.BooleanVector([false, false, true])],
         MathBlockValue.BooleanVector(expected), performanceIterations: 64);
 

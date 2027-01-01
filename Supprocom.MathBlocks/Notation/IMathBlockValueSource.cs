@@ -6,6 +6,9 @@ internal interface IMathBlockValueSource<TItem>
     /// <summary>The start of an error message about this form.</summary>
     string Subject { get; }
 
+    /// <summary>The error for a part of this form that is invalid.</summary>
+    FormatException Invalid(string noun) => new($"{Subject} {noun} is invalid.");
+
     /// <summary>Reads a float.</summary>
     float Number(TItem item);
 

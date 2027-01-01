@@ -62,6 +62,18 @@ public sealed class MathBlockSingleElementaryTests
     public void PowerGivesTheRoundedValue(uint value, uint exponent, uint expected) =>
         Assert.Equal(expected, BitConverter.SingleToUInt32Bits(MathBlockScalar.Power(BitConverter.UInt32BitsToSingle(value), BitConverter.UInt32BitsToSingle(exponent))));
 
+    /// <summary>An integer power of a NaN with a payload is the one NaN 0x7FC00000, in the first and in the last rows of a list.</summary>
+    [Fact]
+    public void IntegerPowerOfAPayloadNaNIsTheCanonicalNaN()
+    {
+        var nan = BitConverter.UInt32BitsToSingle(0x7fc01234u);
+
+        var powers = MathBlockVectorMath.Power([nan, 1f, 2f, 3f, nan], 3f);
+
+        Assert.Equal(0x7fc00000u, BitConverter.SingleToUInt32Bits(powers[0]));
+        Assert.Equal(0x7fc00000u, BitConverter.SingleToUInt32Bits(powers[4]));
+    }
+
     /// <summary>CoreCLR evaluates these rows on whole vectors; every row has the scalar function's bits, special arguments included.</summary>
     [Fact]
     public void WholeVectorsGiveTheScalarBits()

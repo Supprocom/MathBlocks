@@ -37,12 +37,13 @@ internal static unsafe class MathBlockOrderStatistic
         return byLanes > byWidth ? byLanes : byWidth;
     }
 
-    // Bytes of one thread's set of ranks below capacity (MathBlockRankSet: the words, then the coarse and the block counts)
+    // Bytes of one thread's set of ranks below capacity (MathBlockRankSet: the words with their two levels, then the coarse and
+    // the block counts)
     // and its cursors, a multiple of 8.
     internal static long SetBytes(long capacity)
     {
-        long words = (capacity + 63L) / 64L;
-        long counts = (capacity + 16383L) / 16384L + (capacity + 511L) / 512L;
+        long words = MathBlockRankSet.WordCount(capacity);
+        long counts = MathBlockRankSet.CountLength(capacity);
         return (8L * words + 4L * (counts + Cursors) + 7L) / 8L * 8L;
     }
 
@@ -81,16 +82,16 @@ internal static unsafe class MathBlockOrderStatistic
         if (kind == Pseudomedian)
             return PseudomedianOfSamples(words, counts, capacity, sorted, width);
         var at = kind == Quantile ? probability : (kind == InterquartileRange ? 0.25f : 0.5f);
-        var rank = Seek(words, cursor, 0, Place(kind, 0, width, probability), width);
-        var first = Interpolate(words, sorted, rank, width, at);
+        var rank = Seek(words, capacity, cursor, 0, Place(kind, 0, width, probability), width);
+        var first = Interpolate(words, capacity, sorted, rank, width, at);
         if (kind == Quantile)
             return first;
         if (kind == InterquartileRange)
         {
-            rank = Seek(words, cursor, 1, Place(kind, 1, width, probability), width);
-            return Interpolate(words, sorted, rank, width, 0.75f) - first;
+            rank = Seek(words, capacity, cursor, 1, Place(kind, 1, width, probability), width);
+            return Interpolate(words, capacity, sorted, rank, width, 0.75f) - first;
         }
-        return Deviation(words, sorted, width, first, cursor);
+        return Deviation(words, counts, capacity, sorted, width, first, cursor);
     }
 
     // The samples of MathBlockPseudomedian are order statistics of the window. Their places ascend, so one walk over the words
@@ -135,7 +136,7 @@ internal static unsafe class MathBlockOrderStatistic
             else
                 largest = rank;
         }
-        return MathBlockPseudomedian.Value(samples, count, width, sorted, words, smallest, largest);
+        return MathBlockPseudomedian.Value(samples, count, width, sorted, words, capacity, smallest, largest);
     }
 
     // UGG override: UGG7001
@@ -185,7 +186,7 @@ internal static unsafe class MathBlockOrderStatistic
     }
 
     // The member of the cursor's side, walked to the place-th smallest of the width members.
-    private static int Seek(ulong* words, int* cursor, int side, int place, int width)
+    private static int Seek(ulong* words, int capacity, int* cursor, int side, int place, int width)
     {
         var rank = cursor[side];
         var below = cursor[3 + side];
@@ -193,25 +194,25 @@ internal static unsafe class MathBlockOrderStatistic
         {
             if (below < width)
             {
-                rank = MathBlockRankSet.Next(words, rank);
+                rank = MathBlockRankSet.Next(words, capacity, rank);
             }
             else
             {
-                rank = MathBlockRankSet.Previous(words, rank);
+                rank = MathBlockRankSet.Previous(words, capacity, rank);
                 below--;
             }
         }
         for (; below < place; below++)
-            rank = MathBlockRankSet.Next(words, rank);
+            rank = MathBlockRankSet.Next(words, capacity, rank);
         for (; below > place; below--)
-            rank = MathBlockRankSet.Previous(words, rank);
+            rank = MathBlockRankSet.Previous(words, capacity, rank);
         cursor[side] = rank;
         cursor[3 + side] = below;
         return rank;
     }
 
     // The interpolation between the member at rank, the floor(probability * (width - 1))-th smallest, and the next one.
-    private static float Interpolate(ulong* words, float* sorted, int rank, int width, float probability)
+    private static float Interpolate(ulong* words, int capacity, float* sorted, int rank, int width, float probability)
     {
         var position = probability * (width - 1);
         var lower = (int)System.MathF.Floor(position);
@@ -222,7 +223,7 @@ internal static unsafe class MathBlockOrderStatistic
         // Why: a width-1 window has only one member, so there is no next member to interpolate with.
         if (width == 1)
             return lowerValue;
-        var upperValue = upper == lower ? lowerValue : sorted[MathBlockRankSet.Next(words, rank)];
+        var upperValue = upper == lower ? lowerValue : sorted[MathBlockRankSet.Next(words, capacity, rank)];
         return lowerValue * (1.0f - weight) + upperValue * weight;
     }
 
@@ -286,11 +287,18 @@ internal static unsafe class MathBlockOrderStatistic
         return System.BitConverter.Int32BitsToSingle(System.BitConverter.SingleToInt32Bits(difference) & int.MaxValue);
     }
 
+    // UGG override: UGG7001
+    // Why: up to this many places the deviation's run is moved by walking the members; a longer step finds its member by its
+    // place, whose cost does not grow with the step. It changes speed and no result bit.
+    private const int LongestWalk = 64;
+
     // The median of |v - median|. The lower + 1 members nearest to the median are neighbours in the sorted order, the places
     // from .. from + lower, held by cursors 1 and 2. The run starts at the last row's place and moves down while the member
     // under it is nearer than its last one, then up while the member over it is not farther than its first one. A NaN member
-    // is below all numbers and its distance compares false, so a run that holds one moves up.
-    private static float Deviation(ulong* words, float* sorted, int width, float median, int* cursor)
+    // is below all numbers and its distance compares false, so a run that holds one moves up. Cursor 0 holds the median's
+    // member.
+    private static float Deviation(
+        ulong* words, int* counts, int capacity, float* sorted, int width, float median, int* cursor)
     {
         var position = 0.5f * (width - 1);
         var lower = (int)System.MathF.Floor(position);
@@ -298,37 +306,94 @@ internal static unsafe class MathBlockOrderStatistic
         var weight = position - lower;
         var most = width - 1 - lower;
         var from = cursor[4] < most ? cursor[4] : most;
-        var first = Seek(words, cursor, 1, from, width);
-        var last = Seek(words, cursor, 2, from + lower, width);
+        var first = Seek(words, capacity, cursor, 1, from, width);
+        var last = Seek(words, capacity, cursor, 2, from + lower, width);
         var firstDistance = Distance(sorted[first], median);
         var lastDistance = Distance(sorted[last], median);
         // The members next to the run and their distances, infinite where there is none.
-        var previous = from > 0 ? MathBlockRankSet.Previous(words, first) : 0;
-        var next = from < most ? MathBlockRankSet.Next(words, last) : 0;
+        var previous = from > 0 ? MathBlockRankSet.Previous(words, capacity, first) : 0;
+        var next = from < most ? MathBlockRankSet.Next(words, capacity, last) : 0;
         var under = from > 0 ? Distance(sorted[previous], median) : float.PositiveInfinity;
         var over = from < most ? Distance(sorted[next], median) : float.PositiveInfinity;
-        while (under < lastDistance)
+        // While the median lies between its two members, a run reaches from a member not above it to one not below it, so
+        // each comparison holds up to one place and not past it. The steps then grow with the members already passed (1, 1,
+        // 2, 4, ...) and halve after the first one that is too long. Only halving subnormal members can round the median
+        // outside them; the steps then stay 1.
+        var middle = sorted[cursor[0]];
+        var above = upper != lower ? sorted[MathBlockRankSet.Next(words, capacity, cursor[0])] : middle;
+        var grows = !(median < middle || median > above);
+        var step = 1;
+        var passed = 0;
+        var growing = true;
+        while (step > 0)
         {
-            from--;
-            first = previous;
-            next = last;
-            last = MathBlockRankSet.Previous(words, last);
-            over = lastDistance;
-            lastDistance = Distance(sorted[last], median);
-            firstDistance = under;
-            previous = from > 0 ? MathBlockRankSet.Previous(words, first) : 0;
-            under = from > 0 ? Distance(sorted[previous], median) : float.PositiveInfinity;
+            if (step <= from)
+            {
+                // The run step places down starts at head, and tail leaves it on the last of those places.
+                // Their places among the members are from - step and from + lower - step + 1.
+                var longStep = step > LongestWalk;
+                var head = longStep
+                    ? MathBlockRankSet.Kth(words, counts, capacity, from - step)
+                    : MathBlockRankSet.Retreat(words, capacity, previous, step - 1);
+                var tail = longStep
+                    ? MathBlockRankSet.Kth(words, counts, capacity, from + lower - step + 1)
+                    : MathBlockRankSet.Retreat(words, capacity, last, step - 1);
+                var headDistance = Distance(sorted[head], median);
+                var tailDistance = Distance(sorted[tail], median);
+                if (headDistance < tailDistance)
+                {
+                    from -= step;
+                    passed += step;
+                    first = head;
+                    next = tail;
+                    last = MathBlockRankSet.Previous(words, capacity, tail);
+                    over = tailDistance;
+                    lastDistance = Distance(sorted[last], median);
+                    firstDistance = headDistance;
+                    previous = from > 0 ? MathBlockRankSet.Previous(words, capacity, first) : 0;
+                    under = from > 0 ? Distance(sorted[previous], median) : float.PositiveInfinity;
+                    step = growing ? (grows ? passed : 1) : step >> 1;
+                    continue;
+                }
+            }
+            growing = false;
+            step >>= 1;
         }
-        while (from < most && !(over > firstDistance))
+        step = 1;
+        passed = 0;
+        growing = true;
+        while (step > 0)
         {
-            from++;
-            last = next;
-            first = MathBlockRankSet.Next(words, first);
-            under = firstDistance;
-            firstDistance = Distance(sorted[first], median);
-            lastDistance = over;
-            next = from < most ? MathBlockRankSet.Next(words, last) : 0;
-            over = from < most ? Distance(sorted[next], median) : float.PositiveInfinity;
+            if (step <= most - from)
+            {
+                // The run step places up ends at tail, and head leaves it on the last of those places.
+                // Their places among the members are from + step - 1 and from + lower + step.
+                var longStep = step > LongestWalk;
+                var head = longStep
+                    ? MathBlockRankSet.Kth(words, counts, capacity, from + step - 1)
+                    : MathBlockRankSet.Advance(words, capacity, first, step - 1);
+                var tail = longStep
+                    ? MathBlockRankSet.Kth(words, counts, capacity, from + lower + step)
+                    : MathBlockRankSet.Advance(words, capacity, next, step - 1);
+                var headDistance = Distance(sorted[head], median);
+                var tailDistance = Distance(sorted[tail], median);
+                if (!(tailDistance > headDistance))
+                {
+                    from += step;
+                    passed += step;
+                    last = tail;
+                    first = MathBlockRankSet.Next(words, capacity, head);
+                    under = headDistance;
+                    firstDistance = Distance(sorted[first], median);
+                    lastDistance = tailDistance;
+                    next = from < most ? MathBlockRankSet.Next(words, capacity, last) : 0;
+                    over = from < most ? Distance(sorted[next], median) : float.PositiveInfinity;
+                    step = growing ? (grows ? passed : 1) : step >> 1;
+                    continue;
+                }
+            }
+            growing = false;
+            step >>= 1;
         }
         cursor[1] = first;
         cursor[2] = last;
