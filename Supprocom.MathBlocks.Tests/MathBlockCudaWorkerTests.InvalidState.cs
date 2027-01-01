@@ -338,6 +338,11 @@ public sealed partial class MathBlockCudaWorkerTests
             ["matrix.exponential/trace-overflow"] = () => Standalone(
                 "matrix.exponential",
                 MatrixValue(2, 2, 1.56e25f, -4.8e12f, 5.52e37f, -1.0737128770591469f)),
+            // A large divisor and values near float.MaxValue whose results are finite: valid on both sides.
+            ["complex.divide/large-divisor"] = () => Standalone(
+                "complex.divide", MathBlockValue.Complex(new Complex(1f, 1f)), MathBlockValue.Complex(new Complex(1e25f, 1e25f))),
+            ["transport.energy-distance/extreme-values"] = () => Standalone(
+                "transport.energy-distance", Values(-3.38e38f, 3.38e38f), Values(0f, 0f)),
             // The sign of a zero tie in a max-plus or min-plus product is the owned maximum's and minimum's.
             ["tropical.max-plus-multiply/zero-tie-sign"] = () => Standalone(
                 "tropical.max-plus-multiply", MatrixValue(1, 2, 0f, -0f), MatrixValue(2, 1, 0f, -0f)),
