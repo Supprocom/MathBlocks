@@ -397,9 +397,14 @@ public sealed class ExpensiveWindowCudaProofTests
         using (var zeroGrid = new LaneGrid(device, [zero], 2, BlockSize))
         {
             zeroGrid.Execute();
-            var actual = zero.Download();
-            if (actual[0].IsValid || actual[1].IsValid)
-                failures.Add($"{identity}: expected invalid outputs with 0 scratch bytes, got ({actual[0].IsValid}, {actual[1].IsValid}).");
+            try
+            {
+                _ = zero.Download();
+                failures.Add($"{identity}: expected a refusal with 0 scratch bytes.");
+            }
+            catch (InvalidOperationException exception) when (exception.Message.Contains("working memory", StringComparison.Ordinal))
+            {
+            }
         }
     }
 

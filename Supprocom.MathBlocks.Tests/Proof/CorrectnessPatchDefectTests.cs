@@ -283,8 +283,14 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
             [[x32, y32]],
             [0]))
         {
-            if (zeroScratchRun.Execute()[0].IsValid)
-                failures.Add("statistics.kendall-tau-b@1 zero scratch: device returned valid result.");
+            try
+            {
+                _ = zeroScratchRun.Execute();
+                failures.Add("statistics.kendall-tau-b@1 zero scratch: the device did not refuse the slot.");
+            }
+            catch (InvalidOperationException exception) when (exception.Message.Contains("working memory", StringComparison.Ordinal))
+            {
+            }
         }
 
         FailD5("D5 0.8.0 window port validity checks", failures);

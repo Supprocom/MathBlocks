@@ -1788,9 +1788,9 @@ internal static unsafe class WindowModule
     // Evaluates both the plain and accurate window forms (opcode = 2 * source + sibling) and the masked forms
     // (opcode = 2 * (FirstMasked + source) + sibling) through one shared row loop so mathblocks_window_value has a single device call site and is not duplicated
     // during NVRTC inlining.
-    // thread is this thread's index among the threads that evaluate rows; scratch_capacity is the planned
-    // scratch floats per thread, and a negative capacity (the device dispatch path) takes the run-time
-    // requirement of the width.
+    // thread is this thread's index among the threads that evaluate rows; scratch_capacity is the number of
+    // 4-byte values the slot's scratch holds for each of these threads. A run that needs more computes nothing
+    // and leaves the needed units of eight bytes in the slot, which the host reports.
     // phase: 0 runs the header (thread 0 writes it, a barrier follows) and the rows in one block (the lane route);
     // 1 is the head of a launch in two nodes, one block, which writes the header only; 2 is the rows of that launch,
     // a grid that never writes the header and only clears validity. The graph runs the head before the rows (a
@@ -1859,11 +1859,18 @@ internal static unsafe class WindowModule
                     ? Supprocom.MathBlocks.MathBlockWindowTile.ScratchValues(
                         count, width, terms ? 1 : series, !terms, (int)Cuda.BlockDim.X)
                     : mathblocks_window_scratch_count(source, width));
-        long capacity = scratch_capacity < 0 ? required : scratch_capacity;
-        if (required > capacity || (required > 0 && output->scratch_pointer == 0))
+        bool held = required <= scratch_capacity;
+        if (!held)
             valid = false;
         if (phase != 2)
+        {
             mathblocks_publish_rows(output, valid, count, thread);
+            if (!held && thread == 0)
+            {
+                long units = (required * threads + 1L) / 2L;
+                output->needed_scratch_units = units > 2147483647L ? 2147483647 : (int)units;
+            }
+        }
         if (!valid || !mathblocks_result_fits(output, count))
             return;
         float* a = (float*)first->data_pointer;
@@ -1881,6 +1888,8 @@ internal static unsafe class WindowModule
         CudaInt32* flags = (CudaInt32*)first->data_pointer;
         float* result = (float*)output->data_pointer;
         CudaInt32* boolean_result = (CudaInt32*)output->data_pointer;
+        // The offsets into the scratch follow what the width needs, whatever more the slot holds.
+        long capacity = required;
         float* scratch = (float*)output->scratch_pointer + thread * capacity;
         if (order)
         {
@@ -2050,7 +2059,7 @@ internal static unsafe class WindowModule
             output,
             (int)Cuda.ThreadIdx.X,
             (int)Cuda.BlockDim.X,
-            -1,
+            output->scratch_bytes / 4 / (int)Cuda.BlockDim.X,
             0);
     }
 }

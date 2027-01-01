@@ -193,11 +193,11 @@ public sealed class LaneWindowRouteTests
         ProofBar.Fail("Lane window route zero scratch pointer", failures);
     }
 
-    // One cell of the zero-scratch Fact: the control with the library's scratch against CoreCLR, then the same lanes with 0 scratch bytes, which must be invalid for both dispatches.
+    // One cell of the zero-scratch Fact: the control with the library's scratch against CoreCLR, then the same lanes with 0 scratch bytes, which every lane must refuse.
     private static void ZeroScratchCell(VectorBlockDevice device, Form form, int width, int lanes, long library, string label, List<string> failures)
     {
         var call = Call(form, true);
-        var invalidLanes = 0;
+        var refusedLanes = 0;
         var controlCompared = 0;
         foreach (var scratch in new[] { library, 0L })
         {
@@ -217,25 +217,30 @@ public sealed class LaneWindowRouteTests
                 grid.Execute();
                 for (var lane = 0; lane < lanes; lane++)
                 {
+                    if (scratch == 0)
+                    {
+                        try
+                        {
+                            _ = runs[lane].Download();
+                            failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane}: not refused with 0 scratch bytes"));
+                        }
+                        catch (InvalidOperationException exception) when (exception.Message.Contains("working memory", StringComparison.Ordinal))
+                        {
+                            refusedLanes++;
+                        }
+
+                        continue;
+                    }
+
                     var actual = runs[lane].Download();
                     for (var step = 0; step < actual.Length; step++)
                     {
-                        if (scratch == 0)
-                        {
-                            if (actual[step].IsValid)
-                                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} step {call.Contracts[step]}: valid with scratch_pointer 0 (the guard must mark it invalid)"));
-                            else
-                                invalidLanes++;
-                        }
-                        else
-                        {
-                            controlCompared++;
-                            if (!expected[lane][step].IsValid)
-                                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} step {call.Contracts[step]}: the CoreCLR expectation is invalid, the control is vacuous"));
-                            var difference = LogicBlocks.Difference(expected[lane][step], actual[step]);
-                            if (difference is not null)
-                                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} step {call.Contracts[step]} control: {difference}"));
-                        }
+                        controlCompared++;
+                        if (!expected[lane][step].IsValid)
+                            failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} step {call.Contracts[step]}: the CoreCLR expectation is invalid, the control is vacuous"));
+                        var difference = LogicBlocks.Difference(expected[lane][step], actual[step]);
+                        if (difference is not null)
+                            failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} step {call.Contracts[step]} control: {difference}"));
                     }
                 }
             }
@@ -249,7 +254,7 @@ public sealed class LaneWindowRouteTests
             }
         }
 
-        Say(string.Create(CultureInfo.InvariantCulture, $"cell {label}: lanes {lanes} rows {LongRows} library scratch {library} bytes, control dispatches compared {controlCompared}, zero-scratch dispatches invalid {invalidLanes} of {lanes * call.Contracts.Length}"));
+        Say(string.Create(CultureInfo.InvariantCulture, $"cell {label}: lanes {lanes} rows {LongRows} library scratch {library} bytes, control dispatches compared {controlCompared}, lanes refused with 0 scratch bytes {refusedLanes} of {lanes}"));
     }
 
     /// <summary>
