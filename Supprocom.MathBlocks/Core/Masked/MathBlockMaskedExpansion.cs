@@ -148,7 +148,7 @@ internal static unsafe class MathBlockMaskedExpansion
         return new MathBlockEvaluation(true, count, 0);
     }
 
-    internal static MathBlockOperation Create(string identifier, int kind, bool validity, MathBlockCausalityInfo causality)
+    internal static MathBlockOperation Create(string identifier, int kind, bool validity)
     {
         MathBlockTypeResolver resolver = types => ResolveType(types, kind, validity);
         var sample = CreateSample(kind, validity);
@@ -160,8 +160,7 @@ internal static unsafe class MathBlockMaskedExpansion
             sample,
             CreateExpected(kind, validity),
             2e-6f,
-            64,
-            causality);
+            64);
     }
 
     private static int ParameterCount(int kind) => kind switch
