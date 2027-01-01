@@ -59,7 +59,8 @@ public sealed class MathBlockProgram
 
     /// <summary>Gets the weakest causality kind over the program's operation nodes.</summary>
     /// <remarks>
-    /// From weakest to strongest the kinds are Forward, WholeSeries, Expanding, Trailing and Pointwise. NotSeries
+    /// From weakest to strongest the kinds are Forward, WholeSeries, Expanding, Trailing, Lagged and
+    /// Pointwise. NotSeries
     /// operations have no row semantics and do not weaken a program that has series operations; a program whose
     /// operations are all NotSeries, or that has no operation node, is NotSeries.
     /// </remarks>
@@ -73,7 +74,8 @@ public sealed class MathBlockProgram
             {
                 // An input or constant node has no operation and so no causality to add.
                 if (nodes[index].Operation is { Causality.Kind: var kind } && kind != MathBlockCausality.NotSeries &&
-                    (result == MathBlockCausality.NotSeries || kind > result))
+                    (result == MathBlockCausality.NotSeries ||
+                     MathBlockCausalityInfo.Weakness(kind) > MathBlockCausalityInfo.Weakness(result)))
                 {
                     result = kind;
                 }

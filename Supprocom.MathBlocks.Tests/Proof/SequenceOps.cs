@@ -14,7 +14,7 @@ internal static class SequenceOps
     /// <summary>The name of the operation that reads the predicate series.</summary>
     internal const string FirstTrue = "first-true-offset";
 
-    /// <summary>The name of the lag operation, the only one that is labelled Expanding.</summary>
+    /// <summary>The name of the lag operation, the only one that is labelled Lagged.</summary>
     internal const string Lag = "lag";
 
     /// <summary>

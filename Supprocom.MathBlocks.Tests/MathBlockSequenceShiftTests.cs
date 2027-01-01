@@ -17,14 +17,14 @@ public sealed class MathBlockSequenceShiftTests
     public static TheoryData<string> Identities =>
         ["sequence.lead", "sequence.lead-valid", "sequence.lag", "sequence.lag-valid"];
 
-    /// <summary>Verifies the causality labels: the leads are Forward and the lags are Expanding, as sequence.difference is.</summary>
+    /// <summary>Verifies the causality labels: the leads are Forward and the lags are Lagged, as sequence.difference is.</summary>
     [Theory]
     [Trait("Category", "BlockContract")]
     [InlineData("sequence.lead", MathBlockCausality.Forward)]
     [InlineData("sequence.lead-valid", MathBlockCausality.Forward)]
-    [InlineData("sequence.lag", MathBlockCausality.Expanding)]
-    [InlineData("sequence.lag-valid", MathBlockCausality.Expanding)]
-    public void CausalityLabelsAreForwardForTheLeadsAndExpandingForTheLags(string identifier, MathBlockCausality expected)
+    [InlineData("sequence.lag", MathBlockCausality.Lagged)]
+    [InlineData("sequence.lag-valid", MathBlockCausality.Lagged)]
+    public void CausalityLabelsAreForwardForTheLeadsAndLaggedForTheLags(string identifier, MathBlockCausality expected)
     {
         var operation = MathBlockCatalog.Standard.Get(identifier, 1);
 
