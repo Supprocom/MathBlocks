@@ -98,6 +98,9 @@ returns whether the row is valid and writes the row's value, or `fill` when the
 row is invalid. Any other operation writes `fill` and returns false. Every
 thread can call it, for a row of its own.
 
+A comparison with a NaN is a valid 0, and a NaN used as a Boolean is true. If
+NaN means "no value" to you, check the arguments first.
+
 ```cuda
 extern "C" __global__ void larger_of_two(
     const float* a, const float* b, float* values, int count)
