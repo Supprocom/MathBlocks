@@ -2035,9 +2035,9 @@
     <Description>This application identifies exact MathBlocks operation transport.energy-distance@1. It requires 2 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
-    <Name>op.transport.minimum-assignment.v1</Name>
+    <Name>op.transport.minimum-assignment.v2</Name>
     <Role>application</Role>
-    <Description>This application identifies exact MathBlocks operation transport.minimum-assignment@1. It requires 1 ordered arguments.</Description>
+    <Description>This application identifies exact MathBlocks operation transport.minimum-assignment@2. It requires 1 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
     <Name>op.transport.monotone-coupling.v1</Name>

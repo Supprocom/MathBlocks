@@ -2,7 +2,8 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockTransport
 {
-    /// <summary>Computes the <c>transport.minimum-assignment@1</c> mathematical operation. A matrix with fewer columns than rows is an <see cref="ArgumentException"/>.</summary>
+    /// <summary>Computes the <c>transport.minimum-assignment@2</c> mathematical operation. A matrix with fewer columns than rows is an <see cref="ArgumentException"/>.</summary>
+    /// <remarks>The time grows with the cube of the number of rows, and the memory beside the costs with the number of rows.</remarks>
     public static float[] MinimumAssignment(MathBlockMatrix cost)
     {
         ArgumentNullException.ThrowIfNull(cost);

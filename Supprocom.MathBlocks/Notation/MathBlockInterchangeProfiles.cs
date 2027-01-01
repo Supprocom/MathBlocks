@@ -16,7 +16,7 @@ internal static class MathBlockInterchangeProfiles
     internal const int Profile1OperationCount = 337;
 
     /// <summary>Gets the number of active standard operations that Profile 1 resolves.</summary>
-    internal const int Profile1ActiveOperationCount = 336;
+    internal const int Profile1ActiveOperationCount = 335;
 
     /// <summary>Gets the number of standard operations that Profile 2 binds.</summary>
     internal const int Profile2OperationCount = 675;
@@ -26,7 +26,7 @@ internal static class MathBlockInterchangeProfiles
     // Operations from MathBlocks 0.5.2 whose version 1 was replaced by a newer contract version.
     private static readonly HashSet<string> RetiredProfile1Identities = new(StringComparer.Ordinal)
     {
-        "statistics.pseudomedian@1"
+        "statistics.pseudomedian@1", "transport.minimum-assignment@1"
     };
 
     /// <summary>Resolves the frozen Profile 1 identities to exact registry instances.</summary>

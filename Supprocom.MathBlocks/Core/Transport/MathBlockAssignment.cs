@@ -2,7 +2,7 @@ namespace Supprocom.MathBlocks;
 
 // The cheapest assignment of a different column to every row, by shortest augmenting paths with potentials (the Hungarian method), one source for
 // CoreCLR and the card: rows^3 steps, and beside the costs six arrays of rows + 1 values. Every row is added by the cheapest path that ends at a free
-// column, in the costs less the potentials of their row and column; ties go to the lower column.
+// column, in the costs less the potentials of their row and column; among equal distances a free column comes first, then the lower one.
 internal static unsafe class MathBlockAssignment
 {
     // UGG override: UGG7001
@@ -65,7 +65,7 @@ internal static unsafe class MathBlockAssignment
                         previous[other] = column;
                     }
 
-                    if (next == 0 || distance[other] < step)
+                    if (next == 0 || distance[other] < step || (distance[other] == step && matched[other] == 0 && matched[next] != 0))
                     {
                         step = distance[other];
                         next = other;

@@ -151,7 +151,7 @@ internal static partial class MathBlockSpanKernels
         "topology.zero-dimensional-persistence@1" => TopologyZeroDimensionalPersistence(),
         "transform.haar@1" => TransformHaar(),
         "transform.walsh-hadamard@1" => TransformWalshHadamard(),
-        "transport.minimum-assignment@1" => TransportMinimumAssignment(),
+        "transport.minimum-assignment@2" => TransportMinimumAssignment(),
         _ => null
     };
 
