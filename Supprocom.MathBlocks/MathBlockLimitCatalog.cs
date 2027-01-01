@@ -132,7 +132,7 @@ internal static class MathBlockLimitCatalog
             if (maximum == MathBlockWindowWidth.Largest(source))
             {
                 limits.Add(new MathBlockLimit(
-                    "cuda.window.maximum-width", feature.Identity, MathBlockLimitKind.Fixed, MathBlockLimitDevice.Cuda,
+                    "cuda.window.maximum-width", feature.Identity, MathBlockLimitKind.Fixed, MathBlockLimitDevice.All,
                     1, maximum, maximum, "rows", null, NoDrivers,
                     "the largest width at which the arithmetic of this form is exact or within its stated error; the plan throws above it, and every row of a wider window is invalid on CoreCLR and on CUDA"));
                 continue;

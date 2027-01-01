@@ -229,6 +229,19 @@ public sealed class MathBlockWindowDistanceCorrelationTests
         Assert.Contains("arithmetic", refusal.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>Checks, planning only, that the first Spearman window past its arithmetic is refused.</summary>
+    [Fact]
+    public void ThePlanRefusesTheFirstSpearmanWindowPastItsArithmetic()
+    {
+        const int widest = 3_024_616;
+        var series = MathBlockValue.Vector(new float[widest + 1]);
+        var contract = MathBlockCudaDeviceModule.GetOperation("window.statistics.spearman-correlation@1");
+
+        var refusal = Assert.ThrowsAny<Exception>(
+            () => contract.PlanCUDA(FormInputs([series, series], widest + 1, MathBlockValue.Scalar(0f))));
+        Assert.Contains("arithmetic", refusal.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// Checks every row against a plain reference that takes P, Tx, Ty, the row sums and the 128-bit sums of their products
     /// from all pairs of each window, and then the same last step.

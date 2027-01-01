@@ -4,9 +4,9 @@ namespace Supprocom.MathBlocks;
 
 // The window sum, mean, variances, standard deviations, covariances, correlation and regressions, plain and masked in one
 // route: each row walks its window in order, an absent row contributes nothing, and the count of present rows divides.
-// Absent rows are packed away, so every window is a run of present values. Scale finding and compensated summation are
-// fused into one pass (falling back to MathBlockSquareScale.ScaledSum only when a window needs a non-unit scale). The
-// two-series forms are the operations' own functions on the present values of the window.
+// Absent rows are packed away, so every window is a run of present values. The variances and standard deviations find the
+// scale and sum the values in one pass. The two-series forms are the operations' own functions on the present values of the
+// window.
 internal sealed class MathBlockWindowReductionKernel(MathBlockWindowReductionKernel.Form form) : MathBlockWindowPresentSeriesKernel
 {
     // The forms from PopulationCovariance on take two series.
@@ -102,60 +102,39 @@ internal sealed class MathBlockWindowReductionKernel(MathBlockWindowReductionKer
 
     private static float Squared(float value) => value * value;
 
-    // Finds the square scale and compensated sum in one pass; only a non-unit scale re-sums the window.
-    private static float ScaleAndSum(ReadOnlySpan<float> x, out float scale)
+    // The population variance of the window's values times their square scale, and that scale. The pass that finds the
+    // scale sums the values too; only a non-unit scale sums them again.
+    private static unsafe float VarianceOfScaled(ReadOnlySpan<float> x, out float scale)
     {
-        var largest = 0f;
-        var sum = 0f;
-        var correction = 0f;
-        for (var index = 0; index < x.Length; index++)
+        fixed (float* first = x)
         {
-            var value = x[index];
-            var magnitude = Math.Abs(value);
-            if (magnitude > largest)
-                largest = magnitude;
-            var next = sum + value;
-            correction += Math.Abs(sum) >= magnitude ? sum - next + value : value - next + sum;
-            sum = next;
+            float largest;
+            float smallest;
+            float sum;
+            MathBlockPairMoments.LargestAndSum(first, x.Length, &largest, &smallest, &sum);
+            scale = MathBlockScale.Of(largest);
+            var mean = (scale == 1f ? sum : MathBlockScale.ScaledSum(first, x.Length, scale)) / x.Length;
+            return MathBlockScale.ScaledVariance(first, x.Length, scale, mean);
         }
-
-        scale = MathBlockScale.Of(largest);
-        return scale == 1f ? sum + correction : MathBlockSquareScale.ScaledSum(x, scale);
     }
 
-    private static float ScaledVariance(ReadOnlySpan<float> x, float scale, float mean)
-    {
-        var sum = 0f;
-        for (var index = 0; index < x.Length; index++)
-        {
-            var difference = x[index] * scale - mean;
-            sum += difference * difference;
-        }
-
-        return sum / x.Length;
-    }
-
-    private static float ScaledPopulationVariance(ReadOnlySpan<float> x)
-    {
-        var mean = ScaleAndSum(x, out var scale) / x.Length;
-        return ScaledVariance(x, scale, mean) / scale / scale;
-    }
+    private static float ScaledPopulationVariance(ReadOnlySpan<float> x) => VarianceOfScaled(x, out var scale) / scale / scale;
 
     private static float ScaledSampleVariance(ReadOnlySpan<float> x)
     {
-        var mean = ScaleAndSum(x, out var scale) / x.Length;
-        return MathBlockStatistics.SampleVarianceFromPopulation(ScaledVariance(x, scale, mean), x.Length) / scale / scale;
+        var variance = VarianceOfScaled(x, out var scale);
+        return MathBlockStatistics.SampleVarianceFromPopulation(variance, x.Length) / scale / scale;
     }
 
     private static float PopulationStandardDeviation(ReadOnlySpan<float> x)
     {
-        var mean = ScaleAndSum(x, out var scale) / x.Length;
-        return Math.Sqrt(ScaledVariance(x, scale, mean)) / scale;
+        var variance = VarianceOfScaled(x, out var scale);
+        return Math.Sqrt(variance) / scale;
     }
 
     private static float SampleStandardDeviation(ReadOnlySpan<float> x)
     {
-        var mean = ScaleAndSum(x, out var scale) / x.Length;
-        return Math.Sqrt(MathBlockStatistics.SampleVarianceFromPopulation(ScaledVariance(x, scale, mean), x.Length)) / scale;
+        var variance = VarianceOfScaled(x, out var scale);
+        return Math.Sqrt(MathBlockStatistics.SampleVarianceFromPopulation(variance, x.Length)) / scale;
     }
 }

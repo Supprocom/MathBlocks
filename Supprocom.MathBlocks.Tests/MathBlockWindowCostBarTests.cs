@@ -224,6 +224,11 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
     private static readonly (int Width, string[] Classes)[] Widths =
         [(12, Classes), (89, Classes), (256, Classes), (16_385, ["two-levels"])];
 
+    /// <summary>Verifies every listed name is an operation of the catalog.</summary>
+    [Fact]
+    public void EveryListedNameIsAnOperationOfTheCatalog() => Assert.Empty(
+        SlowOnCoreCLR.Keys.Concat(SlowOnTheDevice.Keys).Except(MathBlockCatalog.Standard.Operations.Select(operation => operation.Identifier)));
+
     /// <summary>Measures the processor time per row of every window operation against the window mean.</summary>
     [Fact]
     [Trait("Category", "Performance")]
