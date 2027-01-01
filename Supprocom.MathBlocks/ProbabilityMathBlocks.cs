@@ -119,7 +119,7 @@ internal static partial class ProbabilityMathBlocks
             var leftValues = inputs[0].AsVector();
             var rightValues = inputs[1].AsVector();
             if (leftValues.Count != rightValues.Count)
-                return MathBlockValue.Invalid(MathBlockType.Scalar(), "The inputs must have the same length.");
+                return MathBlockValue.Invalid(MathBlockType.Scalar(), MathBlockTypeRules.UnequalLengths);
             if (!IsDistribution(leftValues) || !IsDistribution(rightValues))
                 return MathBlockValue.Invalid(MathBlockType.Scalar(), "An input is not a probability distribution.");
             if (requireReferenceSupport)

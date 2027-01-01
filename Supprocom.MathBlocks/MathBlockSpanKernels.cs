@@ -61,9 +61,9 @@ internal static partial class MathBlockSpanKernels
         "vector.greater-than@1" => VectorFlags("scalar.greater-than@1"),
         "vector.less-than@1" => VectorFlags("scalar.less-than@1"),
         "vector.equal@1" => VectorFlags("scalar.equal@1"),
-        "boolean-vector.and@1" => VectorFlags("boolean.and@1", "The input row counts must be equal."),
-        "boolean-vector.or@1" => VectorFlags("boolean.or@1", "The input row counts must be equal."),
-        "boolean-vector.xor@1" => VectorFlags("boolean.xor@1", "The input row counts must be equal."),
+        "boolean-vector.and@1" => VectorFlags("boolean.and@1", MathBlockTypeRules.UnequalRowCounts),
+        "boolean-vector.or@1" => VectorFlags("boolean.or@1", MathBlockTypeRules.UnequalRowCounts),
+        "boolean-vector.xor@1" => VectorFlags("boolean.xor@1", MathBlockTypeRules.UnequalRowCounts),
         "boolean-vector.not@1" => VectorFlags("boolean.not@1"),
         "vector.select@1" => VectorNumbers("scalar.select@1"),
         "vector.standardize@1" => Standardize(),
@@ -183,8 +183,6 @@ internal static partial class MathBlockSpanKernels
             return Result(alwaysFinite || MathBlockSimd.AllFinite(slice), rows, context);
         };
 
-    private const string UnequalLengths = "The inputs must have the same length.";
-
     // The rows that the row kernels take at a time where the flags are turned into numbers.
     private const int FlagRun = 1024;
 
@@ -196,7 +194,7 @@ internal static partial class MathBlockSpanKernels
         {
             var rows = VectorRows(inputs);
             if (rows < 0)
-                return Invalid(context, UnequalLengths);
+                return Invalid(context, MathBlockTypeRules.UnequalLengths);
             var block = new MathBlockRowBlock
             {
                 First = MathBlockRowArgument.Of(inputs[0]),
@@ -210,7 +208,7 @@ internal static partial class MathBlockSpanKernels
     }
 
     // A vector operation with a flag for each row: a comparison or a logic operation, whose rows are all computed.
-    private static SpanEvaluator VectorFlags(string scalarIdentity, string unequalLengths = UnequalLengths)
+    private static SpanEvaluator VectorFlags(string scalarIdentity, string unequalLengths = MathBlockTypeRules.UnequalLengths)
     {
         var kernel = MathBlockRowKernels.For(scalarIdentity);
         return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>

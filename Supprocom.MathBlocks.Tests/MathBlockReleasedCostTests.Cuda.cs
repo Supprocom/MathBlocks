@@ -42,7 +42,7 @@ public sealed partial class MathBlockReleasedCostTests
         var operations = MathBlockWindowCostBarTests.Restrict(
             [.. newest.Where(operation => released.Has(operation.Identifier))
                 .OrderBy(operation => operation.Identifier, StringComparer.Ordinal)],
-            filter);
+            operation => operation.Identifier, filter);
         Assert.NotEmpty(operations);
         var name = string.IsNullOrEmpty(filter) ? "all" : filter.Replace('/', '-').Replace(',', '-');
         var table = Path.Combine(AppContext.BaseDirectory, $"released-cost-card-{name}.tsv");
@@ -63,7 +63,8 @@ public sealed partial class MathBlockReleasedCostTests
 
         var took = $"released cost on the card, part {name}: {operations.Length} operations against {version}; table {table}";
         var slowerKernels = slower.Select(entry => (entry.Case.Operation.Identifier, entry.Ratio, entry.Text)).ToArray();
-        Report(SlowerOnPurposeOnTheCard, slowerKernels, operations, failed, version, took);
+        Report(SlowerOnPurposeOnTheCard, slowerKernels, [.. operations.Select(operation => operation.Identifier)], failed,
+            version, took);
     }
 
     private static bool IsWindow(string identifier) => identifier.StartsWith("window", StringComparison.Ordinal);
@@ -71,7 +72,7 @@ public sealed partial class MathBlockReleasedCostTests
     private static CardCase[] CardCases(MathBlockOperation operation) =>
         [
             .. CardShapes.SelectMany(shape => CardClasses.Select(label => new CardCase(operation, shape.Width, shape.Rows, label))),
-            .. Jumps(operation.Identifier) ? [new CardCase(operation, JumpWidth, LeastRows, JumpClass)] : Array.Empty<CardCase>()
+            .. Jumps(operation.Identifier) ? [new CardCase(operation, JumpWidth, CardShapes[^1].Rows, JumpClass)] : Array.Empty<CardCase>()
         ];
 
     private sealed record CardCase(MathBlockOperation Operation, int Width, int Rows, string Label);
@@ -173,19 +174,7 @@ public sealed partial class MathBlockReleasedCostTests
         internal ResidentProgram Resident(string identifier, MathBlockValue[] inputs)
         {
             var version = (int)Property(operations[identifier], "Version");
-            var valueType = Find("MathBlockValue");
-            var named = (IDictionary)Activator.CreateInstance(
-                typeof(Dictionary<,>).MakeGenericType(typeof(string), valueType), StringComparer.Ordinal)!;
-            var builder = Create("MathBlockProgramBuilder", registry);
-            var nodes = new int[inputs.Length];
-            for (var index = 0; index < inputs.Length; index++)
-            {
-                var name = string.Create(CultureInfo.InvariantCulture, $"input-{index}");
-                var value = Make(inputs[index]);
-                named.Add(name, value);
-                nodes[index] = (int)Call(builder, "Input", name, Property(value, "Type"));
-            }
-
+            var (builder, named, nodes) = Begin(inputs);
             _ = Call(builder, "Output", "result", Call(builder, "Apply", identifier, version, nodes));
             var compiled = (IDisposable)Call(
                 Create("Cuda.MathBlocksCUDAWorker"), "Compile", Call(builder, "Build"), named);

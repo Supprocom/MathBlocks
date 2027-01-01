@@ -26,6 +26,31 @@ public sealed class MathBlockProgramTests
         Assert.True(output["result"].Type.Unit.IsDimensionless);
     }
 
+    /// <summary>Verifies an error of one of several operations of one depth comes out as with one thread.</summary>
+    [Fact]
+    public void AnErrorOfOneOfSeveralOperationsComesOutByItself()
+    {
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var x = builder.Input("x", MathBlockType.Vector());
+        var y = builder.Input("y", MathBlockType.Vector());
+        var program = builder
+            .Output("dot", builder.Apply("vector.dot", inputs: [x, y]))
+            .Output("sum", builder.Apply("vector.sum", inputs: [x]))
+            .Build();
+        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
+        {
+            ["x"] = MathBlockValue.Vector([1f, 2f, 3f]),
+            ["y"] = MathBlockValue.Vector([1f, 2f])
+        };
+
+        var sequential = Assert.Throws<InvalidOperationException>(
+            () => new MathBlocksCoreCLRWorker(maximumConcurrency: 1).Execute(program, inputs));
+        var parallel = Assert.Throws<InvalidOperationException>(
+            () => new MathBlocksCoreCLRWorker().Execute(program, inputs));
+
+        Assert.Equal(sequential.Message, parallel.Message);
+    }
+
     /// <summary>Verifies fingerprint is stable and covers constants and topology.</summary>
     [Fact]
     public void FingerprintIsStableAndCoversConstantsAndTopology()

@@ -67,22 +67,32 @@ public sealed class MathBlocksCoreCLRWorker
         foreach (var depth in program.Depths)
         {
             var level = depth.Operations;
-            if (level.Length <= MathBlockSampleSizes.Single || MaximumConcurrency == SequentialConcurrency)
+            var oneByOne = level.Length <= MathBlockSampleSizes.Single || MaximumConcurrency == SequentialConcurrency;
+            if (!oneByOne)
+            {
+                try
+                {
+                    Parallel.For(
+                        0,
+                        level.Length,
+                        parallelOptions,
+                        levelIndex =>
+                        {
+                            var nodeIndex = level[levelIndex];
+                            ExecuteNode(program.Nodes[nodeIndex], values, nodeIndex, nonConverged);
+                        });
+                }
+                catch (AggregateException)
+                {
+                    // Run again one after the other, so that the first node that fails throws its error by itself.
+                    oneByOne = true;
+                }
+            }
+
+            if (oneByOne)
             {
                 foreach (var nodeIndex in level)
                     ExecuteNode(program.Nodes[nodeIndex], values, nodeIndex, nonConverged);
-            }
-            else
-            {
-                Parallel.For(
-                    0,
-                    level.Length,
-                    parallelOptions,
-                    levelIndex =>
-                    {
-                        var nodeIndex = level[levelIndex];
-                        ExecuteNode(program.Nodes[nodeIndex], values, nodeIndex, nonConverged);
-                    });
             }
 
             if (depth.RowOperations.Length > 0)
