@@ -177,7 +177,7 @@ internal static class WindowCudaBlockCatalog
     internal static long BlockScratchDoubles(int source, long width, int blockSize, long rows = long.MaxValue) => source switch
     {
         _ when IsOrderStatistic(UnmaskedSource(source)) => MathBlockOrderStatistic.ScratchValues(rows, width, blockSize),
-        _ when IsTiled(source) => TileScratch(source, width, blockSize),
+        _ when IsTiled(source) => TileScratch(source, width, blockSize, rows),
         DistanceCorrelation => MathBlockDistanceWindow.ScratchValues(width, blockSize),
         SpearmanCorrelation => 2L * MathBlockDistanceWindow.Slots(width, blockSize),
         // The planned width may come from a prototype; sized for the series, the scratch holds every width that fits it.
@@ -198,13 +198,13 @@ internal static class WindowCudaBlockCatalog
 
     // A term source writes one value a row; another masked form writes its present values of each series and their counts. A
     // width below 1 is invalid on the device, which then reads no scratch.
-    private static long TileScratch(int source, long width, int blockSize)
+    private static long TileScratch(int source, long width, int blockSize, long rows)
     {
         if (width <= 0)
             return 0;
         var plain = UnmaskedSource(source);
         var terms = HasTerms(plain);
-        return MathBlockWindowTile.ScratchValues(width, terms ? 1 : SeriesCount(plain), !terms, blockSize);
+        return MathBlockWindowTile.ScratchValues(rows, width, terms ? 1 : SeriesCount(plain), !terms, blockSize);
     }
 
     // UGG override: UGG7001
@@ -213,9 +213,10 @@ internal static class WindowCudaBlockCatalog
 
     // A tiled launch runs the blocks the device holds at once, and no more than there are tiles; without a multiprocessor
     // count, one block per tile.
-    internal static long TiledDeviceBlocks(long rows, int multiprocessorCount)
+    internal static long TiledDeviceBlocks(long rows, int blockSize, int multiprocessorCount)
     {
-        long tiles = Math.Max(1L, (rows + MathBlockWindowTile.Rows - 1L) / MathBlockWindowTile.Rows);
+        long tileRows = MathBlockWindowTile.Rows(blockSize);
+        long tiles = Math.Max(1L, (rows + tileRows - 1L) / tileRows);
         return multiprocessorCount > 0 ? Math.Min(tiles, TiledBlocksPerMultiprocessor * multiprocessorCount) : tiles;
     }
 

@@ -1396,7 +1396,7 @@ internal static unsafe class WindowModule
         return mathblocks_power(current, order);
     }
 
-    // The rows of a term source or of a masked form, in tiles of MathBlockWindowTile.Rows rows: block b takes the tiles b,
+    // The rows of a term source or of a masked form, in tiles of MathBlockWindowTile.Rows(lanes) rows: block b takes the tiles b,
     // b + blocks, ... until the series is done. All threads of the block write the tile's rows and the width - 1 rows before
     // them to the block's scratch, the term of each row or the present values with their counts, and then take the tile's
     // rows.
@@ -1429,7 +1429,8 @@ internal static unsafe class WindowModule
         float* scratch = block_scratch + block * lanes * capacity;
         // The scratch holds the terms, or the packed values of each series and then the counts.
         float* terms = scratch;
-        int span = Supprocom.MathBlocks.MathBlockWindowTile.Rows - 1 + width;
+        int tile_rows = Supprocom.MathBlocks.MathBlockWindowTile.Rows(lanes);
+        int span = (int)Supprocom.MathBlocks.MathBlockWindowTile.Span(count, width, lanes);
         int* before = term_source ? null : (int*)(scratch + (long)span * (b == null ? 1 : 2));
         float order = term_source && first_parameter != null ? first_parameter->scalar_value : 0.0f;
         bool order_valid = true;
@@ -1444,12 +1445,10 @@ internal static unsafe class WindowModule
             order_valid = order > 0.0f;
         }
         bool finite = true;
-        for (long tile = block; tile * Supprocom.MathBlocks.MathBlockWindowTile.Rows < count; tile += blocks)
+        for (long tile = block; tile * tile_rows < count; tile += blocks)
         {
-            int tile_first = (int)(tile * Supprocom.MathBlocks.MathBlockWindowTile.Rows);
-            int tile_end = count - tile_first < Supprocom.MathBlocks.MathBlockWindowTile.Rows
-                ? count
-                : tile_first + Supprocom.MathBlocks.MathBlockWindowTile.Rows;
+            int tile_first = (int)(tile * tile_rows);
+            int tile_end = count - tile_first < tile_rows ? count : tile_first + tile_rows;
             int low = tile_first - width + 1 < 0 ? 0 : tile_first - width + 1;
             int size = tile_end - low;
             if (!term_source)
@@ -1902,7 +1901,7 @@ internal static unsafe class WindowModule
                 ? Supprocom.MathBlocks.MathBlockOrderStatistic.ScratchValues(count, width, (int)Cuda.BlockDim.X)
                 : (terms || masked
                     ? Supprocom.MathBlocks.MathBlockWindowTile.ScratchValues(
-                        width, terms ? 1 : series, !terms, (int)Cuda.BlockDim.X)
+                        count, width, terms ? 1 : series, !terms, (int)Cuda.BlockDim.X)
                     : mathblocks_window_scratch_count(source, width));
         long capacity = scratch_capacity < 0 ? required : scratch_capacity;
         if (required > capacity || (required > 0 && output->scratch_pointer == 0))

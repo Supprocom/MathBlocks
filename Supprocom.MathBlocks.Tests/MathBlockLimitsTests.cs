@@ -143,7 +143,8 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
     /// <summary>
     /// Verifies each of the 92 masked window forms has a width record at the default block size, derived from its scratch (a tile of
     /// 127 + width rows), so the largest width is the last whose thread's share is at most 4,194,303 values. The order statistics have
-    /// the width record of the unmasked form.
+    /// the width record of the unmasked form. A record has no series length, so it stays finite although the plan of a series shorter than
+    /// its tile takes any width.
     /// </summary>
     [Fact]
     public void MaskedWindowWidthRecordsFollowTheirScratch()

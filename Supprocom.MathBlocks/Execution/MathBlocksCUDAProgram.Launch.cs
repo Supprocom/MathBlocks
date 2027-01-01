@@ -142,7 +142,7 @@ public sealed partial class MathBlocksCUDAProgram
         var wantedBlocks = multiprocessorCount > 0 && WindowCudaBlockCatalog.IsOrderStatisticSource(source)
             ? WindowCudaBlockCatalog.OrderStatisticDeviceBlocks(rows, plannedWidth, blockSize, multiprocessorCount)
             : WindowCudaBlockCatalog.IsTiled(source)
-                ? WindowCudaBlockCatalog.TiledDeviceBlocks(rows, multiprocessorCount)
+                ? WindowCudaBlockCatalog.TiledDeviceBlocks(rows, options.BlockSize, multiprocessorCount)
                 : threads <= blockSize ? 1L : (threads + blockSize - 1L) / blockSize;
         var rowBlocks = wantedBlocks;
         if (rowBlocks > options.MaximumGridX)

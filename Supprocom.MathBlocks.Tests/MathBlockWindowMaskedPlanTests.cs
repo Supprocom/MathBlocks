@@ -116,6 +116,34 @@ public sealed class MathBlockWindowMaskedPlanTests
         }
     }
 
+    /// <summary>
+    /// Verifies the blocks of a tiled launch: one for each tile of 128 rows, or of one row per thread in a larger block, and no more than
+    /// 16 for each multiprocessor where a count is given.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 128, 0, 1)]
+    [InlineData(128, 128, 0, 1)]
+    [InlineData(129, 128, 0, 2)]
+    [InlineData(1_000_000, 128, 0, 7_813)]
+    [InlineData(1, 128, 38, 1)]
+    [InlineData(128, 128, 38, 1)]
+    [InlineData(129, 128, 38, 2)]
+    [InlineData(1_000_000, 128, 38, 608)]
+    [InlineData(1, 1_024, 0, 1)]
+    [InlineData(128, 1_024, 0, 1)]
+    [InlineData(129, 1_024, 0, 1)]
+    [InlineData(1_000_000, 1_024, 0, 977)]
+    [InlineData(1, 1_024, 38, 1)]
+    [InlineData(128, 1_024, 38, 1)]
+    [InlineData(129, 1_024, 38, 1)]
+    [InlineData(1_000_000, 1_024, 38, 608)]
+    public void ATiledLaunchRunsNoMoreBlocksThanItHasTiles(long rows, int blockSize, int multiprocessorCount, long blocks)
+    {
+        var tiled = Catalog.GetMethod("TiledDeviceBlocks", BindingFlags.Static | BindingFlags.NonPublic)!;
+
+        Assert.Equal(blocks, (long)tiled.Invoke(null, [rows, blockSize, multiprocessorCount])!);
+    }
+
     // The window sources of the interquartile range, the median absolute deviation, the median, the quantile, the pseudomedian and the rank.
     private static bool IsOrderStatistic(int source) => source is 3 or 8 or 15 or 47 or 48 or 51;
 
