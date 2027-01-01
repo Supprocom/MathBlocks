@@ -68,111 +68,57 @@ internal static class MathBlockSimd
             Vector128.ConditionalSelect(Vector128.LessThan(left, right), right, tie));
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    internal static void Add(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> result)
-    {
-        var index = 0;
-        for (; UseBlocks && index <= result.Length - BlockWidth; index += BlockWidth)
-            (Vector128.Create<float>(left[index..]) + Vector128.Create<float>(right[index..])).CopyTo(result[index..]);
-        for (; index < result.Length; index++)
-            result[index] = left[index] + right[index];
-    }
+    internal static void Add(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> result) =>
+        Apply<AddOp, SpanRows>(left, new SpanRows(right), result);
 
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    internal static void Subtract(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> result)
-    {
-        var index = 0;
-        for (; UseBlocks && index <= result.Length - BlockWidth; index += BlockWidth)
-            (Vector128.Create<float>(left[index..]) - Vector128.Create<float>(right[index..])).CopyTo(result[index..]);
-        for (; index < result.Length; index++)
-            result[index] = left[index] - right[index];
-    }
+    internal static void Subtract(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> result) =>
+        Apply<SubtractOp, SpanRows>(left, new SpanRows(right), result);
 
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    internal static void Multiply(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> result)
-    {
-        var index = 0;
-        for (; UseBlocks && index <= result.Length - BlockWidth; index += BlockWidth)
-            (Vector128.Create<float>(left[index..]) * Vector128.Create<float>(right[index..])).CopyTo(result[index..]);
-        for (; index < result.Length; index++)
-            result[index] = left[index] * right[index];
-    }
+    internal static void Multiply(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> result) =>
+        Apply<MultiplyOp, SpanRows>(left, new SpanRows(right), result);
 
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    internal static void Divide(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> result)
-    {
-        var index = 0;
-        for (; UseBlocks && index <= result.Length - BlockWidth; index += BlockWidth)
-            (Vector128.Create<float>(left[index..]) / Vector128.Create<float>(right[index..])).CopyTo(result[index..]);
-        for (; index < result.Length; index++)
-            result[index] = left[index] / right[index];
-    }
+    internal static void Divide(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> result) =>
+        Apply<DivideOp, SpanRows>(left, new SpanRows(right), result);
 
     // value * scalar per element, in that operand order.
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    internal static void Scale(ReadOnlySpan<float> values, float scalar, Span<float> result)
-    {
-        var index = 0;
-        var multiplier = Vector128.Create(scalar);
-        for (; UseBlocks && index <= result.Length - BlockWidth; index += BlockWidth)
-            (Vector128.Create<float>(values[index..]) * multiplier).CopyTo(result[index..]);
-        for (; index < result.Length; index++)
-            result[index] = values[index] * scalar;
-    }
+    internal static void Scale(ReadOnlySpan<float> values, float scalar, Span<float> result) =>
+        Apply<MultiplyOp, ConstantRows>(values, new ConstantRows(scalar), result);
 
     // value + scalar per element, in that operand order.
-    internal static void AddScalar(ReadOnlySpan<float> values, float scalar, Span<float> result)
+    internal static void AddScalar(ReadOnlySpan<float> values, float scalar, Span<float> result) =>
+        Apply<AddOp, ConstantRows>(values, new ConstantRows(scalar), result);
+
+    internal static void Absolute(ReadOnlySpan<float> values, Span<float> result) => Apply<AbsoluteOp>(values, result);
+
+    internal static void PositivePart(ReadOnlySpan<float> values, Span<float> result) =>
+        Apply<PositivePartOp>(values, result);
+
+    internal static void Square(ReadOnlySpan<float> values, Span<float> result) => Apply<SquareOp>(values, result);
+
+    internal static void SquareRoot(ReadOnlySpan<float> values, Span<float> result) =>
+        Apply<SquareRootOp>(values, result);
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void Apply<TOp, TRight>(ReadOnlySpan<float> left, TRight right, Span<float> result)
+        where TOp : struct, IElementwiseBinaryOp
+        where TRight : struct, IBlockRows, allows ref struct
     {
         var index = 0;
-        var addend = Vector128.Create(scalar);
         for (; UseBlocks && index <= result.Length - BlockWidth; index += BlockWidth)
-            (Vector128.Create<float>(values[index..]) + addend).CopyTo(result[index..]);
+            TOp.ApplyVector(Vector128.Create<float>(left[index..]), right.Load(index)).CopyTo(result[index..]);
         for (; index < result.Length; index++)
-            result[index] = values[index] + scalar;
+            result[index] = TOp.ApplyScalar(left[index], right[index]);
     }
 
-    internal static void Absolute(ReadOnlySpan<float> values, Span<float> result)
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void Apply<TOp>(ReadOnlySpan<float> values, Span<float> result)
+        where TOp : struct, IElementwiseUnaryOp
     {
         var index = 0;
         for (; UseBlocks && index <= result.Length - BlockWidth; index += BlockWidth)
-            Vector128.Abs(Vector128.Create<float>(values[index..])).CopyTo(result[index..]);
+            TOp.ApplyVector(Vector128.Create<float>(values[index..])).CopyTo(result[index..]);
         for (; index < result.Length; index++)
-            result[index] = Math.Abs(values[index]);
-    }
-
-    internal static void PositivePart(ReadOnlySpan<float> values, Span<float> result)
-    {
-        var index = 0;
-        var zero = Vector128<float>.Zero;
-        for (; UseBlocks && index <= result.Length - BlockWidth; index += BlockWidth)
-            MaximumWithoutNaN(Vector128.Create<float>(values[index..]), zero).CopyTo(result[index..]);
-        for (; index < result.Length; index++)
-            result[index] = Math.Max(values[index], 0f);
-    }
-
-    internal static void Square(ReadOnlySpan<float> values, Span<float> result)
-    {
-        var index = 0;
-        for (; UseBlocks && index <= result.Length - BlockWidth; index += BlockWidth)
-        {
-            var block = Vector128.Create<float>(values[index..]);
-            (block * block).CopyTo(result[index..]);
-        }
-
-        for (; index < result.Length; index++)
-        {
-            var value = values[index];
-            result[index] = value * value;
-        }
-    }
-
-    internal static void SquareRoot(ReadOnlySpan<float> values, Span<float> result)
-    {
-        var index = 0;
-        for (; UseBlocks && index <= result.Length - BlockWidth; index += BlockWidth)
-            Vector128.Sqrt(Vector128.Create<float>(values[index..])).CopyTo(result[index..]);
-        for (; index < result.Length; index++)
-            result[index] = Math.Sqrt(values[index]);
+            result[index] = TOp.ApplyScalar(values[index]);
     }
 
     // Specialized 4-lane Vector128 elementwise evaluators for the 12 exact IEEE / min / max scalar twins, covering
@@ -274,28 +220,33 @@ internal static class MathBlockSimd
     {
         if (leftIsVector && rightIsVector)
         {
-            RunBinaryVectorVector<TOp>(left, right, fill, validityOnly, output, rowValid);
+            RunBinary<TOp, SpanRows, SpanRows>(
+                new SpanRows(left), new SpanRows(right), fill, validityOnly, output, rowValid);
             return;
         }
 
         if (leftIsVector)
         {
-            RunBinaryVectorScalar<TOp>(left, rightConstant, fill, validityOnly, output, rowValid);
+            RunBinary<TOp, SpanRows, ConstantRows>(
+                new SpanRows(left), new ConstantRows(rightConstant), fill, validityOnly, output, rowValid);
             return;
         }
 
-        RunBinaryScalarVector<TOp>(leftConstant, right, fill, validityOnly, output, rowValid);
+        RunBinary<TOp, ConstantRows, SpanRows>(
+            new ConstantRows(leftConstant), new SpanRows(right), fill, validityOnly, output, rowValid);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static void RunBinaryVectorVector<TOp>(
-        ReadOnlySpan<float> left,
-        ReadOnlySpan<float> right,
+    private static void RunBinary<TOp, TLeft, TRight>(
+        TLeft left,
+        TRight right,
         float fill,
         bool validityOnly,
         Span<float> output,
         Span<bool> rowValid)
         where TOp : struct, IElementwiseBinaryOp
+        where TLeft : struct, IBlockRows, allows ref struct
+        where TRight : struct, IBlockRows, allows ref struct
     {
         var count = output.Length;
         var index = 0;
@@ -307,7 +258,7 @@ internal static class MathBlockSimd
             var withFlags = !rowValid.IsEmpty;
             for (; index <= count - BlockWidth; index += BlockWidth)
             {
-                var raw = TOp.ApplyVector(Vector128.Create<float>(left[index..]), Vector128.Create<float>(right[index..]));
+                var raw = TOp.ApplyVector(left.Load(index), right.Load(index));
                 var finite = ~Vector128.Equals(raw.AsUInt32() & mask, mask);
                 if (validityOnly)
                 {
@@ -324,86 +275,6 @@ internal static class MathBlockSimd
 
         for (; index < count; index++)
             WriteScalarTail(output, rowValid, index, TOp.ApplyScalar(left[index], right[index]), fill, validityOnly);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static void RunBinaryVectorScalar<TOp>(
-        ReadOnlySpan<float> left,
-        float rightConstant,
-        float fill,
-        bool validityOnly,
-        Span<float> output,
-        Span<bool> rowValid)
-        where TOp : struct, IElementwiseBinaryOp
-    {
-        var count = output.Length;
-        var index = 0;
-        if (UseBlocks && count >= BlockWidth)
-        {
-            var mask = Vector128.Create(ExponentMask);
-            var fillVec = Vector128.Create(fill);
-            var oneVec = Vector128.Create(1f);
-            var rightVec = Vector128.Create(rightConstant);
-            var withFlags = !rowValid.IsEmpty;
-            for (; index <= count - BlockWidth; index += BlockWidth)
-            {
-                var raw = TOp.ApplyVector(Vector128.Create<float>(left[index..]), rightVec);
-                var finite = ~Vector128.Equals(raw.AsUInt32() & mask, mask);
-                if (validityOnly)
-                {
-                    Vector128.ConditionalSelect(finite.AsSingle(), oneVec, Vector128<float>.Zero).CopyTo(output[index..]);
-                }
-                else
-                {
-                    Vector128.ConditionalSelect(finite.AsSingle(), raw, fillVec).CopyTo(output[index..]);
-                    if (withFlags)
-                        WriteValidityFlags4(rowValid, index, finite);
-                }
-            }
-        }
-
-        for (; index < count; index++)
-            WriteScalarTail(output, rowValid, index, TOp.ApplyScalar(left[index], rightConstant), fill, validityOnly);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static void RunBinaryScalarVector<TOp>(
-        float leftConstant,
-        ReadOnlySpan<float> right,
-        float fill,
-        bool validityOnly,
-        Span<float> output,
-        Span<bool> rowValid)
-        where TOp : struct, IElementwiseBinaryOp
-    {
-        var count = output.Length;
-        var index = 0;
-        if (UseBlocks && count >= BlockWidth)
-        {
-            var mask = Vector128.Create(ExponentMask);
-            var fillVec = Vector128.Create(fill);
-            var oneVec = Vector128.Create(1f);
-            var leftVec = Vector128.Create(leftConstant);
-            var withFlags = !rowValid.IsEmpty;
-            for (; index <= count - BlockWidth; index += BlockWidth)
-            {
-                var raw = TOp.ApplyVector(leftVec, Vector128.Create<float>(right[index..]));
-                var finite = ~Vector128.Equals(raw.AsUInt32() & mask, mask);
-                if (validityOnly)
-                {
-                    Vector128.ConditionalSelect(finite.AsSingle(), oneVec, Vector128<float>.Zero).CopyTo(output[index..]);
-                }
-                else
-                {
-                    Vector128.ConditionalSelect(finite.AsSingle(), raw, fillVec).CopyTo(output[index..]);
-                    if (withFlags)
-                        WriteValidityFlags4(rowValid, index, finite);
-                }
-            }
-        }
-
-        for (; index < count; index++)
-            WriteScalarTail(output, rowValid, index, TOp.ApplyScalar(leftConstant, right[index]), fill, validityOnly);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -573,6 +444,62 @@ internal static class MathBlockSimd
         var fromInteger = (magnitude + Vector128.Create(TwoToThe23)).AsUInt32() & Vector128.Create(MantissaMask);
         var fromLarge = magnitude.AsUInt32() - Vector128.Create(ScaleExponent);
         return (Vector128.ConditionalSelect(large, fromLarge, fromInteger) | sign).AsSingle();
+    }
+
+    // One operand of a row loop: a span, or one value for all rows.
+    internal interface IRows
+    {
+        float this[int row] { get; }
+    }
+
+    private interface IBlockRows : IRows
+    {
+        // The BlockWidth rows that start at row.
+        Vector128<float> Load(int row);
+    }
+
+    internal readonly ref struct SpanRows(ReadOnlySpan<float> values) : IBlockRows
+    {
+        private readonly ReadOnlySpan<float> _values = values;
+
+        public float this[int row]
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => _values[row];
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Vector128<float> Load(int row) => Vector128.Create<float>(_values[row..]);
+    }
+
+    [StructLayout(LayoutKind.Auto)]
+    internal readonly struct ConstantRows(float value) : IBlockRows
+    {
+        private readonly float _value = value;
+        private readonly Vector128<float> _block = Vector128.Create(value);
+
+        public float this[int row]
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => _value;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Vector128<float> Load(int row) => _block;
+    }
+
+    // One operand whose shape is read for each row: a span when isVector, and one value for all rows otherwise.
+    internal readonly ref struct MixedRows(ReadOnlySpan<float> values, bool isVector, float constant) : IRows
+    {
+        private readonly ReadOnlySpan<float> _values = values;
+        private readonly bool _isVector = isVector;
+        private readonly float _constant = constant;
+
+        public float this[int row]
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => _isVector ? _values[row] : _constant;
+        }
     }
 
     private interface IElementwiseUnaryOp
