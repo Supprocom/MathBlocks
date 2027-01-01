@@ -127,6 +127,52 @@ public sealed class MathBlockRowProgramTests
         Assert.Equal("The input row counts must be equal.", exception.Message);
     }
 
+    /// <summary>
+    /// Verifies that one execution allocates at most a fixed sum for each node beyond its results, and that a program of
+    /// twice the length allocates at most twice as much, with a margin of 10 percent.
+    /// </summary>
+    [Fact]
+    public void MemoryGrowsWithTheLengthOfTheProgram()
+    {
+        const int Rows = 16;
+        const int Nodes = 200;
+        const long BytesForEachNode = 4096;
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        GC.KeepAlive(new float[Rows]);
+        var resultBytes = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        var shorter = AllocatedByTurns(Nodes, Rows);
+        var longer = AllocatedByTurns(2 * Nodes, Rows);
+
+        Assert.True(shorter <= Nodes * (resultBytes + BytesForEachNode), $"{Nodes} nodes took {shorter} bytes.");
+        Assert.True(longer * 10 <= shorter * 22, $"{Nodes} nodes took {shorter} bytes, {2 * Nodes} took {longer}.");
+    }
+
+    // The bytes of one execution of a chain of windows and row operations by turns, on one thread.
+    private static long AllocatedByTurns(int nodes, int rows)
+    {
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var x = builder.Input("x", MathBlockType.Vector(length: rows));
+        var window = builder.Constant(MathBlockValue.Scalar(1f));
+        var node = x;
+        for (var index = 0; index < nodes; index += 2)
+            node = builder.Apply("vector.add", 1, builder.Apply("sequence.rolling-sum", 1, node, window), x);
+        var program = builder.Output("result", node).Build();
+        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
+        {
+            ["x"] = MathBlockValue.Vector(Enumerable.Repeat(1f, rows)),
+        };
+        var worker = new MathBlocksCoreCLRWorker(1);
+
+        // The first runs fill the caches.
+        Assert.True(worker.Execute(program, inputs)["result"].IsValid);
+        worker.Execute(program, inputs);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        worker.Execute(program, inputs);
+        return GC.GetAllocatedBytesForCurrentThread() - before;
+    }
+
     /// <summary>Measures a formula of 8 elementwise forms, one of 8 vector operations and each row operation with a block, on one thread.</summary>
     [Fact]
     [Trait("Category", "Performance")]

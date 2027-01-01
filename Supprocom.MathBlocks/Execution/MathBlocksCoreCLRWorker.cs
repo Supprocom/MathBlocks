@@ -124,14 +124,15 @@ public sealed class MathBlocksCoreCLRWorker
         MathBlockValue[] values,
         long[] nonConverged)
     {
-        var types = new MathBlockType[values.Length];
-        var nodesByRows = new Dictionary<int, List<int>>();
-        foreach (var nodeIndex in rowNodes)
+        var rowStates = new RowNode[rowNodes.Length];
+        var nodesByRows = new Dictionary<int, List<RowNode>>();
+        for (var position = 0; position < rowNodes.Length; position++)
         {
+            var nodeIndex = rowNodes[position];
             var node = program.Nodes[nodeIndex];
             var argumentTypes = MathBlockCollectionPrimitives.Map(node.Inputs, input => values[input].Type);
             var type = node.AppliedOperation.ResolveEvaluationType(argumentTypes);
-            types[nodeIndex] = type;
+            var state = rowStates[position] = new RowNode(nodeIndex, type);
             if (FirstInvalidReason(node, values) is { } reason)
             {
                 values[nodeIndex] = MathBlockValue.Invalid(type, reason);
@@ -162,30 +163,28 @@ public sealed class MathBlocksCoreCLRWorker
                 : MathBlockType.Vector(type.Unit, rows));
             if (!nodesByRows.TryGetValue(rows, out var group))
                 nodesByRows.Add(rows, group = []);
-            group.Add(nodeIndex);
+            group.Add(state);
         }
 
-        var results = new MathBlockRowValue?[values.Length];
-        var contexts = new MathBlockDomainContext?[values.Length];
-        var failed = new bool[values.Length];
         foreach (var (rows, group) in nodesByRows)
-            RunRowProgram(program, group, rows, values, results, contexts, failed);
+            RunRowProgram(program, group, rows, values);
 
-        foreach (var nodeIndex in rowNodes)
+        foreach (var state in rowStates)
         {
+            var nodeIndex = state.Index;
             if (FirstInvalidReason(program.Nodes[nodeIndex], values) is { } reason)
-                values[nodeIndex] = MathBlockValue.Invalid(types[nodeIndex], reason);
+                values[nodeIndex] = MathBlockValue.Invalid(state.Type, reason);
             else if (!values[nodeIndex].IsValid)
                 continue;
-            else if (failed[nodeIndex])
-                values[nodeIndex] = MathBlockValue.Invalid(types[nodeIndex], "The vector result contains a nonfinite value.");
+            else if (state.Failed)
+                values[nodeIndex] = MathBlockValue.Invalid(state.Type, "The vector result contains a nonfinite value.");
             else
             {
-                nonConverged[nodeIndex] = contexts[nodeIndex]?.NonConverged ?? 0;
+                nonConverged[nodeIndex] = state.Context?.NonConverged ?? 0;
                 // A result that only its own row program reads lives in a register and keeps its pending value.
-                if (results[nodeIndex]?.NumberArray is { } numbers)
-                    values[nodeIndex] = MathBlockValue.ComputedVector(numbers, types[nodeIndex].Unit);
-                else if (results[nodeIndex]?.FlagArray is { } flags)
+                if (state.Result?.NumberArray is { } numbers)
+                    values[nodeIndex] = MathBlockValue.ComputedVector(numbers, state.Type.Unit);
+                else if (state.Result?.FlagArray is { } flags)
                     values[nodeIndex] = MathBlockValue.BooleanVector(flags, true);
             }
         }
@@ -194,21 +193,23 @@ public sealed class MathBlocksCoreCLRWorker
     // The row operations of one depth that have the same number of rows, as one row program.
     private void RunRowProgram(
         MathBlockProgram program,
-        List<int> group,
+        List<RowNode> group,
         int rows,
-        MathBlockValue[] values,
-        MathBlockRowValue?[] results,
-        MathBlockDomainContext?[] contexts,
-        bool[] failed)
+        MathBlockValue[] values)
     {
         var rowProgram = new MathBlockRowProgram();
-        var sources = new MathBlockRowValue?[values.Length];
-        foreach (var nodeIndex in group)
+        // What the steps read and write, by node: the results of earlier steps and the sources.
+        var rowValues = new Dictionary<int, MathBlockRowValue>();
+        foreach (var state in group)
         {
+            var nodeIndex = state.Index;
             var node = program.Nodes[nodeIndex];
-            var arguments = MathBlockCollectionPrimitives.Map(
-                node.Inputs,
-                input => results[input] ?? (sources[input] ??= Source(values[input])));
+            var arguments = MathBlockCollectionPrimitives.Map(node.Inputs, input =>
+            {
+                if (!rowValues.TryGetValue(input, out var value))
+                    rowValues.Add(input, value = Source(values[input]));
+                return value;
+            });
             // UGG override: UGG4003
             // Why: a node of a row program has an entry in the table of row operations.
             var operation = program.RowOperation(nodeIndex)!;
@@ -219,7 +220,7 @@ public sealed class MathBlocksCoreCLRWorker
                 if (!ElementwiseMathBlocks.TryGetLift(node.AppliedOperation, out lift))
                     throw new UnreachableException($"Operation '{operation.Identity}' has no elementwise lift.");
                 context = new MathBlockDomainContext(domainOptions);
-                contexts[nodeIndex] = context;
+                state.Context = context;
             }
 
             var result = new MathBlockRowValue();
@@ -232,7 +233,8 @@ public sealed class MathBlocksCoreCLRWorker
             }
 
             rowProgram.Add(operation, lift, arguments, result, null, context);
-            results[nodeIndex] = result;
+            rowValues.Add(nodeIndex, result);
+            state.Result = result;
         }
 
         // Several steps take their rows in one chunk for each processor at least, as far as the row block allows.
@@ -245,7 +247,17 @@ public sealed class MathBlocksCoreCLRWorker
 
         var failedSteps = rowProgram.Run(rows, chunkRows, MaximumConcurrency);
         for (var step = 0; step < failedSteps.Length; step++)
-            failed[group[step]] = failedSteps[step];
+            group[step].Failed = failedSteps[step];
+    }
+
+    // One row operation of a depth: its type, and what its row program gave.
+    private sealed class RowNode(int index, MathBlockType type)
+    {
+        internal int Index => index;
+        internal MathBlockType Type => type;
+        internal MathBlockDomainContext? Context { get; set; }
+        internal MathBlockRowValue? Result { get; set; }
+        internal bool Failed { get; set; }
     }
 
     private static MathBlockRowValue Source(MathBlockValue value) => value.Type.Kind switch
