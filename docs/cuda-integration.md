@@ -22,7 +22,9 @@ before you launch with others, and allocate at least the planned `ScratchBytes`.
 
 When a result needs more elements than its slot was planned with, or the dispatcher finds that a slot holds less working memory than its
 operation needs, `MathBlockCudaValueCodec.ReadValue` throws an `InvalidOperationException` that says which, with the needed and the planned
-size. Plan with prototype inputs that cover the largest shapes you launch.
+size. A result that depends on one that did not fit throws too, with the needed
+amount, and says that an earlier operation may be the one that needs it. Plan
+with prototype inputs that cover the largest shapes you launch.
 
 ## Slot and value ABI
 

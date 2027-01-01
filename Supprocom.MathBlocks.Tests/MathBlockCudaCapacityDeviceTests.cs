@@ -151,6 +151,25 @@ public sealed class MathBlockCudaCapacityDeviceTests
         Assert.True(MathBlockDomainWiringTests.Same(program.Evaluate(half)["result"], relaunched));
     }
 
+    /// <summary>Verifies the result of an operation that follows one with too little working memory throws with the needed amount.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void CUDAResultAfterAnOperationWithTooLittleWorkingMemoryThrows()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var values = builder.Input("values", MathBlockValue.Vector(Series).Type);
+        var sorted = builder.Apply("vector.sort", 1, values);
+        var program = builder.Output("result", builder.Apply("vector.absolute", 1, sorted)).Build();
+        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["values"] = MathBlockValue.Vector(Series) };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => MathBlockCudaHarness.Run(program, inputs, scratchShortBytes: 8));
+
+        var message = Assert.IsType<string>(exception.Data[MathBlockCudaHarness.OutputMessage]);
+        Assert.Contains("at least 128 bytes of working memory are needed", message, StringComparison.Ordinal);
+        Assert.Contains("An earlier operation may be the one that needs it", message, StringComparison.Ordinal);
+    }
+
     // A vector of twice the length, or a matrix of twice the rows, with the values repeated; every other value as it is.
     private static MathBlockValue Doubled(MathBlockValue value)
     {

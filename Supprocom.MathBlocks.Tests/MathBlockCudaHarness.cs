@@ -434,6 +434,9 @@ internal static class MathBlockCudaHarness
         }
     }
 
+    /// <summary>The key of the exception data that holds the message of reading an output that did not fit.</summary>
+    internal const string OutputMessage = "OutputMessage";
+
     // An invalid operation result has the node's type, as the result of MathBlockProgram.Evaluate does.
     private static Dictionary<string, MathBlockValue> Read(MathBlockProgram program, object precision, Layout layout, IntPtr host)
     {
@@ -442,8 +445,28 @@ internal static class MathBlockCudaHarness
         foreach (var (name, index) in program.OutputNodeIndexes)
         {
             var node = program.PlanNodes[index];
-            var value = InternalPrecisionReflection.ReadValue(
-                host, index * MathBlockCudaSlotLayout.Size, layout.PayloadOffsets[index], layout.Types[index], precision);
+            MathBlockValue value;
+            try
+            {
+                value = InternalPrecisionReflection.ReadValue(
+                    host, index * MathBlockCudaSlotLayout.Size, layout.PayloadOffsets[index], layout.Types[index], precision);
+            }
+            catch (InvalidOperationException output)
+            {
+                // The exception names the first node that did not fit and keeps the message of reading the output.
+                try
+                {
+                    ThrowIfANodeDidNotFit(program, layout, host);
+                }
+                catch (InvalidOperationException first)
+                {
+                    first.Data[OutputMessage] = output.Message;
+                    throw;
+                }
+
+                throw;
+            }
+
             if (!value.IsValid)
             {
                 anyInvalid = true;

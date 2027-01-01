@@ -377,13 +377,25 @@ public static class MathBlockCudaValueCodec
     // holds no such count (a scalar operation never writes it), so an invalid slot with a count above its capacity did not fit. A complex result is one
     // element, which every dispatched complex operation has room for, while the header of a complex slot says count 1 also where no element is
     // planned (an operation that is always invalid), so the count of a complex slot says nothing. A slot of any kind that the dispatcher refused for
-    // too little working memory holds the needed units.
+    // too little working memory holds the needed units, and one that depends on a slot that did not fit holds the amount handed on to it, a
+    // negative number (DeviceDispatchModule).
     internal static bool DidNotFit(in MathBlockCudaSlotDescriptor slot, MathBlockValueKind kind) =>
-        slot.NeededScratchUnits > 0 || (kind != MathBlockValueKind.Complex && slot.Count > slot.Capacity);
+        slot.NeededScratchUnits != 0 || (kind != MathBlockValueKind.Complex && slot.Count > slot.Capacity);
 
     internal static InvalidOperationException ResultDidNotFit(in MathBlockCudaSlotDescriptor slot, string? operationIdentity)
     {
         var operation = operationIdentity is null ? string.Empty : $" of operation '{operationIdentity}'";
+        if (slot.NeededScratchUnits < 0)
+        {
+            var carried = -(long)slot.NeededScratchUnits;
+            var missing = (carried & 1L) != 0L
+                ? $"capacity: at least {carried >> 1} elements are needed"
+                : $"working memory: at least {(carried >> 1) * 8L} bytes of working memory are needed";
+            return new InvalidOperationException(
+                $"The CUDA result{operation} was not computed, because it depends on a result that did not fit its planned {missing}. " +
+                "An earlier operation may be the one that needs it. Plan with prototype inputs that cover the largest shapes you launch.");
+        }
+
         var shortfall = slot.NeededScratchUnits > 0
             ? $"does not fit its planned working memory: it needs at least {slot.NeededScratchUnits * 8L} bytes of working memory and {slot.ScratchBytes} were planned"
             : $"does not fit its planned capacity: it needs at least {slot.Count} elements and {slot.Capacity} were planned";
