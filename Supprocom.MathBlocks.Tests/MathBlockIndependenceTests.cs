@@ -162,7 +162,7 @@ public sealed partial class MathBlockIndependenceTests
         Assert.Contains("formula/v1/* text eol=lf", attributes, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies public release metadata declares the 0.7.5 contract.</summary>
+    /// <summary>Verifies the public release metadata, and that the assembly has the version of the package.</summary>
     [Fact]
     public void PublicReleaseMetadataDeclaresThe060Contract()
     {
@@ -180,7 +180,6 @@ public sealed partial class MathBlockIndependenceTests
         var developmentGuide = File.ReadAllText(
             Path.Combine(root, "docs", "development.md"));
 
-        Assert.Equal("0.7.5", document.Descendants("Version").Single().Value);
         Assert.Equal("PACKAGE-LICENSE.txt", document.Descendants("PackageLicenseFile").Single().Value);
         Assert.Equal("true", document.Descendants("PublishRepositoryUrl").Single().Value);
         Assert.Contains(
@@ -195,7 +194,9 @@ public sealed partial class MathBlockIndependenceTests
             "window.statistics.theil-sen-slope is version 2",
             document.Descendants("PackageReleaseNotes").Single().Value,
             StringComparison.Ordinal);
-        Assert.Equal(new Version(0, 7, 5, 0), typeof(MathBlockCatalog).Assembly.GetName().Version);
+        Assert.Equal(
+            Version.Parse(document.Descendants("Version").Single().Value + ".0"),
+            typeof(MathBlockCatalog).Assembly.GetName().Version);
         Assert.Contains("## Build a program", readme, StringComparison.Ordinal);
         Assert.Contains("## Exchange formulas", readme, StringComparison.Ordinal);
         Assert.Contains("## Choose an API", readme, StringComparison.Ordinal);

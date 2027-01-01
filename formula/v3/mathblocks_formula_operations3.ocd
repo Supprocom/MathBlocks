@@ -8,7 +8,7 @@
   <CDDate>2026-12-28</CDDate>
   <CDVersion>3</CDVersion>
   <CDRevision>0</CDRevision>
-  <Description>This content dictionary provides exact extension symbols for every operation in the MathBlocks 0.7.5 standard catalog.</Description>
+  <Description>This content dictionary provides exact extension symbols for every operation in the MathBlocks 0.7.6 standard catalog.</Description>
   <CDDefinition>
     <Name>op.boolean-vector.all.v1</Name>
     <Role>application</Role>

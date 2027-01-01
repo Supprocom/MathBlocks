@@ -276,7 +276,7 @@ internal static class FormulaProfileArtifacts
         ThirdProfileVersion => new(
             "2026-12-28",
             "2031-12-28",
-            "This content dictionary provides exact extension symbols for every operation in the MathBlocks 0.7.5 standard catalog."),
+            "This content dictionary provides exact extension symbols for every operation in the MathBlocks 0.7.6 standard catalog."),
         _ => throw new ArgumentOutOfRangeException(nameof(version))
     };
 
