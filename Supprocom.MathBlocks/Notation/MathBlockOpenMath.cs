@@ -465,8 +465,9 @@ public static partial class MathBlockOpenMath
             CloseInput = true
         };
 
-    // The diagnostic code goes with the message, where the failure is found.
-    private static FormatException InvalidFormat(Code code, string message, Exception? innerException = null)
+    // The diagnostic code goes with the message, where the failure is found, in the readers of both notations.
+    internal static FormatException InvalidFormat<TCode>(TCode code, string message, Exception? innerException = null)
+        where TCode : struct, Enum
     {
         var exception = new FormatException(message, innerException);
         exception.Data[DiagnosticCodeKey] = code;

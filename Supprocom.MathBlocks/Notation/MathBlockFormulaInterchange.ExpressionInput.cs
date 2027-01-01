@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Xml;
+using Code = Supprocom.MathBlocks.MathBlockFormulaDiagnosticCode;
 using static Supprocom.MathBlocks.MathBlockInterchangeShapes;
 
 namespace Supprocom.MathBlocks;
@@ -58,9 +59,9 @@ public static partial class MathBlockFormulaInterchange
         RequireOptions(options);
         RequireFormat(format);
         if (source.Length == 0)
-            throw new FormatException("The formula source is empty.");
+            throw MathBlockOpenMath.InvalidFormat(Code.SourceEmpty, "The formula source is empty.");
         if (source.Length > options.MaximumDocumentCharacters)
-            throw new FormatException("The formula source exceeds the character limit.");
+            throw MathBlockOpenMath.InvalidFormat(Code.DocumentCharacterLimitExceeded, "The formula source exceeds the character limit.");
         if (string.IsNullOrWhiteSpace(outputName) || !string.Equals(outputName, outputName.Trim(), StringComparison.Ordinal))
             throw new ArgumentException("A canonical output name is required.", nameof(outputName));
 
@@ -125,16 +126,16 @@ public static partial class MathBlockFormulaInterchange
     {
         RequireOptions(options);
         if (source.Length == 0)
-            throw new FormatException("The formula source is empty.");
+            throw MathBlockOpenMath.InvalidFormat(Code.SourceEmpty, "The formula source is empty.");
         if (source.Length > options.MaximumDocumentUtf8Bytes)
-            throw new FormatException("The formula source exceeds the byte limit.");
+            throw MathBlockOpenMath.InvalidFormat(Code.DocumentByteLimitExceeded, "The formula source exceeds the byte limit.");
         try
         {
             return Import(StrictUtf8.GetString(source), format, inputTypes, outputName, options);
         }
         catch (DecoderFallbackException exception)
         {
-            throw new FormatException("The formula UTF-8 source is invalid.", exception);
+            throw MathBlockOpenMath.InvalidFormat(Code.InvalidUtf8, "The formula UTF-8 source is invalid.", exception);
         }
     }
 
@@ -265,7 +266,7 @@ public static partial class MathBlockFormulaInterchange
                 }
             }
             return root is null
-                ? throw new FormatException("The formula source is not valid XML.")
+                ? throw MathBlockOpenMath.InvalidFormat(Code.InvalidXml, "The formula source is not valid XML.")
                 : LocateVisibleExpression(root, format);
         }
         catch (XmlException exception)

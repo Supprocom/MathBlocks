@@ -361,19 +361,20 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// The root mean square of the error against the exact source stays below the standard deviation of the exact values, over
-    /// windows that do not overlap; the measured ratios are written to the test output. random-x is normal noise over x drawn at
+    /// The root mean square of the error against the exact source stays below the given share of the standard deviation of the
+    /// exact values, over windows that do not overlap; the measured ratios are written to the test output. random-x is normal noise over x drawn at
     /// random; the other kinds have evenly spaced x.
     /// </summary>
     /// <param name="kind">The kind of noise.</param>
+    /// <param name="bound">The share of the standard deviation that the error stays below for this kind.</param>
     [Theory]
-    [InlineData("uniform")]
-    [InlineData("normal")]
-    [InlineData("student-t")]
-    [InlineData("walk")]
-    [InlineData("exponential")]
-    [InlineData("random-x")]
-    public void ErrorIsBelowTheVariationOfTheExactValue(string kind)
+    [InlineData("uniform", 0.5)]
+    [InlineData("normal", 0.5)]
+    [InlineData("student-t", 0.5)]
+    [InlineData("walk", 0.12)]
+    [InlineData("exponential", 0.5)]
+    [InlineData("random-x", 0.75)]
+    public void ErrorIsBelowTheBoundShareOfTheVariationOfTheExactValue(string kind, double bound)
     {
         const int Windows = 400;
         var lines = new List<string>();
@@ -397,7 +398,7 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
             });
             var ratio = ErrorOverExactVariation(results, exact);
             lines.Add(string.Create(CultureInfo.InvariantCulture, $"{kind} w={width}: error {ratio:G3} of the exact value's standard deviation"));
-            within &= ratio < 1.0;
+            within &= ratio < bound;
         }
 
         var text = string.Join(Environment.NewLine, lines);

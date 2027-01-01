@@ -12,13 +12,16 @@ namespace Supprocom.MathBlocks;
 public static partial class MathBlockOpenMath
 {
     private const string DiagnosticLineKey = "MathBlocks.OpenMath.Line";
-    private const string DiagnosticCodeKey = "MathBlocks.OpenMath.Code";
+    internal const string DiagnosticCodeKey = "MathBlocks.OpenMath.Code";
     private const string DiagnosticColumnKey = "MathBlocks.OpenMath.Column";
     private const string DiagnosticPathKey = "MathBlocks.OpenMath.ProfilePath";
     private const string DiagnosticNodeKey = "MathBlocks.OpenMath.NodeIndex";
     private const string DiagnosticOperationKey = "MathBlocks.OpenMath.Operation";
     private const string DiagnosticDictionaryKey = "MathBlocks.OpenMath.Dictionary";
     private const string DiagnosticSymbolKey = "MathBlocks.OpenMath.Symbol";
+
+    // Marks the refusal of an operation version that is not registered; the formula importer passes its message on.
+    internal const string UnregisteredVersionKey = "MathBlocks.OpenMath.UnregisteredVersion";
 
     /// <summary>Imports a Profile 1 or Profile 2 document with the specified options.</summary>
     public static MathBlockOpenMathImportResult Import(
@@ -534,7 +537,7 @@ public static partial class MathBlockOpenMath
 
     // Exception.Data is an untyped dictionary; every diagnostic is read from it here.
     [UnnecessaryGuardGuard.GuardBoundary]
-    private static bool TryReadDiagnostic<T>(Exception exception, string key, [MaybeNullWhen(false)] out T value)
+    internal static bool TryReadDiagnostic<T>(Exception exception, string key, [MaybeNullWhen(false)] out T value)
     {
         if (exception.Data[key] is T found)
         {
@@ -678,8 +681,10 @@ public static partial class MathBlockOpenMath
             {
                 var requestedVersion = version.ToString(CultureInfo.InvariantCulture);
                 var versionsText = MathBlockInterchangeProfiles.FormatVersions(versions);
-                return InvalidFormat(Code.UnsupportedOperationSymbol,
+                var refusal = InvalidFormat(Code.UnsupportedOperationSymbol,
                     $"OpenMath operation '{identifier}@{requestedVersion}' is not registered; available version(s): {versionsText}.");
+                refusal.Data[UnregisteredVersionKey] = true;
+                return refusal;
             }
         }
         return InvalidFormat(Code.UnsupportedOperationSymbol, "An OpenMath operation symbol is not supported.");

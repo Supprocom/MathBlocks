@@ -81,6 +81,11 @@ public sealed class MathBlockOpenMathErrorOrderTests
     {
         var text = CreateDocument();
         AssertCode(text, MathBlockOpenMathDiagnosticCode.DocumentCharacterLimitExceeded, new() { MaximumDocumentCharacters = text.Length - 1 });
+        // An XML error in front of the place where a source is cut by its limit is reached first.
+        using var cut = new StringReader(Change(text, "cdgroup=\"|cdgroup=<"));
+        Assert.Equal(
+            MathBlockOpenMathDiagnosticCode.InvalidXml,
+            MathBlockOpenMath.TryRead(cut, new() { MaximumDocumentCharacters = text.Length - 1 }).Diagnostic?.Code);
         AssertCode(text, MathBlockOpenMathDiagnosticCode.NodeLimitExceeded, new() { MaximumNodes = 1 });
         AssertCode(text, MathBlockOpenMathDiagnosticCode.OutputLimitExceeded, new() { MaximumOutputs = 1 });
         AssertCode(text, MathBlockOpenMathDiagnosticCode.ValueElementLimitExceeded, new() { MaximumValueElements = 1 });

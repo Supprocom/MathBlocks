@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Xml;
+using Code = Supprocom.MathBlocks.MathBlockFormulaDiagnosticCode;
 
 namespace Supprocom.MathBlocks;
 
@@ -282,9 +283,9 @@ public static partial class MathBlockFormulaInterchange
         RequireOptions(options);
         RequireFormat(format);
         if (source.Length == 0)
-            throw new FormatException("The formula source is empty.");
+            throw MathBlockOpenMath.InvalidFormat(Code.SourceEmpty, "The formula source is empty.");
         if (source.Length > options.MaximumDocumentCharacters)
-            throw new FormatException("The formula source exceeds the character limit.");
+            throw MathBlockOpenMath.InvalidFormat(Code.DocumentCharacterLimitExceeded, "The formula source exceeds the character limit.");
 
         return ImportCore(source, format, PublishedProfiles, options);
     }
@@ -298,9 +299,9 @@ public static partial class MathBlockFormulaInterchange
         ArgumentNullException.ThrowIfNull(source);
         RequireFormat(format);
         if (source.Length == 0)
-            throw new FormatException("The formula source is empty.");
+            throw MathBlockOpenMath.InvalidFormat(Code.SourceEmpty, "The formula source is empty.");
         if (source.Length > MathBlockFormulaInterchangeOptions.Default.MaximumDocumentCharacters)
-            throw new FormatException("The formula source exceeds the character limit.");
+            throw MathBlockOpenMath.InvalidFormat(Code.DocumentCharacterLimitExceeded, "The formula source exceeds the character limit.");
         return ImportCore(source, format, CreateCandidates(profiles), MathBlockFormulaInterchangeOptions.Default);
     }
 
@@ -321,21 +322,21 @@ public static partial class MathBlockFormulaInterchange
         }
         catch (FormatException exception)
         {
-            var message = exception.Message.StartsWith("OpenMath operation '", StringComparison.Ordinal) &&
-                exception.Message.Contains("is not registered", StringComparison.Ordinal)
+            var message = exception.Data.Contains(MathBlockOpenMath.UnregisteredVersionKey)
                 ? string.Concat("The formula exact annotation is invalid: ", exception.Message)
                 : "The formula exact annotation is invalid.";
-            throw new FormatException(message, exception);
+            throw MathBlockOpenMath.InvalidFormat(Code.InvalidExactAnnotation, message, exception);
         }
         if (imported.Program.OutputCount != MathBlockInterchangeShapes.AnnotationOutputCount)
-            throw new FormatException("A formula annotation must contain exactly one output.");
+            throw MathBlockOpenMath.InvalidFormat(Code.InvalidExactAnnotation, "A formula annotation must contain exactly one output.");
         var outputName = imported.Program.GetOutputName(0);
         var canonical = ExportSelection(
             CreateSelection(imported.Program, outputName, profiles, profile),
             format);
         if (!string.Equals(source, canonical, StringComparison.Ordinal))
         {
-            throw new FormatException(
+            throw MathBlockOpenMath.InvalidFormat(
+                Code.VisibleExpressionMismatch,
                 "The formula expression does not match its exact annotation or canonical form.");
         }
         return new MathBlockFormulaImportResult(imported, profile, outputName, format);
@@ -356,16 +357,16 @@ public static partial class MathBlockFormulaInterchange
     {
         RequireOptions(options);
         if (source.Length == 0)
-            throw new FormatException("The formula source is empty.");
+            throw MathBlockOpenMath.InvalidFormat(Code.SourceEmpty, "The formula source is empty.");
         if (source.Length > options.MaximumDocumentUtf8Bytes)
-            throw new FormatException("The formula source exceeds the byte limit.");
+            throw MathBlockOpenMath.InvalidFormat(Code.DocumentByteLimitExceeded, "The formula source exceeds the byte limit.");
         try
         {
             return Import(StrictUtf8.GetString(source), format, options);
         }
         catch (DecoderFallbackException exception)
         {
-            throw new FormatException("The formula UTF-8 source is invalid.", exception);
+            throw MathBlockOpenMath.InvalidFormat(Code.InvalidUtf8, "The formula UTF-8 source is invalid.", exception);
         }
     }
 
@@ -384,9 +385,9 @@ public static partial class MathBlockFormulaInterchange
     {
         RequireOptions(options);
         if (source.IsEmpty)
-            throw new FormatException("The formula source is empty.");
+            throw MathBlockOpenMath.InvalidFormat(Code.SourceEmpty, "The formula source is empty.");
         if (source.Length > options.MaximumDocumentUtf8Bytes)
-            throw new FormatException("The formula source exceeds the byte limit.");
+            throw MathBlockOpenMath.InvalidFormat(Code.DocumentByteLimitExceeded, "The formula source exceeds the byte limit.");
         return ImportUtf8(source.ToArray(), format, options);
     }
 
@@ -438,7 +439,7 @@ public static partial class MathBlockFormulaInterchange
         ArgumentNullException.ThrowIfNull(source);
         RequireOptions(options);
         RequireFormat(format);
-        return Import(Uncut(ReadCharacters(source, options.MaximumDocumentCharacters), "The formula source exceeds the character limit."), format, options);
+        return Import(Uncut(ReadCharacters(source, options.MaximumDocumentCharacters), Code.DocumentCharacterLimitExceeded, "The formula source exceeds the character limit."), format, options);
     }
 
     /// <summary>Reads one canonical formula asynchronously from a character reader.</summary>
@@ -465,6 +466,7 @@ public static partial class MathBlockFormulaInterchange
         return Import(
             Uncut(
                 await ReadCharactersAsync(source, options.MaximumDocumentCharacters, cancellationToken).ConfigureAwait(false),
+                Code.DocumentCharacterLimitExceeded,
                 "The formula source exceeds the character limit."),
             format,
             options);
@@ -488,7 +490,7 @@ public static partial class MathBlockFormulaInterchange
         RequireFormat(format);
         if (!source.CanRead)
             throw new ArgumentException("The source stream must support reading.", nameof(source));
-        return ImportUtf8(Uncut(ReadBytes(source, options.MaximumDocumentUtf8Bytes), "The formula source exceeds the byte limit."), format, options);
+        return ImportUtf8(Uncut(ReadBytes(source, options.MaximumDocumentUtf8Bytes), Code.DocumentByteLimitExceeded, "The formula source exceeds the byte limit."), format, options);
     }
 
     /// <summary>Reads one canonical UTF-8 formula asynchronously from a caller-owned stream.</summary>
@@ -517,6 +519,7 @@ public static partial class MathBlockFormulaInterchange
         return ImportUtf8(
             Uncut(
                 await ReadBytesAsync(source, options.MaximumDocumentUtf8Bytes, cancellationToken).ConfigureAwait(false),
+                Code.DocumentByteLimitExceeded,
                 "The formula source exceeds the byte limit."),
             format,
             options);
@@ -824,42 +827,15 @@ public static partial class MathBlockFormulaInterchange
         }
     }
 
-    private static T Uncut<T>((T Content, bool Cut) read, string message) =>
-        read.Cut ? throw new FormatException(message) : read.Content;
+    private static T Uncut<T>((T Content, bool Cut) read, Code code, string message) =>
+        read.Cut ? throw MathBlockOpenMath.InvalidFormat(code, message) : read.Content;
 
-    private static MathBlockFormulaDiagnostic CreateDiagnostic(FormatException exception)
-    {
-        // UGG override: UGG3103
-        // Why: a message that is not listed gets the general code; the diagnostic carries the message itself.
-        var code = exception.Message switch
-        {
-            "The formula source is empty." => MathBlockFormulaDiagnosticCode.SourceEmpty,
-            "The formula source exceeds the character limit." =>
-                MathBlockFormulaDiagnosticCode.DocumentCharacterLimitExceeded,
-            "The formula source exceeds the byte limit." =>
-                MathBlockFormulaDiagnosticCode.DocumentByteLimitExceeded,
-            "The formula UTF-8 source is invalid." =>
-                MathBlockFormulaDiagnosticCode.InvalidUtf8,
-            "The formula source is not valid XML." or
-            "The formula document root does not match its format." =>
-                MathBlockFormulaDiagnosticCode.InvalidXml,
-            "The formula document contains unsupported content." =>
-                MathBlockFormulaDiagnosticCode.UnsupportedDocumentContent,
-            "The formula exact annotation is missing." =>
-                MathBlockFormulaDiagnosticCode.MissingExactAnnotation,
-            "The formula has duplicate exact annotations." =>
-                MathBlockFormulaDiagnosticCode.DuplicateExactAnnotation,
-            "The formula exact annotation is invalid." or
-            "A formula annotation must contain exactly one output." =>
-                MathBlockFormulaDiagnosticCode.InvalidExactAnnotation,
-            _ when exception.Message.StartsWith("The formula exact annotation is invalid: ", StringComparison.Ordinal) =>
-                MathBlockFormulaDiagnosticCode.InvalidExactAnnotation,
-            "The formula expression does not match its exact annotation or canonical form." =>
-                MathBlockFormulaDiagnosticCode.VisibleExpressionMismatch,
-            _ => MathBlockFormulaDiagnosticCode.InvalidProgram
-        };
-        return new MathBlockFormulaDiagnostic(code, exception.Message);
-    }
+    // UGG override: UGG3103
+    // Why: a refusal that names no code gets the general code; the diagnostic carries the message itself.
+    private static MathBlockFormulaDiagnostic CreateDiagnostic(FormatException exception) =>
+        new(
+            MathBlockOpenMath.TryReadDiagnostic<Code>(exception, MathBlockOpenMath.DiagnosticCodeKey, out var code) ? code : Code.InvalidProgram,
+            exception.Message);
 
     private static FormulaSelection CreateSelection(
         MathBlockProgram program,
@@ -1399,13 +1375,17 @@ public static partial class MathBlockFormulaInterchange
             string? exact = null;
             var rootSeen = false;
             var awaitingOpenMathValue = false;
-            while (reader.Read())
+            // Reading the content of an annotation leaves the reader on the node behind it, which is still to be seen.
+            var standing = false;
+            while (standing || reader.Read())
             {
+                standing = false;
                 if (reader.NodeType is XmlNodeType.Comment or
                     XmlNodeType.ProcessingInstruction or
                     XmlNodeType.DocumentType)
                 {
-                    throw new FormatException(
+                    throw MathBlockOpenMath.InvalidFormat(
+                        Code.UnsupportedDocumentContent,
                         "The formula document contains unsupported content.");
                 }
                 if (reader.NodeType != XmlNodeType.Element)
@@ -1422,7 +1402,8 @@ public static partial class MathBlockFormulaInterchange
                     if (!string.Equals(reader.LocalName, expectedName, StringComparison.Ordinal) ||
 !string.Equals(reader.NamespaceURI, expectedNamespace, StringComparison.Ordinal))
                     {
-                        throw new FormatException(
+                        throw MathBlockOpenMath.InvalidFormat(
+                            Code.InvalidXml,
                             "The formula document root does not match its format.");
                     }
                     profile = SelectDocumentProfile(reader.GetAttribute("cdgroup"), profiles);
@@ -1435,9 +1416,10 @@ string.Equals(reader.LocalName, "OMSTR", StringComparison.Ordinal) &&
 string.Equals(reader.NamespaceURI, OpenMathNamespace, StringComparison.Ordinal))
                     {
                         if (exact is not null)
-                            throw new FormatException("The formula has duplicate exact annotations.");
+                            throw MathBlockOpenMath.InvalidFormat(Code.DuplicateExactAnnotation, "The formula has duplicate exact annotations.");
                         exact = reader.ReadElementContentAsString();
                         awaitingOpenMathValue = false;
+                        standing = true;
                         continue;
                     }
                     awaitingOpenMathValue =
@@ -1453,18 +1435,20 @@ string.Equals(reader.NamespaceURI, MathMlNamespace, StringComparison.Ordinal) &&
 string.Equals(reader.GetAttribute("encoding"), profile.ExactAnnotationMediaType, StringComparison.Ordinal))
                 {
                     if (exact is not null)
-                        throw new FormatException("The formula has duplicate exact annotations.");
+                        throw MathBlockOpenMath.InvalidFormat(Code.DuplicateExactAnnotation, "The formula has duplicate exact annotations.");
                     exact = reader.ReadElementContentAsString();
+                    standing = true;
                 }
             }
             if (!rootSeen)
-                throw new FormatException("The formula source is not valid XML.");
-            return exact ?? throw new FormatException(
+                throw MathBlockOpenMath.InvalidFormat(Code.InvalidXml, "The formula source is not valid XML.");
+            return exact ?? throw MathBlockOpenMath.InvalidFormat(
+                Code.MissingExactAnnotation,
                 "The formula exact annotation is missing.");
         }
         catch (XmlException exception)
         {
-            throw new FormatException("The formula source is not valid XML.", exception);
+            throw MathBlockOpenMath.InvalidFormat(Code.InvalidXml, "The formula source is not valid XML.", exception);
         }
     }
 

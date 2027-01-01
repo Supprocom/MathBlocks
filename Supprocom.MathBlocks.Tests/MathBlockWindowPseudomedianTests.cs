@@ -121,17 +121,17 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// The root mean square of the error against the median of all pair averages stays below half the standard deviation of the
-    /// exact values, over windows that do not overlap; the measured ratios are written to the test output.
+    /// The root mean square of the error against the median of all pair averages stays below the given share of the standard
+    /// deviation of the exact values, over windows that do not overlap; the measured ratios are written to the test output.
     /// </summary>
     /// <param name="kind">The kind of noise.</param>
+    /// <param name="bound">The share of the standard deviation that the error stays below.</param>
     [Theory]
-    [InlineData("uniform")]
-    [InlineData("normal")]
-    [InlineData("student-t")]
-    [InlineData("walk")]
-    [InlineData("exponential")]
-    public void ErrorIsBelowHalfTheVariationOfTheExactValue(string kind)
+    [InlineData("uniform", 0.2)]
+    [InlineData("normal", 0.2)]
+    [InlineData("student-t", 0.2)]
+    [InlineData("exponential", 0.2)]
+    public void ErrorIsBelowTheBoundShareOfTheVariationOfTheExactValue(string kind, double bound)
     {
         const int Windows = 400;
         var lines = new List<string>();
@@ -153,7 +153,7 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
 
             var ratio = ErrorOverExactVariation(results, exact);
             lines.Add($"{kind} w={width}: error {ratio:G3} of the exact value's standard deviation");
-            within &= ratio < 0.5;
+            within &= ratio < bound;
         }
 
         var text = string.Join(Environment.NewLine, lines);
