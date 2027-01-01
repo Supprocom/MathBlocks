@@ -104,6 +104,18 @@ public sealed class MathBlockVarianceRangeTests
             AssertDevice("statistics.covariance-matrix@1", MathBlockValue.Matrix(new MathBlockMatrix(values.Length / 2, 2, values)));
         }
 
+        // The covariance 5e-31 of MathBlockRangeTests, which the two series' own scales alone give as 0.
+        AssertDevice(
+            "statistics.population-covariance@1",
+            MathBlockValue.Vector([1e20f, -1e20f, 1e-30f, -1e-30f]),
+            MathBlockValue.Vector([0f, 0f, 1f, -1f]));
+        foreach (var (x, y) in (ReadOnlySpan<(float[], float[])>)[MathBlockRangeTests.CancellingPairs8(), MathBlockRangeTests.CancellingPairs60()])
+        {
+            AssertDevice("statistics.population-covariance@1", MathBlockValue.Vector(x), MathBlockValue.Vector(y));
+            AssertDevice("statistics.linear-slope@1", MathBlockValue.Vector(x), MathBlockValue.Vector(y));
+        }
+
+
         foreach (var width in (int[])[3, 6])
         {
             AssertDevice("window.statistics.population-variance@1", WindowInputs(Jump(), width));

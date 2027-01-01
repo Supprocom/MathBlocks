@@ -8,8 +8,14 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The released version whose cost no operation may exceed. -->
+    <ReleasedMathBlocksVersion>0.7.4</ReleasedMathBlocksVersion>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- The line of a run above 15 minutes is a diagnostic message. -->
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Markdig" Version="1.4.0" />
     <PackageReference Include="Supprocom.CSharp2CUDA" Version="[0.3.9]" />
@@ -25,6 +31,14 @@
     <ProjectReference Include="..\Supprocom.MathBlocks\Supprocom.MathBlocks.csproj" />
   </ItemGroup>
 
+  <!-- The released package is only downloaded: the cost test loads its assembly beside the one built here. -->
+  <ItemGroup>
+    <PackageDownload Include="Supprocom.MathBlocks" Version="[$(ReleasedMathBlocksVersion)]" />
+    <AssemblyMetadata Include="ReleasedMathBlocksVersion" Value="$(ReleasedMathBlocksVersion)" />
+    <AssemblyMetadata Include="ReleasedMathBlocksAssembly"
+                      Value="$(NuGetPackageRoot)supprocom.mathblocks/$(ReleasedMathBlocksVersion)/lib/net10.0/Supprocom.MathBlocks.dll" />
+  </ItemGroup>
+
   <ItemGroup>
     <EmbeddedResource Include="TypeSignatureScope.txt" LogicalName="TypeSignatureScope.txt" />
   </ItemGroup>
@@ -33,6 +47,8 @@
     <Compile Include="..\Supprocom.MathBlocks\Blocks\**\*.Tests.cs" LinkBase="Blocks" />
     <Compile Include="..\Supprocom.MathBlocks\Core\SoftDouble\MathBlockSoftDouble.cs" Link="SoftDouble\MathBlockSoftDouble.cs" />
     <!-- The bit-level primitives are internal and the library grants no friend assembly, so the tests compile their own copy of the sources. -->
+    <Compile Include="..\Supprocom.MathBlocks\Core\Bits\MathBlockBitCount.cs" Link="Bits\MathBlockBitCount.cs" />
+    <Compile Include="..\Supprocom.MathBlocks\Core\Order\MathBlockRankSet.cs" Link="Order\MathBlockRankSet.cs" />
     <Compile Include="..\Supprocom.MathBlocks\Core\Bits\MathBlockBits32.cs" Link="Bits\MathBlockBits32.cs" />
     <Compile Include="..\Supprocom.MathBlocks\Core\Bits\MathBlockBits64.cs" Link="Bits\MathBlockBits64.cs" />
     <Compile Include="..\Supprocom.MathBlocks\MathBlockSampleSizes.cs" Link="Bits\MathBlockSampleSizes.cs" />

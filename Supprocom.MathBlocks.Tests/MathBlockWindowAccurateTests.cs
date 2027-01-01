@@ -1,104 +1,192 @@
-using System.Globalization;
-using Xunit.Abstractions;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowM2TestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Verifies the window-accurate.* forms against exact window sums and variances.</summary>
-public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
+public sealed class MathBlockWindowAccurateTests
 {
     private const float Sentinel = -7_777.5f;
 
-    private static readonly float Unit = MathBlockWindowExactReference.Unit;
-
     /// <summary>Gets the input families of the exactness tests.</summary>
-    public static TheoryData<string> Families => ["random", "offset-1e9", "near-constant", "alternating", "random-walk", "spike"];
+    public static TheoryData<string> Families => ["random", "offset-1e9", "near-constant", "alternating", "random-walk", "spike",
+        "bit-patterns", "subnormal", "largest", "zeros-and-ones", "large-value-among-ones"];
 
     /// <summary>
-    /// Verifies every computed row of the six forms is within its stated bound of the exact value, at 3,000 rows and
-    /// widths 1, 2, 3, 17 and 96, and that windows whose values are all equal give a variance of exactly 0.
+    /// Verifies every row of the six forms against exact whole-number arithmetic at 3,000 rows and widths 1, 2, 3, 12,
+    /// 89, 256 and 2,016: sum, mean and both variances bit for bit, the deviations within one unit in the last place.
     /// </summary>
     [Theory]
     [MemberData(nameof(Families))]
-    public void ErrorsStayWithinTheStatedBounds(string family)
+    public void RowsAreTheExactValuesRoundedOnce(string family)
     {
         var x = CreateFamily(family, 3_000, 17);
-        var report = new List<string>();
+        var reference = new MathBlockWindowExactReference(x);
         var failures = new List<string>();
-        foreach (var width in new[] { 1, 2, 3, 17, 96 })
-            failures.AddRange(CheckBounds(family, x, width, report));
-        output.WriteLine(string.Join(Environment.NewLine, report));
+        foreach (var width in new[] { 1, 2, 3, 12, 89, 256, 2_016 })
+            failures.AddRange(CheckExact(family, x, reference, width));
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
     }
 
-    private unsafe delegate void SegmentRun(
-        float* x, int count, int width, int segment, int from, int to, int kind, int divisor, float* scratch, int stride,
-        float* rows);
+    private unsafe delegate void StretchRun(
+        float* x, int begin, int end, int width, int statistic, float* rows, byte* computed);
+
+    // MathBlockWindowAccurateSum.Run, the calculation of the six statistics.
+    private static StretchRun CreateStretchRun() =>
+        typeof(MathBlockOperation).Assembly
+            .GetType("Supprocom.MathBlocks.MathBlockWindowAccurateSum", throwOnError: true)!
+            .GetMethod("Run", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!
+            .CreateDelegate<StretchRun>();
 
     /// <summary>
-    /// Verifies every row of a segment taken in ranges of one chunk and of two chunks has the bits of the whole
-    /// segment, and that a range writes no other row: sum, mean and both variances (a deviation is the root of its
-    /// variance) over three segments and a short last one.
+    /// Verifies a run over any stretch of rows has the bits of the run over all rows and writes no other row, for the six
+    /// statistics.
     /// </summary>
+    /// <param name="width">The window width.</param>
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    [InlineData(3)]
     [InlineData(12)]
-    [InlineData(16)]
-    [InlineData(17)]
     [InlineData(89)]
     [InlineData(256)]
-    public unsafe void RangesOfASegmentHaveTheBitsOfTheWholeSegment(int width)
+    public unsafe void StretchesHaveTheBitsOfTheWholeRun(int width)
     {
-        var core = typeof(MathBlockOperation).Assembly
-            .GetType("Supprocom.MathBlocks.MathBlockWindowAccurateSegment", throwOnError: true)!;
-        const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
-        var run = core.GetMethod("Run", all)!.CreateDelegate<SegmentRun>();
-        var chunk = 1;
-        while (chunk * chunk < width)
-            chunk++;
-        var count = 3 * width + width / 2 + 1;
-        var x = CreateFamily("random-walk", count, 31);
-        // The kinds 0 (sum), 1 (mean) and 2 (moment) of the core; 11 words is the larger state.
-        foreach (var (kind, divisor) in new[] { (0, width), (1, width), (2, width), (2, width - 1) })
+        var run = CreateStretchRun();
+        var count = 3 * width + 100;
+        var x = CreateFamily("large-value-among-ones", count, 31);
+        var whole = new float[count];
+        var stretch = new float[count];
+        for (var statistic = 0; statistic < 6; statistic++)
         {
-            var scratch = new float[2 * chunk * 11];
-            var whole = new float[width];
-            var ranged = new float[width];
-            for (var segment = 0; segment * width < count; segment++)
+            fixed (float* series = x)
+            fixed (float* wholeRows = whole)
+            fixed (float* stretchRows = stretch)
             {
-                var length = Math.Min(width, count - segment * width);
-                fixed (float* series = x)
-                fixed (float* held = scratch)
-                fixed (float* wholeRows = whole)
-                fixed (float* rangedRows = ranged)
+                run(series, 0, count, width, statistic, wholeRows, null);
+                foreach (var length in new[] { 1, 7, width, width + 5 })
                 {
-                    run(series, count, width, segment, 0, width, kind, divisor, held, 1, wholeRows);
-                    foreach (var chunks in new[] { 1, 2 })
+                    for (var begin = 0; begin < count; begin += length)
                     {
-                        var from = 0;
-                        for (var boundary = chunks * chunk - 1; from < length; boundary += chunks * chunk)
+                        var end = Math.Min(begin + length, count);
+                        Array.Fill(stretch, Sentinel);
+                        run(series, begin, end, width, statistic, stretchRows, null);
+                        for (var row = 0; row < count; row++)
                         {
-                            var to = Math.Min(boundary, length);
-                            // A range must not depend on what the scratch held before.
-                            Array.Fill(scratch, float.NaN);
-                            Array.Fill(ranged, Sentinel);
-                            run(series, count, width, segment, from, to, kind, divisor, held, 1, rangedRows);
-                            for (var row = 0; row < width; row++)
-                            {
-                                var expected = row >= from && row < to ? whole[row] : Sentinel;
-                                Assert.True(
-                                    BitConverter.SingleToInt32Bits(expected) == BitConverter.SingleToInt32Bits(ranged[row]),
-                                    $"kind {kind} divisor {divisor} segment {segment} range {from}..{to} row {row}: {ranged[row]:R}, expected {expected:R}");
-                            }
-
-                            from = to;
+                            var expected = row < end - begin ? whole[begin + row] : Sentinel;
+                            Assert.True(
+                                BitConverter.SingleToInt32Bits(expected) == BitConverter.SingleToInt32Bits(stretch[row]),
+                                $"statistic {statistic} stretch {begin}..{end} entry {row}: {stretch[row]:R}, expected {expected:R}");
                         }
                     }
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// Verifies the same window has the same bits at five places of a series, whatever stands before and after it.
+    /// </summary>
+    [Fact]
+    public void TheSameWindowHasTheSameBitsEverywhere()
+    {
+        var random = new Random(3);
+        var values = new float[1_000];
+        for (var row = 0; row < values.Length; row++)
+            values[row] = (random.NextSingle() - 0.5f) * MathF.Pow(10f, random.Next(-20, 21));
+        var window = CreateFamily("random-walk", 89, 5);
+        int[] places = [0, 113, 300, 641, 911];
+        foreach (var place in places)
+            Array.Copy(window, 0, values, place, window.Length);
+        var x = MathBlockValue.Vector(values);
+        foreach (var name in AccurateNames)
+        {
+            var result = AccurateForm(name).Evaluate(x, MathBlockValue.Scalar(window.Length), MathBlockValue.Scalar(Sentinel)).AsVector().ToArray();
+            foreach (var place in places)
+                Assert.Equal(
+                    BitConverter.SingleToInt32Bits(result[window.Length - 1]),
+                    BitConverter.SingleToInt32Bits(result[place + window.Length - 1]));
+        }
+    }
+
+    /// <summary>
+    /// Verifies an infinity or a NaN takes the value from the rows whose window holds it and leaves no trace in any other.
+    /// A vector value holds finite values only, so this runs the calculation itself, as a caller's kernel does.
+    /// </summary>
+    /// <param name="value">The value that passes through the window.</param>
+    [Theory]
+    [InlineData(float.PositiveInfinity)]
+    [InlineData(float.NegativeInfinity)]
+    [InlineData(float.NaN)]
+    public unsafe void AValueThatIsNotFiniteLeavesNoTrace(float value)
+    {
+        const int width = 12;
+        const int place = 30;
+        var run = CreateStretchRun();
+        var clean = CreateFamily("random-walk", 100, 7);
+        var dirty = (float[])clean.Clone();
+        dirty[place] = value;
+        var expected = new float[clean.Length];
+        var actual = new float[clean.Length];
+        var computed = new byte[clean.Length];
+        for (var statistic = 0; statistic < 6; statistic++)
+        {
+            fixed (float* cleanSeries = clean)
+            fixed (float* dirtySeries = dirty)
+            fixed (float* expectedRows = expected)
+            fixed (float* actualRows = actual)
+            fixed (byte* flags = computed)
+            {
+                run(cleanSeries, 0, clean.Length, width, statistic, expectedRows, null);
+                run(dirtySeries, 0, clean.Length, width, statistic, actualRows, flags);
+            }
+
+            for (var row = width - 1; row < clean.Length; row++)
+            {
+                var inside = row >= place && row < place + width;
+                Assert.Equal(inside ? 0 : 1, computed[row]);
+                if (inside)
+                    Assert.True(float.IsNaN(actual[row]));
+                else
+                    Assert.Equal(BitConverter.SingleToInt32Bits(expected[row]), BitConverter.SingleToInt32Bits(actual[row]));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Verifies a width of 2^20 with the largest pieces a value puts into a chunk: equal values and values of alternating
+    /// sign. A chunk holds at most width + 1 pieces below 2^32, below 2^63 for every width an int holds.
+    /// </summary>
+    [Fact]
+    public void AWideWindowOfTheLargestPiecesStaysExact()
+    {
+        const int width = 1 << 20;
+        // A full significand whose lower piece is 0xFFFFFF00.
+        var value = BitConverter.Int32BitsToSingle((137 << 23) | 0x7F_FFFF);
+        var equal = new float[width + 8];
+        var alternating = new float[width + 8];
+        for (var row = 0; row < equal.Length; row++)
+        {
+            equal[row] = value;
+            alternating[row] = row % 2 == 0 ? value : -value;
+        }
+
+        var w = MathBlockValue.Scalar(width);
+        var fill = MathBlockValue.Scalar(Sentinel);
+        var square = (double)value * value;
+        var cases = new (float[] Values, string Name, double Expected)[]
+        {
+            (equal, "sum", (double)value * width),
+            (equal, "mean", value),
+            (equal, "population-variance", 0d),
+            (alternating, "sum", 0d),
+            (alternating, "population-variance", square),
+            (alternating, "sample-variance", square * width / (width - 1))
+        };
+        foreach (var (values, name, expected) in cases)
+        {
+            var rows = AccurateForm(name).Evaluate(MathBlockValue.Vector(values), w, fill).AsVector().ToArray();
+            for (var row = width - 1; row < values.Length; row++)
+                Assert.Equal(BitConverter.SingleToInt32Bits((float)expected), BitConverter.SingleToInt32Bits(rows[row]));
         }
     }
 
@@ -199,113 +287,27 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Verifies variance and deviation rows whose double-double steps would underflow (S2, S1^2, S1^2 / w or M below
-    /// 2^-968) or overflow (S1^2 / w above 2^996, or S1^2 not finite) hold the fill and are marked not computed,
-    /// while the sum and the mean of the same windows and windows inside the range stay computed.
+    /// Verifies windows whose squares lie far outside the singles have values: tiny, huge and subnormal values, windows
+    /// whose sum of squares is tiny and a window of zeros.
     /// </summary>
     [Fact]
-    public void RowsOutsideTheDoubleDoubleRangeHoldTheFill()
+    public void WindowsOfTinyAndHugeValuesHaveValues()
     {
-        var tiny = MathBlockValue.Vector([1.88e-20f, 2.05e-20f, 2.15e-20f, 2.23e-20f]);
-        var huge = MathBlockValue.Vector([1.60e19f, 1.63e19f, 1.66e19f, 1.62e19f]);
-        var large = MathBlockValue.Vector([5.62e18f, 5.69e18f, 5.62e18f, 5.69e18f]);
-        var inside = MathBlockValue.Vector([4.69e-13f, 5.11e-13f, 1.0e17f, 1.1e17f]);
-        var width = MathBlockValue.Scalar(2f);
-        foreach (var name in new[] { "population-variance", "sample-variance", "population-standard-deviation", "sample-standard-deviation" })
+        var cases = new (float[] Values, int Width)[]
         {
-            Assert.Equal(
-                [Sentinel, Sentinel, Sentinel, Sentinel],
-                AccurateForm(name).Evaluate(tiny, width, MathBlockValue.Scalar(Sentinel)).AsVector().ToArray());
-            Assert.Equal([false, false, false, false], AccurateValidity(name).Evaluate(tiny, width).AsBooleanVector().ToArray());
-            Assert.Equal(
-                [false, false, false, false],
-                AccurateValidity(name).Evaluate(huge, MathBlockValue.Scalar(3f)).AsBooleanVector().ToArray());
-            Assert.Equal([false, false, false, false], AccurateValidity(name).Evaluate(large, width).AsBooleanVector().ToArray());
-            Assert.Equal([false, true, true, true], AccurateValidity(name).Evaluate(inside, width).AsBooleanVector().ToArray());
-        }
-        foreach (var name in new[] { "sum", "mean" })
-            Assert.Equal([false, true, true, true], AccurateValidity(name).Evaluate(tiny, width).AsBooleanVector().ToArray());
-    }
-
-    /// <summary>
-    /// Verifies a variance or deviation row whose exact S2 = sum x^2 is nonzero but rounds to 0, or whose S1 is
-    /// nonzero while S1^2 rounds to 0, holds the fill with the sibling false: [5e-324, -5e-324] (S2 = 2^-2147) and
-    /// [1e-140, -1e-140, 1e-170] (S1 = 1e-170, S1^2 about 1e-340, S2 in range). The sums and means of those windows,
-    /// and a window of exact zeros (variance +0), stay computed.
-    /// </summary>
-    [Fact]
-    public void WindowsWhoseExactSquareSumsRoundToZeroHoldTheFill()
-    {
-        var cases = new (float[] Values, int Width, bool[] VarianceComputed)[]
-        {
-            ([1.4e-45f, -1.4e-45f], 2, [false, false]),
-            ([5.49e-18f, -5.49e-18f, 1.1e-21f], 3, [false, false, false]),
-            ([0f, 0f, -0f], 2, [false, true, true])
+            ([1.88e-20f, 2.05e-20f, 2.15e-20f, 2.23e-20f], 2),
+            ([1.60e19f, 1.63e19f, 1.66e19f, 1.62e19f], 3),
+            ([5.62e18f, 5.69e18f, 5.62e18f, 5.69e18f], 2),
+            ([4.69e-13f, 5.11e-13f, 1.0e17f, 1.1e17f], 2),
+            ([1.4e-45f, -1.4e-45f, 5.28e-41f, 1.19e-38f, -1.4e-45f, 0f, 1.4e-45f, -1.16e-38f, 3.7e-45f], 3),
+            ([5.49e-18f, -5.49e-18f, 1.1e-21f], 3),
+            ([0f, 0f, -0f], 2)
         };
         var failures = new List<string>();
-        foreach (var (values, width, varianceComputed) in cases)
-        {
-            var x = MathBlockValue.Vector(values);
-            var w = MathBlockValue.Scalar(width);
-            foreach (var name in AccurateNames)
-            {
-                var valid = AccurateValidity(name).Evaluate(x, w).AsBooleanVector().ToArray();
-                var rows = AccurateForm(name).Evaluate(x, w, MathBlockValue.Scalar(Sentinel)).AsVector().ToArray();
-                for (var row = 0; row < values.Length; row++)
-                {
-                    var expected = string.Equals(name, "sum", StringComparison.Ordinal) || string.Equals(name, "mean", StringComparison.Ordinal)
-                        ? row >= width - 1
-                        : varianceComputed[row];
-                    if (expected != valid[row])
-                        failures.Add($"{name} {string.Join(", ", values)} w={width} row {row}: computed {valid[row]}, expected {expected}");
-                    if (!valid[row] && rows[row] != Sentinel)
-                        failures.Add($"{name} {string.Join(", ", values)} w={width} row {row}: {rows[row]:R}, expected the fill");
-                }
-            }
-        }
+        foreach (var (values, width) in cases)
+            failures.AddRange(CheckExact("edge", values, new MathBlockWindowExactReference(values), width));
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
-    }
-
-    /// <summary>
-    /// Verifies squares of the smallest doubles fit the accumulator: subnormal and near-subnormal values, whose
-    /// scaled square or Dekker error term has significand bits below 2^-2176, give a valid result. The sums and means
-    /// are the exact values correctly rounded, which double addition and one division give here because every value
-    /// is a multiple of 2^-1074 below 2^-1000; the variance and deviation rows hold the fill or a value of at least
-    /// +0.
-    /// </summary>
-    [Fact]
-    public void SquaresOfTheSmallestValuesStayInsideTheAccumulator()
-    {
-        float[] values = [1.4e-45f, -1.4e-45f, 5.28e-41f, 1.19e-38f, -1.4e-45f, 0f, float.Epsilon, 1.4e-45f, -1.16e-38f, 3.7e-45f];
-        var x = MathBlockValue.Vector(values);
-        foreach (var width in new[] { 1, 2, 3, values.Length })
-        {
-            var w = MathBlockValue.Scalar(width);
-            foreach (var name in AccurateNames)
-            {
-                var result = AccurateForm(name).Evaluate(x, w, MathBlockValue.Scalar(Sentinel));
-                var valid = AccurateValidity(name).Evaluate(x, w);
-                Assert.True(result.IsValid, $"{name} w={width}: {result.InvalidReason}");
-                Assert.True(valid.IsValid, $"{name} sibling w={width}: {valid.InvalidReason}");
-                var rows = result.AsVector().ToArray();
-                for (var row = width - 1; row < values.Length; row++)
-                {
-                    var sum = 0f;
-                    for (var index = row - width + 1; index <= row; index++)
-                        sum += values[index];
-                    if (name is not ("sum" or "mean"))
-                    {
-                        Assert.True(rows[row] == Sentinel || rows[row] >= 0f, $"{name} w={width} row {row}: {rows[row]:R}");
-                        continue;
-                    }
-                    var expected = string.Equals(name, "sum", StringComparison.Ordinal) ? sum : sum / width;
-                    Assert.True(
-                        BitConverter.SingleToInt32Bits(expected) == BitConverter.SingleToInt32Bits(rows[row]),
-                        $"{name} w={width} row {row}: {rows[row]:R}, expected {expected:R}");
-                }
-            }
-        }
     }
 
     /// <summary>
@@ -397,7 +399,8 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
     }
 
     // Seeded input families: uniform values; values near 1e9; near-constant values with runs of exactly equal values;
-    // alternating values near 1e100 and 1e-100; a random walk near 1e5; standard normal values with one spike of 1e8.
+    // alternating values near 3e12 and 5e-13; a random walk near 1e5; standard normal values with one spike of 1e8; the
+    // bit patterns of finite singles; subnormals; the largest single with either sign; zeros and ones; ones with a 1e30.
     internal static float[] CreateFamily(string family, int count, int seed)
     {
         var random = new Random(seed);
@@ -417,261 +420,91 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
                     : 4.69e-13f * (1f + random.NextSingle()),
                 "random-walk" => level += 10f * Normal(random),
                 "spike" => row == 10 ? 1e8f : Normal(random),
+                "bit-patterns" => FiniteBits(random),
+                "subnormal" => BitConverter.Int32BitsToSingle(random.Next(0x80_0000) | (random.Next(2) << 31)),
+                "largest" => random.Next(2) == 0 ? float.MaxValue : -float.MaxValue,
+                "zeros-and-ones" => random.Next(2),
+                "large-value-among-ones" => row == count / 3 ? 1e30f : 1f,
                 _ => throw new ArgumentOutOfRangeException(nameof(family), family, "Unknown family.")
             };
         }
         return values;
     }
 
-    // The square-root error MathBlockPrimitives.Sqrt reaches today (Newton steps, within 3u/2 + O(u^2) of the
-    // root). With a correctly rounded square root it is u, and the standard-deviation bound below tightens with it.
-    private static readonly float SquareRootError = 1.5f * Unit + 4f * Unit * Unit;
+    private static float FiniteBits(Random random)
+    {
+        while (true)
+        {
+            var value = BitConverter.Int32BitsToSingle(unchecked((int)random.NextInt64(0, 1L << 32)));
+            if (float.IsFinite(value))
+                return value;
+        }
+    }
 
-    // Checks every computed row of the six forms at one width against the exact reference: the sum and the mean
-    // equal the exact values correctly rounded, bit for bit; the variances and deviations are within their stated
-    // bounds, and constant windows give +0. Appends one report line per form with the worst ratio of error to the
-    // bound (for the sum and the mean, to u times the exact value) and the worst relative error.
-    internal static List<string> CheckBounds(string family, float[] x, int width, List<string> report) =>
-        CheckBounds(family, x, new MathBlockWindowExactReference(x), width, report);
-
-    internal static List<string> CheckBounds(
-        string family,
-        float[] x,
-        MathBlockWindowExactReference reference,
-        int width,
-        List<string> report)
+    // Checks every row of the six forms and siblings at one width against the exact reference: sum, mean and variances
+    // bit for bit, deviations within one unit in the last place. A row has a value when its result is finite.
+    internal static List<string> CheckExact(string family, float[] x, MathBlockWindowExactReference reference, int width)
     {
         var failures = new List<string>();
         var series = MathBlockValue.Vector(x);
         var widthScalar = MathBlockValue.Scalar(width);
-        var fillScalar = MathBlockValue.Scalar(Sentinel);
-        var formCount = AccurateNames.Length;
-        var valuesList = new MathBlockVector?[formCount];
-        var computedList = new MathBlockBooleanVector?[formCount];
-        var active = new bool[formCount];
-        for (var f = 0; f < formCount; f++)
+        var values = new float[AccurateNames.Length][];
+        var computed = new bool[AccurateNames.Length][];
+        for (var form = 0; form < AccurateNames.Length; form++)
         {
-            var name = AccurateNames[f];
-            var value = AccurateForm(name).Evaluate(series, widthScalar, fillScalar);
-            var validity = AccurateValidity(name).Evaluate(series, widthScalar);
-            if (!value.IsValid || !validity.IsValid)
-            {
-                failures.Add($"{family} {name} w={width}: invalid output ({value.InvalidReason ?? validity.InvalidReason})");
-                continue;
-            }
-
-            valuesList[f] = value.AsVector();
-            computedList[f] = validity.AsBooleanVector();
-            active[f] = true;
+            values[form] = AccurateForm(AccurateNames[form]).Evaluate(series, widthScalar, MathBlockValue.Scalar(Sentinel)).AsVector().ToArray();
+            computed[form] = AccurateValidity(AccurateNames[form]).Evaluate(series, widthScalar).AsBooleanVector().ToArray();
         }
 
-        var worst = new float[formCount];
-        var worstRow = new int[formCount];
-        var worstRelative = new float[formCount];
-        var worstRelativeRow = new int[formCount];
-        Array.Fill(worstRow, -1);
-        Array.Fill(worstRelativeRow, -1);
-        var popDenom = (System.Numerics.BigInteger)width * width;
-        var sampleDenom = width > 1 ? (System.Numerics.BigInteger)width * (width - 1) : System.Numerics.BigInteger.Zero;
+        var population = (System.Numerics.BigInteger)width * width;
+        var sample = (System.Numerics.BigInteger)width * (width - 1);
         for (var row = width - 1; row < x.Length; row++)
         {
-            var windowSum = reference.WindowSumValue(row, width);
-            CheckSumMeanRow(family, reference, windowSum, row, width, valuesList, computedList, active, failures, worst, worstRow, worstRelative, worstRelativeRow);
-            CheckVarianceRow(family, reference, popDenom, sampleDenom, row, width, valuesList, computedList, active, failures, worst, worstRow, worstRelative, worstRelativeRow);
-        }
+            var sum = reference.WindowSumValue(row, width);
+            var numerator = reference.VarianceNumeratorValue(row, width);
+            for (var form = 0; form < AccurateNames.Length; form++)
+            {
+                var denominator = form is 3 or 5 ? sample : population;
+                var where = $"{family} {AccurateNames[form]} w={width} row {row}";
+                if (form >= 2 && denominator.IsZero)
+                {
+                    if (computed[form][row])
+                        failures.Add($"{where}: computed, expected none");
+                    continue;
+                }
 
-        for (var f = 0; f < formCount; f++)
-        {
-            if (!active[f])
-                continue;
-            report.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"{family}\tn={x.Length}\tw={width}\t{AccurateNames[f]}\tworst-ratio={worst[f]:G6}\trow={worstRow[f]}\tworst-relative-error={worstRelative[f]:G6}\trow={worstRelativeRow[f]}"));
+                var value = values[form][row];
+                var shift = 2 * reference.Scale;
+                if (form < 4)
+                {
+                    var expected = form switch
+                    {
+                        0 => reference.RoundedSumFromValue(sum),
+                        1 => reference.RoundedMeanFromValue(sum, width),
+                        _ => MathBlockWindowExactReference.Round(numerator, denominator, shift)
+                    };
+                    var finite = float.IsFinite(expected);
+                    if (computed[form][row] != finite ||
+                        BitConverter.SingleToInt32Bits(value) != BitConverter.SingleToInt32Bits(finite ? expected : Sentinel))
+                        failures.Add($"{where}: {value:R}, expected {expected:R}");
+                }
+                else if (!computed[form][row])
+                {
+                    // No value: the deviation lies beyond the singles.
+                    if (reference.CompareSquare(float.MaxValue, numerator, denominator) > 0)
+                        failures.Add($"{where}: no value");
+                }
+                else if (numerator.IsZero
+                    ? BitConverter.SingleToInt32Bits(value) != 0
+                    : reference.CompareSquare(Math.Max(MathF.BitDecrement(value), 0f), numerator, denominator) > 0 ||
+                      (value < float.MaxValue && reference.CompareSquare(MathF.BitIncrement(value), numerator, denominator) < 0))
+                {
+                    failures.Add($"{where}: {value:R} is not within one unit of the exact deviation");
+                }
+            }
         }
 
         return failures;
-    }
-
-    private static void CheckSumMeanRow(
-        string family,
-        MathBlockWindowExactReference reference,
-        System.Numerics.BigInteger windowSum,
-        int row,
-        int width,
-        MathBlockVector?[] valuesList,
-        MathBlockBooleanVector?[] computedList,
-        bool[] active,
-        List<string> failures,
-        float[] worst,
-        int[] worstRow,
-        float[] worstRelative,
-        int[] worstRelativeRow)
-    {
-        var needSum = active[0] && computedList[0]![row];
-        var needMean = active[1] && computedList[1]![row];
-        for (var f = 0; f < 2; f++)
-        {
-            if (active[f] && !computedList[f]![row])
-                failures.Add($"{family} {AccurateNames[f]} w={width} row {row}: computed False, expected True");
-        }
-
-        if (!needSum && !needMean)
-            return;
-
-        var sumExact = reference.SumFromValue(windowSum);
-        if (needSum)
-        {
-            var value = valuesList[0]![row];
-            var rounded = reference.RoundedSumFromValue(windowSum);
-            var where = $"{family} sum w={width} row {row}";
-            if (BitConverter.SingleToInt32Bits(value) != BitConverter.SingleToInt32Bits(rounded))
-                failures.Add($"{where}: {value:R}, expected the correctly rounded {rounded:R}");
-            RecordMetric(0, where, reference.SumErrorFromValue(value, windowSum), Unit * Math.Abs(sumExact), sumExact, row, failures, worst, worstRow, worstRelative, worstRelativeRow);
-        }
-
-        if (needMean)
-        {
-            var value = valuesList[1]![row];
-            var rounded = reference.RoundedMeanFromValue(windowSum, width);
-            var where = $"{family} mean w={width} row {row}";
-            if (BitConverter.SingleToInt32Bits(value) != BitConverter.SingleToInt32Bits(rounded))
-                failures.Add($"{where}: {value:R}, expected the correctly rounded {rounded:R}");
-            var meanExact = sumExact / width;
-            RecordMetric(1, where, reference.MeanErrorFromValue(value, windowSum, width), Unit * Math.Abs(meanExact), meanExact, row, failures, worst, worstRow, worstRelative, worstRelativeRow);
-        }
-    }
-
-    private static void CheckVarianceRow(
-        string family,
-        MathBlockWindowExactReference reference,
-        System.Numerics.BigInteger popDenom,
-        System.Numerics.BigInteger sampleDenom,
-        int row,
-        int width,
-        MathBlockVector?[] valuesList,
-        MathBlockBooleanVector?[] computedList,
-        bool[] active,
-        List<string> failures,
-        float[] worst,
-        int[] worstRow,
-        float[] worstRelative,
-        int[] worstRelativeRow)
-    {
-        var anyComputed = false;
-        for (var f = 2; f < 6; f++)
-        {
-            if (!active[f])
-                continue;
-            var expectComputed = !(width == 1 && (f == 3 || f == 5));
-            if (computedList[f]![row] != expectComputed)
-                failures.Add($"{family} {AccurateNames[f]} w={width} row {row}: computed {computedList[f]![row]}, expected {expectComputed}");
-            else if (expectComputed)
-                anyComputed = true;
-        }
-
-        if (!anyComputed)
-            return;
-
-        var numerator = reference.VarianceNumeratorValue(row, width);
-        if (numerator.IsZero)
-        {
-            for (var f = 2; f < 6; f++)
-            {
-                if (!active[f] || (width == 1 && (f == 3 || f == 5)) || !computedList[f]![row])
-                    continue;
-                var value = valuesList[f]![row];
-                if (BitConverter.SingleToInt32Bits(value) != 0L)
-                    failures.Add($"{family} {AccurateNames[f]} w={width} row {row}: {value:R} on a constant window, expected +0");
-            }
-
-            return;
-        }
-
-        if ((active[2] && computedList[2]![row]) || (active[4] && computedList[4]![row]))
-            CheckVariancePair(family, reference, numerator, popDenom, width, row, 2, 4, valuesList, computedList, active, failures, worst, worstRow, worstRelative, worstRelativeRow);
-        if (width > 1 && ((active[3] && computedList[3]![row]) || (active[5] && computedList[5]![row])))
-            CheckVariancePair(family, reference, numerator, sampleDenom, width, row, 3, 5, valuesList, computedList, active, failures, worst, worstRow, worstRelative, worstRelativeRow);
-    }
-
-    private static void CheckVariancePair(
-        string family,
-        MathBlockWindowExactReference reference,
-        System.Numerics.BigInteger numerator,
-        System.Numerics.BigInteger denominator,
-        int width,
-        int row,
-        int varianceIndex,
-        int deviationIndex,
-        MathBlockVector?[] valuesList,
-        MathBlockBooleanVector?[] computedList,
-        bool[] active,
-        List<string> failures,
-        float[] worst,
-        int[] worstRow,
-        float[] worstRelative,
-        int[] worstRelativeRow)
-    {
-        var variance = reference.VarianceFromValue(numerator, denominator);
-        var varianceBound = VarianceBound(width, variance);
-        if (active[varianceIndex] && computedList[varianceIndex]![row])
-        {
-            var value = valuesList[varianceIndex]![row];
-            var error = reference.VarianceErrorFromValue(value, numerator, denominator);
-            RecordMetric(varianceIndex, $"{family} {AccurateNames[varianceIndex]} w={width} row {row}", error, varianceBound, variance, row, failures, worst, worstRow, worstRelative, worstRelativeRow);
-        }
-
-        if (active[deviationIndex] && computedList[deviationIndex]![row])
-        {
-            var value = valuesList[deviationIndex]![row];
-            var root = MathF.Sqrt(variance);
-            var error = reference.StandardDeviationErrorFromValue(value, numerator, denominator, root);
-            var bound = DeviationBound(variance, varianceBound);
-            RecordMetric(deviationIndex, $"{family} {AccurateNames[deviationIndex]} w={width} row {row}", error, bound, root, row, failures, worst, worstRow, worstRelative, worstRelativeRow);
-        }
-    }
-
-    private static void RecordMetric(
-        int formIndex,
-        string where,
-        float error,
-        float bound,
-        float exact,
-        int row,
-        List<string> failures,
-        float[] worst,
-        int[] worstRow,
-        float[] worstRelative,
-        int[] worstRelativeRow)
-    {
-        var ratio = Ratio(error, bound);
-        if (!(ratio <= 1f))
-        {
-            failures.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"{where}: error {error:E3} exceeds bound {bound:E3} (ratio {ratio:G4})"));
-        }
-
-        if (ratio > worst[formIndex])
-            (worst[formIndex], worstRow[formIndex]) = (ratio, row);
-        var relative = Ratio(error, Math.Abs(exact));
-        if (relative > worstRelative[formIndex])
-            (worstRelative[formIndex], worstRelativeRow[formIndex]) = (relative, row);
-    }
-
-    private static float Ratio(float error, float bound) =>
-        bound > 0f ? error / bound : error == 0f ? 0f : float.PositiveInfinity;
-
-    // u v + 32 u^2 kappa_d v with kappa_d at its largest, the width; the factor covers the rounding of this expression.
-    internal static float VarianceBound(int width, float variance) =>
-        (Unit * variance + 32f * width * Unit * Unit * variance) * (1f + 4f * Unit);
-
-    // min(B / (sqrt(max(v - B, 0)) + sqrt(v)), sqrt(B)) + e sqrt(v + B), e the square-root error.
-    internal static float DeviationBound(float variance, float varianceBound)
-    {
-        var root = MathF.Sqrt(variance);
-        var lower = MathF.Sqrt(Math.Max(variance - varianceBound, 0f));
-        var difference = Math.Min(varianceBound / (lower + root), MathF.Sqrt(varianceBound));
-        return difference + SquareRootError * MathF.Sqrt(variance + varianceBound);
     }
 
     private static float Normal(Random random)

@@ -22,15 +22,22 @@ public static partial class MathBlockStatistics
         return LongerSecondCovariance(left, right, leftScale, rightScale) / denominator;
     }
 
-    // The span form of PearsonCorrelation, shared with the window kernels. Each side has its own scale, and the ratio does
-    // not depend on either, so nothing is scaled back.
-    internal static float PearsonCorrelationSpan(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
+    // The covariance over the first argument's length where the second is longer. The second mean is that of the whole
+    // second argument. Only the public function comes here: a window's two sides have one length.
+    private static float LongerSecondCovariance(ReadOnlySpan<float> leftSpan, ReadOnlySpan<float> rightSpan, float leftScale, float rightScale)
     {
-        var leftScale = MathBlockSquareScale.Of(left);
-        var rightScale = MathBlockSquareScale.Of(right[..left.Length]);
-        var leftVariance = ScaledPopulationVariance(left, leftScale);
-        var rightVariance = ScaledPopulationVariance(right[..left.Length], rightScale);
-        var denominator = Math.Sqrt(leftVariance) * Math.Sqrt(rightVariance);
-        return ScaledPopulationCovariance(left, right, leftScale, rightScale) / denominator;
+        var leftMean = MathBlockSquareScale.ScaledSum(leftSpan, leftScale) / leftSpan.Length;
+        var rightMean = MathBlockSquareScale.ScaledSum(rightSpan, rightScale) / rightSpan.Length;
+        var sum = 0f;
+        for (var index = 0; index < leftSpan.Length; index++)
+            sum += (leftSpan[index] * leftScale - leftMean) * (rightSpan[index] * rightScale - rightMean);
+        return sum / leftSpan.Length;
+    }
+
+    // The span form of PearsonCorrelation, shared with the window kernels.
+    internal static unsafe float PearsonCorrelationSpan(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
+    {
+        fixed (float* x = left, y = right[..left.Length])
+            return MathBlockPairMoments.Correlation(x, y, left.Length);
     }
 }

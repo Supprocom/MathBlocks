@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -7,13 +8,16 @@ namespace Supprocom.MathBlocks.Tests;
 /// Takes every operation of the standard catalog, alone and nested, out to both formats and back. The operations, their argument types and
 /// their values come from the catalog; numbers (lags, window widths, thresholds) are written into the formula.
 /// </summary>
-public sealed class MathBlockFormulaCatalogueRoundTripTests
+public sealed class MathBlockFormulaCatalogueRoundTripTests(ITestOutputHelper output)
 {
     private static readonly MathBlockFormulaFormat[] Formats = [MathBlockFormulaFormat.ContentMathMl, MathBlockFormulaFormat.OpenMath];
 
     private static readonly MathBlocksCoreCLRWorker SequentialWorker = new(maximumConcurrency: 1);
 
     private const int Levels = 3;
+
+    // The nestings that the type rules refuse in the nested test.
+    private const int RefusedNestings = 0;
 
     // One formula: a variable, a written number or an operation on formulas.
     private sealed record Term(MathBlockOperation? Operation, Term[] Arguments, MathBlockValue Value);
@@ -88,9 +92,10 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests
                 ? MathBlockOpenMathValueText(result)
                 : "invalid: " + result.InvalidReason;
         }
-        catch (AggregateException exception) when (AreExpectedEvaluationExceptions(exception))
+        // A parallel run that throws counts only when the sequential one fails too, whose failure is then the outcome.
+        catch (AggregateException exception) when (AreExpectedEvaluationExceptions(exception) && SequentialFailure(program, values) is { } failure)
         {
-            return SequentialFailureOutcome(program, values, exception);
+            return failure;
         }
         catch (Exception exception) when (IsExpectedEvaluationException(exception))
         {
@@ -117,10 +122,7 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests
     private static string FormatEvaluationException(Exception exception) =>
         exception.GetType().Name + ": " + exception.Message;
 
-    private static string SequentialFailureOutcome(
-        MathBlockProgram program,
-        Dictionary<string, MathBlockValue> values,
-        AggregateException parallelException)
+    private static string? SequentialFailure(MathBlockProgram program, Dictionary<string, MathBlockValue> values)
     {
         try
         {
@@ -131,10 +133,7 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests
             return FormatEvaluationException(exception);
         }
 
-        var inner = parallelException.Flatten().InnerExceptions;
-        return string.Join(
-            "; ",
-            inner.Select(FormatEvaluationException).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+        return null;
     }
 
     // The canonical export of a constant holds every bit of a value of any kind.
@@ -225,6 +224,7 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests
 
         var failures = new List<string>();
         var nested = 0;
+        var refused = new List<string>();
         var turn = 0;
         Term Deepen(Term term, int level)
         {
@@ -239,9 +239,14 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests
                 var leaf = arguments[index];
                 arguments[index] = Deepen(Call(list[turn++ % list.Count]), level - 1);
                 if (Accepts(term.Operation!, arguments))
+                {
                     nested++;
+                }
                 else
+                {
+                    refused.Add($"{term.Operation!.Identity} argument {index}: {arguments[index].Operation!.Identity}");
                     arguments[index] = leaf;
+                }
             }
             return term with { Arguments = arguments };
         }
@@ -251,7 +256,10 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests
             if (Check(Deepen(Call(operation), Levels), operation.Identity) is { } failure)
                 failures.Add(failure);
         }
+        var refusals = $"{refused.Count} refused nestings{Environment.NewLine}{string.Join(Environment.NewLine, refused)}";
+        output.WriteLine(refusals);
         Assert.True(nested > MathBlockCatalog.Standard.Operations.Count, $"only {nested} nested operations");
         Report(failures);
+        Assert.True(refused.Count == RefusedNestings, refusals);
     }
 }

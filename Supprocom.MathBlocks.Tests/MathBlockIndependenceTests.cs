@@ -579,7 +579,10 @@ string.Equals(metadata.GetString(type.Name), "Enumerable", StringComparison.Ordi
         Assert.Empty(failures);
     }
 
-    /// <summary>Verifies production binary has no system numerics type reference.</summary>
+    /// <summary>
+    /// Verifies the production binary references no type of System.Numerics but BigInteger, whose whole-number arithmetic has one
+    /// result on every platform.
+    /// </summary>
     [Fact]
     public void ProductionBinaryHasNoSystemNumericsTypeReference()
     {
@@ -590,8 +593,10 @@ string.Equals(metadata.GetString(type.Name), "Enumerable", StringComparison.Ordi
         foreach (var handle in metadata.TypeReferences)
         {
             var type = metadata.GetTypeReference(handle);
-            if (metadata.GetString(type.Namespace).StartsWith("System.Numerics", StringComparison.Ordinal))
-                references.Add(metadata.GetString(type.Name));
+            var name = metadata.GetString(type.Name);
+            if (metadata.GetString(type.Namespace).StartsWith("System.Numerics", StringComparison.Ordinal) &&
+                !string.Equals(name, nameof(System.Numerics.BigInteger), StringComparison.Ordinal))
+                references.Add(name);
         }
 
         Assert.Empty(references);

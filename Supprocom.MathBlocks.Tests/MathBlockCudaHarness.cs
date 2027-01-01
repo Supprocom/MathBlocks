@@ -84,6 +84,7 @@ internal static class MathBlockCudaHarness
     /// <param name="editArena">Changes the host copy of the arena after it is written and before it is uploaded.</param>
     /// <param name="relaunchInputs">When non-null, writes these inputs into the arena the launches left, slots as they are, and launches once more.</param>
     /// <param name="readRefusalsAsInvalid">Reads a slot refused for too little working memory as an invalid value, in place of the exception, so the other outputs can be read.</param>
+    /// <param name="whileLoaded">Is called after the run, while the arena is still on the card, with the result and one launch of the kernel.</param>
     internal static MathBlockCudaHarnessResult Run(
         MathBlockProgram program,
         IReadOnlyDictionary<string, MathBlockValue> inputs,
@@ -96,14 +97,15 @@ internal static class MathBlockCudaHarness
         IReadOnlyDictionary<string, MathBlockValue>? planInputs = null,
         Action<IntPtr, Layout>? editArena = null,
         IReadOnlyDictionary<string, MathBlockValue>? relaunchInputs = null,
-        bool readRefusalsAsInvalid = false)
+        bool readRefusalsAsInvalid = false,
+        Action<MathBlockCudaHarnessResult, Action>? whileLoaded = null)
     {
         domainOptions ??= MathBlockDomainOptions.Default;
         var layout = Plan(program, planInputs ?? inputs, domainOptions, blockSize, scratchGuardBytes, inputs);
         if (scratchPlanInputs is not null)
             layout = layout with { ScratchBytes = Plan(program, scratchPlanInputs, domainOptions, blockSize).ScratchBytes };
         var (module, function) = Load(domainOptions);
-        return Launch(program, inputs, InternalPrecisionReflection.GetPrecision(domainOptions), blockSize, scratchGuardBytes, scratchShortBytes, launches, editArena, relaunchInputs, readRefusalsAsInvalid, layout, module, function);
+        return Launch(program, inputs, InternalPrecisionReflection.GetPrecision(domainOptions), blockSize, scratchGuardBytes, scratchShortBytes, launches, editArena, relaunchInputs, readRefusalsAsInvalid, whileLoaded, layout, module, function);
     }
 
     /// <summary>Where every slot, payload and scratch of a program lies in one arena, and the steps of the kernel. Needs no device.</summary>
@@ -243,6 +245,7 @@ internal static class MathBlockCudaHarness
         Action<IntPtr, Layout>? editArena,
         IReadOnlyDictionary<string, MathBlockValue>? relaunchInputs,
         bool readRefusalsAsInvalid,
+        Action<MathBlockCudaHarnessResult, Action>? whileLoaded,
         Layout layout,
         IntPtr module,
         IntPtr function)
@@ -282,13 +285,14 @@ internal static class MathBlockCudaHarness
             Marshal.WriteIntPtr(arguments, 0, slotsArgument);
             Marshal.WriteIntPtr(arguments, IntPtr.Size, stepsArgument);
             Marshal.WriteIntPtr(arguments, 2 * IntPtr.Size, countArgument);
+            void LaunchKernel() => Driver.Require(
+                Driver.cuLaunchKernel(function, 1, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
+                "cuLaunchKernel");
             var fastest = TimeSpan.MaxValue;
             for (var launch = 0; launch < launches; launch++)
             {
                 var started = Stopwatch.GetTimestamp();
-                Driver.Require(
-                    Driver.cuLaunchKernel(function, 1, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
-                    "cuLaunchKernel");
+                LaunchKernel();
                 Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
                 var elapsed = Stopwatch.GetElapsedTime(started);
                 if (elapsed < fastest)
@@ -335,10 +339,12 @@ internal static class MathBlockCudaHarness
                 throw;
             }
 
-            return new MathBlockCudaHarnessResult(outputs, ReadCounts(counts, checked((int)countBytes)), damaged)
+            var result = new MathBlockCudaHarnessResult(outputs, ReadCounts(counts, checked((int)countBytes)), damaged)
             {
                 KernelTime = fastest
             };
+            whileLoaded?.Invoke(result, LaunchKernel);
+            return result;
         }
         finally
         {

@@ -106,8 +106,9 @@ public sealed class MathBlockOverrideSupportTests
             .Select(static feature => (string)feature.GetType().GetProperty("Identity")!.GetValue(feature)!)
             .ToArray();
         int Constant(string name) => (int)catalog.GetField(name, All)!.GetRawConstantValue()!;
+        var sources = Internal("MathBlockWindowSource");
         void Source(string name, string operation, int version = 1) =>
-            Assert.Equal($"window{operation}@{version}", identities[Constant(name) * 2]);
+            Assert.Equal($"window{operation}@{version}", identities[(int)sources.GetField(name, All)!.GetRawConstantValue()! * 2]);
 
         Source("DistanceCorrelation", ".statistics.distance-correlation");
         Source("InterquartileRange", ".statistics.interquartile-range");

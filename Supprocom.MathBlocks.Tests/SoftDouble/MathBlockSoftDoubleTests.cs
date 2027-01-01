@@ -50,6 +50,19 @@ public sealed class MathBlockSoftDoubleTests
             Assert.True(outcome.Mismatches == 0, outcome.ToString());
     }
 
+    /// <summary>
+    /// Verifies the conversions from float, with the round trip back, and from int over a sample of the 32-bit patterns and the
+    /// special patterns.
+    /// </summary>
+    [Fact]
+    public void ConversionsFromSingleAndInt32MatchTheHardwareOverASampleOfThePatterns()
+    {
+        // A large odd step over the patterns: it meets every exponent of both signs with many mantissas.
+        var outcomes = new[] { SoftDoubleBitProof.SingleRoundTrip(4_099, 2), SoftDoubleBitProof.FromInt32(4_099, 2) };
+        foreach (var outcome in outcomes)
+            Assert.True(outcome.Mismatches == 0, outcome.ToString());
+    }
+
     /// <summary>Verifies the canonical NaN is the positive quiet NaN, as MathBlockPrimitives.NaN is for float, and that every NaN-returning operation gives exactly it.</summary>
     [Fact]
     public void EveryNaNResultIsTheCanonicalPattern()

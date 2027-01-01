@@ -326,7 +326,7 @@ public static partial class MathBlockFormulaInterchange
         return node;
     }
 
-    /// <summary>A scalar operation on each element of a vector or a matrix; the first operand is the array.</summary>
+    /// <summary>A scalar operation on each element of a vector or a matrix; the first operand is the array. A matrix is taken as the vector of its entries.</summary>
     private static int ApplyElementwise(
         VisibleExpressionState state,
         MathBlockFormulaSymbol symbol,
@@ -335,17 +335,21 @@ public static partial class MathBlockFormulaInterchange
     {
         if (state.Builder.TypeOf(inputs[0]).Kind == MathBlockValueKind.Vector)
             return ApplyRows(state, symbol, identifier, inputs);
-        var rows = state.RowCount(inputs[0]);
-        if (rows <= 0)
-            throw Refuse(symbol, state, inputs, "the number of rows of the matrix is not known; give its type the rows.");
-        var results = new int[rows];
+        var matrix = inputs[0];
         var operands = (int[])inputs.Clone();
-        for (var row = 0; row < rows; row++)
-        {
-            operands[0] = state.Builder.Apply("matrix.row", 1, inputs[0], Number(state, row));
-            results[row] = ApplyRows(state, symbol, identifier, operands);
-        }
-        return JoinRows(state, symbol, results, state.ColumnCount(inputs[0]));
+        operands[0] = state.Builder.Apply("matrix.flatten", 1, matrix);
+        var entries = ApplyRows(state, symbol, identifier, operands);
+        var rows = state.RowCount(matrix);
+        var columns = state.ColumnCount(matrix);
+
+        // A count the type does not say is the length of the first column or row.
+        int Size(int count, string line) => count > 0
+            ? Number(state, count)
+            : state.Builder.Apply("vector.length", 1, state.Builder.Apply(line, 1, matrix, Number(state, 0f)));
+
+        var result = ApplyElement(state, symbol, "matrix.reshape", 1, entries, Size(rows, "matrix.column"), Size(columns, "matrix.row"));
+        state.SetShape(result, rows, columns);
+        return result;
     }
 
     // The elementwise form fills a row outside the domain and stays valid; the standard has no such fill, so one such row makes the

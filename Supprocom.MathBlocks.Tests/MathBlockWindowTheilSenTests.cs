@@ -360,6 +360,52 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
         Assert.True(within, lines);
     }
 
+    /// <summary>
+    /// The root mean square of the error against the exact source stays below the given share of the standard deviation of the
+    /// exact values, over windows that do not overlap; the measured ratios are written to the test output. random-x is normal noise over x drawn at
+    /// random; the other kinds have evenly spaced x.
+    /// </summary>
+    /// <param name="kind">The kind of noise.</param>
+    /// <param name="bound">The share of the standard deviation that the error stays below for this kind.</param>
+    [Theory]
+    [InlineData("uniform", 0.5)]
+    [InlineData("normal", 0.5)]
+    [InlineData("student-t", 0.5)]
+    [InlineData("walk", 0.12)]
+    [InlineData("exponential", 0.5)]
+    [InlineData("random-x", 0.75)]
+    public void ErrorIsBelowTheBoundShareOfTheVariationOfTheExactValue(string kind, double bound)
+    {
+        const int Windows = 400;
+        var lines = new List<string>();
+        var within = true;
+        var randomX = string.Equals(kind, "random-x", StringComparison.Ordinal);
+        // Width 10 is the first that is not exact.
+        foreach (var width in new[] { 10, 24, 89, 256 })
+        {
+            var count = Windows * width;
+            var x = randomX ? NoiseSeries("uniform", count, 7 + width) : [.. Enumerable.Range(0, count).Select(static row => (float)row)];
+            var y = NoiseSeries(randomX ? "normal" : kind, count, 41 + width);
+            var values = Form(Source).Evaluate(
+                [MathBlockValue.Vector(x), MathBlockValue.Vector(y), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)]).AsVector();
+            var results = new float[Windows];
+            var exact = new float[Windows];
+            _ = Parallel.For(0, Windows, window =>
+            {
+                var start = window * width;
+                results[window] = values[start + width - 1];
+                exact[window] = MathBlockStatistics.TheilSenSlope(x.AsSpan(start, width).ToArray(), y.AsSpan(start, width).ToArray());
+            });
+            var ratio = ErrorOverExactVariation(results, exact);
+            lines.Add(string.Create(CultureInfo.InvariantCulture, $"{kind} w={width}: error {ratio:G3} of the exact value's standard deviation"));
+            within &= ratio < bound;
+        }
+
+        var text = string.Join(Environment.NewLine, lines);
+        output.WriteLine(text);
+        Assert.True(within, text);
+    }
+
     private static (double Largest, double Rms, double Spread) MeasureWindowErrors(
         float[] x,
         float[] y,

@@ -18,16 +18,9 @@ public static partial class MathBlockStatistics
     }
 
     // The population variance of the values times scale, shared by the variances and the standard deviations.
-    internal static float ScaledPopulationVariance(ReadOnlySpan<float> span, float scale)
+    internal static unsafe float ScaledPopulationVariance(ReadOnlySpan<float> span, float scale)
     {
-        var spanMean = MathBlockSquareScale.ScaledSum(span, scale) / span.Length;
-        var spanSum = 0f;
-        for (var index = 0; index < span.Length; index++)
-        {
-            var difference = span[index] * scale - spanMean;
-            spanSum += difference * difference;
-        }
-
-        return spanSum / span.Length;
+        fixed (float* first = span)
+            return MathBlockScale.ScaledVariance(first, span.Length, scale);
     }
 }

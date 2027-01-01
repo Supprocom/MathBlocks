@@ -18,8 +18,11 @@ normative OpenMath schemas also apply.
 The content dictionaries have OpenMath status `private`. This status means that
 Supprocom controls their definitions.
 
-After publication, Profile 1 symbol meanings and identifiers do not change. An
-incompatible change requires a new profile and new dictionary names.
+After publication, Profile 1 symbol meanings and identifiers do not change. A
+later release can stop supporting an operation. Its identifier is then refused
+at import, with a message that names the replacement, and is never used for
+anything else. An incompatible change requires a new profile and new dictionary
+names.
 
 ## Program meaning
 

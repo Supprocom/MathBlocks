@@ -213,29 +213,34 @@ internal static partial class MathBlockCudaPlanner
         var source = WindowCudaBlockCatalog.Resolve(identity).Opcode / 2;
         var rows = (long)payloadLayout.Capacities[node.Index];
         long width;
+        long? plannedWidth = null;
         if (payloadLayout.ExactValues[node.Inputs[ResolveWindowWidthInput(node)]] is { } widthValue &&
             widthValue.Type.Kind == MathBlockValueKind.Scalar)
         {
             var exact = widthValue.AsScalar();
             width = exact >= MathBlockBounds.UnitMinimum && exact <= int.MaxValue && exact == Math.Truncate(exact) ? (long)exact : 0L;
+            plannedWidth = width;
         }
         else
         {
             width = rows;
         }
         var perThread = WindowCudaBlockCatalog.BlockScratchDoubles(source, width, blockSize, rows);
-        // A masked window that packs its present values has one scratch for the whole launch, planned as that of one block.
-        var packed = WindowCudaBlockCatalog.PackedScratchValues(source, rows);
-        if (packed != 0L)
-            perThread = (packed + blockSize - 1L) / blockSize;
-        if (perThread == 0L)
-            return 0;
-        if (perThread > int.MaxValue / (elementBytes * (long)blockSize))
+        // A width known to the plan that is past the source's arithmetic is refused here; one known only when the program
+        // runs leaves every row invalid in the kernel.
+        var arithmetic = MathBlockWindowWidth.Largest(source);
+        if (plannedWidth > arithmetic || perThread > int.MaxValue / (elementBytes * (long)blockSize))
         {
+            var scratchWidth = WindowCudaBlockCatalog.MaximumScratchWidth(source, blockSize, precision);
+            var (maximum, reason) = plannedWidth > arithmetic && arithmetic < scratchWidth
+                ? (arithmetic, "exact arithmetic")
+                : (scratchWidth, "scratch byte count");
             throw new InvalidOperationException(string.Create(
                 System.Globalization.CultureInfo.InvariantCulture,
-                $"{identity}: CUDA supports widths of at most {WindowCudaBlockCatalog.MaximumWidth(source, blockSize, precision):N0} for this operation (scratch byte count); got {width:N0}."));
+                $"{identity}: CUDA supports widths of at most {maximum:N0} for this operation ({reason}); got {width:N0}."));
         }
+        if (perThread == 0L)
+            return 0;
         return (int)(perThread * elementBytes * blockSize);
     }
 

@@ -270,29 +270,10 @@ public static partial class MathBlockOpenMath
                 operationIdentifier: TryReadDiagnostic<string>(exception, DiagnosticOperationKey, out var operation) ? operation : null);
         }
         // UGG override: UGG3103
-        // Why: a failure that is not listed gets the general code; the diagnostic carries the message itself.
-        var code = exception.Message switch
-        {
-            "The program node order is invalid." or
-            "An operation input must reference an earlier node." =>
-                MathBlockOpenMathDiagnosticCode.InvalidProgramNodeOrder,
-            "The program contains an unsupported node kind." =>
-                MathBlockOpenMathDiagnosticCode.UnsupportedProgramNodeKind,
-            "A program input name is not supported by OpenMath." or
-            "A program output name is not supported by OpenMath." or
-            "A program input name contains an unsupported XML character." or
-            "A program output name contains an unsupported XML character." =>
-                MathBlockOpenMathDiagnosticCode.InvalidProgramName,
-            "A program type is not supported by OpenMath." =>
-                MathBlockOpenMathDiagnosticCode.InvalidProgramType,
-            "An OpenMath constant must be valid." or
-            "The constant value kind is not supported." or
-            "An OpenMath float must be finite." =>
-                MathBlockOpenMathDiagnosticCode.InvalidProgramConstant,
-            "A program output has an invalid node." =>
-                MathBlockOpenMathDiagnosticCode.InvalidProgramOutput,
-            _ => MathBlockOpenMathDiagnosticCode.InvalidProgram
-        };
+        // Why: a failure that carries no code gets the general code; the diagnostic carries the message itself.
+        var code = TryReadDiagnostic<MathBlockOpenMathDiagnosticCode>(exception, DiagnosticCodeKey, out var found)
+            ? found
+            : MathBlockOpenMathDiagnosticCode.InvalidProgram;
         return new MathBlockOpenMathDiagnostic(code, exception.Message);
     }
 }

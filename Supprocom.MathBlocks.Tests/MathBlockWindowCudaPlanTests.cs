@@ -54,7 +54,7 @@ public sealed class MathBlockWindowCudaPlanTests
 
     /// <summary>
     /// Verifies the plan is one block of 128 threads, each with the scratch of the planned width: distance correlation
-    /// 4 ceil(w / 32) + 26, Spearman 2 ceil(w / 32), geometric mean w, Kendall tau-b 12, recurrence rate 4, the order
+    /// 4 ceil(w / 32) + 26, Spearman 2 ceil(w / 32), geometric mean a share of the terms of a tile, Kendall tau-b 12, recurrence rate 4, the order
     /// statistics a share of the block's sorted group, every other source none.
     /// <para>
     /// The order statistics (IQR, MAD, median, pseudomedian, quantile), for n rows at width w and blocks of 128 threads. A block sorts a
@@ -89,8 +89,9 @@ public sealed class MathBlockWindowCudaPlanTests
     [InlineData("vector.median", 65_536, 256, 60_416)]
     [InlineData("vector.median", 1_000_000, 256, 60_416)]
     [InlineData("vector.median", 1_000_000, 1_024, 131_072)]
-    [InlineData("vector.geometric-mean", 1_000, 17, 8_704)]
+    [InlineData("vector.geometric-mean", 1_000, 17, 1_024)]
     [InlineData("statistics.theil-sen-slope", 6, 3, 0)]
+    [InlineData("vector.median", 6, 3, 5_120)]
     [InlineData("statistics.theil-sen-slope", 6, 1, 0)]
     [InlineData("statistics.pseudomedian", 6, 1, 5_120)]
     [InlineData("vector.sum", 302_893, 96, 0)]
@@ -122,9 +123,9 @@ public sealed class MathBlockWindowCudaPlanTests
     /// counts for Kendall tau-b (48 bytes) and one for the recurrence rate (16 bytes).
     /// </summary>
     [Theory]
-    [InlineData("statistics.kendall-tau-b", 4, 48)]
-    [InlineData("path.recurrence-rate", 30, 16)]
-    public void ThePairCountPlanAndKernelGiveEachThreadTheSameScratch(string source, int number, int bytesPerThread)
+    [InlineData("statistics.kendall-tau-b", "KendallTauB", 48)]
+    [InlineData("path.recurrence-rate", "RecurrenceRate", 16)]
+    public void ThePairCountPlanAndKernelGiveEachThreadTheSameScratch(string source, string name, int bytesPerThread)
     {
         // 128 rows at width 17 are one block of 128 threads.
         var series = CreateSourceInputs(source, 128, 17, 11);
@@ -134,7 +135,7 @@ public sealed class MathBlockWindowCudaPlanTests
             Path.GetDirectoryName(ThisFile())!, "..", "MathBlocks.CudaSourceGenerator", "TranslationUnits", "WindowModule.cs"))
             .ReplaceLineEndings("\n");
         var rule = kernel.IndexOf("static long mathblocks_window_scratch_count(", StringComparison.Ordinal);
-        var label = $"case {number}:\n                return ";
+        var label = $"case Source.{name}:\n                return ";
         var start = kernel.IndexOf(label, rule, StringComparison.Ordinal) + label.Length;
         var values = int.Parse(kernel[start..kernel.IndexOf(';', start)], System.Globalization.CultureInfo.InvariantCulture);
 
@@ -170,21 +171,15 @@ public sealed class MathBlockWindowCudaPlanTests
     private static string ThisFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
 
     /// <summary>
-    /// Verifies the window-accurate plans give each thread the held suffix states of one segment, 2 ceil(sqrt(n))
-    /// states of 11 words for the sum and mean and of 7 floats for the variances and deviations (n the series length, so any
-    /// width fits), for the one block of 128 threads.
+    /// Verifies the window-accurate plans need no scratch.
     /// </summary>
     [Theory]
-    [InlineData("sum", 302_893, 96, 128 * 12_122 * 4)]
-    [InlineData("mean", 302_893, 2, 128 * 12_122 * 4)]
-    [InlineData("population-variance", 302_893, 96, 128 * 7_714 * 4)]
-    [InlineData("sample-standard-deviation", 302_893, 17, 128 * 7_714 * 4)]
-    [InlineData("sample-variance", 6, 3, 128 * 42 * 4)]
-    public void WindowAccurateCUDAPlanGivesEachThreadItsSuffixStates(
-        string name,
-        int count,
-        int width,
-        int expectedScratchBytes)
+    [InlineData("sum", 65_536, 12)]
+    [InlineData("mean", 1_000_000, 89)]
+    [InlineData("population-variance", 65_536, 2_016)]
+    [InlineData("sample-standard-deviation", 1_000_000, 2_016)]
+    [InlineData("sample-variance", 6, 3)]
+    public void WindowAccurateCUDAPlanNeedsNoScratch(string name, int count, int width)
     {
         var x = MathBlockValue.Vector(Enumerable.Range(0, count).Select(row => (row % 7) * 0.5f).ToArray());
         var form = MathBlockWindowM2TestSupport.AccurateForm(name);
@@ -193,9 +188,8 @@ public sealed class MathBlockWindowCudaPlanTests
         MathBlockValue[] siblingInputs = [x, MathBlockValue.Scalar(width)];
         var formPlan = MathBlockCudaDeviceModule.GetOperation($"window-accurate.{name}@1").PlanCUDA(formInputs);
         var siblingPlan = MathBlockCudaDeviceModule.GetOperation($"window-accurate-valid.{name}@1").PlanCUDA(siblingInputs);
-
-        Assert.Equal(expectedScratchBytes, formPlan.ScratchBytes);
-        Assert.Equal(expectedScratchBytes, siblingPlan.ScratchBytes);
+        Assert.Equal(0, formPlan.ScratchBytes);
+        Assert.Equal(0, siblingPlan.ScratchBytes);
         Assert.Equal(count, formPlan.OutputCapacity);
         Assert.Equal(MathBlockValueKind.Vector, formPlan.OutputType.Kind);
         Assert.Equal(MathBlockValueKind.BooleanVector, siblingPlan.OutputType.Kind);

@@ -5,7 +5,7 @@ internal static partial class StructuralMathBlocks
     internal static readonly MathBlockFeature VectorGatherV1 = new(
         "vector.gather@1", MathBlockCausalityInfo.Forward, MathBlockCudaFamily.Vector, 13,
         () => CreateGather());
-    private static MathBlockOperation CreateGather() => MathBlockOperationFactory.Create("vector.gather", 2, GatherType, inputs => MathBlockSpanKernels.EvaluateValue("vector.gather@1", GatherType, inputs, MathBlockDomainOptions.Default),
+    private static MathBlockOperation CreateGather() => MathBlockOperationFactory.CreateKernel("vector.gather", 2, GatherType,
         [vector, MathBlockValue.Vector([3f, 1f])],
         MathBlockValue.Vector([4f, 2f]),
         performanceIterations: 16);

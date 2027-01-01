@@ -1,10 +1,9 @@
-using Xunit.Abstractions;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowM2TestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Verifies the M2 window forms at the full series length.</summary>
-public sealed class MathBlockWindowM2FullScaleTests(ITestOutputHelper output)
+public sealed class MathBlockWindowM2FullScaleTests
 {
     private const int FullLength = 302_893;
     private const float Sentinel = 4_321.75f;
@@ -128,37 +127,21 @@ public sealed class MathBlockWindowM2FullScaleTests(ITestOutputHelper output)
         return failures;
     }
 
-    /// <summary>
-    /// Verifies every computed row of the six accurate forms is within its stated bound at 302,893 rows and widths 2,
-    /// 17 and 96.
-    /// </summary>
+    /// <summary>Verifies every row of the six accurate forms against exact arithmetic at 302,893 rows and widths 2, 17 and 96.</summary>
     [Theory]
     [MemberData(nameof(Families))]
     [Trait("Category", "WindowFullScale")]
-    public void AccurateErrorsStayWithinTheStatedBounds(string family)
+    public void AccurateRowsAreTheExactValues(string family)
     {
         var x = MathBlockWindowAccurateTests.CreateFamily(family, FullLength, 302_893);
         var reference = new MathBlockWindowExactReference(x);
-        var perWidthReports = new List<string>[Widths.Length];
         var perWidthFailures = new List<string>[Widths.Length];
         var degree = Math.Clamp(Environment.ProcessorCount, 1, Widths.Length);
         _ = Parallel.For(0, Widths.Length, new ParallelOptions { MaxDegreeOfParallelism = degree }, index =>
-        {
-            var localReport = new List<string>();
-            perWidthFailures[index] = MathBlockWindowAccurateTests.CheckBounds(family, x, reference, Widths[index], localReport);
-            perWidthReports[index] = localReport;
-        });
+            perWidthFailures[index] = MathBlockWindowAccurateTests.CheckExact(family, x, reference, Widths[index]));
 
-        var report = new List<string>();
-        var failures = new List<string>();
-        for (var index = 0; index < Widths.Length; index++)
-        {
-            report.AddRange(perWidthReports[index]);
-            failures.AddRange(perWidthFailures[index]);
-        }
-
-        output.WriteLine(string.Join(Environment.NewLine, report));
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
+        var failures = perWidthFailures.SelectMany(items => items).Take(40).ToArray();
+        Assert.True(failures.Length == 0, string.Join(Environment.NewLine, failures));
     }
 
     /// <summary>Verifies the batch equals each supported form evaluated alone at 302,893 rows.</summary>

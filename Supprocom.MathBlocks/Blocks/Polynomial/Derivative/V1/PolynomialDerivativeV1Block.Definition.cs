@@ -12,5 +12,5 @@ internal static partial class MatrixMathBlocks
         return MathBlockType.Vector(length: types[0].Rows > MathBlockSampleSizes.Single ? types[0].Rows - 1 : MathBlockSampleSizes.Single);
     }
 
-    private static MathBlockOperation CreatePolynomialDerivative() => MathBlockOperationFactory.Create("polynomial.derivative", 1, DerivativeType, inputs => MathBlockSpanKernels.EvaluateValue("polynomial.derivative@1", DerivativeType, inputs, MathBlockDomainOptions.Default), [MathBlockValue.Vector([1f, 2f, 3f])], MathBlockValue.Vector([2f, 6f]), performanceIterations: 32);
+    private static MathBlockOperation CreatePolynomialDerivative() => MathBlockOperationFactory.CreateKernel("polynomial.derivative", 1, DerivativeType, [MathBlockValue.Vector([1f, 2f, 3f])], MathBlockValue.Vector([2f, 6f]), performanceIterations: 32);
 }

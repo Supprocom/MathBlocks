@@ -40,7 +40,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
     public void EveryAuditRowHasARecord()
     {
         var names = MathBlockLimits.Resolve().Select(limit => limit.Name).ToHashSet(StringComparer.Ordinal);
-        // MB-8 covered the fixed exact accumulator removed when the window-accurate forms moved to segment states.
+        // MB-8 covered the fixed exact accumulator removed when the window-accurate forms moved to other states.
         // The limits of MB-2, MB-3, MB-5 and N-MB-10 were launch settings of the library, which no longer launches anything.
         var expectedRows = Enumerable.Range(1, 13).Select(row => $"MB-{row}")
             .Concat(Enumerable.Range(1, 12).Select(row => $"N-MB-{row}"))
@@ -109,32 +109,34 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         // 59 window sources, each with a window and a window-valid form.
         Assert.Equal(118, widths.Count);
         var byValue = widths.GroupBy(limit => limit.Value!.Value).ToDictionary(group => group.Key, group => group.Count());
-        Assert.Equal(5, byValue.Count);
-        // A value per thread and width: geometric mean, raw moment, power variation, the four entropies and Gini impurity.
-        Assert.Equal(16, byValue[4_194_303]);
-        // Distance correlation: the threads of a warp share one window.
-        Assert.Equal(2, byValue[33_554_208]);
-        // Spearman: the threads of a warp share one window, two values a slot.
-        Assert.Equal(2, byValue[67_108_832]);
+        Assert.Equal(6, byValue.Count);
+        // A block's tile of 127 + width terms: geometric mean, raw moment, power variation, the four entropies and Gini impurity.
+        Assert.Equal(16, byValue[536_870_657]);
+        // Distance correlation, Spearman and the Theil-Sen slope: where their arithmetic ends.
+        Assert.Equal(2, byValue[65_536]);
+        Assert.Equal(2, byValue[3_024_616]);
+        Assert.Equal(2, byValue[453_500_362]);
         // The order statistics: a thread's share of its block's sorted group.
-        Assert.Equal(12, byValue[17_158_387]);
-        // Forms with constant or sub-limit scratch (including window-accurate segments).
-        Assert.Equal(86, byValue[int.MaxValue]);
+        Assert.Equal(12, byValue[16_986_086]);
+        // Forms with constant or sub-limit scratch (including window-accurate, which has none).
+        Assert.Equal(84, byValue[int.MaxValue]);
         Assert.All(widths, limit => Assert.Equal(limit.Maximum, limit.Value));
-        Assert.All(widths.Where(limit => limit.Value != int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Derived, limit.Kind));
-        Assert.All(widths.Where(limit => limit.Value == int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Fixed, limit.Kind));
-        Assert.Equal(int.MaxValue, Width(widths, "window.statistics.theil-sen-slope@2"));
-        Assert.Equal(17_158_387, Width(widths, "window.statistics.pseudomedian@2"));
-        Assert.Equal(17_158_387, Width(widths, "window.vector.rank@1"));
-        Assert.Equal(33_554_208, Width(widths, "window.statistics.distance-correlation@1"));
-        Assert.Equal(33_554_208, Width(widths, "window-valid.statistics.distance-correlation@1"));
+        long[] fixedWidths = [65_536, 3_024_616, 453_500_362, int.MaxValue];
+        Assert.All(widths, limit => Assert.Equal(
+            fixedWidths.Contains(limit.Value!.Value) ? MathBlockLimitKind.Fixed : MathBlockLimitKind.Derived, limit.Kind));
+        Assert.Equal(453_500_362, Width(widths, "window.statistics.theil-sen-slope@2"));
+        Assert.Equal(16_986_086, Width(widths, "window.statistics.pseudomedian@2"));
+        Assert.Equal(16_986_086, Width(widths, "window.vector.rank@1"));
+        Assert.Equal(65_536, Width(widths, "window.statistics.distance-correlation@1"));
+        Assert.Equal(65_536, Width(widths, "window-valid.statistics.distance-correlation@1"));
         Assert.Equal(int.MaxValue, Width(widths, "window-accurate.sum@1"));
     }
 
     /// <summary>
-    /// Verifies each of the 92 masked window forms has a width record at the default block size, derived from its scratch (the source's
-    /// scratch plus the gather, or a term per row, linear in the width), so the largest width is floor(4,194,303 / scratch values per row). The
-    /// order statistics gather nothing: their masked forms have the width record of the unmasked form. A form with no scratch has no limit.
+    /// Verifies each of the 92 masked window forms has a width record at the default block size, derived from its scratch (a tile of
+    /// 127 + width rows), so the largest width is the last whose thread's share is at most 4,194,303 values. The order statistics have
+    /// the width record of the unmasked form. A record has no series length, so it stays finite although the plan of a series shorter than
+    /// its tile takes any width.
     /// </summary>
     [Fact]
     public void MaskedWindowWidthRecordsFollowTheirScratch()
@@ -151,18 +153,23 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         for (var index = 0; index < 46; index++)
         {
             var source = MathBlockWindowMaskedTestSupport.Sources[index];
-            var perRow = (long)scratch.Invoke(null, [59 + index, 1L])!;
+            var number = MathBlockCudaDeviceModule.GetOperation($"window-masked.{source}@1").Opcode / 2;
+            var value = Width(widths, $"window-masked.{source}@1");
+            Assert.Equal(value, Width(widths, $"window-masked-valid.{source}@1"));
             var orderStatistic = string.Equals(source, "vector.median", StringComparison.Ordinal) ||
                 string.Equals(source, "vector.quantile", StringComparison.Ordinal) ||
                 string.Equals(source, "statistics.interquartile-range", StringComparison.Ordinal) ||
                 string.Equals(source, "statistics.median-absolute-deviation", StringComparison.Ordinal) ||
                 string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal) ||
                 string.Equals(source, "vector.rank", StringComparison.Ordinal);
-            var expected = orderStatistic
-                ? 17_158_387L
-                : perRow == 0 ? int.MaxValue : limitValues / perRow;
-            Assert.Equal(expected, Width(widths, $"window-masked.{MathBlockWindowMaskedTestSupport.Sources[index]}@1"));
-            Assert.Equal(expected, Width(widths, $"window-masked-valid.{MathBlockWindowMaskedTestSupport.Sources[index]}@1"));
+            if (orderStatistic)
+            {
+                Assert.Equal(16_986_086L, value);
+                continue;
+            }
+
+            Assert.True((long)scratch.Invoke(null, [number, value])! <= limitValues, source);
+            Assert.True((long)scratch.Invoke(null, [number, value + 1L])! > limitValues, source);
         }
         Assert.All(widths, limit => Assert.Equal(
             limit.Value == int.MaxValue ? MathBlockLimitKind.Fixed : MathBlockLimitKind.Derived, limit.Kind));

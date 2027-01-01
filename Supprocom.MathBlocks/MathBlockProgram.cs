@@ -12,7 +12,9 @@ public sealed class MathBlockProgram
     private const int DecimalDigits = 10;
 
     private readonly Node[] nodes;
-    private readonly int[][] operationLevels;
+    private readonly Depth[] depths;
+    private readonly MathBlockFusedOperation?[] rowOperations;
+    private readonly bool[] keptWhole;
     private readonly Output[] outputs;
     private readonly IReadOnlyList<MathBlockProgramNode> planNodes;
     private readonly Dictionary<string, MathBlockType> inputTypes;
@@ -50,7 +52,12 @@ public sealed class MathBlockProgram
         }
         outputTypes = discoveredOutputTypes;
         outputNodeIndexes = discoveredOutputNodes;
-        operationLevels = CreateOperationLevels(nodes);
+        rowOperations = MathBlockCollectionPrimitives.Map(
+            nodes,
+            node => node.Kind == MathBlockProgramBuilder.NodeKind.Operation
+                ? MathBlockFusedOperations.FindRowOperation(node.AppliedOperation)
+                : null);
+        (depths, keptWhole) = CreateDepths(nodes, rowOperations, outputs);
         Fingerprint = CreateFingerprint(nodes, outputs);
     }
 
@@ -59,7 +66,8 @@ public sealed class MathBlockProgram
 
     /// <summary>Gets the weakest causality kind over the program's operation nodes.</summary>
     /// <remarks>
-    /// From weakest to strongest the kinds are Forward, WholeSeries, Expanding, Trailing and Pointwise. NotSeries
+    /// From weakest to strongest the kinds are Forward, WholeSeries, Expanding, Trailing, Lagged and
+    /// Pointwise. NotSeries
     /// operations have no row semantics and do not weaken a program that has series operations; a program whose
     /// operations are all NotSeries, or that has no operation node, is NotSeries.
     /// </remarks>
@@ -73,7 +81,8 @@ public sealed class MathBlockProgram
             {
                 // An input or constant node has no operation and so no causality to add.
                 if (nodes[index].Operation is { Causality.Kind: var kind } && kind != MathBlockCausality.NotSeries &&
-                    (result == MathBlockCausality.NotSeries || kind > result))
+                    (result == MathBlockCausality.NotSeries ||
+                     MathBlockCausalityInfo.Weakness(kind) > MathBlockCausalityInfo.Weakness(result)))
                 {
                     result = kind;
                 }
@@ -96,7 +105,13 @@ public sealed class MathBlockProgram
         MathBlocksCoreCLRWorker.Shared.Execute(this, inputs);
 
     internal Node[] Nodes => nodes;
-    internal IReadOnlyList<int[]> OperationLevels => operationLevels;
+    internal IReadOnlyList<Depth> Depths => depths;
+
+    // The entry of a node that runs as a step of a row program, or null.
+    internal MathBlockFusedOperation? RowOperation(int node) => rowOperations[node];
+
+    // Whether a row result needs its own array: an output, or read by another operation or a later row program.
+    internal bool IsKeptWhole(int node) => keptWhole[node];
     internal int OutputCount => outputs.Length;
 
     internal string GetOutputName(int index) => outputs[index].Name;
@@ -150,35 +165,44 @@ public sealed class MathBlockProgram
             ? value
             : MathBlockValue.Invalid(nodes[nodeIndex].Type, value.RequiredReason);
 
-    private static int[][] CreateOperationLevels(Node[] source)
+    // The depth of a node is the largest depth of its inputs, plus one if it is no row operation. The row operations of
+    // one depth form one row program, which runs after the other operations of that depth.
+    private static (Depth[] Depths, bool[] KeptWhole) CreateDepths(
+        Node[] source,
+        MathBlockFusedOperation?[] rowOperations,
+        Output[] outputs)
     {
         var depths = new int[source.Length];
-        var levels = new List<int>?[source.Length + 1];
+        var keptWhole = new bool[source.Length];
+        var others = new List<int>?[source.Length + 1];
+        var rows = new List<int>?[source.Length + 1];
         var maximumDepth = 0;
         for (var nodeIndex = 0; nodeIndex < source.Length; nodeIndex++)
         {
             var node = source[nodeIndex];
             if (node.Kind != MathBlockProgramBuilder.NodeKind.Operation)
                 continue;
-            var depth = 1;
-            for (var inputIndex = 0; inputIndex < node.Inputs.Length; inputIndex++)
-            {
-                var candidateDepth = depths[node.Inputs[inputIndex]] + 1;
-                if (candidateDepth > depth)
-                    depth = candidateDepth;
-            }
+            var isRow = rowOperations[nodeIndex] is not null;
+            var depth = 0;
+            foreach (var input in node.Inputs)
+                depth = Math.Max(depth, depths[input]);
+            if (!isRow)
+                depth++;
             depths[nodeIndex] = depth;
             maximumDepth = Math.Max(maximumDepth, depth);
-            var level = levels[depth] ??= [];
-            level.Add(nodeIndex);
+            ((isRow ? rows : others)[depth] ??= []).Add(nodeIndex);
+            foreach (var input in node.Inputs)
+                keptWhole[input] |= !isRow || depth > depths[input];
         }
 
-        var result = new int[maximumDepth][];
-        for (var depth = 1; depth <= maximumDepth; depth++)
-            result[depth - 1] = levels[depth] is { } level
-                ? MathBlockCollectionPrimitives.Copy(level)
-                : [];
-        return result;
+        foreach (var output in outputs)
+            keptWhole[output.NodeIndex] = true;
+        var result = new Depth[maximumDepth + 1];
+        for (var depth = 0; depth <= maximumDepth; depth++)
+            result[depth] = new Depth(
+                others[depth] is { } other ? MathBlockCollectionPrimitives.Copy(other) : [],
+                rows[depth] is { } row ? MathBlockCollectionPrimitives.Copy(row) : []);
+        return (result, keptWhole);
     }
 
     private static string CreateFingerprint(Node[] nodes, IReadOnlyList<Output> outputs)
@@ -349,6 +373,9 @@ public sealed class MathBlockProgram
     {
         public override MathBlockOperation AppliedOperation { get; } = definition.AppliedOperation;
     }
+
+    // The operation nodes of one depth: those that run on their own, and those of the row program.
+    internal sealed record Depth(int[] Operations, int[] RowOperations);
 
     private sealed record Output(string Name, int NodeIndex);
 }

@@ -9,9 +9,8 @@ internal static partial class AdvancedMathBlocks
         string identifier,
         MathBlockValue sample,
         float[] expected,
-        MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
+        MathBlockTypeResolver resolver) => MathBlockOperationFactory.CreateKernel(
         identifier, 1, resolver,
-        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
         [sample], MathBlockValue.Vector(expected), 1e-4f, 8);
 
     private static MathBlockOperation CreateVectorScalar(
@@ -30,13 +29,10 @@ internal static partial class AdvancedMathBlocks
         float expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.CreateVersioned(
         identifier, version, 1, resolver,
-        inputs =>
-        {
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            return inputs[0].AsVector().Count > 0
+        (inputs, type, _) =>
+            inputs[0].AsVector().Count > 0
                 ? MathBlockValue.Scalar(function(inputs[0].AsVector()), type.Unit)
-                : MathBlockValue.Invalid(type, "The vector is empty.");
-        },
+                : MathBlockValue.Invalid(type, "The vector is empty."),
         [sample], MathBlockValue.Scalar(expected), 1e-4f, 8);
 
     private static MathBlockOperation CreateStructuredMatrix(
@@ -88,9 +84,8 @@ internal static partial class AdvancedMathBlocks
 
     private static MathBlockOperation CreateLipschitzExtension(
         string identifier) =>
-        MathBlockOperationFactory.Create(
+        MathBlockOperationFactory.CreateKernel(
             identifier, 4, LipschitzType,
-            inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", LipschitzType, inputs, MathBlockDomainOptions.Default),
             [MathBlockValue.Vector([0f, 2f]), MathBlockValue.Vector([0f, 2f]),
              MathBlockValue.Vector([1f]), MathBlockValue.Scalar(1f)],
             MathBlockValue.Vector([1f]), performanceIterations: 8);

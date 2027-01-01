@@ -27,6 +27,7 @@ public sealed class MathBlockVector : IReadOnlyList<float>
     /// <summary>Gets the value at the specified index.</summary>
     public float this[int index] => values[index];
     internal ReadOnlySpan<float> Span => values;
+    internal ReadOnlyMemory<float> Memory => values;
     /// <summary>Returns a copy of the vector elements.</summary>
     public float[] ToArray() => MathBlockCollectionPrimitives.Copy(values);
     /// <summary>Enumerates the contained values.</summary>

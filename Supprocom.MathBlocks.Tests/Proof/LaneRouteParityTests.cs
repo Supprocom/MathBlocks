@@ -11,6 +11,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// written into a valid slot at the first, the middle and the last row of each float vector operand, which must give the invalid result CoreCLR gives for an invalid operand. Any, all and
 /// true-count also run flags that mix true and false inside one warp (a single true or false at each lane position, alternating, first only, last only). A chained program cannot be built in
 /// the harness (a step's operands are slots of their own), so the chained divide of the product-route proof has no counterpart here. With MATHBLOCKS_SANITIZER_SMALL=1 the counts stop at 129.
+/// vector.add@1, boolean-vector.any@1 and vector.slice@1 also run on a LaneGrid of several lanes, each with its own data (at 129 rows with MATHBLOCKS_SANITIZER_SMALL=1).
 /// </summary>
 [Collection("CudaCard")]
 public sealed class LaneRouteParityTests
@@ -26,6 +27,9 @@ public sealed class LaneRouteParityTests
     private static readonly string[] ExtraCountBlocks = ["vector.add@1", "boolean-vector.any@1", "vector.slice@1"];
 
     private const int ExtraCount = 65_536;
+
+    // The lanes of a grid case: the first, one in the middle and the last.
+    private const int GridLanes = 3;
 
     // The reducers that combine the rows of a warp.
     private static readonly string[] WarpMixed = ["boolean-vector.any@1", "boolean-vector.all@1", "boolean-vector.true-count@1"];
@@ -50,6 +54,64 @@ public sealed class LaneRouteParityTests
     [Fact]
     [Trait("Category", "CudaDevice")]
     public void LaneRouteMatchesCoreCLRForTheVectorShapeBlocks() => Compare(ProductRouteBlocks.Shape);
+
+    /// <summary>Verifies on a grid of lanes with different data that each lane of vector.add, boolean-vector.any and vector.slice gives CoreCLR's result for its own data.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void EachLaneOfAGridMatchesCoreCLROnItsOwnData()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var failures = new List<string>();
+        var rows = SmallRun ? 129 : ExtraCount;
+        using var device = new VectorBlockDevice();
+        for (var identityIndex = 0; identityIndex < ExtraCountBlocks.Length; identityIndex++)
+            CompareGrid(device, ExtraCountBlocks[identityIndex], rows, failures);
+        ProofBar.Fail("Lane grid parity", failures);
+    }
+
+    private static void CompareGrid(VectorBlockDevice device, string identity, int rows, List<string> failures)
+    {
+        var contract = MathBlockCudaDeviceModule.GetOperation(identity);
+        var call = new VectorBlockCall(identity, "plain", "-", 1f, 0f, [identity], 1);
+        var operands = new MathBlockValue[GridLanes][];
+        var runs = new VectorBlockRun[GridLanes];
+        try
+        {
+            for (var lane = 0; lane < GridLanes; lane++)
+            {
+                operands[lane] = LaneOperands(identity, lane, rows);
+                runs[lane] = new VectorBlockRun(device, call, [operands[lane]]);
+            }
+
+            using var grid = new LaneGrid(device, runs, 1, 128);
+            grid.Execute();
+            for (var lane = 0; lane < GridLanes; lane++)
+                Compare(contract.EvaluateCoreCLR(operands[lane]), runs[lane].Download()[0], string.Create(CultureInfo.InvariantCulture, $"{identity} lane {lane} rows={rows}"), failures);
+        }
+        finally
+        {
+            for (var lane = 0; lane < GridLanes; lane++)
+                runs[lane]?.Dispose();
+        }
+    }
+
+    // Operands that differ from lane to lane: any is false on the first lane only, slice takes another start and length on each lane.
+    private static MathBlockValue[] LaneOperands(string identity, int lane, int rows)
+    {
+        if (string.Equals(identity, "boolean-vector.any@1", StringComparison.Ordinal))
+        {
+            var flags = new bool[rows];
+            if (lane > 0)
+                flags[rows - lane] = true;
+            return [MathBlockValue.BooleanVector(flags)];
+        }
+
+        string[] classes = [ProductRouteBlocks.Typical, ProductRouteBlocks.Mixed, ProductRouteBlocks.Ties];
+        var operands = ProductRouteBlocks.Required(identity, classes[lane], rows);
+        if (string.Equals(identity, "vector.slice@1", StringComparison.Ordinal))
+            return [operands[0], MathBlockValue.Scalar((rows / 3) + lane), MathBlockValue.Scalar((rows / 2) - lane)];
+        return operands;
+    }
 
     private static void Compare(string[] identities)
     {

@@ -61,10 +61,9 @@ internal static partial class StructuralMathBlocks
         return MathBlockType.Vector(types[0].Unit, types[0].Rows == 0 ? 0 : types[0].Rows + 1);
     }
 
-    private static MathBlockOperation CreateAppend(string identifier, bool prepend) => MathBlockOperationFactory.Create(
+    private static MathBlockOperation CreateAppend(string identifier, bool prepend) => MathBlockOperationFactory.CreateKernel(
         identifier, 2,
         AppendType,
-        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", AppendType, inputs, MathBlockDomainOptions.Default),
         [MathBlockValue.Vector([1f, 2f]), MathBlockValue.Scalar(3f)],
         MathBlockValue.Vector(prepend ? [3f, 1f, 2f] : [1f, 2f, 3f]), performanceIterations: 32);
 
@@ -76,10 +75,9 @@ internal static partial class StructuralMathBlocks
             MathBlockGuard.RequireDimensionlessScalar(types[1]);
             return MathBlockType.Vector(types[0].Unit, row ? types[0].Columns : types[0].Rows);
         };
-        return MathBlockOperationFactory.Create(
+        return MathBlockOperationFactory.CreateKernel(
             identifier, 2,
             resolver,
-            inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
             [matrix, MathBlockValue.Scalar(1f)], MathBlockValue.Vector(row ? [3f, 4f] : [2f, 4f]),
             performanceIterations: 32);
     }
@@ -94,9 +92,8 @@ internal static partial class StructuralMathBlocks
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
             return MathBlockType.Vector(types[0].Unit, rows ? types[0].Rows : types[0].Columns);
         };
-        return MathBlockOperationFactory.Create(
+        return MathBlockOperationFactory.CreateKernel(
             identifier, 1, resolver,
-            inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
             [matrix], MathBlockValue.Vector(expected), performanceIterations: 16);
     }
 

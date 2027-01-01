@@ -88,8 +88,8 @@ internal static unsafe class MathBlockOrderRows
         var spareBuffer = Grown(ref spare, largest);
         var rankBuffer = Grown(ref rankOf, largest);
         var sortedBuffer = Grown(ref sortedValues, largest);
-        var wordBuffer = Grown(ref words, MathBlockRankSet.WordCount(largest));
-        var countBuffer = Grown(ref counts, MathBlockRankSet.CountLength(largest));
+        var wordBuffer = Grown(ref words, (int)MathBlockRankSet.WordCount(largest));
+        var countBuffer = Grown(ref counts, (int)MathBlockRankSet.CountLength(largest));
         // UGG override: UGG7001
         // Why: three 11-bit radix passes cover the 32-bit float order key (3 * 11 = 33 >= 32).
         var histogramBuffer = Grown(ref histogram, 3 * Digits);
@@ -103,6 +103,7 @@ internal static unsafe class MathBlockOrderRows
         fixed (int* present = presence)
         {
             int* activeCounts = kind == MathBlockOrderStatistic.Pseudomedian ||
+                kind == MathBlockOrderStatistic.MedianAbsoluteDeviation ||
                 kind == MathBlockOrderStatistic.Rank || firstMaximum ? countsPointer : null;
             for (var first = 0; first < rows; first += groupRows)
             {

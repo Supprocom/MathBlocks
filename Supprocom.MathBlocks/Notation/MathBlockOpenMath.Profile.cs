@@ -162,7 +162,7 @@ public static partial class MathBlockOpenMath
             new("mathblocks_program1.ocd", 1762, "F7876109ADB4BCAE2FC6D739CEE0CF0A5AE005D1E6DE5350AA720A0E12A6D6F1", true),
             new("mathblocks_types1.ocd", 3071, "5720A943B39055610348AF6B726902F77BE3C4613578050B0FBA20890FC0612A", true),
             new("mathblocks_values1.ocd", 3154, "6B86128D78B6778B0271930301BD98D02C20CA889782F7F0AAFA02CF72FE73E9", true),
-            new("README.md", 2510, "522A1429F19E642345A09BBAEE1EA0E3DC8631F873269D4E07486519A51E7FE8", false)
+            new("README.md", 2682, "CBAFDB73AA45D9DF5C55E208BDBFA8FB84D45FAB47B1503D25B88BFFB4413465", false)
         ];
         // UGG override: UGG7001
         // Why: the fixed version number of published OpenMath Profile 1.
@@ -183,7 +183,7 @@ public static partial class MathBlockOpenMath
             new("mathblocks_program2.ocd", 1762, "2E39CE225C444D71B385F4CF97011B3A88473F248078577E933882A8F320DD53", true),
             new("mathblocks_types2.ocd", 3071, "15004529B0C6E2B5E236121D6CBEB9AFA6730CA90787B06C9C5516A427C89320", true),
             new("mathblocks_values2.ocd", 3154, "67ADDFA0A62D95F7B0E462FE65C586F58B347C19762E7B2040B4261101F5C650", true),
-            new("README.md", 3169, "B27896B2FB6B142A931C7127E0795B0A64EDBB4A9EA2BBAFD4CA62159D0DDEA9", false)
+            new("README.md", 3288, "73CB2AB93D4C93CC172B08839154D0689F2D3379E209C0F86AF28AA68FABEE24", false)
         ];
         // UGG override: UGG7001
         // Why: the fixed version number of published OpenMath Profile 2.

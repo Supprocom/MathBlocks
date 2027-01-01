@@ -2,9 +2,9 @@
 
 This guide applies to OpenMath Profiles 1 and 2.
 
-Profile 1 holds the 337 operations of MathBlocks 0.5.2. Profile 2
-(`MathBlockOpenMath.Profile2`) holds all 675 operations of the standard
-catalog. Export writes the lowest profile that holds every operation of the
+Profile 1 holds the operations of MathBlocks 0.5.2 that this version still
+supports. Profile 2 (`MathBlockOpenMath.Profile2`) holds all operations of the
+standard catalog. Export writes the lowest profile that holds every operation of the
 program, and `SelectProfile` returns it.
 
 Profile 1 represents a complete typed `MathBlockProgram`. It preserves node
@@ -95,7 +95,7 @@ The library leaves each caller-owned reader open.
 ## UTF-8 input
 
 `ImportUtf8` accepts a contiguous `ReadOnlySpan<byte>` or a segmented
-`ReadOnlySequence<byte>`. The sequence path does not join all segments.
+`ReadOnlySequence<byte>`.
 
 `ReadUtf8` reads from a caller-owned stream at its current position.
 `ReadUtf8Async` performs async stream I/O.
@@ -106,19 +106,25 @@ The byte-order mark makes otherwise valid input noncanonical.
 Malformed UTF-8 is invalid. UTF-16, UTF-32, EBCDIC, and conflicting XML
 encoding declarations are unsupported.
 
-The library leaves caller-owned streams open. An input failure can leave a
-stream at the detected failure position.
+The library leaves caller-owned streams open. After an input failure, a
+stream stands at its end, or past the limit that it exceeded.
 
 ## Import options
 
 `MathBlockOpenMathImportOptions.Default` preserves the 0.4.0 string
 acceptance boundary.
 
-`MaximumDocumentCharacters` defaults to 16,777,216. It cannot exceed
-`MathBlockOpenMath.MaximumDocumentCharacters`.
+`MaximumDocumentCharacters` defaults to 16,777,216
+(`MathBlockOpenMath.MaximumDocumentCharacters`). It can be raised to
+1,073,741,791, the longest .NET string.
 
-`MaximumDocumentBytes` defaults to 50,331,651. It cannot exceed
-`MathBlockOpenMath.MaximumDocumentUtf8Bytes`.
+`MaximumDocumentBytes` defaults to 50,331,651
+(`MathBlockOpenMath.MaximumDocumentUtf8Bytes`). It can be raised to
+2,147,483,591, the longest .NET byte array.
+
+The memory that a read needs grows with the document, because its bytes, its
+characters, the text and the element tree are held at once. These two options
+are what limits it.
 
 `MaximumNodes`, `MaximumOutputs`, and `MaximumValueElements` default to
 `Int32.MaxValue`. A graph constant counts its vertices and its edges as value
@@ -307,8 +313,8 @@ can leave partial canonical output.
 standard version, profile version, media type, dictionary URIs, and canonical
 algorithm.
 
-`Profile.Operations` has exactly 337 entries in standard catalog order. Each
-entry binds the exact `MathBlockCatalog.Standard` operation instance.
+`Profile.Operations` has one entry for each operation of the profile, in
+standard catalog order. Each entry binds the exact `MathBlockCatalog.Standard` operation instance.
 
 `TryGetOperationSymbol` accepts only an exact standard operation instance. A
 custom operation with a copied identity does not resolve.

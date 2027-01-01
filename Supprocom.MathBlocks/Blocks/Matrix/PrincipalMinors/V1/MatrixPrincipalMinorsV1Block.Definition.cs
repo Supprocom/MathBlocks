@@ -12,5 +12,5 @@ internal static partial class AdvancedMathBlocks
         return MathBlockType.Vector();
     }
 
-    private static MathBlockOperation CreatePrincipalMinors() => MathBlockOperationFactory.CreateDomain("matrix.principal-minors", 1, PrincipalMinorsType, (inputs, domain) => MathBlockSpanKernels.EvaluateValue("matrix.principal-minors@1", PrincipalMinorsType, inputs, domain.Options), [MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [2f, 0f, 0f, 3f]))], MathBlockValue.Vector([2f, 3f, 6f]), performanceIterations: 4);
+    private static MathBlockOperation CreatePrincipalMinors() => MathBlockOperationFactory.CreateKernel("matrix.principal-minors", 1, PrincipalMinorsType, [MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [2f, 0f, 0f, 3f]))], MathBlockValue.Vector([2f, 3f, 6f]), performanceIterations: 4);
 }

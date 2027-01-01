@@ -14,16 +14,14 @@ internal static class MathBlockSequenceShift
     {
         MathBlockTypeResolver resolver = types => ResolveType(types, validity);
         var sample = CreateSample(validity);
-        var operation = MathBlockOperationFactory.Create(
+        var operation = MathBlockOperationFactory.CreateKernel(
             identifier,
             sample.Length,
             resolver,
-            inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
             sample,
             CreateExpected(lead, validity),
             2e-6f,
-            64,
-            MathBlockCausalityInfo.Expanding);
+            64);
         return operation;
     }
 

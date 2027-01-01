@@ -7,7 +7,7 @@ public static partial class MathBlockGeometry
     {
         var x = left.X - right.X;
         var y = left.Y - right.Y;
-        var scale = MathBlockSquareScale.Of(MathBlockSquareScale.Larger(MathBlockSquareScale.Larger(0f, x), y));
+        var scale = MathBlockScale.Of(MathBlockSquareScale.Larger(MathBlockSquareScale.Larger(0f, x), y));
         x *= scale;
         y *= scale;
         return Math.Sqrt(x * x + y * y) / scale;

@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Diagnostics;
 using System.Globalization;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Tests.Proof;
 using Xunit.Abstractions;
@@ -8,7 +10,9 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// The window cost bar: no window operation costs more than 10 times window.vector.mean of the same width, at 12, 89 and
-/// 256, on every input class, in processor time on CoreCLR and in kernel time on the device, there on a short and a long
+/// 256, on every input class, and at 16,385 on the class "two-levels", whose median jumps over a long empty stretch from row to row
+/// (the operations on the lists of slow ones only at the three narrow widths),
+/// in processor time on CoreCLR and in kernel time on the device, there on a short and a long
 /// series, since they keep different numbers of threads busy. Each ratio is measured in
 /// turns (mean, operation, mean) and each cost is the median of several runs after a warm-up, so that the load of the
 /// machine hits both alike. The operations are every window form of the catalog, the validity forms included. An
@@ -208,11 +212,21 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         ["window.statistics.theil-sen-slope"] = "0.7.7",
     };
 
-    private static readonly int[] Widths = [12, 89, 256];
-
     private static readonly int[] DeviceRows = [1 << 16, 1_000_000];
 
-    private static readonly string[] Classes = ["noise", "trend", "ties", "constant", "heavy-tailed", "mixed", "subnormal", "extreme"];
+    // The last three are pairs: the row number with a random walk and with exponential growth, and noise with a sawtooth. An
+    // operation on one series gets the second of the pair.
+    private static readonly string[] Classes = ["noise", "trend", "ties", "constant", "heavy-tailed", "mixed", "subnormal", "extreme", "alternating", "two-levels", "money",
+        "time-walk", "time-growth", "noise-sawtooth"];
+
+    // Each width with the input classes measured at it.
+    internal static readonly (int Width, string[] Classes)[] Widths =
+        [(12, Classes), (89, Classes), (256, Classes), (16_385, ["two-levels"])];
+
+    /// <summary>Verifies every listed name is an operation of the catalog.</summary>
+    [Fact]
+    public void EveryListedNameIsAnOperationOfTheCatalog() => Assert.Empty(
+        SlowOnCoreCLR.Keys.Concat(SlowOnTheDevice.Keys).Except(MathBlockCatalog.Standard.Operations.Select(operation => operation.Identifier)));
 
     /// <summary>Measures the processor time per row of every window operation against the window mean.</summary>
     [Fact]
@@ -238,6 +252,12 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
             .Where(operation => operation.Identifier.StartsWith("window", StringComparison.Ordinal))
             .OrderBy(operation => operation.Identifier, StringComparer.Ordinal)
             .ToArray();
+        return Restrict(all, filter);
+    }
+
+    // The part of a run that MATHBLOCKS_BAR_FILTER names.
+    internal static MathBlockOperation[] Restrict(MathBlockOperation[] all, string? filter)
+    {
         if (string.IsNullOrEmpty(filter))
             return all;
         var parts = filter.Split('/');
@@ -273,17 +293,21 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         {
             var worst = 0.0;
             var cases = new List<string>();
-            foreach (var width in Widths)
+            foreach (var (width, classes) in Widths)
             {
-                if (route == CoreCLR)
+                // An operation on the list is slow already at the narrow widths, and a wide window of it could take minutes.
+                if (classes != Classes && listed.ContainsKey(operation.Identifier))
+                    continue;
+                // The wide window runs the code that the narrower ones compiled, and 80 calls of it would take long.
+                if (route == CoreCLR && classes == Classes)
                     Compile(mean, operation, width);
                 foreach (var length in lengths)
                 {
                     var widest = 0.0;
-                    var widestData = Classes[0];
+                    var widestData = classes[0];
                     var widestCost = 0.0;
                     var shown = length == Adaptive ? "adaptive" : length.ToString(CultureInfo.InvariantCulture);
-                    foreach (var label in Classes)
+                    foreach (var label in classes)
                     {
                         var before = cost(mean, width, label, length);
                         var measured = cost(operation, width, label, length);
@@ -357,27 +381,32 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
     }
 
     // Nanoseconds of processor time of this thread per row with a full window: the median of several runs after a warm-up.
-    private static double CoreCLRCost(MathBlockOperation operation, int width, string label)
+    private static double CoreCLRCost(MathBlockOperation operation, int width, string label) =>
+        CostPerRow(operation, width, label, inputs => () => _ = operation.Evaluate(inputs));
+
+    // The same cost for any evaluation of the operation's inputs; prepare is called outside the measured time.
+    internal static double CostPerRow(
+        MathBlockOperation operation, int width, string label, Func<MathBlockValue[], Action> prepare)
     {
         for (var rows = Math.Max(256, 2 * width); ; rows *= 2)
         {
-            var inputs = Inputs(operation, width, rows + width - 1, label);
-            _ = operation.Evaluate(inputs);
-            var first = Time(operation, inputs);
+            var call = prepare(Inputs(operation, width, rows + width - 1, label));
+            call();
+            var first = Time(call);
             if (first < 1_000_000L && rows < 1 << 16)
                 continue;
             var times = new long[first < 100_000_000L ? 5 : 3];
             times[0] = first;
             for (var run = 1; run < times.Length; run++)
-                times[run] = Time(operation, inputs);
+                times[run] = Time(call);
             Array.Sort(times);
             return (double)times[times.Length / 2] / rows;
         }
 
-        static long Time(MathBlockOperation operation, MathBlockValue[] inputs)
+        static long Time(Action call)
         {
             var started = ThreadNanoseconds();
-            _ = operation.Evaluate(inputs);
+            call();
             return ThreadNanoseconds() - started;
         }
     }
@@ -392,7 +421,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
     [DllImport("libc", EntryPoint = "clock_gettime")]
     private static extern int ClockGetTime(int clock, out TimeSpecification time);
 
-    private static long ThreadNanoseconds()
+    internal static long ThreadNanoseconds()
     {
         const int threadProcessorClock = 3;
         if (OperatingSystem.IsLinux() && ClockGetTime(threadProcessorClock, out var time) == 0)
@@ -400,9 +429,20 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         return Process.GetCurrentProcess().TotalProcessorTime.Ticks * 100L;
     }
 
-    // Kernel time per row on the device via MathBlockCudaHarness.
-    private sealed class DeviceTimer : IDisposable
+    // Kernel time per row on the device via MathBlockCudaHarness. The released cost test takes one launch at a time
+    // between two events, of a program the harness keeps loaded and of one a released version compiled.
+    internal sealed class DeviceTimer : IDisposable
     {
+        private readonly IntPtr started;
+        private readonly IntPtr finished;
+
+        internal DeviceTimer()
+        {
+            VectorBlockDriver.Initialize();
+            VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out started, 0), "cuEventCreate");
+            VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out finished, 0), "cuEventCreate");
+        }
+
         internal double Cost(MathBlockOperation operation, int width, string label, int rows)
         {
             var named = Named(operation, width, label, rows);
@@ -412,12 +452,12 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
             return MathBlockCudaHarness.Run(program, named, launches: launches).KernelTime.TotalNanoseconds / rows;
         }
 
-        private static Dictionary<string, MathBlockValue> Named(MathBlockOperation operation, int width, string label, int rows) =>
+        internal static Dictionary<string, MathBlockValue> Named(MathBlockOperation operation, int width, string label, int rows) =>
             Inputs(operation, width, rows + width - 1, label)
                 .Select((input, index) => (Name: $"input-{index}", Value: input))
                 .ToDictionary(item => item.Name, item => item.Value, StringComparer.Ordinal);
 
-        private static MathBlockProgram Build(MathBlockOperation operation, Dictionary<string, MathBlockValue> inputs)
+        internal static MathBlockProgram Build(MathBlockOperation operation, Dictionary<string, MathBlockValue> inputs)
         {
             var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
             var nodes = Enumerable.Range(0, inputs.Count)
@@ -426,29 +466,81 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
             return builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
         }
 
+        // The time of one launch between two events, in milliseconds.
+        internal Func<double> Timed(Action launch) => () =>
+        {
+            VectorBlockDriver.Require(VectorBlockDriver.cuEventRecord(started, IntPtr.Zero), "cuEventRecord");
+            launch();
+            VectorBlockDriver.Require(VectorBlockDriver.cuEventRecord(finished, IntPtr.Zero), "cuEventRecord");
+            VectorBlockDriver.Require(VectorBlockDriver.cuEventSynchronize(finished), "cuEventSynchronize");
+            VectorBlockDriver.Require(VectorBlockDriver.cuEventElapsedTime(out var milliseconds, started, finished), "cuEventElapsedTime");
+            return milliseconds;
+        };
+
+        // One launch of the kernels of a program that a released version of the library compiled. That version has its own
+        // runner, so its kernels and their arguments are taken from it by reflection.
+        internal Func<double> Launcher(Assembly library, string identity, object compiled)
+        {
+            var module = library.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaKernelModule", throwOnError: true)!;
+            var resolve = module.GetMethod("Resolve", BindingFlags.Static | BindingFlags.Public, [typeof(string)])!;
+            var binding = resolve.Invoke(null, [identity])!;
+            var rowFunction = (IntPtr)binding.GetType().GetProperty("Function")!.GetValue(binding)!;
+            // A version without head kernels has no such property.
+            var headFunction = binding.GetType().GetProperty("HeadFunction")?.GetValue(binding) is IntPtr head ? head : IntPtr.Zero;
+            var arguments = ((IEnumerable)compiled.GetType()
+                .GetField("kernelArguments", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(compiled)!).Cast<object>()
+                .Select(storage => (IntPtr)storage.GetType().GetProperty("PointerArray")!.GetValue(storage)!)
+                .ToArray();
+            Assert.Equal(headFunction == IntPtr.Zero ? 1 : 2, arguments.Length);
+            var launch = Assert.Single(((IEnumerable)compiled.GetType().GetProperty("Launches")!.GetValue(compiled)!).Cast<object>());
+            var blocks = (uint)(int)launch.GetType().GetProperty("Blocks")!.GetValue(launch)!;
+            var threads = (uint)(int)launch.GetType().GetProperty("ThreadsPerBlock")!.GetValue(launch)!;
+            return Timed(() =>
+            {
+                if (headFunction != IntPtr.Zero)
+                {
+                    VectorBlockDriver.Require(
+                        VectorBlockDriver.cuLaunchKernel(headFunction, 1, 1, 1, threads, 1, 1, 0, IntPtr.Zero, arguments[0], IntPtr.Zero),
+                        "cuLaunchKernel");
+                }
+
+                VectorBlockDriver.Require(
+                    VectorBlockDriver.cuLaunchKernel(rowFunction, blocks, 1, 1, threads, 1, 1, 0, IntPtr.Zero, arguments[^1], IntPtr.Zero),
+                    "cuLaunchKernel");
+            });
+        }
+
         public void Dispose()
         {
+            VectorBlockDriver.Require(VectorBlockDriver.cuEventDestroy(started), "cuEventDestroy");
+            VectorBlockDriver.Require(VectorBlockDriver.cuEventDestroy(finished), "cuEventDestroy");
         }
     }
 
     // The inputs of a window operation in the shape of its regression sample: series of the input class, the masked forms'
     // presence with a few rows absent, the sample's scalar parameters, and the given width.
-    private static MathBlockValue[] Inputs(MathBlockOperation operation, int width, int count, string label)
+    internal static MathBlockValue[] Inputs(MathBlockOperation operation, int width, int count, string label)
     {
         var sample = operation.RegressionCases[0].Inputs;
         var masked = operation.Identifier.StartsWith("window-masked", StringComparison.Ordinal);
         var validity = operation.Identifier[..operation.Identifier.IndexOf('.', StringComparison.Ordinal)].EndsWith("-valid", StringComparison.Ordinal);
         // The trailing inputs are the width, the masked forms' maximum missing count and, except for validity, the fill.
         var widthIndex = sample.Count - (masked ? 2 : 1) - (validity ? 0 : 1);
-        var distribution = operation.Identifier.Contains(".information.", StringComparison.Ordinal);
+        var distribution = TakesDistributions(operation);
         var random = new Random(20_261_223);
         var result = new MathBlockValue[sample.Count];
+        var last = sample.Count - 1;
+        while (last >= 0 && sample[last].Type.Kind != MathBlockValueKind.Vector)
+            last--;
         for (var index = 0; index < sample.Count; index++)
         {
             var value = sample[index];
             if (value.Type.Kind == MathBlockValueKind.Vector)
                 result[index] = MathBlockValue.Vector(
-                    distribution ? Distribution(label, width, count, masked, random) : Series(label, count, random), value.Type.Unit);
+                    distribution ? Distribution(label, width, count, masked, random)
+                        : index == last ? Series(label, count, random)
+                        : First(label, count, random),
+                    value.Type.Unit);
             else if (value.Type.Kind == MathBlockValueKind.BooleanVector)
                 // Flags and, in the masked forms, the presence: a third of the rows are false, the absent ones. A distribution
                 // series holds its zeros there, so that the present values of a window still sum to one.
@@ -467,17 +559,29 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         return result;
     }
 
+    // The operations whose lists add up to 1: the information operations. Their elementwise forms take one probability a
+    // row.
+    internal static bool TakesDistributions(MathBlockOperation operation) =>
+        operation.Identifier.Contains("information.", StringComparison.Ordinal) &&
+        !operation.Identifier.StartsWith("elementwise", StringComparison.Ordinal);
+
     private static float Draw(string label, int row, Random random) => label switch
     {
         "noise" => 0.5f + (random.NextSingle() * 1.5f),
         "trend" => 1f + (row * 0.001f) + (random.NextSingle() * 0.01f),
         "ties" => 0.5f * (1 + random.Next(4)),
         "constant" => 1.25f,
+        "zeros-ones" => random.Next(2),
+        // Two values by turns: the sorted group is two blocks, and the median of an odd window jumps from one to the other.
+        "two-levels" => row % 2 == 0 ? 101.25f : 101.5f,
+        // Signs alternate, so the median of an odd window jumps between two levels from row to row.
+        "alternating" => (row % 2 == 0 ? 1f : -1f) * (1f + (random.NextSingle() * 0.01f)),
         "heavy-tailed" => MathF.Pow(1f - random.NextSingle(), -1.5f),
         "mixed" => random.Next(8) == 0
             ? 0f
             : (random.Next(2) == 0 ? -1f : 1f) * MathF.Pow(10f, (random.NextSingle() * 12f) - 6f),
         "subnormal" => BitConverter.Int32BitsToSingle(random.Next(1, 0x0080_0000)),
+        "money" => 1e15f * (0.5f + random.NextSingle()),
         _ => random.Next(6) switch
         {
             0 => float.MaxValue,
@@ -489,18 +593,40 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         }
     };
 
-    private static float[] Series(string label, int count, Random random)
+    // A series of an operation on several that is not the last of them.
+    private static float[] First(string label, int count, Random random) => label switch
+    {
+        "time-walk" or "time-growth" => [.. Enumerable.Range(0, count).Select(row => (float)row)],
+        "noise-sawtooth" => Series("noise", count, random),
+        _ => Series(label, count, random)
+    };
+
+    internal static float[] Series(string label, int count, Random random)
     {
         var values = new float[count];
+        var walk = 0f;
+        var ticks = 10_000;
         for (var row = 0; row < count; row++)
-            values[row] = Draw(label, row, random);
+        {
+            values[row] = label switch
+            {
+                "time-walk" => walk += random.NextSingle() - 0.5f,
+                // A price that walks from 100 in steps of 0.01.
+                "price-walk" => (ticks += random.Next(-1, 2)) / 100f,
+                // It starts again before it leaves the range of a single.
+                "time-growth" => MathF.Exp(0.03f * (row % 2_667)),
+                "noise-sawtooth" => (row % 97) + random.NextSingle(),
+                _ => Draw(label, row, random)
+            };
+        }
+
         return values;
     }
 
     private static bool IsAbsentCell(int cell) => cell % 3 == 2;
 
     // A series with the period of the width whose every window is a distribution; for a masked form the absent cells are 0.
-    private static float[] Distribution(string label, int width, int count, bool masked, Random random)
+    internal static float[] Distribution(string label, int width, int count, bool masked, Random random)
     {
         var cell = new float[width];
         var total = 0.0;
@@ -508,10 +634,13 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         {
             cell[index] = label switch
             {
-                "noise" => 0.1f + random.NextSingle(),
+                "noise" or "money" => 0.1f + random.NextSingle(),
                 "trend" => index + 1f,
                 "ties" => 1 + random.Next(4),
                 "constant" => 1f,
+                "zeros-ones" => index == 0 ? 1f : random.Next(2),
+                "price-walk" => 1f + (0.01f * random.Next(100)),
+                "alternating" or "two-levels" => index % 2 == 0 ? 2f : 1f,
                 "heavy-tailed" => MathF.Pow(1f - random.NextSingle(), -1.5f),
                 "mixed" => random.Next(4) == 0 ? 0f : MathF.Pow(10f, (random.NextSingle() * 6f) - 3f),
                 "subnormal" => index % 2 == 0 ? 1f : 0f,

@@ -85,6 +85,46 @@ public sealed partial class MathBlockCudaWorkerTests
     }
 
     /// <summary>
+    /// Verifies the card's own width check of distance correlation: a width of 65,537 that the program computes, which the
+    /// plan cannot refuse, leaves every row holding the fill and not computed.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    [Trait("Category", "WindowCuda")]
+    public void CUDARowsOfARunTimeWidthPastTheArithmeticAreInvalid()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        const int width = 65_537;
+        const string source = "statistics.distance-correlation";
+        var x = new float[width + 1];
+        for (var row = 0; row < x.Length; row++)
+            x[row] = row % 7;
+        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
+        {
+            ["x"] = MathBlockValue.Vector(x),
+            ["widths"] = MathBlockValue.Vector([width]),
+            ["fill"] = MathBlockValue.Scalar(-7f)
+        };
+        var builder = new MathBlockProgramBuilder(Windowed);
+        var series = builder.Input("x", inputs["x"].Type);
+        // The sum of a vector has no value at plan time, so the plan sizes the scratch for the series.
+        var summed = builder.Apply("vector.sum", 1, [builder.Input("widths", inputs["widths"].Type)]);
+        var fill = builder.Input("fill", inputs["fill"].Type);
+        var form = Form(source);
+        var validity = Validity(source);
+        var program = builder
+            .Output("rows", builder.Apply(form.Identifier, form.Version, [series, series, summed, fill]))
+            .Output("valid", builder.Apply(validity.Identifier, validity.Version, [series, series, summed]))
+            .Build();
+        var outputs = MathBlockCudaHarness.Execute(program, inputs);
+
+        var rows = outputs["rows"];
+        Assert.True(rows.IsValid, rows.InvalidReason);
+        Assert.Equal(-1, Array.FindIndex(rows.AsVector().ToArray(), value => value != -7f));
+        Assert.DoesNotContain(true, outputs["valid"].AsBooleanVector().ToArray());
+    }
+
+    /// <summary>
     /// Verifies the form and sibling at the full length of 302,893 rows and widths 2, 17 and 96
     /// against the CoreCLR lift, row for row.
     /// </summary>
@@ -140,6 +180,16 @@ public sealed partial class MathBlockCudaWorkerTests
             var validityInputs = ValidityInputs(series, width);
             yield return new WindowCase($"n={count} w={width}", form, formInputs, formInputs);
             yield return new WindowCase($"n={count} w={width}", validity, validityInputs, validityInputs);
+        }
+
+        // Stretches of one series at the scales from subnormal to near the largest single.
+        foreach (var width in new[] { 3, 33 })
+        {
+            var series = AtOwnScales(CreateSourceInputs(source, OwnScaleRows, width, width));
+            var formInputs = FormInputs(series, width, MathBlockValue.Scalar(WindowSentinel, FillUnit(source, series)));
+            var validityInputs = ValidityInputs(series, width);
+            yield return new WindowCase($"own scales w={width}", form, formInputs, formInputs);
+            yield return new WindowCase($"own scales w={width}", validity, validityInputs, validityInputs);
         }
 
         var seeded = CreateSourceInputs(source, count, 17, 7_017);

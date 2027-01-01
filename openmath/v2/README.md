@@ -18,11 +18,14 @@ normative OpenMath schemas also apply.
 The content dictionaries have OpenMath status `private`. This status means that
 Supprocom controls their definitions.
 
-After publication, Profile 2 symbol meanings and identifiers do not change. An
-incompatible change requires a new profile and new dictionary names.
+After publication, Profile 2 symbol meanings and identifiers do not change. A
+later release can stop supporting an operation. Its identifier is then refused
+at import, with a message that names the replacement, and is never used for
+anything else. An incompatible change requires a new profile and new dictionary
+names.
 
-Profile 2 does not modify Profile 1. Profile 1 keeps its dictionaries, its
-symbols, and its 337 operations.
+Profile 2 does not modify Profile 1. Profile 1 keeps its dictionaries and its
+symbols.
 
 ## Program meaning
 
@@ -30,8 +33,8 @@ One document represents one complete typed `MathBlockProgram`. The document
 stores all nodes and outputs in explicit order.
 
 Each operation symbol identifies one exact operation and version. The profile
-contains every operation from `MathBlockCatalog.Standard` in MathBlocks 0.6.0.
-This includes every Profile 1 operation, under the Profile 2 dictionary names.
+contains every operation from `MathBlockCatalog.Standard` of the release it
+comes with, under the Profile 2 dictionary names.
 
 Each operation input uses a backward local reference. Therefore, the declared
 node sequence defines one deterministic operation order.

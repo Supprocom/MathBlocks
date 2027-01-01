@@ -1,4 +1,6 @@
 using System.Globalization;
+using Supprocom.MathBlocks.Cuda;
+using Supprocom.MathBlocks.Tests.Proof;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowMaskedTestSupport;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 using static Supprocom.MathBlocks.Tests.ValueBits;
@@ -103,7 +105,40 @@ public sealed class MathBlockWindowMaskedDeviceTests
                     failures.Add(string.Create(CultureInfo.InvariantCulture, $"{source} {name} n{length}: {mismatch}"));
             }
         }
+        // The stretches of scales with every second slot absent.
+        var everySecond = Enumerable.Range(0, OwnScaleRows).Select(static slot => slot % 2 == 0).ToArray();
+        var scaled = AtOwnScales(CreateSourceInputs(source, OwnScaleRows, 8, OwnScaleRows));
+        var scaledMismatch = Compare(source, MaskedInputs(source, scaled, everySecond, 8, 7, Fill, true), null);
+        if (scaledMismatch is not null)
+            failures.Add($"{source} own-scales every-second-absent: {scaledMismatch}");
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    /// <summary>
+    /// Verifies the card gives an invalid result for the masked opcodes of a source without a masked form. The dispatches are planned for the
+    /// Pearson correlation, which takes the same inputs as the distance correlation, and then given the opcodes of the latter.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void AMaskedOpcodeWithoutAMaskedFormIsInvalid()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        const string source = "statistics.pearson-correlation";
+        var presence = new bool[30];
+        Array.Fill(presence, true);
+        var inputs = MaskedInputs(source, CreateSourceInputs(source, presence.Length, 5, 99), presence, 5, 2, Fill, true);
+        var call = new VectorBlockCall($"window-masked.{source}@1", "dispatch", "5", 5f, 0f, [$"window-masked.{source}@1", $"window-masked-valid.{source}@1"], 2);
+        var firstMasked = MathBlockCudaDeviceModule.GetOperation($"window-masked.{source}@1").Opcode
+            - MathBlockCudaDeviceModule.GetOperation($"window.{source}@1").Opcode;
+        var opcode = firstMasked + MathBlockCudaDeviceModule.GetOperation("window.statistics.distance-correlation@1").Opcode;
+        using var device = new VectorBlockDevice();
+        using var run = new VectorBlockRun(device, call, [inputs, inputs[..^1]]);
+        Assert.All(run.Execute(), output => Assert.True(output.IsValid));
+
+        run.SetOpcode(0, opcode);
+        run.SetOpcode(1, opcode + 1);
+
+        Assert.All(run.Execute(), output => Assert.False(output.IsValid));
     }
 
     // The inputs are those of the source's masked form (series..., presence, params..., width, maxMissing, fill); the sibling takes all but the fill.
@@ -152,6 +187,20 @@ public sealed class MathBlockWindowMaskedDeviceTests
             var sourceInputs = CreateSourceInputs(source, length, width, shape + 1);
             cases.Add((
                 string.Create(CultureInfo.InvariantCulture, $"w{width}-k{missing}-n{length}-p{percent}"),
+                MaskedInputs(source, sourceInputs, presence, width, missing, Fill, true),
+                null));
+        }
+
+        // Stretches of one series at the scales from subnormal to near the largest single, a few slots missing in each.
+        foreach (var (width, missing) in new[] { (3, 2), (33, 32) })
+        {
+            var random = new Random(width);
+            var presence = new bool[OwnScaleRows];
+            for (var slot = 0; slot < OwnScaleRows; slot++)
+                presence[slot] = random.Next(5) != 0;
+            var sourceInputs = AtOwnScales(CreateSourceInputs(source, OwnScaleRows, width, width));
+            cases.Add((
+                string.Create(CultureInfo.InvariantCulture, $"own-scales-w{width}-k{missing}"),
                 MaskedInputs(source, sourceInputs, presence, width, missing, Fill, true),
                 null));
         }

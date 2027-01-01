@@ -10,11 +10,13 @@ namespace Supprocom.MathBlocks.Tests;
 /// (<c>MathBlockCudaDeviceModule.GetOperation</c>, <c>MathBlockCatalog.Standard.Get</c>) before it reaches the device, so a misspelt or invented
 /// identity fails the test only in the device run. The check reads every string literal of the CUDA test sources that has the shape
 /// of an operation identity (a known family prefix, dotted words, optional <c>@version</c>, optional <c>/case</c> suffix) and requires it to be a
-/// CUDA operation of the device module and an operation of the Standard catalog.
+/// CUDA operation of the device module and an operation of the Standard catalog. A name without a version is version 1, as for
+/// <c>Get(name)</c>. A string written as a dictionary key, <c>["name"] = </c>, is left to the test that
+/// holds the dictionary, whose keys may name an operation without its version.
 /// </summary>
 public sealed partial class MathBlockCudaTestIdentityTests
 {
-    [GeneratedRegex("\"(?<name>[a-z][a-z0-9-]*(?:\\.[a-z0-9-]+)+)(?<version>@[0-9]+)?(?:/[^\"]*)?\"", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 10_000)]
+    [GeneratedRegex("\"(?<name>[a-z][a-z0-9-]*(?:\\.[a-z0-9-]+)+)(?<version>@[0-9]+)?(?:/[^\"]*)?\"(?!\\] =)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 10_000)]
     private static partial Regex Literal();
 
     // String literals that have the shape of an identity but are not a contract identity: a file name, the window batch test's own version 2 operation, a limit record name, and an identity the span tests invent to see the error.
@@ -26,8 +28,6 @@ public sealed partial class MathBlockCudaTestIdentityTests
     public void EveryOperationIdentityNamedInTheCUDATestDataExists()
     {
         var contracts = MathBlockCudaDeviceModule.Operations.Select(item => item.Identity).ToHashSet(StringComparer.Ordinal);
-        var currentVersionByName = MathBlockCudaDeviceModule.Operations
-            .ToDictionary(item => item.Identifier, item => item.Identity, StringComparer.Ordinal);
         var families = contracts.Select(identity => identity[..identity.IndexOf('.', StringComparison.Ordinal)]).ToHashSet(StringComparer.Ordinal);
         var missing = new SortedSet<string>(StringComparer.Ordinal);
         var checkedNames = new HashSet<string>(StringComparer.Ordinal);
@@ -39,13 +39,7 @@ public sealed partial class MathBlockCudaTestIdentityTests
                 var name = match.Groups["name"].Value;
                 if (NotIdentities.Contains(name) || !families.Contains(name[..name.IndexOf('.', StringComparison.Ordinal)]))
                     continue;
-                string identity;
-                if (match.Groups["version"].Success)
-                    identity = name + match.Groups["version"].Value;
-                else if (currentVersionByName.TryGetValue(name, out var currentIdentity))
-                    identity = currentIdentity;
-                else
-                    identity = name + "@1";
+                var identity = name + (match.Groups["version"].Success ? match.Groups["version"].Value : "@1");
                 checkedNames.Add(identity);
                 if (!contracts.Contains(identity))
                     missing.Add($"{identity} ({Path.GetFileName(file)})");

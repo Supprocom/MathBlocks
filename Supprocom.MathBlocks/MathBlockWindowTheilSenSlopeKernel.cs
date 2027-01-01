@@ -15,15 +15,15 @@ internal sealed unsafe class MathBlockWindowTheilSenSlopeKernel : MathBlockWindo
     {
         var first = inputs[0].AsVector().Span;
         var second = inputs[1].AsVector().Span;
-        MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
         // UGG override: UGG7001
         // Why: a Theil-Sen slope needs at least 2 points to form one pair.
-        if (width < 2)
+        if (width < 2 || width > MathBlockWindowWidth.TheilSenSlope)
         {
-            for (var end = width - 1; end < count; end++)
-                MathBlockWindowSliceKernel.StoreRow(end, float.NaN, fill, values, valid);
+            MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
             return;
         }
+
+        MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
 
         float* held = stackalloc float[MathBlockTheilSen.FloatState];
         int* tally = stackalloc int[MathBlockTheilSen.IntState];
