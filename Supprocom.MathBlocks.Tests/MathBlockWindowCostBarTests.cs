@@ -433,7 +433,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
     // Kernel time per row on the device. A program is compiled and run once, so that its inputs are on the device, and its
     // own head and row kernels are then launched again between two events. The programs of the mean are kept, one per
     // width, input class and row count; of the measured operation only the last one.
-    private sealed class DeviceTimer : IDisposable
+    internal sealed class DeviceTimer : IDisposable
     {
         private readonly MathBlocksCUDAWorker worker = new();
         private readonly Dictionary<(int, string, int), MathBlocksCUDAProgram> means = [];
@@ -492,39 +492,51 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
 
         private double Launch(MathBlockOperation operation, MathBlocksCUDAProgram compiled, int rows)
         {
-            var library = typeof(MathBlockCatalog).Assembly;
+            var once = Launcher(typeof(MathBlockCatalog).Assembly, $"{operation.Identifier}@{operation.Version}", compiled);
+            var warmUp = once();
+            var times = new double[warmUp < 200.0 ? 5 : 1];
+            for (var run = 0; run < times.Length; run++)
+                times[run] = once();
+            Array.Sort(times);
+            return times[times.Length / 2] * 1e6 / rows;
+        }
+
+        // One launch of a program's kernels between two events, in milliseconds. The kernels are those of the library
+        // that compiled the program, so a program of another version of it is timed the same way.
+        internal Func<double> Launcher(Assembly library, string identity, object compiled)
+        {
             var module = library.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaKernelModule", throwOnError: true)!;
             var resolve = module.GetMethod("Resolve", BindingFlags.Static | BindingFlags.Public, [typeof(string)])!;
-            var binding = resolve.Invoke(null, [$"{operation.Identifier}@{operation.Version}"])!;
+            var binding = resolve.Invoke(null, [identity])!;
             var rowFunction = (IntPtr)binding.GetType().GetProperty("Function")!.GetValue(binding)!;
-            var headFunction = (IntPtr)binding.GetType().GetProperty("HeadFunction")!.GetValue(binding)!;
-            var arguments = ((IEnumerable)typeof(MathBlocksCUDAProgram)
+            // A version without head kernels has no such property.
+            var headFunction = binding.GetType().GetProperty("HeadFunction")?.GetValue(binding) is IntPtr head ? head : IntPtr.Zero;
+            var arguments = ((IEnumerable)compiled.GetType()
                 .GetField("kernelArguments", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(compiled)!).Cast<object>()
                 .Select(storage => (IntPtr)storage.GetType().GetProperty("PointerArray")!.GetValue(storage)!)
                 .ToArray();
-            Assert.Equal(2, arguments.Length);
-            var launch = Assert.Single(compiled.Launches);
-            var warmUp = Once();
-            var times = new double[warmUp < 200.0 ? 5 : 1];
-            for (var run = 0; run < times.Length; run++)
-                times[run] = Once();
-            Array.Sort(times);
-            return times[times.Length / 2] * 1e6 / rows;
-
-            double Once()
+            Assert.Equal(headFunction == IntPtr.Zero ? 1 : 2, arguments.Length);
+            var launch = Assert.Single(((IEnumerable)compiled.GetType().GetProperty("Launches")!.GetValue(compiled)!).Cast<object>());
+            var blocks = (uint)(int)launch.GetType().GetProperty("Blocks")!.GetValue(launch)!;
+            var threads = (uint)(int)launch.GetType().GetProperty("ThreadsPerBlock")!.GetValue(launch)!;
+            return () =>
             {
                 VectorBlockDriver.Require(VectorBlockDriver.cuEventRecord(started, IntPtr.Zero), "cuEventRecord");
+                if (headFunction != IntPtr.Zero)
+                {
+                    VectorBlockDriver.Require(
+                        VectorBlockDriver.cuLaunchKernel(headFunction, 1, 1, 1, threads, 1, 1, 0, IntPtr.Zero, arguments[0], IntPtr.Zero),
+                        "cuLaunchKernel");
+                }
+
                 VectorBlockDriver.Require(
-                    VectorBlockDriver.cuLaunchKernel(headFunction, 1, 1, 1, (uint)launch.ThreadsPerBlock, 1, 1, 0, IntPtr.Zero, arguments[0], IntPtr.Zero),
-                    "cuLaunchKernel");
-                VectorBlockDriver.Require(
-                    VectorBlockDriver.cuLaunchKernel(rowFunction, (uint)launch.Blocks, 1, 1, (uint)launch.ThreadsPerBlock, 1, 1, 0, IntPtr.Zero, arguments[1], IntPtr.Zero),
+                    VectorBlockDriver.cuLaunchKernel(rowFunction, blocks, 1, 1, threads, 1, 1, 0, IntPtr.Zero, arguments[^1], IntPtr.Zero),
                     "cuLaunchKernel");
                 VectorBlockDriver.Require(VectorBlockDriver.cuEventRecord(finished, IntPtr.Zero), "cuEventRecord");
                 VectorBlockDriver.Require(VectorBlockDriver.cuEventSynchronize(finished), "cuEventSynchronize");
                 VectorBlockDriver.Require(VectorBlockDriver.cuEventElapsedTime(out var milliseconds, started, finished), "cuEventElapsedTime");
                 return milliseconds;
-            }
+            };
         }
 
         public void Dispose()
