@@ -997,28 +997,28 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_Remove_ea4f08110b
 #line 121 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_Value_41f7dca46d3f1b4a(float* x, float* y, int end, int width, float* held, int* tally, float* value);
 
-#line 101 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 105 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Add_f9aee319a006c9b4(long long* state, int* tally, float value, int sign, bool squares);
 
-#line 369 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 359 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Divide_10253b356ad6d310(unsigned int* quotient, unsigned int* words);
 
-#line 229 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 230 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Load_4f20edb48a6287c9(long long* chunks, int first, int last, unsigned int* parts);
 
-#line 144 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Read_740d542bbe696de5(long long* state, int* tally, int width, int statistic, unsigned int* divisors, unsigned int* parts, long long* chunks, int* half);
 
-#line 354 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 344 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Reciprocal_fa32a392cf2678d5(unsigned int d, unsigned int* words);
 
-#line 263 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 264 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Round_43f1ffa8263b3f7b(unsigned int* parts, int first, int last, int unit, unsigned int* divisors, unsigned int* quotient, bool negative, bool root, int* half);
 
-#line 27 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 31 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Run_9fbbc819fe7e66aa(float* x, int begin, int end, int width, int statistic, float* rows, unsigned char* computed);
 
-#line 408 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Scale_2706a162264c46f1(float root, int half);
 
 #line 8 "Shared/MathBlockWindowRoot.cs"
@@ -7520,209 +7520,209 @@ __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockTheilSen_Value_41f7dca46d3
 #line 122 "../../Supprocom.MathBlocks/Core/Order/MathBlockTheilSen.cs"
 }
 
-#line 101 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 105 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Add_f9aee319a006c9b4(long long* state, int* tally, float value, int sign, bool squares)
-#line 102 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 {
     int bits = __float_as_int(value);
     int biased = csharp2cuda_i32_and(csharp2cuda_i32_shr(bits, 23), 255);
-#line 107 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((biased) == (255)))
     {
         int* csharp2cuda_temp_0 = &((tally)[0]);
-#line 109 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int csharp2cuda_temp_1 = *(csharp2cuda_temp_0);
-#line 109 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         (*(csharp2cuda_temp_0) = csharp2cuda_i32_add(csharp2cuda_temp_1, sign));
         return;
-#line 108 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 112 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 115 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int csharp2cuda_temp_2;
-#line 115 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((biased) != (0)))
-#line 115 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 115 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_2 = 8388608u;
-#line 115 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 115 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     else
-#line 115 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 115 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_2 = 0u;
-#line 115 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 115 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int significand = ((((unsigned int)(csharp2cuda_i32_and(bits, 8388607)))) | (csharp2cuda_temp_2));
     if (((significand) == (0u)))
-#line 116 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
         return;
-#line 116 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 120 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 118 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int csharp2cuda_temp_3;
-#line 118 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((biased) == (0)))
-#line 118 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 118 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_3 = 0;
-#line 118 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 118 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     else
-#line 118 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 118 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_3 = csharp2cuda_i32_sub(biased, 1);
-#line 118 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 118 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int shift = csharp2cuda_temp_3;
     int chunk = csharp2cuda_i32_shr(shift, 5);
     int csharp2cuda_temp_4 = (tally)[1];
-#line 120 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 124 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((chunk) < (csharp2cuda_temp_4)))
-#line 120 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 124 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
         int* csharp2cuda_temp_5 = &((tally)[1]);
-#line 121 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 125 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         (*(csharp2cuda_temp_5) = chunk);
-#line 120 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 124 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int csharp2cuda_temp_6 = (tally)[2];
-#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((chunk) > (csharp2cuda_temp_6)))
-#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
         int* csharp2cuda_temp_7 = &((tally)[2]);
-#line 123 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         (*(csharp2cuda_temp_7) = chunk);
-#line 122 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 124 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 128 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned long long wide = csharp2cuda_u64_shl(((unsigned long long)(significand)), csharp2cuda_i32_and(shift, 31));
     int csharp2cuda_temp_8;
-#line 125 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((bits) < (0)))
-#line 125 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 125 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_8 = csharp2cuda_i32_neg(sign);
-#line 125 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 125 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     else
-#line 125 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 125 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_8 = sign;
-#line 125 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 125 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     long long direction = ((long long)(csharp2cuda_temp_8));
     long long* csharp2cuda_temp_9 = &((state)[chunk]);
-#line 126 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 130 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     long long csharp2cuda_temp_10 = *(csharp2cuda_temp_9);
-#line 126 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 130 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     (*(csharp2cuda_temp_9) = csharp2cuda_i64_add(csharp2cuda_temp_10, csharp2cuda_i64_mul(direction, ((long long)(((unsigned int)(wide)))))));
     long long* csharp2cuda_temp_11 = &((state)[csharp2cuda_i32_add(chunk, 1)]);
-#line 127 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     long long csharp2cuda_temp_12 = *(csharp2cuda_temp_11);
-#line 127 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     (*(csharp2cuda_temp_11) = csharp2cuda_i64_add(csharp2cuda_temp_12, csharp2cuda_i64_mul(direction, csharp2cuda_i64_from_bits(csharp2cuda_u64_shr(wide, 32)))));
     if ((!(squares)))
-#line 128 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 132 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
         return;
-#line 128 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 132 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 131 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned long long square = ((((unsigned long long)(significand))) * (((unsigned long long)(significand))));
     int position = csharp2cuda_i32_add(shift, shift);
     int offset = csharp2cuda_i32_and(position, 31);
-#line 135 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 139 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int target = csharp2cuda_i32_add(10, csharp2cuda_i32_shr(position, 5));
     unsigned long long rest = csharp2cuda_u64_shr(square, csharp2cuda_i32_sub(32, offset));
     long long* csharp2cuda_temp_13 = &((state)[target]);
-#line 137 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 141 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     long long csharp2cuda_temp_14 = *(csharp2cuda_temp_13);
-#line 137 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 141 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     (*(csharp2cuda_temp_13) = csharp2cuda_i64_add(csharp2cuda_temp_14, csharp2cuda_i64_mul(((long long)(sign)), ((long long)(((unsigned int)(csharp2cuda_u64_shl(square, offset))))))));
     long long* csharp2cuda_temp_15 = &((state)[csharp2cuda_i32_add(target, 1)]);
-#line 138 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 142 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     long long csharp2cuda_temp_16 = *(csharp2cuda_temp_15);
-#line 138 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 142 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     (*(csharp2cuda_temp_15) = csharp2cuda_i64_add(csharp2cuda_temp_16, csharp2cuda_i64_mul(((long long)(sign)), ((long long)(((unsigned int)(rest)))))));
     long long* csharp2cuda_temp_17 = &((state)[csharp2cuda_i32_add(target, 2)]);
-#line 139 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 143 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     long long csharp2cuda_temp_18 = *(csharp2cuda_temp_17);
-#line 139 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 143 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     (*(csharp2cuda_temp_17) = csharp2cuda_i64_add(csharp2cuda_temp_18, csharp2cuda_i64_mul(((long long)(sign)), csharp2cuda_i64_from_bits(csharp2cuda_u64_shr(rest, 32)))));
-#line 102 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 }
 
-#line 369 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 359 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Divide_10253b356ad6d310(unsigned int* quotient, unsigned int* words)
-#line 370 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 360 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 {
-#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 363 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int csharp2cuda_temp_0 = (words)[0];
-#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 363 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((csharp2cuda_temp_0) == (1u)))
-#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 363 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
         return false;
-#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 363 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 375 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 365 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int csharp2cuda_temp_1 = (words)[1];
-#line 375 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 365 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int shift = csharp2cuda_i32_from_bits(csharp2cuda_temp_1);
     unsigned int divisor = (words)[2];
-#line 378 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 368 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int reciprocal = (words)[3];
-#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 370 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int csharp2cuda_temp_2 = (quotient)[3];
-#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 370 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int rest = ((unsigned int)(csharp2cuda_u64_shr(((unsigned long long)(csharp2cuda_temp_2)), csharp2cuda_i32_sub(32, shift))));
     {
-#line 381 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 371 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int index = 3;
-#line 381 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 371 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         while (true)
-#line 381 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 371 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 381 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 371 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             if (!(((index) >= (0))))
-#line 381 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 371 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 break;
             {
                 unsigned int csharp2cuda_temp_4 = (quotient)[index];
-#line 383 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 unsigned int csharp2cuda_temp_5;
-#line 383 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 if (((index) > (0)))
-#line 383 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 {
-#line 383 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     csharp2cuda_temp_5 = (quotient)[csharp2cuda_i32_sub(index, 1)];
-#line 383 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 }
-#line 383 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 else
-#line 383 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 {
-#line 383 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     csharp2cuda_temp_5 = 0u;
-#line 383 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 }
-#line 383 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 373 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 unsigned long long pair = ((csharp2cuda_u64_shl(((unsigned long long)(csharp2cuda_temp_4)), 32)) | (((unsigned long long)(csharp2cuda_temp_5))));
                 unsigned int part = ((unsigned int)(csharp2cuda_u64_shr(pair, csharp2cuda_i32_sub(32, shift))));
                 unsigned long long estimate = ((((((unsigned long long)(reciprocal))) * (((unsigned long long)(rest))))) + (((csharp2cuda_u64_shl(((unsigned long long)(rest)), 32)) | (((unsigned long long)(part))))));
@@ -7731,1122 +7731,1120 @@ __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Divide_1
                 if (((next) > (((unsigned int)(estimate)))))
                 {
                     unsigned int* csharp2cuda_temp_6 = &(digit);
-#line 390 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     unsigned int csharp2cuda_temp_7 = *(csharp2cuda_temp_6);
-#line 390 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 380 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     (*(csharp2cuda_temp_6) = ((csharp2cuda_temp_7) - (1u)));
                     unsigned int* csharp2cuda_temp_8 = &(next);
-#line 391 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 381 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     unsigned int csharp2cuda_temp_9 = *(csharp2cuda_temp_8);
-#line 391 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 381 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     (*(csharp2cuda_temp_8) = ((csharp2cuda_temp_9) + (divisor)));
-#line 389 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 379 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 }
-#line 394 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 384 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 if (((next) >= (divisor)))
                 {
                     unsigned int* csharp2cuda_temp_10 = &(digit);
-#line 396 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 386 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     unsigned int csharp2cuda_temp_11 = *(csharp2cuda_temp_10);
-#line 396 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 386 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     (*(csharp2cuda_temp_10) = ((csharp2cuda_temp_11) + (1u)));
                     unsigned int* csharp2cuda_temp_12 = &(next);
-#line 397 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 387 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     unsigned int csharp2cuda_temp_13 = *(csharp2cuda_temp_12);
-#line 397 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 387 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     (*(csharp2cuda_temp_12) = ((csharp2cuda_temp_13) - (divisor)));
-#line 395 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 385 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 }
-#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 390 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 unsigned int* csharp2cuda_temp_14 = &((quotient)[index]);
-#line 400 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 390 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 (*(csharp2cuda_temp_14) = digit);
                 unsigned int* csharp2cuda_temp_15 = &(rest);
-#line 401 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 391 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 (*(csharp2cuda_temp_15) = next);
-#line 382 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 372 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             }
-#line 381 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 371 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             int* csharp2cuda_temp_3 = &(index);
-#line 381 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 371 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_3));
-#line 381 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 371 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 381 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 371 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 404 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 394 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     return ((rest) != (0u));
-#line 370 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 360 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 }
 
-#line 229 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-__device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Load_4f20edb48a6287c9(long long* chunks, int first, int last, unsigned int* parts)
 #line 230 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+__device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Load_4f20edb48a6287c9(long long* chunks, int first, int last, unsigned int* parts)
+#line 231 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 {
     long long carry = 0LL;
     {
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int index = first;
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         while (true)
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             if (!(((index) <= (last))))
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 break;
             {
                 long long csharp2cuda_temp_1 = (chunks)[index];
-#line 234 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 235 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 long long current = csharp2cuda_i64_add(csharp2cuda_temp_1, carry);
                 unsigned int* csharp2cuda_temp_2 = &((parts)[index]);
-#line 235 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 236 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 (*(csharp2cuda_temp_2) = ((unsigned int)(current)));
                 long long* csharp2cuda_temp_3 = &(carry);
-#line 236 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 237 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 (*(csharp2cuda_temp_3) = csharp2cuda_i64_shr(current, 32));
-#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 234 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             }
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             int* csharp2cuda_temp_0 = &(index);
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 232 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 239 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 240 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int* csharp2cuda_temp_4 = &((parts)[csharp2cuda_i32_add(last, 1)]);
-#line 239 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 240 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     (*(csharp2cuda_temp_4) = ((unsigned int)(carry)));
     if (((carry) >= (0LL)))
-#line 240 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 241 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
         return false;
-#line 240 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 241 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 242 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 243 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned long long borrow = 1ull;
-#line 245 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 245 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int index = first;
-#line 245 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         while (true)
-#line 245 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 245 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             if (!(((index) <= (csharp2cuda_i32_add(last, 1)))))
-#line 245 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 break;
             {
                 unsigned int csharp2cuda_temp_6 = (parts)[index];
-#line 247 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 248 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 unsigned long long current = ((((unsigned long long)((~(csharp2cuda_temp_6))))) + (borrow));
                 unsigned int* csharp2cuda_temp_7 = &((parts)[index]);
-#line 248 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 249 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 (*(csharp2cuda_temp_7) = ((unsigned int)(current)));
                 unsigned long long* csharp2cuda_temp_8 = &(borrow);
-#line 249 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 250 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 (*(csharp2cuda_temp_8) = csharp2cuda_u64_shr(current, 32));
-#line 246 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 247 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             }
-#line 245 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             int* csharp2cuda_temp_5 = &(index);
-#line 245 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_5));
-#line 245 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 245 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 246 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 252 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 253 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     return true;
-#line 230 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 231 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 }
 
-#line 144 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Read_740d542bbe696de5(long long* state, int* tally, int width, int statistic, unsigned int* divisors, unsigned int* parts, long long* chunks, int* half)
-#line 145 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 {
     int csharp2cuda_temp_0 = (tally)[0];
-#line 146 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((csharp2cuda_temp_0) != (0)))
-#line 146 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
         return __int_as_float(2143289344);
-#line 146 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 150 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 148 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 152 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int low = (tally)[1];
     int high = (tally)[2];
     if (((low) > (high)))
     {
         int* csharp2cuda_temp_1 = &(low);
-#line 152 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 156 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         (*(csharp2cuda_temp_1) = 0);
         int* csharp2cuda_temp_2 = &(high);
-#line 153 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 157 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         (*(csharp2cuda_temp_2) = 0);
-#line 151 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 155 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 160 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     long long* squareChunks = csharp2cuda_pointer_add(state, 10);
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     while (true)
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         bool csharp2cuda_temp_3;
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         if (((high) > (low)))
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             long long csharp2cuda_temp_4 = (state)[csharp2cuda_i32_add(high, 1)];
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_3 = ((csharp2cuda_temp_4) == (0LL));
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         else
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_3 = false;
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         bool csharp2cuda_temp_5;
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         if (csharp2cuda_temp_3)
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             long long csharp2cuda_temp_6 = (squareChunks)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, high), 2)];
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_5 = ((csharp2cuda_temp_6) == (0LL));
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         else
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_5 = false;
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         bool csharp2cuda_temp_7;
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         if (csharp2cuda_temp_5)
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             long long csharp2cuda_temp_8 = (squareChunks)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, high), 3)];
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_7 = ((csharp2cuda_temp_8) == (0LL));
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         else
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_7 = false;
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         if (!(csharp2cuda_temp_7))
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             break;
         int* csharp2cuda_temp_9 = &(high);
-#line 163 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 165 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_9));
-#line 162 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     while (true)
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         bool csharp2cuda_temp_10;
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         if (((low) < (high)))
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             long long csharp2cuda_temp_11 = (state)[low];
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_10 = ((csharp2cuda_temp_11) == (0LL));
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         else
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_10 = false;
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         bool csharp2cuda_temp_12;
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         if (csharp2cuda_temp_10)
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             long long csharp2cuda_temp_13 = (squareChunks)[csharp2cuda_i32_mul(2, low)];
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_12 = ((csharp2cuda_temp_13) == (0LL));
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         else
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_12 = false;
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         bool csharp2cuda_temp_14;
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         if (csharp2cuda_temp_12)
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             long long csharp2cuda_temp_15 = (squareChunks)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, low), 1)];
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_14 = ((csharp2cuda_temp_15) == (0LL));
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         else
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_14 = false;
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         if (!(csharp2cuda_temp_14))
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             break;
         int* csharp2cuda_temp_16 = &(low);
-#line 165 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 167 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_16));
-#line 164 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int csharp2cuda_temp_17 = (tally)[1];
-#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int csharp2cuda_temp_18 = (tally)[2];
-#line 166 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 168 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((csharp2cuda_temp_17) <= (csharp2cuda_temp_18)))
     {
         int* csharp2cuda_temp_19 = &((tally)[1]);
-#line 168 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 170 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         (*(csharp2cuda_temp_19) = low);
         int* csharp2cuda_temp_20 = &((tally)[2]);
-#line 169 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         (*(csharp2cuda_temp_20) = high);
-#line 167 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 169 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 172 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-    unsigned int* sum = parts;
 #line 174 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+    unsigned int* sum = parts;
+#line 176 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int* quotient = csharp2cuda_pointer_add(parts, 50);
     bool negative = cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Load_4f20edb48a6287c9(state, low, csharp2cuda_i32_add(high, 1), sum);
-#line 179 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 181 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((statistic) < (2)))
-#line 179 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 181 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
         return cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Round_43f1ffa8263b3f7b(sum, low, csharp2cuda_i32_add(high, 2), csharp2cuda_i32_neg(149), divisors, quotient, negative, false, half);
-#line 179 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 181 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 183 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-    unsigned int* squares = csharp2cuda_pointer_add(parts, 10);
 #line 185 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+    unsigned int* squares = csharp2cuda_pointer_add(parts, 10);
+#line 187 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Load_4f20edb48a6287c9(squareChunks, csharp2cuda_i32_mul(2, low), csharp2cuda_i32_add(csharp2cuda_i32_mul(2, high), 3), squares);
-#line 190 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 191 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int* numerator = csharp2cuda_pointer_add(parts, 29);
     int first = csharp2cuda_i32_mul(2, low);
-#line 193 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int last = csharp2cuda_i32_add(csharp2cuda_i32_mul(2, high), 5);
     {
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 195 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int index = first;
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 195 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         while (true)
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 195 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 195 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             if (!(((index) <= (last))))
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 195 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 break;
             long long* csharp2cuda_temp_22 = &((chunks)[index]);
-#line 195 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 196 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             (*(csharp2cuda_temp_22) = 0LL);
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 195 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             int* csharp2cuda_temp_21 = &(index);
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 195 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_21));
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 195 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 194 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 195 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 196 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 197 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 196 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 197 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int index = first;
-#line 196 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 197 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         while (true)
-#line 196 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 197 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 196 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 197 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             if (!(((index) < (last))))
-#line 196 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 197 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 break;
             {
                 unsigned int csharp2cuda_temp_24 = (squares)[index];
-#line 198 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 199 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 unsigned long long product = ((((unsigned long long)(width))) * (((unsigned long long)(csharp2cuda_temp_24))));
                 long long* csharp2cuda_temp_25 = &((chunks)[index]);
-#line 199 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 200 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 long long csharp2cuda_temp_26 = *(csharp2cuda_temp_25);
-#line 199 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 200 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 (*(csharp2cuda_temp_25) = csharp2cuda_i64_add(csharp2cuda_temp_26, ((long long)(((unsigned int)(product))))));
                 long long* csharp2cuda_temp_27 = &((chunks)[csharp2cuda_i32_add(index, 1)]);
-#line 200 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 201 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 long long csharp2cuda_temp_28 = *(csharp2cuda_temp_27);
-#line 200 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 201 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 (*(csharp2cuda_temp_27) = csharp2cuda_i64_add(csharp2cuda_temp_28, csharp2cuda_i64_from_bits(csharp2cuda_u64_shr(product, 32))));
-#line 197 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 198 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             }
-#line 196 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 197 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             int* csharp2cuda_temp_23 = &(index);
-#line 196 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 197 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_23));
-#line 196 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 197 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 196 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 197 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 205 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 205 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int left = low;
-#line 205 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         while (true)
-#line 205 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 205 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             if (!(((left) <= (csharp2cuda_i32_add(high, 2)))))
-#line 205 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 break;
             {
-#line 208 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 209 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 long long times = 1LL;
-#line 211 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 {
-#line 211 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     int right = left;
-#line 211 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     while (true)
-#line 211 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     {
-#line 211 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                         if (!(((right) <= (csharp2cuda_i32_add(high, 2)))))
-#line 211 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                             break;
                         {
                             unsigned int csharp2cuda_temp_31 = (sum)[left];
-#line 213 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                             unsigned int csharp2cuda_temp_32 = (sum)[right];
-#line 213 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                             unsigned long long product = ((((unsigned long long)(csharp2cuda_temp_31))) * (((unsigned long long)(csharp2cuda_temp_32))));
                             long long* csharp2cuda_temp_33 = &((chunks)[csharp2cuda_i32_add(left, right)]);
-#line 214 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 215 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                             long long csharp2cuda_temp_34 = *(csharp2cuda_temp_33);
-#line 214 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 215 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                             (*(csharp2cuda_temp_33) = csharp2cuda_i64_sub(csharp2cuda_temp_34, csharp2cuda_i64_mul(times, ((long long)(((unsigned int)(product)))))));
                             long long* csharp2cuda_temp_35 = &((chunks)[csharp2cuda_i32_add(csharp2cuda_i32_add(left, right), 1)]);
-#line 215 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 216 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                             long long csharp2cuda_temp_36 = *(csharp2cuda_temp_35);
-#line 215 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 216 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                             (*(csharp2cuda_temp_35) = csharp2cuda_i64_sub(csharp2cuda_temp_36, csharp2cuda_i64_mul(times, csharp2cuda_i64_from_bits(csharp2cuda_u64_shr(product, 32)))));
                             long long* csharp2cuda_temp_37 = &(times);
-#line 216 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 217 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                             (*(csharp2cuda_temp_37) = 2LL);
-#line 212 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 213 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                         }
-#line 211 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                         int* csharp2cuda_temp_30 = &(right);
-#line 211 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_30));
-#line 211 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     }
-#line 211 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 212 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 }
-#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 207 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             }
-#line 205 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             int* csharp2cuda_temp_29 = &(left);
-#line 205 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_29));
-#line 205 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 205 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 206 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 220 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 221 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Load_4f20edb48a6287c9(chunks, first, last, numerator);
-#line 224 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 225 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     return cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Round_43f1ffa8263b3f7b(numerator, first, csharp2cuda_i32_add(last, 1), csharp2cuda_i32_neg(298), divisors, quotient, false, ((statistic) >= (4)), half);
-#line 145 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 149 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 }
 
-#line 354 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 344 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Reciprocal_fa32a392cf2678d5(unsigned int d, unsigned int* words)
-#line 355 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 345 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 {
-#line 357 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 347 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Length_202fffd5a2e1c595(((unsigned long long)(d)));
-#line 357 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 347 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int shift = csharp2cuda_i32_sub(32, csharp2cuda_temp_0);
     unsigned int shifted = csharp2cuda_u32_shl(d, shift);
     unsigned int* csharp2cuda_temp_1 = &((words)[0]);
-#line 359 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 349 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     (*(csharp2cuda_temp_1) = d);
     unsigned int* csharp2cuda_temp_2 = &((words)[1]);
-#line 360 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 350 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     (*(csharp2cuda_temp_2) = ((unsigned int)(shift)));
     unsigned int* csharp2cuda_temp_3 = &((words)[2]);
-#line 361 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 351 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     (*(csharp2cuda_temp_3) = shifted);
-#line 363 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 353 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int* csharp2cuda_temp_4 = &((words)[3]);
-#line 363 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 353 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned long long csharp2cuda_temp_5 = csharp2cuda_u64_div((~(0ull)), ((unsigned long long)(shifted)));
-#line 363 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 353 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     (*(csharp2cuda_temp_4) = ((unsigned int)(((csharp2cuda_temp_5) - (csharp2cuda_u64_shl(1ull, 32))))));
-#line 355 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 345 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 }
 
-#line 263 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Round_43f1ffa8263b3f7b(unsigned int* parts, int first, int last, int unit, unsigned int* divisors, unsigned int* quotient, bool negative, bool root, int* half)
 #line 264 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Round_43f1ffa8263b3f7b(unsigned int* parts, int first, int last, int unit, unsigned int* divisors, unsigned int* quotient, bool negative, bool root, int* half)
+#line 265 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 {
     int top = last;
     while (true)
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         bool csharp2cuda_temp_0;
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         if (((top) >= (first)))
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             unsigned int csharp2cuda_temp_1 = (parts)[top];
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_0 = ((csharp2cuda_temp_1) == (0u));
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         else
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_0 = false;
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         if (!(csharp2cuda_temp_0))
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             break;
         int* csharp2cuda_temp_2 = &(top);
-#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 268 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_2));
-#line 266 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 267 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 268 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 269 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((top) < (first)))
-#line 268 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 269 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
         return 0.0f;
-#line 268 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 269 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 271 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 272 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int start = csharp2cuda_i32_sub(top, 3);
-#line 274 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 274 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int index = 0;
-#line 274 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         while (true)
-#line 274 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 274 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             if (!(((index) < (4))))
-#line 274 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 break;
             unsigned int* csharp2cuda_temp_4 = &((quotient)[index]);
-#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-            unsigned int csharp2cuda_temp_5;
-#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-            if (((csharp2cuda_i32_add(start, index)) >= (first)))
-#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-            {
-#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-                csharp2cuda_temp_5 = (parts)[csharp2cuda_i32_add(start, index)];
-#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-            }
-#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-            else
-#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-            {
-#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-                csharp2cuda_temp_5 = 0u;
-#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-            }
-#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-            (*(csharp2cuda_temp_4) = csharp2cuda_temp_5);
-#line 274 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-            int* csharp2cuda_temp_3 = &(index);
-#line 274 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_3));
-#line 274 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-        }
-#line 274 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-    }
 #line 276 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+            unsigned int csharp2cuda_temp_5;
+#line 276 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+            if (((csharp2cuda_i32_add(start, index)) >= (first)))
+#line 276 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+            {
+#line 276 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+                csharp2cuda_temp_5 = (parts)[csharp2cuda_i32_add(start, index)];
+#line 276 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+            }
+#line 276 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+            else
+#line 276 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+            {
+#line 276 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+                csharp2cuda_temp_5 = 0u;
+#line 276 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+            }
+#line 276 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+            (*(csharp2cuda_temp_4) = csharp2cuda_temp_5);
+#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+            int* csharp2cuda_temp_3 = &(index);
+#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_3));
+#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+        }
+#line 275 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+    }
+#line 277 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     bool sticky = false;
     {
-#line 277 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int index = first;
-#line 277 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         while (true)
-#line 277 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 277 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             if (!(((index) < (start))))
-#line 277 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 break;
             bool* csharp2cuda_temp_7 = &(sticky);
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 279 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             bool csharp2cuda_temp_8;
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 279 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             if (!(sticky))
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 279 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             {
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 279 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 unsigned int csharp2cuda_temp_9 = (parts)[index];
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 279 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 csharp2cuda_temp_8 = ((csharp2cuda_temp_9) != (0u));
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 279 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             }
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 279 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             else
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 279 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             {
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 279 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 csharp2cuda_temp_8 = true;
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 279 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             }
-#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 279 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             (*(csharp2cuda_temp_7) = csharp2cuda_temp_8);
-#line 277 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             int* csharp2cuda_temp_6 = &(index);
-#line 277 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_6));
-#line 277 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 277 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 278 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 279 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 280 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Divide_10253b356ad6d310(quotient, divisors))
-#line 279 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 280 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
         bool* csharp2cuda_temp_10 = &(sticky);
-#line 280 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 281 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         (*(csharp2cuda_temp_10) = true);
-#line 279 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 280 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 282 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 283 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Divide_10253b356ad6d310(quotient, csharp2cuda_pointer_add(divisors, 4)))
-#line 282 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 283 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
         bool* csharp2cuda_temp_11 = &(sticky);
-#line 283 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 284 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         (*(csharp2cuda_temp_11) = true);
-#line 282 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 283 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 286 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 287 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int csharp2cuda_temp_12 = (quotient)[3];
-#line 286 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 287 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int csharp2cuda_temp_13 = (quotient)[2];
-#line 286 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 287 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned long long upper = ((csharp2cuda_u64_shl(((unsigned long long)(csharp2cuda_temp_12)), 32)) | (((unsigned long long)(csharp2cuda_temp_13))));
     unsigned int csharp2cuda_temp_14 = (quotient)[1];
-#line 287 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 288 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int csharp2cuda_temp_15 = (quotient)[0];
-#line 287 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 288 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned long long lower = ((csharp2cuda_u64_shl(((unsigned long long)(csharp2cuda_temp_14)), 32)) | (((unsigned long long)(csharp2cuda_temp_15))));
     int csharp2cuda_temp_16;
-#line 288 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 289 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((upper) != (0ull)))
-#line 288 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 289 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 288 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 289 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int csharp2cuda_temp_17 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Length_202fffd5a2e1c595(upper);
-#line 288 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 289 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_16 = csharp2cuda_i32_add(64, csharp2cuda_temp_17);
-#line 288 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 289 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 288 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 289 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     else
-#line 288 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 289 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 288 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 289 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_16 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Length_202fffd5a2e1c595(lower);
-#line 288 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 289 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 288 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 289 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int length = csharp2cuda_temp_16;
     int bottom = csharp2cuda_i32_add(csharp2cuda_i32_mul(32, start), unit);
-#line 293 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 292 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int drop = csharp2cuda_i32_sub(length, 24);
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 295 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     bool csharp2cuda_temp_18;
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 295 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if ((!(root)))
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 295 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 295 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_18 = ((csharp2cuda_i32_add(bottom, drop)) < (csharp2cuda_i32_neg(149)));
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 295 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 295 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     else
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 295 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 295 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_18 = false;
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 295 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 295 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (csharp2cuda_temp_18)
-#line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 295 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
         int* csharp2cuda_temp_19 = &(drop);
-#line 297 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-        (*(csharp2cuda_temp_19) = csharp2cuda_i32_sub(csharp2cuda_i32_neg(149), bottom));
 #line 296 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+        (*(csharp2cuda_temp_19) = csharp2cuda_i32_sub(csharp2cuda_i32_neg(149), bottom));
+#line 295 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 297 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned long long kept = 0ull;
-#line 301 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((drop) < (64)))
-#line 301 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
         unsigned long long* csharp2cuda_temp_20 = &(kept);
-#line 302 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 299 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         (*(csharp2cuda_temp_20) = ((csharp2cuda_u64_shr(lower, drop)) | (csharp2cuda_u64_shl(upper, csharp2cuda_i32_sub(64, drop)))));
-#line 301 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 301 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     else
-#line 301 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 305 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 300 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         if (((drop) < (128)))
-#line 305 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 300 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
             unsigned long long* csharp2cuda_temp_21 = &(kept);
-#line 306 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-            (*(csharp2cuda_temp_21) = csharp2cuda_u64_shr(upper, csharp2cuda_i32_sub(drop, 64)));
-#line 305 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
-        }
 #line 301 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+            (*(csharp2cuda_temp_21) = csharp2cuda_u64_shr(upper, csharp2cuda_i32_sub(drop, 64)));
+#line 300 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+        }
+#line 298 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 307 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 302 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int position = csharp2cuda_i32_sub(drop, 1);
     bool roundBit = false;
-#line 311 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((position) < (64)))
     {
         bool* csharp2cuda_temp_22 = &(roundBit);
-#line 313 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 306 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         (*(csharp2cuda_temp_22) = ((((csharp2cuda_u64_shr(lower, position)) & (1ull))) != (0ull)));
         bool* csharp2cuda_temp_23 = &(sticky);
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 307 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         bool csharp2cuda_temp_24;
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 307 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         if (!(sticky))
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 307 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 307 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_24 = ((((lower) & (((csharp2cuda_u64_shl(1ull, position)) - (1ull))))) != (0ull));
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 307 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 307 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         else
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 307 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 307 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_24 = true;
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 307 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 314 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 307 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         (*(csharp2cuda_temp_23) = csharp2cuda_temp_24);
-#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 305 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 311 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 304 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     else
-#line 311 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 304 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 318 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 309 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         if (((position) < (128)))
         {
             bool* csharp2cuda_temp_25 = &(roundBit);
-#line 320 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 311 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             (*(csharp2cuda_temp_25) = ((((csharp2cuda_u64_shr(upper, csharp2cuda_i32_sub(position, 64))) & (1ull))) != (0ull)));
             bool* csharp2cuda_temp_26 = &(sticky);
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             bool csharp2cuda_temp_27;
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             if (!(sticky))
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             {
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 csharp2cuda_temp_27 = ((lower) != (0ull));
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             }
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             else
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             {
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 csharp2cuda_temp_27 = true;
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             }
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             bool csharp2cuda_temp_28;
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             if (!(csharp2cuda_temp_27))
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             {
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 csharp2cuda_temp_28 = ((((upper) & (((csharp2cuda_u64_shl(1ull, csharp2cuda_i32_sub(position, 64))) - (1ull))))) != (0ull));
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             }
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             else
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             {
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 csharp2cuda_temp_28 = true;
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             }
-#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 312 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             (*(csharp2cuda_temp_26) = csharp2cuda_temp_28);
-#line 319 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 310 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 311 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 304 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     bool csharp2cuda_temp_29;
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (roundBit)
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         bool csharp2cuda_temp_30;
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         if (!(sticky))
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_30 = ((((kept) & (1ull))) != (0ull));
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         else
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_30 = true;
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_29 = csharp2cuda_temp_30;
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     else
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_29 = false;
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (csharp2cuda_temp_29)
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
         unsigned long long* csharp2cuda_temp_31 = &(kept);
-#line 325 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 316 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         unsigned long long csharp2cuda_temp_32 = *(csharp2cuda_temp_31);
-#line 325 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 316 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         (*(csharp2cuda_temp_31) = ((csharp2cuda_temp_32) + (1ull)));
-#line 324 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 315 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 317 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int exponent = csharp2cuda_i32_add(bottom, drop);
     if (root)
     {
         if (((csharp2cuda_i32_and(exponent, 1)) != (0)))
         {
             unsigned long long* csharp2cuda_temp_33 = &(kept);
-#line 331 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 322 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             unsigned long long csharp2cuda_temp_34 = *(csharp2cuda_temp_33);
-#line 331 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 322 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             (*(csharp2cuda_temp_33) = csharp2cuda_u64_shl(csharp2cuda_temp_34, 1));
             int* csharp2cuda_temp_35 = &(exponent);
-#line 332 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 323 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             int csharp2cuda_temp_36 = *(csharp2cuda_temp_35);
-#line 332 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 323 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             (*(csharp2cuda_temp_35) = csharp2cuda_i32_sub(csharp2cuda_temp_36, 1));
-#line 330 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 321 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 335 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int* csharp2cuda_temp_37 = half;
-#line 335 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int csharp2cuda_temp_38 = csharp2cuda_i32_div(exponent, 2);
-#line 335 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 326 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         (*(csharp2cuda_temp_37) = csharp2cuda_temp_38);
         return ((float)(((unsigned int)(kept))));
-#line 328 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 319 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 342 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 332 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int result = ((csharp2cuda_u32_shl(((unsigned int)(csharp2cuda_i32_add(exponent, 149))), 23)) + (((unsigned int)(kept))));
-#line 345 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 335 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((result) >= (2139095040u)))
-#line 345 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 335 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
         unsigned int* csharp2cuda_temp_39 = &(result);
-#line 346 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 336 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         (*(csharp2cuda_temp_39) = 2139095040u);
-#line 345 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 335 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 347 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 337 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (negative)
-#line 347 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 337 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
         unsigned int* csharp2cuda_temp_40 = &(result);
-#line 348 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 338 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         unsigned int csharp2cuda_temp_41 = *(csharp2cuda_temp_40);
-#line 348 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 338 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         (*(csharp2cuda_temp_40) = ((csharp2cuda_temp_41) | (2147483648u)));
-#line 347 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 337 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 349 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 339 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     return __int_as_float(csharp2cuda_i32_from_bits(result));
-#line 264 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 265 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 }
 
-#line 27 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 31 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Run_9fbbc819fe7e66aa(float* x, int begin, int end, int width, int statistic, float* rows, unsigned char* computed)
-#line 28 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 32 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 {
-#line 31 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 35 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     long long csharp2cuda_temp_0_storage[29] = {};
-#line 31 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 35 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     long long* state = csharp2cuda_temp_0_storage;
-#line 34 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 38 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int csharp2cuda_temp_1_storage[3] = {};
-#line 34 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 38 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int* tally = csharp2cuda_temp_1_storage;
-#line 37 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 41 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 37 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 41 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int index = 0;
-#line 37 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 41 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         while (true)
-#line 37 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 41 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 37 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 41 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             if (!(((index) < (29))))
-#line 37 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 41 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 break;
             long long* csharp2cuda_temp_3 = &((state)[index]);
-#line 38 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             (*(csharp2cuda_temp_3) = 0LL);
-#line 37 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 41 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             int* csharp2cuda_temp_2 = &(index);
-#line 37 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 41 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_2));
-#line 37 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 41 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 37 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 41 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 39 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 43 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int* csharp2cuda_temp_4 = &((tally)[0]);
-#line 39 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 43 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     (*(csharp2cuda_temp_4) = 0);
-#line 41 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int* csharp2cuda_temp_5 = &((tally)[1]);
-#line 41 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     (*(csharp2cuda_temp_5) = 8);
     int* csharp2cuda_temp_6 = &((tally)[2]);
-#line 42 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     (*(csharp2cuda_temp_6) = csharp2cuda_i32_neg(1));
-#line 48 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int csharp2cuda_temp_7_storage[54] = {};
-#line 48 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int* parts = csharp2cuda_temp_7_storage;
-#line 51 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 55 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     long long csharp2cuda_temp_8_storage[21] = {};
-#line 51 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 55 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     long long* chunks = csharp2cuda_temp_8_storage;
-#line 55 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int csharp2cuda_temp_9;
-#line 55 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((statistic) == (0)))
-#line 55 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 55 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_9 = 1;
-#line 55 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 55 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     else
-#line 55 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 55 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_9 = width;
-#line 55 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 55 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int first = csharp2cuda_temp_9;
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int csharp2cuda_temp_10;
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((statistic) < (2)))
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_10 = 1;
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     else
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int csharp2cuda_temp_11;
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         if (((csharp2cuda_i32_and(statistic, 1)) != (0)))
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_11 = csharp2cuda_i32_sub(width, 1);
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         else
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_11 = width;
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_10 = csharp2cuda_temp_11;
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 58 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     int second = csharp2cuda_temp_10;
-#line 61 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int csharp2cuda_temp_12_storage[8] = {};
-#line 61 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     unsigned int* divisors = csharp2cuda_temp_12_storage;
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Reciprocal_fa32a392cf2678d5(((unsigned int)(first)), divisors);
     unsigned int csharp2cuda_temp_13;
-#line 63 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 67 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     if (((second) > (0)))
-#line 63 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 67 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 63 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 67 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_13 = ((unsigned int)(second));
-#line 63 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 67 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 63 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 67 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     else
-#line 63 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 67 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 63 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 67 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         csharp2cuda_temp_13 = 1u;
-#line 63 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 67 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 63 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 67 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Reciprocal_fa32a392cf2678d5(csharp2cuda_temp_13, csharp2cuda_pointer_add(divisors, 4));
-#line 68 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     bool squares = ((statistic) >= (2));
     {
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int csharp2cuda_temp_14;
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         if (((csharp2cuda_i32_add(csharp2cuda_i32_sub(begin, width), 1)) > (0)))
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_14 = csharp2cuda_i32_add(csharp2cuda_i32_sub(begin, width), 1);
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         else
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_temp_14 = 0;
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int index = csharp2cuda_temp_14;
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         while (true)
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             if (!(((index) < (begin))))
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 break;
             float csharp2cuda_temp_16 = (x)[index];
-#line 70 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 74 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Add_f9aee319a006c9b4(state, tally, csharp2cuda_temp_16, 1, squares);
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             int* csharp2cuda_temp_15 = &(index);
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_15));
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 69 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     {
-#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         int row = begin;
-#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         while (true)
-#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         {
-#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             if (!(((row) < (end))))
-#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 break;
             {
                 float csharp2cuda_temp_18 = (x)[row];
-#line 73 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 77 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Add_f9aee319a006c9b4(state, tally, csharp2cuda_temp_18, 1, squares);
                 float value = __int_as_float(2143289344);
                 if (((row) >= (csharp2cuda_i32_sub(width, 1))))
@@ -8855,109 +8853,109 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Run_9fbb
                     {
                         int half = 0;
                         float* csharp2cuda_temp_19 = &(value);
-#line 80 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 84 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                         int* csharp2cuda_temp_20 = &(half);
-#line 80 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 84 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                         float csharp2cuda_temp_21 = cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Read_740d542bbe696de5(state, tally, width, statistic, divisors, parts, chunks, csharp2cuda_temp_20);
-#line 80 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 84 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                         (*(csharp2cuda_temp_19) = csharp2cuda_temp_21);
-#line 84 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                         if (((statistic) >= (4)))
-#line 84 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                         {
                             float* csharp2cuda_temp_22 = &(value);
-#line 85 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 89 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                             float csharp2cuda_temp_23 = cs2cuda_Supprocom_MathBlocks_MathBlockWindowRoot_Of_091d6007b5b342e8(value);
-#line 85 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 89 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                             (*(csharp2cuda_temp_22) = cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Scale_2706a162264c46f1(csharp2cuda_temp_23, half));
-#line 84 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                         }
-#line 78 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     }
-#line 88 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 92 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     float csharp2cuda_temp_24 = (x)[csharp2cuda_i32_add(csharp2cuda_i32_sub(row, width), 1)];
-#line 88 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 92 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Add_f9aee319a006c9b4(state, tally, csharp2cuda_temp_24, csharp2cuda_i32_neg(1), squares);
-#line 76 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 }
-#line 91 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 bool finite = isfinite(value);
                 if (((((void*)(rows))) != (((void*)(nullptr)))))
-#line 92 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 96 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 {
                     float* csharp2cuda_temp_25 = &((rows)[csharp2cuda_i32_sub(row, begin)]);
-#line 93 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     float csharp2cuda_temp_26;
-#line 93 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     if (finite)
-#line 93 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     {
-#line 93 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                         csharp2cuda_temp_26 = value;
-#line 93 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     }
-#line 93 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     else
-#line 93 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     {
-#line 93 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                         csharp2cuda_temp_26 = __int_as_float(2143289344);
-#line 93 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     }
-#line 93 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     (*(csharp2cuda_temp_25) = csharp2cuda_temp_26);
-#line 92 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 96 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 }
-#line 94 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 if (((((void*)(computed))) != (((void*)(nullptr)))))
-#line 94 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 {
                     unsigned char* csharp2cuda_temp_27 = &((computed)[csharp2cuda_i32_sub(row, begin)]);
-#line 95 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     int csharp2cuda_temp_28;
-#line 95 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     if (finite)
-#line 95 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     {
-#line 95 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                         csharp2cuda_temp_28 = 1;
-#line 95 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     }
-#line 95 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     else
-#line 95 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     {
-#line 95 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                         csharp2cuda_temp_28 = 0;
-#line 95 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     }
-#line 95 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 99 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                     (*(csharp2cuda_temp_27) = ((unsigned char)(csharp2cuda_temp_28)));
-#line 94 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
                 }
-#line 72 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 76 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             }
-#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             int* csharp2cuda_temp_17 = &(row);
-#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_17));
-#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
         }
-#line 71 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     }
-#line 28 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 32 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 }
 
-#line 408 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockWindowAccurateSum_Scale_2706a162264c46f1(float root, int half)
-#line 409 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 399 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 {
     int first = csharp2cuda_i32_div(half, 2);
-#line 412 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 402 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
     float lower = __int_as_float(csharp2cuda_i32_shl(csharp2cuda_i32_add(127, first), 23));
     float upper = __int_as_float(csharp2cuda_i32_shl(csharp2cuda_i32_sub(csharp2cuda_i32_add(127, half), first), 23));
     return __fmul_rn(__fmul_rn(root, lower), upper);
-#line 409 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
+#line 399 "../../Supprocom.MathBlocks/Core/Accurate/MathBlockWindowAccurateSum.cs"
 }
 
 #line 8 "Shared/MathBlockWindowRoot.cs"
