@@ -114,7 +114,7 @@ public sealed class MathBlockWindowMaskedOrderStatisticTests
                     var valid = MaskedValidity(source)
                         .Evaluate(MaskedInputs(source, [vector], presence, width, width - 1, Fill, false))
                         .AsBooleanVector();
-                    for (var row = 0; row < actual.Length; row++)
+                    for (var row = 0; row < actual.Count; row++)
                     {
                         var expected = row >= width - 1 && presence[row]
                             ? Deviation(owned, presence, row - width + 1, width)

@@ -551,7 +551,7 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
                 // at the powers of two below it.
                 if (item.Rows == ElementRows && !Fits(operation, item.Inputs, next))
                 {
-                    next = (int)System.Numerics.BitOperations.RoundDownToPowerOf2((uint)next);
+                    next = 1 << System.Numerics.BitOperations.Log2((uint)next);
                     while (next > rows && !Fits(operation, item.Inputs, next))
                         next /= 2;
                     if (next <= rows)
