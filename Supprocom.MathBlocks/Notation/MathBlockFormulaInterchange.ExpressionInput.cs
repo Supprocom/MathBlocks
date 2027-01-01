@@ -1323,17 +1323,18 @@ public static partial class MathBlockFormulaInterchange
         var children = application.Children;
         try
         {
+            var source = new FormulaValueSource();
             return name switch
             {
-                "vector" => ParseFormulaVector(children),
-                "matrix" => ParseFormulaMatrix(children),
-                "complex" => MathBlockValue.Complex(ParseFormulaComplex(application)),
-                "complex-vector" => ParseFormulaComplexVector(children),
-                "complex-matrix" => ParseFormulaComplexMatrix(children),
-                "point-set" => ParseFormulaPointSet(children),
-                "graph" => ParseFormulaGraph(children),
-                "run-set" => ParseFormulaRunSet(children),
-                "boolean-vector" => ParseFormulaBooleanVector(children),
+                "vector" => MathBlockValueReader.Vector(children, source, default),
+                "matrix" => MathBlockValueReader.Matrix(children, source, default),
+                "complex" => MathBlockValue.Complex(MathBlockValueReader.Complex(application, source)),
+                "complex-vector" => MathBlockValueReader.ComplexVector(children, source, default),
+                "complex-matrix" => MathBlockValueReader.ComplexMatrix(children, source, default),
+                "point-set" => MathBlockValueReader.PointSet(children, source, default),
+                "graph" => MathBlockValueReader.Graph(children, source, default),
+                "run-set" => MathBlockValueReader.RunSet(children, source, default),
+                "boolean-vector" => MathBlockValueReader.BooleanVector(children, source),
                 _ => throw new FormatException(
                     $"Formula value symbol '{name}' is not supported.")
             };
@@ -1349,150 +1350,43 @@ public static partial class MathBlockFormulaInterchange
         }
     }
 
-    private static MathBlockValue ParseFormulaVector(FormulaXmlElement[] children)
+    // A formula matrix writes its rows and columns before its elements.
+    private readonly struct FormulaValueSource : IMathBlockValueSource<FormulaXmlElement>
     {
-        var values = new float[children.Length - 1];
-        for (var index = 0; index < values.Length; index++)
-            values[index] = ParseFormulaDouble(children[index + 1]);
-        return MathBlockValue.Vector(values);
-    }
+        public string Subject => "A formula";
 
-    private static MathBlockValue ParseFormulaMatrix(FormulaXmlElement[] children)
-    {
-        if (children.Length < MatrixHeadCount)
-            throw new FormatException("A formula matrix is invalid.");
-        var rows = ParseFormulaInteger(children[1]);
-        var columns = ParseFormulaInteger(children[2]);
-        if (rows <= 0 || columns <= 0 || rows > int.MaxValue / columns ||
-            children.Length - 3 != rows * columns)
+        public float Number(FormulaXmlElement item) => ParseFormulaDouble(item);
+
+        public int Integer(FormulaXmlElement item) => ParseFormulaInteger(item);
+
+        public bool Boolean(FormulaXmlElement item) => TryParseFormulaBoolean(item, out var value)
+            ? value
+            : throw new FormatException("A formula Boolean vector is invalid.");
+
+        public FormulaXmlElement[] Application(FormulaXmlElement item, string symbol, string noun, int length)
         {
-            throw new FormatException("A formula matrix shape is invalid.");
+            if (!IsFormulaApplication(item) || item.Children.Length != length)
+                throw new FormatException($"A formula {noun} is invalid.");
+            RequireFormulaWhitespace(item);
+            var head = ParseFormulaSymbol(item.Children[0], item.Children.Length - 1, false);
+            if (!IsFormulaValueSymbol(head) || !string.Equals(head.Name, symbol, StringComparison.Ordinal))
+                throw new FormatException($"A formula {noun} is invalid.");
+            return item.Children;
         }
-        var values = new float[rows * columns];
-        for (var index = 0; index < values.Length; index++)
-            values[index] = ParseFormulaDouble(children[index + 3]);
-        return MathBlockValue.Matrix(new MathBlockMatrix(rows, columns, values));
-    }
 
-    private static MathBlockComplexValue ParseFormulaComplex(FormulaXmlElement element)
-    {
-        var children = element.Children;
-        if (!IsFormulaApplication(element) || children.Length != ComplexChildren.Length)
-            throw new FormatException("A formula complex value is invalid.");
-        RequireFormulaWhitespace(element);
-        var symbol = ParseFormulaSymbol(children[0], children.Length - 1, false);
-        if (!IsFormulaValueSymbol(symbol) ||
-!string.Equals(symbol.Name, "complex", StringComparison.Ordinal))
+        public (int Rows, int Columns, int First) MatrixShape(FormulaXmlElement[] children, string noun)
         {
-            throw new FormatException("A formula complex value is invalid.");
-        }
-        return new MathBlockComplexValue(
-            ParseFormulaDouble(children[1]),
-            ParseFormulaDouble(children[2]));
-    }
-
-    private static MathBlockValue ParseFormulaComplexVector(FormulaXmlElement[] children)
-    {
-        var values = new MathBlockComplexValue[children.Length - 1];
-        for (var index = 0; index < values.Length; index++)
-            values[index] = ParseFormulaComplex(children[index + 1]);
-        return MathBlockValue.ComplexVector(values);
-    }
-
-    private static MathBlockValue ParseFormulaComplexMatrix(FormulaXmlElement[] children)
-    {
-        if (children.Length < MatrixHeadCount)
-            throw new FormatException("A formula complex matrix is invalid.");
-        var rows = ParseFormulaInteger(children[1]);
-        var columns = ParseFormulaInteger(children[2]);
-        if (rows <= 0 || columns <= 0 || rows > int.MaxValue / columns ||
-            children.Length - 3 != rows * columns)
-        {
-            throw new FormatException("A formula complex matrix shape is invalid.");
-        }
-        var values = new MathBlockComplexValue[rows * columns];
-        for (var index = 0; index < values.Length; index++)
-            values[index] = ParseFormulaComplex(children[index + 3]);
-        return MathBlockValue.ComplexMatrix(new MathBlockComplexMatrix(rows, columns, values));
-    }
-
-    private static MathBlockValue ParseFormulaPointSet(FormulaXmlElement[] children)
-    {
-        var values = new MathBlockPoint[children.Length - 1];
-        for (var index = 0; index < values.Length; index++)
-        {
-            var point = children[index + 1];
-            if (!IsFormulaApplication(point) || point.Children.Length != PointChildren.Length)
-                throw new FormatException("A formula point is invalid.");
-            RequireFormulaWhitespace(point);
-            var symbol = ParseFormulaSymbol(point.Children[0], point.Children.Length - 1, false);
-            if (!IsFormulaValueSymbol(symbol) || !string.Equals(symbol.Name, "point", StringComparison.Ordinal))
+            if (children.Length < MatrixHeadCount)
+                throw new FormatException($"A formula {noun} is invalid.");
+            var rows = ParseFormulaInteger(children[1]);
+            var columns = ParseFormulaInteger(children[2]);
+            if (rows <= 0 || columns <= 0 || rows > int.MaxValue / columns ||
+                children.Length - MatrixHeadCount != rows * columns)
             {
-                throw new FormatException("A formula point is invalid.");
+                throw new FormatException($"A formula {noun} shape is invalid.");
             }
-            values[index] = new MathBlockPoint(
-                ParseFormulaDouble(point.Children[1]),
-                ParseFormulaDouble(point.Children[2]));
+            return (rows, columns, MatrixHeadCount);
         }
-        return MathBlockValue.PointSet(new MathBlockPointSet(values));
-    }
-
-    private static MathBlockValue ParseFormulaGraph(FormulaXmlElement[] children)
-    {
-        if (children.Length < GraphHeadCount)
-            throw new FormatException("A formula graph is invalid.");
-        var vertexCount = ParseFormulaInteger(children[1]);
-        var edges = new MathBlockGraphEdge[children.Length - 2];
-        for (var index = 0; index < edges.Length; index++)
-        {
-            var edge = children[index + 2];
-            if (!IsFormulaApplication(edge) || edge.Children.Length != EdgeChildren.Length)
-                throw new FormatException("A formula graph edge is invalid.");
-            RequireFormulaWhitespace(edge);
-            var symbol = ParseFormulaSymbol(edge.Children[0], edge.Children.Length - 1, false);
-            if (!IsFormulaValueSymbol(symbol) || !string.Equals(symbol.Name, "edge", StringComparison.Ordinal))
-            {
-                throw new FormatException("A formula graph edge is invalid.");
-            }
-            edges[index] = new MathBlockGraphEdge(
-                ParseFormulaInteger(edge.Children[1]),
-                ParseFormulaInteger(edge.Children[2]),
-                ParseFormulaDouble(edge.Children[3]));
-        }
-        return MathBlockValue.Graph(new MathBlockGraph(vertexCount, edges));
-    }
-
-    private static MathBlockValue ParseFormulaRunSet(FormulaXmlElement[] children)
-    {
-        var values = new MathBlockRun[children.Length - 1];
-        for (var index = 0; index < values.Length; index++)
-        {
-            var run = children[index + 1];
-            if (!IsFormulaApplication(run) || run.Children.Length != RunChildren.Length)
-                throw new FormatException("A formula run is invalid.");
-            RequireFormulaWhitespace(run);
-            var symbol = ParseFormulaSymbol(run.Children[0], run.Children.Length - 1, false);
-            if (!IsFormulaValueSymbol(symbol) || !string.Equals(symbol.Name, "run", StringComparison.Ordinal))
-            {
-                throw new FormatException("A formula run is invalid.");
-            }
-            values[index] = new MathBlockRun(
-                ParseFormulaInteger(run.Children[1]),
-                ParseFormulaInteger(run.Children[2]),
-                ParseFormulaDouble(run.Children[3]));
-        }
-        return MathBlockValue.RunSet(new MathBlockRunSet(values));
-    }
-
-    private static MathBlockValue ParseFormulaBooleanVector(FormulaXmlElement[] children)
-    {
-        var values = new bool[children.Length - 1];
-        for (var index = 0; index < values.Length; index++)
-        {
-            if (!TryParseFormulaBoolean(children[index + 1], out values[index]))
-                throw new FormatException("A formula Boolean vector is invalid.");
-        }
-        return MathBlockValue.BooleanVector(values);
     }
 
     /// <summary>
