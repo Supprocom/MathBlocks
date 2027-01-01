@@ -261,7 +261,7 @@ public sealed class MathBlockOptionLimitTests
 
     private static void ScratchBudget()
     {
-        var (program, inputs) = MathBlockCudaOptionsTests.WindowProgram(MathBlockCudaOptionsTests.SlidingSource, 1_000_000, 96);
+        var (program, inputs) = MathBlockCudaOptionsTests.WindowProgram(MathBlockCudaOptionsTests.SlidingSource, 10_000_000, 96);
 
         var cut = Assert.Single(MathBlockCudaOptionsTests.Plan(program, inputs, MathBlocksCudaOptions.Default, enforce: true).Launches);
         var raised = Assert.Single(MathBlockCudaOptionsTests.Plan(program, inputs, new MathBlocksCudaOptions { WindowScratchBudgetBytes = int.MaxValue }, enforce: true).Launches);

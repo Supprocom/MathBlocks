@@ -55,7 +55,7 @@ public sealed class MathBlockWindowCudaPlanTests
 
     /// <summary>
     /// Verifies the plan gives each thread the scratch of the planned width and fits all slices of the grid in the
-    /// 256 MiB budget: Theil-Sen w(w - 1)/2 up to width 9 and 5w above it, distance correlation 4 ceil(w / 32) + 26, Spearman
+    /// 256 MiB budget: Theil-Sen none, distance correlation 4 ceil(w / 32) + 26, Spearman
     /// 2 ceil(w / 32), geometric mean w, Kendall tau-b a constant 12, every other source none (except the order statistics,
     /// which share a block's group). Distance and Spearman correlation, the order statistics and Kendall
     /// threads take more than one row, so their grid is smaller.
@@ -77,6 +77,9 @@ public sealed class MathBlockWindowCudaPlanTests
     /// 62,500 threads, 489 blocks: 60,416 x 489 = 29,543,424 bytes.
     /// n 1,000,000, w 1,024: c = 5,119; state 80 words and 1 + 11 + 4 counts, 704 bytes; max(81,904,
     /// 131,064); 256 floats; 245 blocks: 131,072 x 245 = 32,112,640 bytes.
+    /// n 10,000,000, w 96: 112 floats as at n 302,893; 4,883 blocks, of which 4,681 fit: 57,344 x 4,681 = 268,427,264 bytes.
+    /// n 6, w 3: c = 6; state 1 word and 1 + 1 + 4 counts, 32 bytes; max(96, 48 + 128 x 32 = 4,144); 10 floats; 1 block:
+    /// 10 x 4 x 128 = 5,120 bytes.
     /// </para>
     /// <para>
     /// Distance correlation: the 32 threads of a warp share a run of n / 512 rows, at least max(32, w/2) and at most
@@ -95,7 +98,7 @@ public sealed class MathBlockWindowCudaPlanTests
     /// </para>
     /// </summary>
     [Theory]
-    [InlineData("statistics.theil-sen-slope", 302_893, 96, 268_369_920)]
+    [InlineData("vector.median", 10_000_000, 96, 268_427_264)]
     [InlineData("statistics.pseudomedian", 302_893, 96, 8_486_912)]
     [InlineData("statistics.distance-correlation", 302_893, 96, 3_852_288)]
     [InlineData("statistics.distance-correlation", 65_536, 256, 3_801_088)]
@@ -110,7 +113,7 @@ public sealed class MathBlockWindowCudaPlanTests
     [InlineData("vector.median", 1_000_000, 256, 29_543_424)]
     [InlineData("vector.median", 1_000_000, 1_024, 32_112_640)]
     [InlineData("vector.geometric-mean", 1_000, 17, 8_192)]
-    [InlineData("statistics.theil-sen-slope", 6, 3, 1_536)]
+    [InlineData("vector.median", 6, 3, 5_120)]
     [InlineData("statistics.theil-sen-slope", 6, 1, 0)]
     [InlineData("statistics.pseudomedian", 6, 1, 5_120)]
     [InlineData("vector.sum", 302_893, 96, 0)]
