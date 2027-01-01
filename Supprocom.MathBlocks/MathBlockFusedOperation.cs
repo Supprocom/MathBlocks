@@ -46,4 +46,11 @@ internal sealed class MathBlockFusedOperation
     public int ElementwiseSource { get; }
 
     public bool IsElementwise => ElementwiseSource >= 0;
+
+    // The reason of a result whose vector arguments have different row counts.
+    public string UnequalRows =>
+        IsElementwise ? "The elementwise vector lengths differ."
+        : Result == MathBlockFusedKind.Flag && Arguments.Length > 1 && Arguments[0] == MathBlockFusedKind.Flag
+            ? "The input row counts must be equal."
+            : "The inputs must have the same length.";
 }

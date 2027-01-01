@@ -28,6 +28,8 @@ Changed: matrix and vector functions throw an ArgumentException for shapes that 
 Changed: a CUDA plan of more than 2,147,483,647 bytes throws an InvalidOperationException that names the planned size and the limit.
 Changed: an OpenMath document with several errors reports the one that stands first, also when the document is longer than a limit.
 Changed: an integer power of a vector gives the same NaN bits as the power of a single value.
+Changed: a program reports a type error of its vector operations directly, not inside an AggregateException.
+Faster: vector, Boolean vector and elementwise operations that follow each other in a program run together over blocks of rows.
 Faster: windows of median, quantile, interquartile range, median absolute deviation, pseudomedian, rank, Spearman correlation, distance correlation and Theil-Sen slope.
 More accurate: sin, cos, tan, sinh, cosh, tanh, asinh, acosh, atanh, logistic, logit, softplus, log1p, pow, the operations that use them, and window-accurate.*. Results can differ from 0.7.5.
 Fixed for very large and very small values: complex.divide, matrix.exponential, geometry.delaunay-graph, transport.energy-distance, weighted mean and variance, covariance, covariance-matrix, linear-slope and linear-intercept.

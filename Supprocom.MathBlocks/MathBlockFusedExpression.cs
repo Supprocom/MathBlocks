@@ -9,8 +9,9 @@ namespace Supprocom.MathBlocks;
 /// <remarks>
 /// <para>
 /// The program's inputs are vectors of one common length (Vector or BooleanVector) and scalars. Every operation
-/// node is a pointwise Standard operation, so output row t is a function of input row t only. The fused forms
-/// evaluate all nodes for one row before the next row, with no intermediate vectors.
+/// node is a pointwise Standard operation, so output row t is a function of input row t only. CoreCLR runs the nodes
+/// over one block of rows after another, and the CUDA source evaluates all nodes for one row before the next row.
+/// Neither keeps intermediate vectors.
 /// </para>
 /// <para>
 /// The outputs equal the unfused program's outputs, including invalid state and reason. An operation node that
@@ -29,6 +30,12 @@ namespace Supprocom.MathBlocks;
 public sealed class MathBlockFusedExpression
 {
     private const int RowOperandCount = 3;
+
+    // The value of ParallelOptions.MaxDegreeOfParallelism that sets no limit.
+    private const int UnlimitedConcurrency = -1;
+
+    // The bits of a node's row validity: one for each vector input with a validity input, then one for each step.
+    private const int FormValidityBit = MaximumVectorInputs;
 
     // The source of the limit: the device kernel ORs one 64-bit invalid mask (unsigned long long, atomicOr).
     /// <summary>Gets the largest number of operation nodes, one per invalid-mask bit.</summary>
@@ -240,7 +247,7 @@ public sealed class MathBlockFusedExpression
             nodeKinds);
     }
 
-    /// <summary>Evaluates the fused expression on CoreCLR, one row at a time, under the default domain and launch options.</summary>
+    /// <summary>Evaluates the fused expression on CoreCLR under the default domain and launch options.</summary>
     /// <param name="inputs">The program inputs by name. Vector inputs that are valid have one common length.</param>
     /// <param name="validity">Optional BooleanVector validity inputs, keyed by vector input name, each as long as the vector inputs.</param>
     /// <returns>The outputs and each output's row validity.</returns>
@@ -256,7 +263,7 @@ public sealed class MathBlockFusedExpression
         IReadOnlyDictionary<string, MathBlockValue>? validity = null) =>
         EvaluateCoreCLR(inputs, validity, null, null);
 
-    /// <summary>Evaluates the fused expression on CoreCLR, one row at a time, under domain options and a row block.</summary>
+    /// <summary>Evaluates the fused expression on CoreCLR under domain options and a row block.</summary>
     /// <param name="inputs">The program inputs by name. Vector inputs that are valid have one common length.</param>
     /// <param name="validity">BooleanVector validity inputs, keyed by vector input name, each as long as the vector inputs, or null for none.</param>
     /// <param name="domainOptions">The domain limits (null for the defaults) of the elementwise rows, the options <see cref="MathBlockCudaDeviceModule.GetSource(MathBlockDomainOptions)"/> compiles into the device source.</param>
@@ -290,7 +297,7 @@ public sealed class MathBlockFusedExpression
         }
 
         var mask = EvaluateRows(values, validityValues, rows, columns, validityColumns, contexts, MathBlockLimitSeam.FusedRowBlock(options));
-        var result = CreateResult(values, validityValues, rows, columns, validityColumns, mask);
+        var result = CreateResult(values, validityValues, rows, columns, validityColumns, mask, computedHere: true);
         var counts = new Dictionary<string, long>(StringComparer.Ordinal);
         for (var stepIndex = 0; stepIndex < contexts.Length; stepIndex++)
         {
@@ -348,7 +355,7 @@ public sealed class MathBlockFusedExpression
                 : throw new ArgumentException(
                     $"The validity of output '{name}' requires {rows} int values.", nameof(validityOutputs));
         }
-        return CreateResult(values, validityValues, rows, columns, validityColumns, invalidMask);
+        return CreateResult(values, validityValues, rows, columns, validityColumns, invalidMask, computedHere: false);
     }
 
     internal static string CreateFingerprint(string programFingerprint, string sourceFingerprint)
@@ -384,7 +391,7 @@ public sealed class MathBlockFusedExpression
         if (!MathBlockFusedOperations.TryResolve(identity, out var fused))
             throw new ArgumentException(
                 $"Operation node {index} ({identity}) has no fused row form.", nameof(program));
-        if (!IsStandard(operation))
+        if (!MathBlockFusedOperations.IsStandard(operation))
             throw new ArgumentException(
                 $"Operation node {index} ({identity}) is not the MathBlockCatalog.Standard operation.",
                 nameof(program));
@@ -424,10 +431,7 @@ public sealed class MathBlockFusedExpression
                 $"Operation node {index} ({fused.Identity}) has no vector argument or more than three source " +
                 "arguments, which its fused row form does not take.",
                 nameof(program));
-        var units = new MathBlockUnit[sourceArity];
-        for (var argument = 0; argument < sourceArity; argument++)
-            units[argument] = program.Nodes[node.Inputs[argument]].Type.Unit;
-        return new Step(index, fused, MathBlockCollectionPrimitives.Copy(node.Inputs), lift, units);
+        return new Step(index, fused, MathBlockCollectionPrimitives.Copy(node.Inputs), lift);
     }
 
     private static ArgumentException RejectArgument(MathBlockProgram program, int index, int argument)
@@ -438,10 +442,6 @@ public sealed class MathBlockFusedExpression
             $"has kind {program.Nodes[node.Inputs[argument]].Type.Kind}, which its fused row form does not take.",
             nameof(program));
     }
-
-    // Every operation with a fused row form is in the standard catalog, which a test verifies, so the lookup finds it.
-    private static bool IsStandard(MathBlockOperation operation) =>
-        ReferenceEquals(MathBlockCatalog.Standard.Get(operation.Identifier, operation.Version), operation);
 
     // The common row count of the valid vector inputs. Invalid inputs carry no rows; when every vector input is
     // invalid, every output is invalid and there are no rows to evaluate.
@@ -502,6 +502,7 @@ public sealed class MathBlockFusedExpression
         return result;
     }
 
+    // One row program for the whole expression: every node runs, as on CUDA.
     private ulong EvaluateRows(
         MathBlockValue[] values,
         MathBlockValue?[] validity,
@@ -511,189 +512,144 @@ public sealed class MathBlockFusedExpression
         MathBlockDomainContext?[] contexts,
         int rowBlock)
     {
-        // Invalid inputs and validity inputs carry no rows; their registers keep zero (false) and their row
-        // validity true. Every node they reach is invalid in the rebuilt result, so those row values are unused.
-        var source = new RowSource(vectorInputNodes.Length);
+        // The rows of each node. A complex node is two number values; the second is the imaginary part.
+        var first = new MathBlockRowValue[values.Length];
+        var second = new MathBlockRowValue?[values.Length];
+        var validityBits = new UInt128[values.Length];
+        var validityRows = new MathBlockRowValue?[FormValidityBit + steps.Length];
+
+        // An invalid input is the number 0 (false) for all rows. Every node it reaches is invalid in the rebuilt
+        // result, so those row values are unused.
+        foreach (var node in scalarNodes)
+            first[node] = new MathBlockRowValue(values[node].IsValid ? values[node].AsScalar() : 0f);
         for (var ordinal = 0; ordinal < vectorInputNodes.Length; ordinal++)
         {
-            var value = values[vectorInputNodes[ordinal]];
-            if (value.IsValid && value.Type.Kind == MathBlockValueKind.Vector)
-                source.Vectors[ordinal] = value.AsVector();
-            else if (value.IsValid)
-                source.Booleans[ordinal] = value.AsBooleanVector();
+            var node = vectorInputNodes[ordinal];
+            var value = values[node];
+            if (kinds[node] == MathBlockFusedKind.Flag)
+                first[node] = new MathBlockRowValue(value.IsValid ? value.AsBooleanVector().Memory : new bool[rows]);
+            else
+                first[node] = value.IsValid ? new MathBlockRowValue(value.AsVector().Memory) : new MathBlockRowValue(0f);
             if (validity[ordinal] is { IsValid: true } rowValidity)
-                source.Validity[ordinal] = rowValidity.AsBooleanVector();
+            {
+                validityRows[ordinal] = new MathBlockRowValue(rowValidity.AsBooleanVector().Memory);
+                validityBits[node] = UInt128.One << ordinal;
+            }
+        }
+
+        for (var index = 0; index < steps.Length; index++)
+        {
+            var step = steps[index];
+            foreach (var argument in step.Arguments)
+                validityBits[step.Node] |= validityBits[argument];
+            if (step.Operation.Opcode == MathBlockFusedOpcode.ElementwiseForm)
+                validityBits[step.Node] |= UInt128.One << (FormValidityBit + index);
+        }
+
+        var needed = UInt128.Zero;
+        foreach (var node in outputNodes)
+            needed |= validityBits[node];
+
+        var rowProgram = new MathBlockRowProgram();
+        for (var index = 0; index < steps.Length; index++)
+        {
+            var step = steps[index];
+            var node = step.Node;
+            var arguments = step.Arguments;
+            var opcode = step.Operation.Opcode;
+            // Creating a complex value and taking a part of it name rows that exist, and are no step.
+            if (opcode == MathBlockFusedOpcode.ComplexVectorCreate)
+            {
+                first[node] = first[arguments[0]];
+                second[node] = first[arguments[1]];
+            }
+            else if (opcode == MathBlockFusedOpcode.ComplexVectorReal)
+            {
+                first[node] = first[arguments[0]];
+            }
+            else if (opcode == MathBlockFusedOpcode.ComplexVectorImaginary)
+            {
+                // UGG override: UGG4003
+                // Why: the argument of a projection is a complex node, which has both parts.
+                first[node] = second[arguments[0]]!;
+            }
+            else
+            {
+                MathBlockRowValue[] read = opcode == MathBlockFusedOpcode.ComplexVectorMagnitude
+                    // UGG override: UGG4003
+                    // Why: the argument of a projection is a complex node, which has both parts.
+                    ? [first[arguments[0]], second[arguments[0]]!]
+                    : MathBlockCollectionPrimitives.Map(arguments, argument => first[argument]);
+                var computed = (needed & (UInt128.One << (FormValidityBit + index))) != UInt128.Zero
+                    ? new MathBlockRowValue()
+                    : null;
+                validityRows[FormValidityBit + index] = computed;
+                first[node] = new MathBlockRowValue();
+                rowProgram.Add(step.Operation, step.Lift, read, first[node], computed, contexts[index] ?? MathBlockDomainContext.Default);
+            }
         }
 
         for (var index = 0; index < outputNodes.Length; index++)
         {
-            columns[index] = kinds[outputNodes[index]] == MathBlockFusedKind.Number
-                ? new OutputColumn(new float[rows], null)
-                : new OutputColumn(null, new bool[rows]);
-            validityColumns[index] = new bool[rows];
-        }
-
-        // Rows are independent, so blocks of rows run in parallel; each row's arithmetic is the same in any order,
-        // and the invalid mask is an OR over all rows.
-        var mask = 0ul;
-        var blocks = (int)(((long)rows + rowBlock - 1) / rowBlock);
-        Parallel.For(0, blocks, block =>
-        {
-            var blockMask = EvaluateBlock(
-                values,
-                source,
-                (int)((long)block * rowBlock),
-                (int)Math.Min(rows, ((long)block + 1) * rowBlock),
-                columns,
-                validityColumns,
-                contexts);
-            if (blockMask != 0)
-                Interlocked.Or(ref mask, blockMask);
-        });
-        return mask;
-    }
-
-    private ulong EvaluateBlock(
-        MathBlockValue[] values,
-        RowSource source,
-        int start,
-        int end,
-        OutputColumn[] columns,
-        bool[][] validityColumns,
-        MathBlockDomainContext?[] contexts)
-    {
-        var count = values.Length;
-        var number = new float[count];
-        var flag = new bool[count];
-        var complex = new Complex[count];
-        var rowValid = new bool[count];
-        var rowArguments = new MathBlockValue[steps.Length][];
-        for (var stepIndex = 0; stepIndex < steps.Length; stepIndex++)
-            if (steps[stepIndex].Lift is { } lift)
-                rowArguments[stepIndex] = new MathBlockValue[lift.Source.Arity];
-        foreach (var node in scalarNodes)
-        {
-            number[node] = values[node].IsValid ? values[node].AsScalar() : 0f;
-            rowValid[node] = true;
-        }
-        foreach (var node in vectorInputNodes)
-            rowValid[node] = true;
-
-        var mask = 0ul;
-        for (var row = start; row < end; row++)
-        {
-            for (var ordinal = 0; ordinal < vectorInputNodes.Length; ordinal++)
+            var node = outputNodes[index];
+            if (program.Nodes[node].Kind == MathBlockProgramBuilder.NodeKind.Operation)
             {
-                var node = vectorInputNodes[ordinal];
-                if (source.Vectors[ordinal] is { } vector)
-                    number[node] = vector[row];
-                else if (source.Booleans[ordinal] is { } boolean)
-                    flag[node] = boolean[row];
-                if (source.Validity[ordinal] is { } rowValidity)
-                    rowValid[node] = rowValidity[row];
-            }
-
-            for (var stepIndex = 0; stepIndex < steps.Length; stepIndex++)
-            {
-                var step = steps[stepIndex];
-                if (step.Lift is not null)
-                    // UGG override: UGG4003
-                    // Why: an elementwise step has a domain context; it is made with the steps.
-                    EvaluateElementwiseStep(step, rowArguments[stepIndex], number, flag, rowValid, contexts[stepIndex]!);
-                else if (!EvaluateStep(step, number, flag, complex, rowValid))
-                    mask |= 1ul << stepIndex;
-            }
-
-            for (var index = 0; index < outputNodes.Length; index++)
-            {
-                var node = outputNodes[index];
-                var column = columns[index];
-                if (column.Numbers is { } numbers)
-                    numbers[row] = number[node];
-                else if (column.Flags is { } flags)
-                    flags[row] = flag[node];
+                var value = first[node];
+                if (kinds[node] == MathBlockFusedKind.Flag)
+                {
+                    columns[index] = new OutputColumn(null, value.FlagArray ??= GC.AllocateUninitializedArray<bool>(rows));
+                }
+                else if (value.Step >= 0)
+                {
+                    columns[index] = new OutputColumn(value.NumberArray ??= GC.AllocateUninitializedArray<float>(rows), null);
+                }
                 else
-                    throw new UnreachableException($"Output column {index} has no buffer.");
-                validityColumns[index][row] = rowValid[node];
+                {
+                    // A part of a complex value that is an input as it stands.
+                    columns[index] = new OutputColumn(value.NumberColumn.ToArray(), null);
+                }
             }
+
+            // An output's row validity is the and of the validity inputs and computed flags that reach it.
+            var target = GC.AllocateUninitializedArray<bool>(rows);
+            validityColumns[index] = target;
+            MathBlockRowValue? all = null;
+            for (var bit = 0; bit < validityRows.Length; bit++)
+            {
+                if ((validityBits[node] & (UInt128.One << bit)) == UInt128.Zero)
+                    continue;
+                // UGG override: UGG4003
+                // Why: a bit that reaches an output has its rows: a validity input, or the flags asked of a form.
+                var reaching = validityRows[bit]!;
+                if (all is null)
+                {
+                    all = reaching;
+                    continue;
+                }
+
+                var joined = new MathBlockRowValue();
+                rowProgram.AddAnd(all, reaching, joined);
+                all = joined;
+            }
+
+            if (all is null)
+                Array.Fill(target, true);
+            else
+                rowProgram.AddAnd(all, all, new MathBlockRowValue { FlagArray = target });
         }
+
+        var failed = rowProgram.Run(rows, rowBlock, UnlimitedConcurrency);
+        var mask = 0ul;
+        for (var index = 0; index < steps.Length; index++)
+        {
+            var node = steps[index].Node;
+            if (Failed(first[node]) || (second[node] is { } imaginary && Failed(imaginary)))
+                mask |= 1ul << index;
+        }
+
         return mask;
-    }
 
-    // Evaluates one operation node for the current row and returns whether its value is finite.
-    private static bool EvaluateStep(Step step, float[] number, bool[] flag, Complex[] complex, bool[] rowValid)
-    {
-        var arguments = step.Arguments;
-        var node = step.Node;
-        var opcode = step.Operation.Opcode;
-        var finite = true;
-        switch (step.Operation.Result)
-        {
-            case MathBlockFusedKind.Number:
-                if (opcode == MathBlockFusedOpcode.VectorSelect)
-                    number[node] = flag[arguments[0]] ? number[arguments[1]] : number[arguments[2]];
-                else if (step.Operation.Arguments[0] == MathBlockFusedKind.Complex)
-                    number[node] = MathBlockFusedOperations.EvaluateProjection(opcode, complex[arguments[0]]);
-                else
-                    number[node] = MathBlockFusedOperations.EvaluateNumber(
-                        opcode,
-                        number[arguments[0]],
-                        arguments.Length > MathBlockSampleSizes.Single ? number[arguments[1]] : 0f);
-                finite = Math.IsFinite(number[node]);
-                break;
-            case MathBlockFusedKind.Flag:
-                flag[node] = step.Operation.Arguments[0] == MathBlockFusedKind.Flag
-                    ? MathBlockFusedOperations.EvaluateLogic(
-                        opcode,
-                        flag[arguments[0]],
-                        arguments.Length > MathBlockSampleSizes.Single && flag[arguments[1]])
-                    : MathBlockFusedOperations.EvaluateFlag(opcode, number[arguments[0]], number[arguments[1]]);
-                break;
-            case MathBlockFusedKind.Complex:
-                complex[node] = new Complex(number[arguments[0]], number[arguments[1]]);
-                finite = Math.IsFinite(complex[node].Real) && Math.IsFinite(complex[node].Imaginary);
-                break;
-            default:
-                throw new UnreachableException($"There is no case for {step.Operation.Result}.");
-        }
-
-        var valid = true;
-        foreach (var argument in arguments)
-            valid &= rowValid[argument];
-        rowValid[node] = valid;
-        return finite;
-    }
-
-    // Evaluates one elementwise form or sibling for the current row with the lift's row function. A form's row is the
-    // source value when computed and the fill otherwise, and is valid only when computed; the sibling's row is
-    // whether it was computed. An argument that is not finite (a row of a node that is invalid as a whole) makes the
-    // row not computed, as the CUDA row code does.
-    private static void EvaluateElementwiseStep(
-        Step step,
-        MathBlockValue[] rowArguments,
-        float[] number,
-        bool[] flag,
-        bool[] rowValid,
-        MathBlockDomainContext domain)
-    {
-        var arguments = step.Arguments;
-        var node = step.Node;
-        for (var argument = 0; argument < rowArguments.Length; argument++)
-            rowArguments[argument] = MathBlockValue.Scalar(number[arguments[argument]], step.SourceUnits[argument]);
-        var computed = step.ElementwiseLift.EvaluateRow(rowArguments, out var value, domain);
-        var valid = true;
-        foreach (var argument in arguments)
-            valid &= rowValid[argument];
-        if (step.Operation.Opcode == MathBlockFusedOpcode.ElementwiseValidity)
-        {
-            flag[node] = computed;
-        }
-        else
-        {
-            number[node] = computed ? value : number[arguments[^1]];
-            valid &= computed;
-        }
-        rowValid[node] = valid;
+        bool Failed(MathBlockRowValue value) => value.Step >= 0 && failed[value.Step];
     }
 
     // Walks the program in node order, as the unfused evaluation does, to give each node its type and invalid
@@ -704,7 +660,8 @@ public sealed class MathBlockFusedExpression
         int rows,
         OutputColumn[] columns,
         bool[][] validityColumns,
-        ulong mask)
+        ulong mask,
+        bool computedHere)
     {
         var nodes = program.Nodes;
         var types = new MathBlockType[nodes.Length];
@@ -765,7 +722,10 @@ public sealed class MathBlockFusedExpression
                 // Why: a node that is not valid got its reason in the pass above.
                 output = program.PlannedOutput(node, MathBlockValue.Invalid(types[node], reasons[node]!));
             else if (columns[index].Numbers is { } numbers)
-                output = MathBlockValue.Vector(numbers, types[node].Unit, true);
+                // CoreCLR's kernels have looked for values that are not finite; a caller's arrays are checked here.
+                output = computedHere
+                    ? MathBlockValue.ComputedVector(numbers, types[node].Unit)
+                    : MathBlockValue.Vector(numbers, types[node].Unit, true);
             else if (columns[index].Flags is { } flags)
                 output = MathBlockValue.BooleanVector(flags, true);
             else
@@ -791,50 +751,29 @@ public sealed class MathBlockFusedExpression
 
     private readonly record struct OutputColumn(float[]? Numbers, bool[]? Flags);
 
-    private sealed class RowSource
-    {
-        public RowSource(int count)
-        {
-            Vectors = new MathBlockVector?[count];
-            Booleans = new MathBlockBooleanVector?[count];
-            Validity = new MathBlockBooleanVector?[count];
-        }
-
-        public MathBlockVector?[] Vectors { get; }
-        public MathBlockBooleanVector?[] Booleans { get; }
-        public MathBlockBooleanVector?[] Validity { get; }
-    }
-
     internal sealed class Step
     {
         public Step(
             int node,
             MathBlockFusedOperation operation,
             int[] arguments,
-            MathBlockElementwiseForm? lift = null,
-            MathBlockUnit[]? argumentUnits = null)
+            MathBlockElementwiseForm? lift = null)
         {
             Node = node;
             Operation = operation;
             Arguments = arguments;
             Lift = lift;
-            ArgumentUnits = argumentUnits;
         }
 
         public int Node { get; }
         public MathBlockFusedOperation Operation { get; }
         public int[] Arguments { get; }
 
-        // The lift of an elementwise form or sibling, and the units of its source arguments; null otherwise.
+        // The lift of an elementwise form or sibling; null otherwise.
         public MathBlockElementwiseForm? Lift { get; }
-        public MathBlockUnit[]? ArgumentUnits { get; }
 
         // UGG override: UGG4003
         // Why: only an elementwise step is asked for its lift, and it is made with one.
         public MathBlockElementwiseForm ElementwiseLift => Lift!;
-
-        // UGG override: UGG4003
-        // Why: only an elementwise step is asked for its units, and it is made with them.
-        public MathBlockUnit[] SourceUnits => ArgumentUnits!;
     }
 }

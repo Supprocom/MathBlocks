@@ -141,21 +141,23 @@ internal static class MathBlockSimd
     {
         var numbers = block.Numbers;
         var flags = block.Flags;
+        var isForm = block.IsForm;
         var fill = block.Fill;
         var count = block.Rows;
         var index = 0;
         var computed = true;
-        if (UseBlocks && count >= BlockWidth)
+        if (UseBlocks && count >= BlockWidth && !block.ArgumentsMayFail)
         {
             var fillBlock = Vector128.Create(fill);
+            var filled = isForm ? Vector128<uint>.AllBitsSet : Vector128<uint>.Zero;
             var missed = Vector128<uint>.Zero;
             for (; index <= count - BlockWidth; index += BlockWidth)
-                missed |= WriteBlock(TOp.ApplyVector(values.Load(index)), index, fillBlock, numbers, flags);
+                missed |= WriteBlock(TOp.ApplyVector(values.Load(index)), index, filled, fillBlock, numbers, flags);
             computed = missed == Vector128<uint>.Zero;
         }
 
         for (; index < count; index++)
-            computed &= WriteRow(TOp.ApplyScalar(values[index]), index, fill, numbers, flags);
+            computed &= WriteRow(TOp.ApplyScalar(values[index]), index, isForm, fill, numbers, flags);
         return computed;
     }
 
@@ -167,32 +169,34 @@ internal static class MathBlockSimd
     {
         var numbers = block.Numbers;
         var flags = block.Flags;
+        var isForm = block.IsForm;
         var fill = block.Fill;
         var count = block.Rows;
         var index = 0;
         var computed = true;
-        if (UseBlocks && count >= BlockWidth)
+        if (UseBlocks && count >= BlockWidth && !block.ArgumentsMayFail)
         {
             var fillBlock = Vector128.Create(fill);
+            var filled = isForm ? Vector128<uint>.AllBitsSet : Vector128<uint>.Zero;
             var missed = Vector128<uint>.Zero;
             for (; index <= count - BlockWidth; index += BlockWidth)
-                missed |= WriteBlock(TOp.ApplyVector(left.Load(index), right.Load(index)), index, fillBlock, numbers, flags);
+                missed |= WriteBlock(TOp.ApplyVector(left.Load(index), right.Load(index)), index, filled, fillBlock, numbers, flags);
             computed = missed == Vector128<uint>.Zero;
         }
 
         for (; index < count; index++)
-            computed &= WriteRow(TOp.ApplyScalar(left[index], right[index]), index, fill, numbers, flags);
+            computed &= WriteRow(TOp.ApplyScalar(left[index], right[index]), index, isForm, fill, numbers, flags);
         return computed;
     }
 
-    // Stores one block of results: a lane that is not finite takes the fill. Returns the mask of those lanes.
+    // Stores one block of results: in a form, a lane that is not finite takes the fill. Returns the mask of those lanes.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Vector128<uint> WriteBlock(Vector128<float> raw, int index, Vector128<float> fill, Span<float> numbers, Span<bool> flags)
+    private static Vector128<uint> WriteBlock(Vector128<float> raw, int index, Vector128<uint> filled, Vector128<float> fill, Span<float> numbers, Span<bool> flags)
     {
         var mask = Vector128.Create(ExponentMask);
         var missed = Vector128.Equals(raw.AsUInt32() & mask, mask);
         if (!numbers.IsEmpty)
-            Vector128.ConditionalSelect(missed.AsSingle(), fill, raw).CopyTo(numbers[index..]);
+            Vector128.ConditionalSelect((missed & filled).AsSingle(), fill, raw).CopyTo(numbers[index..]);
         if (!flags.IsEmpty)
             WriteValidityFlags4(flags, index, ~missed);
         return missed;
@@ -200,11 +204,11 @@ internal static class MathBlockSimd
 
     // Stores one row of results and returns whether the row is computed: its result is finite.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool WriteRow(float raw, int index, float fill, Span<float> numbers, Span<bool> flags)
+    internal static bool WriteRow(float raw, int index, bool isForm, float fill, Span<float> numbers, Span<bool> flags)
     {
         var finite = Math.IsFinite(raw);
         if (!numbers.IsEmpty)
-            numbers[index] = finite ? raw : fill;
+            numbers[index] = finite || !isForm ? raw : fill;
         if (!flags.IsEmpty)
             flags[index] = finite;
         return finite;
@@ -262,13 +266,15 @@ internal static class MathBlockSimd
         var whenFalse = block.Third;
         var numbers = block.Numbers;
         var flags = block.Flags;
+        var isForm = block.IsForm;
         var fill = block.Fill;
         var count = block.Rows;
         var index = 0;
         var computed = true;
-        if (UseBlocks && count >= BlockWidth && whenTrue.IsColumn && whenFalse.IsColumn)
+        if (UseBlocks && count >= BlockWidth && !block.ArgumentsMayFail && whenTrue.IsColumn && whenFalse.IsColumn)
         {
             var fillBlock = Vector128.Create(fill);
+            var filled = isForm ? Vector128<uint>.AllBitsSet : Vector128<uint>.Zero;
             var missed = Vector128<uint>.Zero;
             for (; index <= count - BlockWidth; index += BlockWidth)
             {
@@ -281,14 +287,14 @@ internal static class MathBlockSimd
                     set.AsSingle(),
                     Vector128.Create<float>(whenTrue.Numbers[index..]),
                     Vector128.Create<float>(whenFalse.Numbers[index..]));
-                missed |= WriteBlock(raw, index, fillBlock, numbers, flags);
+                missed |= WriteBlock(raw, index, filled, fillBlock, numbers, flags);
             }
 
             computed = missed == Vector128<uint>.Zero;
         }
 
         for (; index < count; index++)
-            computed &= WriteRow(condition[index] ? whenTrue[index] : whenFalse[index], index, fill, numbers, flags);
+            computed &= WriteRow(condition[index] ? whenTrue[index] : whenFalse[index], index, isForm, fill, numbers, flags);
         return computed;
     }
 

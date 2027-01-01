@@ -49,8 +49,14 @@ internal ref struct MathBlockRowBlock
     internal MathBlockRowArgument Second { get; set; }
     internal MathBlockRowArgument Third { get; set; }
 
-    // Written where a row isn't computed.
+    // An elementwise form: takes the fill where a row isn't computed. A vector operation keeps its raw result.
+    internal bool IsForm { get; set; }
+
+    // Written where a form's row isn't computed.
     internal float Fill { get; set; }
+
+    // An argument comes from a step that failed in this block, so it can hold infinities and NaN.
+    internal bool ArgumentsMayFail { get; set; }
 
     // The result; empty if only the flags are wanted.
     internal Span<float> Numbers { get; set; }
@@ -130,6 +136,7 @@ internal static class MathBlockRowKernels
         var first = block.First;
         var numbers = block.Numbers;
         var flags = block.Flags;
+        var isForm = block.IsForm;
         var fill = block.Fill;
         var count = block.Rows;
         var computed = true;
@@ -139,11 +146,11 @@ internal static class MathBlockRowKernels
             try
             {
                 for (; row < count; row++)
-                    computed &= MathBlockSimd.WriteRow(function.Apply(first[row]), row, fill, numbers, flags);
+                    computed &= MathBlockSimd.WriteRow(function.Apply(first[row]), row, isForm, fill, numbers, flags);
             }
             catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
             {
-                computed = MathBlockSimd.WriteRow(float.NaN, row, fill, numbers, flags);
+                computed = MathBlockSimd.WriteRow(float.NaN, row, isForm, fill, numbers, flags);
                 row++;
             }
         }
@@ -157,6 +164,7 @@ internal static class MathBlockRowKernels
         var second = block.Second;
         var numbers = block.Numbers;
         var flags = block.Flags;
+        var isForm = block.IsForm;
         var fill = block.Fill;
         var count = block.Rows;
         var computed = true;
@@ -166,11 +174,11 @@ internal static class MathBlockRowKernels
             try
             {
                 for (; row < count; row++)
-                    computed &= MathBlockSimd.WriteRow(function(first[row], second[row]), row, fill, numbers, flags);
+                    computed &= MathBlockSimd.WriteRow(function(first[row], second[row]), row, isForm, fill, numbers, flags);
             }
             catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
             {
-                computed = MathBlockSimd.WriteRow(float.NaN, row, fill, numbers, flags);
+                computed = MathBlockSimd.WriteRow(float.NaN, row, isForm, fill, numbers, flags);
                 row++;
             }
         }
@@ -186,6 +194,7 @@ internal static class MathBlockRowKernels
             var third = block.Third;
             var numbers = block.Numbers;
             var flags = block.Flags;
+            var isForm = block.IsForm;
             var fill = block.Fill;
             var domain = block.Domain;
             var count = block.Rows;
@@ -196,11 +205,11 @@ internal static class MathBlockRowKernels
                 try
                 {
                     for (; row < count; row++)
-                        computed &= MathBlockSimd.WriteRow(function(first[row], second[row], third[row], domain), row, fill, numbers, flags);
+                        computed &= MathBlockSimd.WriteRow(function(first[row], second[row], third[row], domain), row, isForm, fill, numbers, flags);
                 }
                 catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
                 {
-                    computed = MathBlockSimd.WriteRow(float.NaN, row, fill, numbers, flags);
+                    computed = MathBlockSimd.WriteRow(float.NaN, row, isForm, fill, numbers, flags);
                     row++;
                 }
             }
@@ -229,7 +238,8 @@ internal static class MathBlockRowKernels
     // A column of bases is raised on whole vectors; one base for all rows takes the scalar function.
     private static bool Power(in MathBlockRowBlock block)
     {
-        if (!block.First.IsColumn)
+        // The whole-vector power takes finite bases only.
+        if (!block.First.IsColumn || block.ArgumentsMayFail)
             return Binary(MathBlockScalar.Power, in block);
         var results = Results(in block);
         var bases = block.First.Numbers[..results.Length];
@@ -248,7 +258,7 @@ internal static class MathBlockRowKernels
     {
         var computed = true;
         for (var row = 0; row < results.Length; row++)
-            computed &= MathBlockSimd.WriteRow(results[row], row, block.Fill, block.Numbers, block.Flags);
+            computed &= MathBlockSimd.WriteRow(results[row], row, block.IsForm, block.Fill, block.Numbers, block.Flags);
         return computed;
     }
 

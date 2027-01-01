@@ -189,6 +189,13 @@ public sealed class MathBlockOperation
         return typeResolver(types);
     }
 
+    // The type rule of an evaluation, for a row program, which applies it before its rows run.
+    internal MathBlockType ResolveEvaluationType(MathBlockType[] types)
+    {
+        RequireArity(types.Length);
+        return typeResolver(types);
+    }
+
     /// <summary>Evaluates the operation with positional input values.</summary>
     public MathBlockValue Evaluate(params MathBlockValue[] inputs) => Evaluate((IReadOnlyList<MathBlockValue>)inputs);
 

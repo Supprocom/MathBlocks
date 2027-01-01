@@ -3,8 +3,8 @@ using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks;
 
-// The pointwise operations a fused expression evaluates per row. Each CoreCLR row function is the per-element
-// function the operation's own evaluator maps over its vector, and each CUDA expression is the per-element code of
+// The pointwise operations a row program and a fused expression evaluate per row. Each CoreCLR row kernel is the one
+// the operation's own evaluator runs over its vector, and each CUDA expression is the per-element code of
 // the operation's case in its family dispatcher, with the same device functions and rounding intrinsics.
 internal static class MathBlockFusedOperations
 {
@@ -69,50 +69,19 @@ internal static class MathBlockFusedOperations
     public static bool TryResolve(string identity, [NotNullWhen(true)] out MathBlockFusedOperation? operation) =>
         byIdentity.TryGetValue(identity, out operation);
 
-    public static float EvaluateNumber(MathBlockFusedOpcode opcode, float first, float second) => opcode switch
-    {
-        // Each case is the function the operation's CoreCLR evaluator applies to every element.
-        MathBlockFusedOpcode.VectorAbsolute => Math.Abs(first),
-        MathBlockFusedOpcode.VectorAddScalar => first + second,
-        MathBlockFusedOpcode.VectorAdd => MathBlockScalar.Add(first, second),
-        MathBlockFusedOpcode.VectorSubtract => MathBlockScalar.Subtract(first, second),
-        MathBlockFusedOpcode.VectorMultiply => MathBlockScalar.Multiply(first, second),
-        MathBlockFusedOpcode.VectorDivide => MathBlockScalar.Divide(first, second),
-        MathBlockFusedOpcode.VectorScale => first * second,
-        MathBlockFusedOpcode.VectorSign => Math.Sign(first),
-        MathBlockFusedOpcode.VectorPositivePart => Math.Max(first, 0f),
-        MathBlockFusedOpcode.VectorSquare => first * first,
-        MathBlockFusedOpcode.VectorSquareRoot => Math.Sqrt(first),
-        MathBlockFusedOpcode.VectorExponential => MathBlockScalar.Exponential(first),
-        MathBlockFusedOpcode.VectorNaturalLogarithm => MathBlockScalar.NaturalLogarithm(first),
-        MathBlockFusedOpcode.VectorPower => MathBlockScalar.Power(first, second),
-        _ => throw new InvalidOperationException($"Fused opcode '{opcode}' does not produce a number.")
-    };
+    // Whether the operation is the one of the standard catalog. Every operation in the table is in that catalog, which a
+    // test verifies, so the lookup finds it.
+    public static bool IsStandard(MathBlockOperation operation) =>
+        ReferenceEquals(MathBlockCatalog.Standard.Get(operation.Identifier, operation.Version), operation);
 
-    public static bool EvaluateFlag(MathBlockFusedOpcode opcode, float first, float second) => opcode switch
-    {
-        MathBlockFusedOpcode.VectorEqual => first == second,
-        MathBlockFusedOpcode.VectorLessThan => first < second,
-        MathBlockFusedOpcode.VectorGreaterThan => first > second,
-        _ => throw new InvalidOperationException($"Fused opcode '{opcode}' does not compare numbers.")
-    };
-
-    public static bool EvaluateLogic(MathBlockFusedOpcode opcode, bool first, bool second) => opcode switch
-    {
-        MathBlockFusedOpcode.BooleanVectorAnd => first && second,
-        MathBlockFusedOpcode.BooleanVectorOr => first || second,
-        MathBlockFusedOpcode.BooleanVectorXor => first ^ second,
-        MathBlockFusedOpcode.BooleanVectorNot => !first,
-        _ => throw new InvalidOperationException($"Fused opcode '{opcode}' is not a Boolean operation.")
-    };
-
-    public static float EvaluateProjection(MathBlockFusedOpcode opcode, Complex value) => opcode switch
-    {
-        MathBlockFusedOpcode.ComplexVectorReal => value.Real,
-        MathBlockFusedOpcode.ComplexVectorImaginary => value.Imaginary,
-        MathBlockFusedOpcode.ComplexVectorMagnitude => MathBlockComplex.Magnitude(value),
-        _ => throw new InvalidOperationException($"Fused opcode '{opcode}' is not a complex projection.")
-    };
+    // The entry of an operation that runs as a step of a row program, or null. A caller's own operation under a standard
+    // identity is not one, and neither is an operation with complex numbers.
+    public static MathBlockFusedOperation? FindRowOperation(MathBlockOperation operation) =>
+        byIdentity.TryGetValue(operation.Identity, out var row) &&
+        row.Result != Complex && Array.IndexOf(row.Arguments, Complex) < 0 &&
+        IsStandard(operation)
+            ? row
+            : null;
 
     // The CUDA expression for one row. Arguments are register names; the expressions mirror the per-element code
     // of the operation's dispatcher case (Vector cases 0-57, Complex cases 14-17).

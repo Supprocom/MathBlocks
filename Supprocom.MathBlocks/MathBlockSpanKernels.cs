@@ -173,7 +173,7 @@ internal static partial class MathBlockSpanKernels
     // The rows that the row kernels take at a time where the flags are turned into numbers.
     private const int FlagRun = 1024;
 
-    // A vector operation with a number for each row. It is invalid as a whole when one row is not computed; that row holds NaN.
+    // A vector operation with a number for each row. It is invalid as a whole when one row is not computed.
     private static SpanEvaluator VectorNumbers(string scalarIdentity)
     {
         var kernel = MathBlockRowKernels.For(scalarIdentity);
@@ -187,7 +187,6 @@ internal static partial class MathBlockSpanKernels
                 First = MathBlockRowArgument.Of(inputs[0]),
                 Second = inputs.Length > 1 ? MathBlockRowArgument.Of(inputs[1]) : default,
                 Third = inputs.Length > MathBlockSampleSizes.Pair ? MathBlockRowArgument.Of(inputs[MathBlockSampleSizes.Pair]) : default,
-                Fill = float.NaN,
                 Numbers = context.Output(output, rows),
                 Domain = context
             };
@@ -301,6 +300,7 @@ internal static partial class MathBlockSpanKernels
                     First = first,
                     Second = second,
                     Third = third,
+                    IsForm = true,
                     Fill = inputs[arity].AsScalar(),
                     Numbers = output[..count],
                     Flags = flags,
@@ -318,6 +318,7 @@ internal static partial class MathBlockSpanKernels
                     First = first.Slice(start, length),
                     Second = arity > 1 ? second.Slice(start, length) : default,
                     Third = arity > MathBlockSampleSizes.Pair ? third.Slice(start, length) : default,
+                    IsForm = true,
                     Flags = run[..length],
                     Domain = context
                 });

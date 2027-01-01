@@ -152,6 +152,13 @@ public readonly struct MathBlockValue
             reference: new MathBlockVector(values, takeOwnership: true));
     }
 
+    // A vector whose values a row kernel has already found finite.
+    internal static MathBlockValue ComputedVector(float[] values, MathBlockUnit unit) =>
+        new(MathBlockType.Vector(unit, values.Length), true, null, reference: new MathBlockVector(values, takeOwnership: true));
+
+    // Stands for a row result of a known type while a row program has not yet run.
+    internal static MathBlockValue Pending(MathBlockType type) => new(type, true, null);
+
     internal static MathBlockValue Vector(float[] values, MathBlockUnit unit, bool takeOwnership) =>
         MathBlockSimd.AllFinite(values)
             ? new(MathBlockType.Vector(unit, values.Length), true, null,

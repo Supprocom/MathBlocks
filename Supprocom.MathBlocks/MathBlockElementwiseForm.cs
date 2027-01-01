@@ -24,6 +24,9 @@ internal sealed class MathBlockElementwiseForm
 
     internal MathBlockOperation Source => source;
 
+    // The row kernel of the source.
+    internal MathBlockRowKernel Kernel => kernel ??= MathBlockRowKernels.For(source);
+
     internal MathBlockTypeResolver FormTypeResolver { get; }
 
     internal MathBlockTypeResolver ValidityTypeResolver { get; }
@@ -261,12 +264,12 @@ internal sealed class MathBlockElementwiseForm
             return;
         }
 
-        kernel ??= MathBlockRowKernels.For(source);
-        kernel(new MathBlockRowBlock
+        Kernel(new MathBlockRowBlock
         {
             First = Argument(v0, c0),
             Second = Argument(v1, c1),
             Third = Argument(v2, c2),
+            IsForm = true,
             Fill = fill,
             Numbers = values,
             Flags = valid,
@@ -276,15 +279,4 @@ internal sealed class MathBlockElementwiseForm
 
     private static MathBlockRowArgument Argument(MathBlockVector? vector, float number) =>
         vector is null ? new MathBlockRowArgument(number) : new MathBlockRowArgument(vector.Span);
-
-    // One row: the source operation's own CoreCLR evaluation on the row's scalar arguments. Kept for fused-expression
-    // row evaluation and row-reference tests.
-    internal bool EvaluateRow(MathBlockValue[] rowInputs, out float value) => EvaluateRow(rowInputs, out value, MathBlockDomainContext.Default);
-
-    internal bool EvaluateRow(MathBlockValue[] rowInputs, out float value, MathBlockDomainContext domain)
-    {
-        var result = source.Evaluate(rowInputs, domain);
-        value = result.IsValid ? result.AsScalar() : 0f;
-        return result.IsValid;
-    }
 }
