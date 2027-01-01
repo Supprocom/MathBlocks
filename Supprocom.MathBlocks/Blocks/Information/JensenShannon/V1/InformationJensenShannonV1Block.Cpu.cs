@@ -7,7 +7,6 @@ public static partial class MathBlockProbability
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         var middle = new float[left.Count];
         for (var index = 0; index < middle.Length; index++)
             middle[index] = (left[index] + right[index]) / 2f;

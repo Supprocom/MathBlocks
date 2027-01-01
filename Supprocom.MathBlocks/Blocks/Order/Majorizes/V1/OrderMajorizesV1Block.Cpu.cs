@@ -8,7 +8,6 @@ public static partial class MathBlockAdvanced
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         var leftSorted = MathBlockCollectionPrimitives.SortedCopy(
             left,
             MathBlockCollectionPrimitives.CompareDoubleDescending);

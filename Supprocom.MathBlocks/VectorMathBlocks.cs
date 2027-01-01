@@ -31,8 +31,7 @@ public static partial class MathBlockVectorMath
         Func<float, float, float> function,
         BlockZip block)
     {
-        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
-        if (left is MathBlockVector leftVector && right is MathBlockVector rightVector)
+        if (left is MathBlockVector leftVector && right is MathBlockVector rightVector && rightVector.Count >= leftVector.Count)
         {
             var result = new float[leftVector.Count];
             block(leftVector.Span, rightVector.Span, result);
@@ -65,7 +64,6 @@ public static partial class MathBlockVectorMath
         IReadOnlyList<float> right,
         Func<float, float, bool> function)
     {
-        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         var result = new bool[left.Count];
         for (var index = 0; index < result.Length; index++)
             result[index] = function(left[index], right[index]);
