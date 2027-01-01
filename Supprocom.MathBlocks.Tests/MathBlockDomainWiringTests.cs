@@ -78,7 +78,6 @@ public sealed class MathBlockDomainWiringTests
         yield return new("vector.linspace@1", [MathBlockValue.Scalar(0f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(11f)], new() { MaximumGeneratedVectorLength = 10 });
         yield return new("combinatorics.nonempty-subset-sums@1", Ones(5), new() { MaximumExplicitSubsetSize = 4 });
         yield return new("matrix.principal-minors@1", [MathBlockValue.Matrix(Square(4, 1f))], new() { MaximumExplicitSubsetSize = 3 });
-        yield return new("transport.minimum-assignment@1", [MathBlockValue.Matrix(Square(4, 1f))], new() { MaximumExplicitSubsetSize = 3 });
         yield return new("capacity.is-submodular@1", [MathBlockValue.Vector(Enumerable.Range(0, 16).Select(mask => MathF.Sqrt(int.PopCount(mask))))], new() { MaximumSubmodularSetFunctionValues = 8 });
         yield return new("cooperative.shapley-values@1", [MathBlockValue.Vector(Enumerable.Range(0, 16).Select(mask => (float)int.PopCount(mask)))], new() { MaximumShapleyCoalitionValues = 8 });
         yield return new("capacity.choquet-integral@1", [MathBlockValue.Vector([1f, 2f, 3f]), MathBlockValue.Vector(Enumerable.Range(0, 8).Select(mask => int.PopCount(mask) / 3f))], new() { MaximumChoquetPlayerCount = 2 });
@@ -337,8 +336,8 @@ public sealed class MathBlockDomainWiringTests
 
         var assignment = MathBlockCudaDeviceModule.GetOperation("transport.minimum-assignment@1");
         MathBlockValue[] costs = [MathBlockValue.Matrix(Square(21, 1f))];
-        Assert.Equal(2 * (1 << 21) * 8, assignment.PlanCUDA(costs, new MathBlockDomainOptions { MaximumExplicitSubsetSize = 21 }, 128).ScratchBytes);
-        Assert.Equal(0, assignment.PlanCUDA(costs, MathBlockDomainOptions.Default, 128).ScratchBytes);
+        // Six arrays of rows + 1 four-byte values, whatever the subset limit.
+        Assert.Equal(6 * 22 * 4, assignment.PlanCUDA(costs, MathBlockDomainOptions.Default, 128).ScratchBytes);
     }
 
     /// <summary>Verifies the operation contract evaluates on CoreCLR under the domain options the device source is built with.</summary>

@@ -13,7 +13,7 @@ public sealed class MathBlockTrigonometricTimingTests(ITestOutputHelper output)
 
     /// <summary>
     /// Reports the nanoseconds per row of the new and the old sine, cosine and tangent over the classes typical (|x| &lt; 10), large (1e3 to 1e6),
-    /// near-bound (2^23 to 2^24), out-of-domain (above 2^24) and a mixed series, and asserts the worst in-domain class of the new implementation is at
+    /// near-bound (2^23 to 2^24), beyond 2^24 and a mixed series, and asserts the worst in-domain class of the new implementation is at
     /// most twice the median class: the cost is flat in |x|. Writes a tab-separated table to the path in MATHBLOCKS_TRIG_TIMING_TSV when it is set.
     /// The numbers are indicative on a loaded machine.
     /// </summary>
@@ -33,7 +33,7 @@ public sealed class MathBlockTrigonometricTimingTests(ITestOutputHelper output)
             ("typical", true, Enumerable.Range(0, Rows).Select(_ => Draw(0, 10, false)).ToArray()),
             ("large", true, Enumerable.Range(0, Rows).Select(_ => Draw(3, 6, true)).ToArray()),
             ("near-bound", true, Enumerable.Range(0, Rows).Select(_ => Draw(8_388_608, 16_777_216, false)).ToArray()),
-            ("out-of-domain", false, Enumerable.Range(0, Rows).Select(_ => Draw(7.3, 38, true)).ToArray()),
+            ("beyond-2^24", true, Enumerable.Range(0, Rows).Select(_ => Draw(7.3, 38, true)).ToArray()),
         };
         var mixed = new float[Rows];
         for (var index = 0; index < Rows; index++)

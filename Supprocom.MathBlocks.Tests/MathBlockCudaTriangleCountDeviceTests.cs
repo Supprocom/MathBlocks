@@ -59,7 +59,7 @@ public sealed class MathBlockCudaTriangleCountDeviceTests
         Assert.True(MathBlockDomainWiringTests.Same(coreclr, cuda));
     }
 
-    /// <summary>Verifies the first complete graph whose count does not fit int. It takes billions of steps on one device thread, so it is also in a category of its own.</summary>
+    /// <summary>Verifies the first complete graph whose count does not fit int, which has a value. It takes billions of steps on one device thread, so it is also in a category of its own.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     [Trait("Category", "CudaDeviceOnce")]
@@ -69,7 +69,8 @@ public sealed class MathBlockCudaTriangleCountDeviceTests
 
         var (coreclr, cuda) = Run(CompleteGraph(2346));
 
-        Assert.False(coreclr.IsValid);
+        // 2346 choose 3.
+        Assert.Equal((float)2_149_201_880L, coreclr.AsScalar());
         Assert.True(MathBlockDomainWiringTests.Same(coreclr, cuda));
     }
 

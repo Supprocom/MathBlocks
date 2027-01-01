@@ -31,7 +31,6 @@ public sealed class MathBlockInvalidStateTests
             ["path.hysteresis/equal-thresholds"] = ("path.hysteresis@1", () => [Vector(-2f, 0f, 2f, 0f, -2f), Scalar(1f), Scalar(1f)]),
             ["survival.discrete-hazard/not-a-distribution"] = ("survival.discrete-hazard@1", () => [Vector(0f)]),
             ["survival.product-limit/empty-events"] = ("survival.product-limit@1", () => [Vector(), Vector(4f, 3f)]),
-            ["transport.minimum-assignment/too-large"] = ("transport.minimum-assignment@1", () => [MathBlockValue.Matrix(new MathBlockMatrix(21, 21, Enumerable.Range(0, 441).Select(value => (float)(value % 7))))]),
             ["transport.monotone-coupling/empty-source"] = ("transport.monotone-coupling@1", () => [Vector(), Vector(0.5f, 0.5f)]),
             ["vector.gather/index-outside"] = ("vector.gather@1", () => [Vector(), Vector(3f, 1f)]),
             ["transform.haar/not-a-power-of-two"] = ("transform.haar@1", () => [Vector(1f, 2f, 3f)]),

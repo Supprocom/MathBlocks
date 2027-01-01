@@ -9,7 +9,7 @@ using static Supprocom.MathBlocks.Tests.MathBlockElementwiseTestSupport;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// Verifies sine, cosine and tangent on the domain |x| &lt;= 2^24: the constants of the reduction by quarter turns, the accuracy against the
+/// Verifies sine, cosine and tangent, mostly on |x| &lt;= 2^24: the constants of the reduction by quarter turns, the accuracy against the
 /// double-precision library sine over every float from 2^20 to 2^24 and a million random floats, the NaN and invalid result beyond the bound, and
 /// the agreement with the sine and cosine of the reduction by octants where that reduction is exact.
 /// </summary>
@@ -167,12 +167,11 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
 
         stats.Report(output);
         Assert.True(stats.WorstBoundRatio <= 1.0, $"The tangent error exceeds the bound derived from the sine and cosine bounds (ratio {stats.WorstBoundRatio}).");
-        Assert.True(float.IsNaN(MathBlockScalar.Tangent(Limit * 2f)));
     }
 
-    /// <summary>Verifies 2^24 is valid and the next float is NaN, for sine, cosine and tangent and for the negatives; NaN, the infinities and the largest floats are NaN.</summary>
+    /// <summary>Verifies 2^24, the next float and the largest floats have values, for sine, cosine and tangent and for the negatives; NaN and the infinities are NaN.</summary>
     [Fact]
-    public void TheBoundIsInclusiveAndEverythingBeyondItIsNaN()
+    public void EveryFiniteValueHasAResult()
     {
         var beyond = float.BitIncrement(Limit);
         Assert.Equal(16_777_218f, beyond);
@@ -183,18 +182,14 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
             Assert.True(float.IsFinite(MathBlockScalar.Sine(inside)));
             Assert.True(float.IsFinite(MathBlockScalar.Cosine(inside)));
             Assert.True(float.IsFinite(MathBlockScalar.Tangent(inside)));
-            Assert.True(float.IsNaN(MathBlockScalar.Sine(outside)));
-            Assert.True(float.IsNaN(MathBlockScalar.Cosine(outside)));
-            Assert.True(float.IsNaN(MathBlockScalar.Tangent(outside)));
+            Assert.True(float.IsFinite(MathBlockScalar.Sine(outside)));
+            Assert.True(float.IsFinite(MathBlockScalar.Cosine(outside)));
+            Assert.True(float.IsFinite(MathBlockScalar.Tangent(outside)));
             Assert.True(Math.Abs(Math.Sin(inside) - MathBlockScalar.Sine(inside)) <= AbsoluteBound);
             Assert.True(Math.Abs(Math.Cos(inside) - MathBlockScalar.Cosine(inside)) <= AbsoluteBound);
         }
 
-        foreach (var value in new[]
-                 {
-                     float.NaN, float.PositiveInfinity, float.NegativeInfinity, float.MaxValue, -float.MaxValue, 1e30f, -1e30f, 1e9f, -1e9f,
-                     1e7f * 3f, -1e7f * 3f
-                 })
+        foreach (var value in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
         {
             Assert.True(float.IsNaN(MathBlockScalar.Sine(value)), $"sine {value:R}");
             Assert.True(float.IsNaN(MathBlockScalar.Cosine(value)), $"cosine {value:R}");
@@ -211,13 +206,13 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
 
     /// <summary>
     /// Verifies the bound through the scalar operations, the elementwise forms with their per-row validity siblings, and the dispatch module's CoreCLR
-    /// evaluation: 2^24 is valid, the next float, NaN, the infinities and the largest floats are invalid, and the same rows agree on every path.
+    /// evaluation: every finite float is valid, NaN and the infinities are invalid, and the same rows agree on every path.
     /// </summary>
     [Theory]
     [InlineData("sine")]
     [InlineData("cosine")]
     [InlineData("tangent")]
-    public void TheBoundHoldsThroughTheOperationsTheFormsAndTheDispatchModule(string name)
+    public void EveryPathAgreesOnWhichRowsAreValid(string name)
     {
         var source = $"scalar.{name}";
         var rows = new[]
@@ -225,7 +220,7 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
             0.5f, -0.5f, Limit, -Limit, float.BitIncrement(Limit), -float.BitIncrement(Limit), float.NaN, float.PositiveInfinity,
             float.NegativeInfinity, float.MaxValue, -float.MaxValue, 1e9f, 16_777_215f, 3e7f
         };
-        var expectedValid = new[] { true, true, true, true, false, false, false, false, false, false, false, false, true, false };
+        var expectedValid = new[] { true, true, true, true, true, true, false, false, false, true, true, true, true, true };
         var fill = MathBlockValue.Scalar(-777f);
         var operation = MathBlockCatalog.Standard.Get(source);
         var contract = Cuda.MathBlockCudaDeviceModule.GetOperation($"{source}@1");

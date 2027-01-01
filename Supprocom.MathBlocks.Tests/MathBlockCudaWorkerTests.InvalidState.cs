@@ -369,7 +369,6 @@ public sealed partial class MathBlockCudaWorkerTests
             ["information.conditional-mutual-information/state-counts"] = () => SampleWithScalarIncremented("information.conditional-mutual-information", 1),
             ["matrix.reshape/shape"] = () => SampleWithScalarIncremented("matrix.reshape", 1),
             ["matrix.principal-minors/21-rows"] = () => Standalone("matrix.principal-minors", Diagonal(21)),
-            ["transport.minimum-assignment/21-rows"] = () => Standalone("transport.minimum-assignment", Diagonal(21)),
             // An iteration count is capped at 10,000, as for graph.page-rank and transport.sinkhorn-coupling.
             ["markov.stationary-distribution/10000-iterations"] = () => SampleWithIterations("markov.stationary-distribution", 10_000f),
             ["markov.stationary-distribution/10001-iterations"] = () => SampleWithIterations("markov.stationary-distribution", 10_001f),

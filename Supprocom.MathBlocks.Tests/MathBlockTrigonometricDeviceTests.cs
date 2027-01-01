@@ -14,7 +14,7 @@ public sealed class MathBlockTrigonometricDeviceTests
 
     /// <summary>
     /// Verifies the elementwise form (rows outside the domain take the fill) and its validity sibling give the CoreCLR bits and flags on the class matrix
-    /// followed by a dense sample of about 2^22 values: for the trigonometric functions an even grid and random floats over [-2^24, 2^24]; for the
+    /// followed by a dense sample of about 2^22 values: for the trigonometric functions an even grid and random floats over [-2^24, 2^24] and beyond; for the
     /// hyperbolic tangent a grid over [-110, 110]; for the hyperbolic sine and cosine a grid over [-90, 90] and random floats of +-[80, 90]; for the log-gamma a grid over [-1000, 1000] and random floats of every exponent.
     /// </summary>
     [Theory]
@@ -119,13 +119,20 @@ public sealed class MathBlockTrigonometricDeviceTests
                     rows.Add(BitConverter.Int32BitsToSingle(random.Next(1, 0x7f80_0000)) * (random.Next(2) == 0 ? 1f : -1f));
                 break;
             default:
-                // A grid of step 16 over [-2^24, 2^24] (exact floats), then random floats of every exponent up to 2^24.
+                // A grid of step 16 over [-2^24, 2^24] (exact floats), then random floats of every exponent up to 2^24 and beyond it.
                 for (var index = 0; index < count / 2; index++)
                     rows.Add(-Limit + index * 16f);
                 for (var index = 0; index < count / 2; index++)
                 {
                     var x = BitConverter.Int32BitsToSingle((random.Next(1, 152) << 23) | random.Next(0, 1 << 23));
                     rows.Add(random.Next(2) == 0 ? Math.Min(x, Limit) : -Math.Min(x, Limit));
+                }
+
+                // Random floats of every exponent beyond 2^24.
+                for (var index = 0; index < count / 2; index++)
+                {
+                    var x = BitConverter.Int32BitsToSingle(random.Next(BitConverter.SingleToInt32Bits(Limit), 0x7f80_0000));
+                    rows.Add(random.Next(2) == 0 ? x : -x);
                 }
 
                 break;
