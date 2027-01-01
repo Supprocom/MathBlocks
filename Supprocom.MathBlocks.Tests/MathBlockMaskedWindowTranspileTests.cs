@@ -28,6 +28,7 @@ public sealed class MathBlockMaskedWindowTranspileTests
 
     /// <summary>Verifies the core transpiles and the transpiled source compiles to PTX without a device.</summary>
     [Fact]
+    [Trait("Category", "PtxAllowList")]
     public void CoreTranspilesAndCompilesWithNvrtc()
     {
         var directory = Path.Combine(Path.GetTempPath(), "masked-window-" + Guid.NewGuid().ToString("N"));
