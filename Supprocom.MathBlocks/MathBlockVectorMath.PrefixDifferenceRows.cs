@@ -45,6 +45,31 @@ public static partial class MathBlockVectorMath
     [ThreadStatic]
     private static int[]? prefixLastGapScratch;
 
+    // Which outputs the block loop writes. Each is a struct, so the loop is compiled once for each and has no branch for it.
+    private interface IPrefixOutput
+    {
+        static abstract bool WritesValues { get; }
+        static abstract bool WritesValid { get; }
+    }
+
+    private readonly struct ValuesOnly : IPrefixOutput
+    {
+        public static bool WritesValues => true;
+        public static bool WritesValid => false;
+    }
+
+    private readonly struct ValidOnly : IPrefixOutput
+    {
+        public static bool WritesValues => false;
+        public static bool WritesValid => true;
+    }
+
+    private readonly struct ValuesAndValid : IPrefixOutput
+    {
+        public static bool WritesValues => true;
+        public static bool WritesValid => true;
+    }
+
     // The mask of four rows, as four bool bytes.
     private static uint[] BuildPrefixValidityPatterns()
     {
@@ -641,11 +666,11 @@ public static partial class MathBlockVectorMath
         if (MathBlockSimd.UseBlocks && tileLast - tileFirst + 1 >= MathBlockSimd.BlockWidth)
         {
             if (outValid.IsEmpty)
-                row = PrefixRowsBlocksValuesOnly(prefix, prefixScaled, segment, lastGap, outValues, row, tileLast - MathBlockSimd.BlockWidth + 1, start, end, lowReach, highReach, fill);
+                row = PrefixRowsBlocks<ValuesOnly>(prefix, prefixScaled, segment, lastGap, outValues, default, row, tileLast - MathBlockSimd.BlockWidth + 1, start, end, lowReach, highReach, fill);
             else if (outValues.IsEmpty)
-                row = PrefixRowsBlocksValidOnly(prefix, prefixScaled, segment, lastGap, outValid, row, tileLast - MathBlockSimd.BlockWidth + 1, start, end, lowReach, highReach);
+                row = PrefixRowsBlocks<ValidOnly>(prefix, prefixScaled, segment, lastGap, default, outValid, row, tileLast - MathBlockSimd.BlockWidth + 1, start, end, lowReach, highReach, fill);
             else
-                row = PrefixRowsBlocksBoth(prefix, prefixScaled, segment, lastGap, outValues, outValid, row, tileLast - MathBlockSimd.BlockWidth + 1, start, end, lowReach, highReach, fill);
+                row = PrefixRowsBlocks<ValuesAndValid>(prefix, prefixScaled, segment, lastGap, outValues, outValid, row, tileLast - MathBlockSimd.BlockWidth + 1, start, end, lowReach, highReach, fill);
         }
 
         if (row <= tileLast)
@@ -689,92 +714,7 @@ public static partial class MathBlockVectorMath
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static int PrefixRowsBlocksValuesOnly(
-        float[] prefix,
-        byte[] prefixScaled,
-        int[] segment,
-        int[] lastGap,
-        Span<float> result,
-        int row,
-        int lastBlock,
-        int start,
-        int end,
-        int lowReach,
-        int highReach,
-        float fill)
-    {
-        ref var prefixRef = ref MemoryMarshal.GetArrayDataReference(prefix);
-        ref var scaledRef = ref MemoryMarshal.GetArrayDataReference(prefixScaled);
-        ref var segmentRef = ref MemoryMarshal.GetArrayDataReference(segment);
-        ref var gapRef = ref MemoryMarshal.GetArrayDataReference(lastGap);
-        ref var resultRef = ref MemoryMarshal.GetReference(result);
-        var fillBlock = Vector128.Create(fill);
-        var exponent = Vector128.Create(0x7f80_0000u);
-        var lanes = Vector128.Create(0, 1, 2, 3);
-        for (; row <= lastBlock; row += MathBlockSimd.BlockWidth)
-        {
-            var low = row + start;
-            var high1 = row + end + 1;
-            var after = Vector128.LoadUnsafe(ref prefixRef, (nuint)high1);
-            var beforeRaw = Vector128.LoadUnsafe(ref prefixRef, (nuint)low);
-            var continues = Vector128.Equals(Vector128.LoadUnsafe(ref segmentRef, (nuint)low), Vector128.LoadUnsafe(ref segmentRef, (nuint)(low + 1)));
-            var inRange = Vector128.Equals(Vector128.LoadUnsafe(ref segmentRef, (nuint)(row + lowReach + 1)), Vector128.LoadUnsafe(ref segmentRef, (nuint)(row + highReach + 1)))
-                & Vector128.LessThan(Vector128.LoadUnsafe(ref gapRef, (nuint)(row + end)), Vector128.Create(low) + lanes);
-            var afterSc = MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref scaledRef, high1));
-            var beforeSc = MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref scaledRef, low));
-            var difference = ComputePrefixDiff4(after, beforeRaw, continues, afterSc, beforeSc);
-            var finite = ~Vector128.Equals(difference.AsUInt32() & exponent, exponent);
-            var ok = (inRange.AsUInt32() & finite).AsSingle();
-            Vector128.ConditionalSelect(ok, difference, fillBlock).StoreUnsafe(ref resultRef, (nuint)row);
-        }
-
-        return row;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static int PrefixRowsBlocksValidOnly(
-        float[] prefix,
-        byte[] prefixScaled,
-        int[] segment,
-        int[] lastGap,
-        Span<bool> valid,
-        int row,
-        int lastBlock,
-        int start,
-        int end,
-        int lowReach,
-        int highReach)
-    {
-        ref var prefixRef = ref MemoryMarshal.GetArrayDataReference(prefix);
-        ref var scaledRef = ref MemoryMarshal.GetArrayDataReference(prefixScaled);
-        ref var segmentRef = ref MemoryMarshal.GetArrayDataReference(segment);
-        ref var gapRef = ref MemoryMarshal.GetArrayDataReference(lastGap);
-        ref var validRef = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(valid));
-        ref var patterns = ref MemoryMarshal.GetArrayDataReference(PrefixValidityPatterns);
-        var exponent = Vector128.Create(0x7f80_0000u);
-        var lanes = Vector128.Create(0, 1, 2, 3);
-        for (; row <= lastBlock; row += MathBlockSimd.BlockWidth)
-        {
-            var low = row + start;
-            var high1 = row + end + 1;
-            var after = Vector128.LoadUnsafe(ref prefixRef, (nuint)high1);
-            var beforeRaw = Vector128.LoadUnsafe(ref prefixRef, (nuint)low);
-            var continues = Vector128.Equals(Vector128.LoadUnsafe(ref segmentRef, (nuint)low), Vector128.LoadUnsafe(ref segmentRef, (nuint)(low + 1)));
-            var inRange = Vector128.Equals(Vector128.LoadUnsafe(ref segmentRef, (nuint)(row + lowReach + 1)), Vector128.LoadUnsafe(ref segmentRef, (nuint)(row + highReach + 1)))
-                & Vector128.LessThan(Vector128.LoadUnsafe(ref gapRef, (nuint)(row + end)), Vector128.Create(low) + lanes);
-            var afterSc = MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref scaledRef, high1));
-            var beforeSc = MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref scaledRef, low));
-            var difference = ComputePrefixDiff4(after, beforeRaw, continues, afterSc, beforeSc);
-            var finite = ~Vector128.Equals(difference.AsUInt32() & exponent, exponent);
-            var ok = (inRange.AsUInt32() & finite).AsSingle();
-            Unsafe.WriteUnaligned(ref Unsafe.Add(ref validRef, row), Unsafe.Add(ref patterns, (int)ok.ExtractMostSignificantBits()));
-        }
-
-        return row;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static int PrefixRowsBlocksBoth(
+    private static int PrefixRowsBlocks<TOutput>(
         float[] prefix,
         byte[] prefixScaled,
         int[] segment,
@@ -788,6 +728,7 @@ public static partial class MathBlockVectorMath
         int lowReach,
         int highReach,
         float fill)
+        where TOutput : struct, IPrefixOutput
     {
         ref var prefixRef = ref MemoryMarshal.GetArrayDataReference(prefix);
         ref var scaledRef = ref MemoryMarshal.GetArrayDataReference(prefixScaled);
@@ -813,8 +754,10 @@ public static partial class MathBlockVectorMath
             var difference = ComputePrefixDiff4(after, beforeRaw, continues, afterSc, beforeSc);
             var finite = ~Vector128.Equals(difference.AsUInt32() & exponent, exponent);
             var ok = (inRange.AsUInt32() & finite).AsSingle();
-            Vector128.ConditionalSelect(ok, difference, fillBlock).StoreUnsafe(ref resultRef, (nuint)row);
-            Unsafe.WriteUnaligned(ref Unsafe.Add(ref validRef, row), Unsafe.Add(ref patterns, (int)ok.ExtractMostSignificantBits()));
+            if (TOutput.WritesValues)
+                Vector128.ConditionalSelect(ok, difference, fillBlock).StoreUnsafe(ref resultRef, (nuint)row);
+            if (TOutput.WritesValid)
+                Unsafe.WriteUnaligned(ref Unsafe.Add(ref validRef, row), Unsafe.Add(ref patterns, (int)ok.ExtractMostSignificantBits()));
         }
 
         return row;

@@ -74,7 +74,9 @@ public static partial class MathBlockVectorMath
         {
             var lastUnavailable = GrowIntScratch(ref offsetLastUnavailableScratch, length);
             FillLastUnavailable(xValid, lastUnavailable, 0, last + end + 1, -1);
-            FillReachableValidity(counts, lastUnavailable, start, end, first, last + 1, rowValid);
+            FillReachableValidity(
+                counts, ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(lastUnavailable), first + end),
+                start, end, first, last - first + 1, rowValid);
             return;
         }
 
@@ -129,7 +131,7 @@ public static partial class MathBlockVectorMath
                 ref xRef, ref xValidBytes, chunkRow + start + width, newCount, ref unavailCarry, ref running,
                 ref Unsafe.Add(ref unavailRef, width), ref Unsafe.Add(ref prefRef, width));
 
-            if (FillChunkReachableValidity(counts, ref Unsafe.Add(ref unavailRef, width - 1), start, end, chunkRow, chunkRows, rowValid))
+            if (FillReachableValidity(counts, ref Unsafe.Add(ref unavailRef, width - 1), start, end, chunkRow, chunkRows, rowValid))
             {
                 var margin = baseMargin + prefixMarginScale * FastMax(maxPrevAbs, maxNewAbs);
                 SweepAndDecideChunk(x, ref prefRef, ref scratchRef, ref flags, rowValid.Length, chunkRow, start, chunkRows, width, margin, ref decidedRows, ref bandRows);
@@ -149,25 +151,10 @@ public static partial class MathBlockVectorMath
             Interlocked.Add(ref OverflowBandRows, bandRows);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void FillReachableValidity(
-        ReadOnlySpan<float> counts,
-        int[] lastUnavailable,
-        int start,
-        int end,
-        int from,
-        int to,
-        Span<bool> rowValid)
-    {
-        var row = from;
-        if (MathBlockSimd.UseBlocks && to - from >= MathBlockSimd.BlockWidth)
-            row = ValidityBlocks(counts, lastUnavailable, start, end, row, to - MathBlockSimd.BlockWidth, rowValid);
-        if (row < to)
-            ValidityRowsScalar(counts, lastUnavailable, start, end, row, to, rowValid);
-    }
-
+    // The reach and availability flags of chunkRows rows from chunkRow on, whose spans all lie inside the series. unavailEndRef is the last
+    // unavailable row up to the end of the first row's span. Returns whether any of the rows is valid.
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static bool FillChunkReachableValidity(
+    private static bool FillReachableValidity(
         ReadOnlySpan<float> counts,
         ref int unavailEndRef,
         int start,
@@ -899,55 +886,5 @@ public static partial class MathBlockVectorMath
         }
 
         return carry;
-    }
-
-    // Rows from up to (not including) to, one at a time.
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static void ValidityRowsScalar(
-        ReadOnlySpan<float> counts,
-        int[] lastUnavailable,
-        int start,
-        int end,
-        int from,
-        int to,
-        Span<bool> rowValid)
-    {
-        var length = rowValid.Length;
-        var before = start < 0 ? -(long)start : 0L;
-        var after = end > 0 ? (long)end : 0L;
-        for (var row = from; row < to; row++)
-        {
-            var valid = false;
-            var last = row + after;
-            if (row + (long)start >= 0 && counts[row] >= before && last < length && counts[(int)last] >= after)
-                valid = lastUnavailable[(int)(row + (long)end)] < row + (long)start;
-            rowValid[row] = valid;
-        }
-    }
-
-    // Blocks of four rows from row on while the block starts at or before lastRow; returns the first row not done.
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static int ValidityBlocks(ReadOnlySpan<float> counts, int[] lastUnavailable, int start, int end, int row, long lastRow, Span<bool> rowValid)
-    {
-        var beforeVector = Vector128.Create(start < 0 ? -(float)start : 0f);
-        var after = end > 0 ? end : 0;
-        var afterVector = Vector128.Create((float)after);
-        var lanes = Vector128.Create(0, 1, 2, 3);
-        ref var countsRef = ref MemoryMarshal.GetReference(counts);
-        ref var unavailRef = ref MemoryMarshal.GetArrayDataReference(lastUnavailable);
-        ref var validRef = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(rowValid));
-        ref var patterns = ref MemoryMarshal.GetArrayDataReference(PrefixValidityPatterns);
-        for (; row <= lastRow; row += MathBlockSimd.BlockWidth)
-        {
-            var reachable = Vector128.GreaterThanOrEqual(Vector128.LoadUnsafe(ref countsRef, (nuint)row), beforeVector)
-                & Vector128.GreaterThanOrEqual(Vector128.LoadUnsafe(ref countsRef, (nuint)(row + after)), afterVector);
-            var unavailable = Vector128.LoadUnsafe(ref unavailRef, (nuint)(row + end));
-            var spanStarts = Vector128.Create(row + start) + lanes;
-            var free = Vector128.LessThan(unavailable, spanStarts);
-            var valid = reachable & free.AsSingle();
-            Unsafe.WriteUnaligned(ref Unsafe.Add(ref validRef, row), Unsafe.Add(ref patterns, (int)valid.ExtractMostSignificantBits()));
-        }
-
-        return row;
     }
 }
