@@ -11,7 +11,8 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// The window cost bar: no window operation costs more than 10 times window.vector.mean of the same width, at 12, 89 and
-/// 256, on every input class, in processor time on CoreCLR and in kernel time on the device, there on a short and a long
+/// 256, on every input class, and at 16,385 on the class "alternating", whose median jumps between two levels from row to row,
+/// in processor time on CoreCLR and in kernel time on the device, there on a short and a long
 /// series, since they keep different numbers of threads busy. Each ratio is measured in
 /// turns (mean, operation, mean) and each cost is the median of several runs after a warm-up, so that the load of the
 /// machine hits both alike. The operations are every window form of the catalog, the validity forms included. An
@@ -211,14 +212,16 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         ["window.statistics.theil-sen-slope"] = "0.7.7",
     };
 
-    private static readonly int[] Widths = [12, 89, 256];
-
     private static readonly int[] DeviceRows = [1 << 16, 1_000_000];
 
     // The last three are pairs: the row number with a random walk and with exponential growth, and noise with a sawtooth. An
     // operation on one series gets the second of the pair.
     private static readonly string[] Classes = ["noise", "trend", "ties", "constant", "heavy-tailed", "mixed", "subnormal", "extreme", "alternating", "money",
         "time-walk", "time-growth", "noise-sawtooth"];
+
+    // Each width with the input classes measured at it.
+    private static readonly (int Width, string[] Classes)[] Widths =
+        [(12, Classes), (89, Classes), (256, Classes), (16_385, ["alternating"])];
 
     /// <summary>Measures the processor time per row of every window operation against the window mean.</summary>
     [Fact]
@@ -279,17 +282,18 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         {
             var worst = 0.0;
             var cases = new List<string>();
-            foreach (var width in Widths)
+            foreach (var (width, classes) in Widths)
             {
-                if (route == CoreCLR)
+                // The wide window runs the code that the narrower ones compiled, and 80 calls of it would take long.
+                if (route == CoreCLR && classes == Classes)
                     Compile(mean, operation, width);
                 foreach (var length in lengths)
                 {
                     var widest = 0.0;
-                    var widestData = Classes[0];
+                    var widestData = classes[0];
                     var widestCost = 0.0;
                     var shown = length == Adaptive ? "adaptive" : length.ToString(CultureInfo.InvariantCulture);
-                    foreach (var label in Classes)
+                    foreach (var label in classes)
                     {
                         var before = cost(mean, width, label, length);
                         var measured = cost(operation, width, label, length);

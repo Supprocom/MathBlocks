@@ -1182,10 +1182,10 @@ internal static unsafe class WindowModule
         long least_rows = 4L * width;
         if (fair_rows < group_rows)
             group_rows = fair_rows > least_rows ? fair_rows : (least_rows < group_rows ? least_rows : group_rows);
-        ulong* local_words = stackalloc ulong[18];
+        ulong* local_words = stackalloc ulong[20];
         // MathBlockOrderStatistic.Cursors, as a literal: the translated array takes its length from the source text.
         int* cursor = stackalloc int[6];
-        bool need_counts = kind == 3 || kind == 4 || first_maximum;
+        bool need_counts = kind == 2 || kind == 3 || kind == 4 || first_maximum;
         for (long first = block * group_rows; first < ends; first += blocks * group_rows)
         {
             int rows = (int)(ends - first < group_rows ? ends - first : group_rows);
@@ -1202,8 +1202,8 @@ internal static unsafe class WindowModule
             int begin = (int)begin_long;
             int stop = rows - begin < share ? rows : begin + share;
             byte* set = pool + (int)(8L * size + lane * Supprocom.MathBlocks.MathBlockOrderStatistic.SetBytes(size));
-            int word_count = (size + 63) / 64;
-            ulong* words = word_count <= 18 ? local_words : (ulong*)set;
+            int word_count = Supprocom.MathBlocks.MathBlockRankSet.WordCount(size);
+            ulong* words = word_count <= 20 ? local_words : (ulong*)set;
             int* counts = need_counts ? (int*)((ulong*)set + word_count) : null;
             Supprocom.MathBlocks.MathBlockRankSet.Clear(words, counts, size);
             // A masked form's set holds the present values only, so members changes from row to row; without a presence
@@ -1798,7 +1798,7 @@ internal static unsafe class WindowModule
         float* samples = stackalloc float[Supprocom.MathBlocks.MathBlockPseudomedian.Samples];
         for (int index = 0; index < sample_count; index++)
             samples[index] = sorted[Supprocom.MathBlocks.MathBlockPseudomedian.Rank(index, sample_count, count)];
-        return Supprocom.MathBlocks.MathBlockPseudomedian.Value(samples, sample_count, count, sorted, null, 0, count - 1);
+        return Supprocom.MathBlocks.MathBlockPseudomedian.Value(samples, sample_count, count, sorted, null, 0, 0, count - 1);
     }
 
     // Thread 0 writes the output header; the other threads only write rows.
