@@ -124,6 +124,34 @@ public sealed class MathBlockOpenMathErrorOrderTests
         AssertCode(Change(matrixText, "<OMI>1</OMI><OMI>2</OMI>|<OMI>2</OMI><OMI>2</OMI>"), MathBlockOpenMathDiagnosticCode.InvalidShape);
     }
 
+    /// <summary>Verifies each reader reports the limit of a sound document that is one character or one byte longer than it.</summary>
+    [Fact]
+    public async Task ReadersReportTheLimitThatCutsASoundDocumentAsync()
+    {
+        var text = CreateDocument();
+        var bytes = Encoding.UTF8.GetBytes(text);
+        var characterLimit = new MathBlockOpenMathImportOptions { MaximumDocumentCharacters = text.Length - 1 };
+        var byteLimit = new MathBlockOpenMathImportOptions { MaximumDocumentBytes = bytes.Length - 1 };
+
+        using var reader = new StringReader(text);
+        using var asyncReader = new StringReader(text);
+        using var stream = new MemoryStream(bytes);
+        using var asyncStream = new MemoryStream(bytes);
+
+        Assert.Equal(
+            MathBlockOpenMathDiagnosticCode.DocumentCharacterLimitExceeded,
+            MathBlockOpenMath.TryRead(reader, characterLimit).Diagnostic?.Code);
+        Assert.Equal(
+            MathBlockOpenMathDiagnosticCode.DocumentCharacterLimitExceeded,
+            (await MathBlockOpenMath.TryReadAsync(asyncReader, characterLimit)).Diagnostic?.Code);
+        Assert.Equal(
+            MathBlockOpenMathDiagnosticCode.DocumentByteLimitExceeded,
+            MathBlockOpenMath.TryReadUtf8(stream, byteLimit).Diagnostic?.Code);
+        Assert.Equal(
+            MathBlockOpenMathDiagnosticCode.DocumentByteLimitExceeded,
+            (await MathBlockOpenMath.TryReadUtf8Async(asyncStream, byteLimit)).Diagnostic?.Code);
+    }
+
     private static string CreateDocument()
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
