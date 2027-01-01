@@ -99,7 +99,7 @@ internal static class MathBlockCudaHarness
         if (scratchPlanInputs is not null)
             layout = layout with { ScratchBytes = Plan(program, scratchPlanInputs, domainOptions, blockSize).ScratchBytes };
         var (module, function) = Load(domainOptions);
-        return Launch(program, inputs, domainOptions.Precision, blockSize, scratchGuardBytes, scratchShortBytes, launches, editArena, layout, module, function);
+        return Launch(program, inputs, InternalPrecisionReflection.GetPrecision(domainOptions), blockSize, scratchGuardBytes, scratchShortBytes, launches, editArena, layout, module, function);
     }
 
     /// <summary>Where every slot, payload and scratch of a program lies in one arena, and the steps of the kernel. Needs no device.</summary>
@@ -126,7 +126,7 @@ internal static class MathBlockCudaHarness
         int scratchGuardBytes = 0)
     {
         var nodes = program.PlanNodes;
-        var precision = domainOptions.Precision;
+        var precision = InternalPrecisionReflection.GetPrecision(domainOptions);
         var prototypes = new MathBlockValue[nodes.Count];
         var types = new MathBlockType[nodes.Count];
         var capacities = new int[nodes.Count];
@@ -169,7 +169,7 @@ internal static class MathBlockCudaHarness
         var cursor = Align(checked(nodes.Count * MathBlockCudaSlotLayout.Size));
         var payloadOffsets = new int[nodes.Count];
         for (var index = 0; index < nodes.Count; index++)
-            payloadOffsets[index] = Allocate(ref cursor, MathBlockCudaValueCodec.GetPayloadByteCount(types[index].Kind, capacities[index], precision));
+            payloadOffsets[index] = Allocate(ref cursor, InternalPrecisionReflection.GetPayloadByteCount(types[index].Kind, capacities[index], precision));
         var dataBytes = Align(cursor);
         cursor = dataBytes;
         var scratchOffsets = new int[nodes.Count];
@@ -183,21 +183,21 @@ internal static class MathBlockCudaHarness
     }
 
     // A value of the planned shape, for the plan of a consumer of an invalid value.
-    private static MathBlockValue Zeros(MathBlockType type, int capacity, MathBlockPrecision precision)
+    private static MathBlockValue Zeros(MathBlockType type, int capacity, object precision)
     {
-        var doubles = precision == MathBlockPrecision.Double;
+        var doubles = precision.Equals(InternalPrecisionReflection.DoublePrecision);
         var length = type.Rows > 0 ? type.Rows : capacity;
         return type.Kind switch
         {
-            MathBlockValueKind.Scalar => doubles ? MathBlockValue.Scalar(0d, type.Unit) : MathBlockValue.Scalar(0f, type.Unit),
+            MathBlockValueKind.Scalar => doubles ? InternalPrecisionReflection.DoubleScalar(0d, type.Unit) : MathBlockValue.Scalar(0f, type.Unit),
             MathBlockValueKind.Boolean => MathBlockValue.Boolean(false),
             MathBlockValueKind.Complex => MathBlockValue.Complex(default, type.Unit),
             MathBlockValueKind.Vector => doubles
-                ? MathBlockValue.DoubleVector(new double[length], type.Unit)
+                ? InternalPrecisionReflection.DoubleVector(new double[length], type.Unit)
                 : MathBlockValue.Vector(new float[length], type.Unit),
             MathBlockValueKind.BooleanVector => MathBlockValue.BooleanVector(new bool[length]),
             MathBlockValueKind.Matrix => doubles
-                ? MathBlockValue.Matrix(new MathBlockDoubleMatrix(type.Rows, type.Columns, new double[checked(type.Rows * type.Columns)]), type.Unit)
+                ? InternalPrecisionReflection.DoubleMatrixValue(InternalPrecisionReflection.CreateDoubleMatrix(type.Rows, type.Columns, new double[checked(type.Rows * type.Columns)]), type.Unit)
                 : MathBlockValue.Matrix(new MathBlockMatrix(type.Rows, type.Columns, new float[checked(type.Rows * type.Columns)]), type.Unit),
             MathBlockValueKind.ComplexVector => MathBlockValue.ComplexVector(new Complex[length], type.Unit),
             MathBlockValueKind.ComplexMatrix => MathBlockValue.ComplexMatrix(
@@ -223,7 +223,7 @@ internal static class MathBlockCudaHarness
     private static MathBlockCudaHarnessResult Launch(
         MathBlockProgram program,
         IReadOnlyDictionary<string, MathBlockValue> inputs,
-        MathBlockPrecision precision,
+        object precision,
         int blockSize,
         int scratchGuardBytes,
         int scratchShortBytes,
@@ -342,7 +342,7 @@ internal static class MathBlockCudaHarness
     internal static void Write(
         MathBlockProgram program,
         IReadOnlyDictionary<string, MathBlockValue> inputs,
-        MathBlockPrecision precision,
+        object precision,
         Layout layout,
         IntPtr host,
         ulong arena,
@@ -361,7 +361,7 @@ internal static class MathBlockCudaHarness
             var scratchPointer = scratch < 0 ? 0ul : arena + (ulong)scratch;
             if (node.Kind == MathBlockProgramNodeKind.Operation)
             {
-                MathBlockCudaValueCodec.WriteHeader(
+                InternalPrecisionReflection.WriteHeader(
                     host, slot, payloadPointer, scratchPointer, Math.Max(layout.ScratchBytes[node.Index] - scratchShortBytes, 0), layout.Capacities[node.Index], layout.Types[node.Index], valid: false, precision);
             }
             else
@@ -379,22 +379,22 @@ internal static class MathBlockCudaHarness
     }
 
     // An invalid operation result has the node's type, as the result of MathBlockProgram.Evaluate does.
-    private static Dictionary<string, MathBlockValue> Read(MathBlockProgram program, MathBlockPrecision precision, Layout layout, IntPtr host)
+    private static Dictionary<string, MathBlockValue> Read(MathBlockProgram program, object precision, Layout layout, IntPtr host)
     {
         var outputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal);
         var anyInvalid = false;
         foreach (var (name, index) in program.OutputNodeIndexes)
         {
             var node = program.PlanNodes[index];
-            var value = MathBlockCudaValueCodec.ReadValue(
+            var value = InternalPrecisionReflection.ReadValue(
                 host, index * MathBlockCudaSlotLayout.Size, layout.PayloadOffsets[index], layout.Types[index], precision);
             if (!value.IsValid)
             {
                 anyInvalid = true;
                 if (node.Kind == MathBlockProgramNodeKind.Operation && value.Type != node.Type)
                 {
-                    value = precision == MathBlockPrecision.Double
-                        ? MathBlockValue.InvalidDouble(node.Type, value.InvalidReason!)
+                    value = precision.Equals(InternalPrecisionReflection.DoublePrecision)
+                        ? InternalPrecisionReflection.InvalidDouble(node.Type, value.InvalidReason!)
                         : MathBlockValue.Invalid(node.Type, value.InvalidReason!);
                 }
             }
@@ -416,8 +416,8 @@ internal static class MathBlockCudaHarness
                 continue;
             var slot = Marshal.PtrToStructure<MathBlockCudaSlotDescriptor>(
                 IntPtr.Add(host, node.Index * MathBlockCudaSlotLayout.Size));
-            if (slot.Valid == 0 && MathBlockCudaValueCodec.DidNotFit(slot, layout.Types[node.Index].Kind))
-                throw MathBlockCudaValueCodec.ResultDidNotFit(slot, node.OperationIdentity);
+            if (slot.Valid == 0 && InternalPrecisionReflection.DidNotFit(slot, layout.Types[node.Index].Kind))
+                throw InternalPrecisionReflection.ResultDidNotFit(slot, node.OperationIdentity);
         }
     }
 

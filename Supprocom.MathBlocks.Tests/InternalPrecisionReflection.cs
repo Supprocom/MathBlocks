@@ -77,6 +77,12 @@ internal static class InternalPrecisionReflection
     private static readonly MethodInfo FusedResultPrecisionGetter =
         typeof(MathBlockFusedResult).GetProperty("Precision", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
 
+    private static readonly MethodInfo FusedResultPrecisionSetter =
+        typeof(MathBlockFusedResult).GetProperty("Precision", InstanceFlags)!.GetSetMethod(nonPublic: true)!;
+
+    private static readonly MethodInfo CodecDidNotFitMethod = CodecType.GetMethod("DidNotFit", StaticFlags)!;
+    private static readonly MethodInfo CodecResultDidNotFitMethod = CodecType.GetMethod("ResultDidNotFit", StaticFlags)!;
+
     private static readonly MethodInfo CodecSchemaForMethod =
         CodecType.GetMethod("SchemaFor", StaticFlags, null, [PrecisionType], null)!;
     private static readonly MethodInfo CodecGetPayloadByteCountMethod =
@@ -159,6 +165,15 @@ internal static class InternalPrecisionReflection
 
     internal static object GetPrecision(MathBlockFusedResult result) =>
         Invoke(FusedResultPrecisionGetter, result, null)!;
+
+    internal static void SetPrecision(MathBlockFusedResult result, object precision) =>
+        _ = Invoke(FusedResultPrecisionSetter, result, [precision]);
+
+    internal static bool DidNotFit(MathBlockCudaSlotDescriptor slot, MathBlockValueKind kind) =>
+        (bool)Invoke(CodecDidNotFitMethod, null, [slot, kind])!;
+
+    internal static InvalidOperationException ResultDidNotFit(MathBlockCudaSlotDescriptor slot, string? operationIdentity) =>
+        (InvalidOperationException)Invoke(CodecResultDidNotFitMethod, null, [slot, operationIdentity])!;
 
     internal static MathBlockCudaValueCodecSchema SchemaFor(object precision) =>
         (MathBlockCudaValueCodecSchema)Invoke(CodecSchemaForMethod, null, [precision])!;

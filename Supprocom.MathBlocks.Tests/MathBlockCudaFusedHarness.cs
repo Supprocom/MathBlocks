@@ -67,7 +67,9 @@ internal static class MathBlockCudaFusedHarness
         int blockSize,
         int maximumBlocks)
     {
-        var layout = MathBlockElementLayout.For(domain.Precision);
+        var precision = InternalPrecisionReflection.GetPrecision(domain);
+        var elementBytes = InternalPrecisionReflection.GetElementwiseValueElementBytes(precision);
+        var validityBytes = InternalPrecisionReflection.GetElementwiseValidityElementBytes(precision);
         Driver.Require(Driver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
         // CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK is 0.
         if (blockSize == 0)
@@ -107,7 +109,7 @@ internal static class MathBlockCudaFusedHarness
         for (var index = 0; index < outputCount; index++)
         {
             var isNumber = program.Outputs[expression.OutputNames[index]].Kind == MathBlockValueKind.Vector;
-            outputPointers[index] = allocations.Allocate(checked(rows * (isNumber ? layout.ElementBytes : layout.ValidityBytes)));
+            outputPointers[index] = allocations.Allocate(checked(rows * (isNumber ? elementBytes : validityBytes)));
             outputValidityPointers[index] = allocations.Allocate(checked(rows * sizeof(int)));
         }
 
@@ -134,7 +136,7 @@ internal static class MathBlockCudaFusedHarness
 
         var result = expression.CreateCudaResult(inputs, validity, outputs, validityOutputs, Download<ulong>(mask, InvalidMaskWords)[0]);
         result.NonConvergedEvaluations = ReadCounters(counters);
-        result.Precision = domain.Precision;
+        InternalPrecisionReflection.SetPrecision(result, precision);
         return result;
     }
 
