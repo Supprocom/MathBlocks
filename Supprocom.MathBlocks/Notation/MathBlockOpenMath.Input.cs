@@ -37,17 +37,7 @@ public static partial class MathBlockOpenMath
     {
         ArgumentNullException.ThrowIfNull(source);
         var snapshot = CreateOptionsSnapshot(options);
-        if (source.Length == 0)
-            throw InvalidFormat("The OpenMath source is empty.");
-        if (source.Length > snapshot.MaximumDocumentCharacters)
-            throw InvalidFormat("The OpenMath source exceeds the character limit.");
-        var result = ImportForward(source, snapshot);
-        if (snapshot.RequireCanonicalSource &&
-            !string.Equals(source, ExportCore(result.Program, result.Profile), StringComparison.Ordinal))
-        {
-            throw InvalidFormat("The OpenMath source must use the canonical form.");
-        }
-        return result;
+        return ImportText(source, snapshot);
     }
 
     // Imports with an explicit ascending profile list instead of the published profiles.
@@ -58,6 +48,13 @@ public static partial class MathBlockOpenMath
     {
         ArgumentNullException.ThrowIfNull(source);
         var snapshot = CreateOptionsSnapshot(options) with { Profiles = CreateCandidates(profiles) };
+        return ImportText(source, snapshot);
+    }
+
+    private static MathBlockOpenMathImportResult ImportText(
+        string source,
+        OpenMathImportOptionsSnapshot snapshot)
+    {
         if (source.Length == 0)
             throw InvalidFormat("The OpenMath source is empty.");
         if (source.Length > snapshot.MaximumDocumentCharacters)
