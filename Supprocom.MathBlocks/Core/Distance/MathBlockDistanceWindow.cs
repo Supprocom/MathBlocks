@@ -234,11 +234,11 @@ internal static unsafe class MathBlockDistanceWindow
         running[0] += pass[0];
         running[1] += 2L * ((long)sumA - goneA);
         running[2] += 2L * ((long)sumB - goneB);
-        ulong* sums = (ulong*)(running + 3);
-        sums[0] += (ulong)newX - (ulong)oldX;
-        sums[1] += ((ulong)newX * (ulong)newX) - ((ulong)oldX * (ulong)oldX);
-        sums[2] += (ulong)newY - (ulong)oldY;
-        sums[3] += ((ulong)newY * (ulong)newY) - ((ulong)oldY * (ulong)oldY);
+        // The sums wrap, so they are formed without a sign.
+        running[3] = (long)((ulong)running[3] + (ulong)newX - (ulong)oldX);
+        running[4] = (long)((ulong)running[4] + ((ulong)newX * (ulong)newX) - ((ulong)oldX * (ulong)oldX));
+        running[5] = (long)((ulong)running[5] + (ulong)newY - (ulong)oldY);
+        running[6] = (long)((ulong)running[6] + ((ulong)newY * (ulong)newY) - ((ulong)oldY * (ulong)oldY));
     }
 
     // Building a window: the quantised values of one row take its slot and join the sums of the values and of their squares.
@@ -248,11 +248,10 @@ internal static unsafe class MathBlockDistanceWindow
         long valueY = Quantise(y[row], exponentY);
         q[slot] = (int)valueX;
         r[slot] = (int)valueY;
-        ulong* sums = (ulong*)(running + 3);
-        sums[0] += (ulong)valueX;
-        sums[1] += (ulong)valueX * (ulong)valueX;
-        sums[2] += (ulong)valueY;
-        sums[3] += (ulong)valueY * (ulong)valueY;
+        running[3] = (long)((ulong)running[3] + (ulong)valueX);
+        running[4] = (long)((ulong)running[4] + ((ulong)valueX * (ulong)valueX));
+        running[5] = (long)((ulong)running[5] + (ulong)valueY);
+        running[6] = (long)((ulong)running[6] + ((ulong)valueY * (ulong)valueY));
     }
 
     // Adds the distances of the member in slot to the slots from .. to - 1 to its row sums, and returns the sum of dx dy.
@@ -296,9 +295,8 @@ internal static unsafe class MathBlockDistanceWindow
     {
         totals[0] = running[0];
         // Tx and Ty fit a signed number, so the differences of the wrapped sums are them.
-        ulong* sums = (ulong*)(running + 3);
-        totals[1] = (long)(((ulong)width * sums[1]) - (sums[0] * sums[0]));
-        totals[2] = (long)(((ulong)width * sums[3]) - (sums[2] * sums[2]));
+        totals[1] = (long)(((ulong)width * (ulong)running[4]) - ((ulong)running[3] * (ulong)running[3]));
+        totals[2] = (long)(((ulong)width * (ulong)running[6]) - ((ulong)running[5] * (ulong)running[5]));
         totals[3] = running[1];
         totals[4] = running[2];
         for (int sum = 0; sum < 3; sum++)

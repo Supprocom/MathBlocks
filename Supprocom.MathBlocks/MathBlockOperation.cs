@@ -99,10 +99,12 @@ public sealed class MathBlockOperation
         set => evaluator = value;
     }
 
-    // A public evaluator reads neither the resolved type nor the context. A null one stays null, which the constructor
-    // refuses.
-    private static MathBlockResolvedEvaluator Resolved(MathBlockEvaluator evaluator) =>
-        evaluator is null ? null! : (inputs, _, _) => evaluator(inputs);
+    // A public evaluator reads neither the resolved type nor the context.
+    private static MathBlockResolvedEvaluator Resolved(MathBlockEvaluator evaluator)
+    {
+        ArgumentNullException.ThrowIfNull(evaluator);
+        return (inputs, _, _) => evaluator(inputs);
+    }
 
     /// <summary>Gets the limits that apply to the operation, resolved with <see cref="Cuda.MathBlocksCudaOptions.Default"/>.</summary>
     public IReadOnlyList<MathBlockLimit> Limits => MathBlockLimitCatalog.For(Identity, Cuda.MathBlocksCudaOptions.Default, MathBlockDomainOptions.Default);

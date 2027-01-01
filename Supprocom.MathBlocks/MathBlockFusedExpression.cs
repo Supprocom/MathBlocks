@@ -34,6 +34,8 @@ public sealed class MathBlockFusedExpression
     // The value of ParallelOptions.MaxDegreeOfParallelism that sets no limit.
     private const int UnlimitedConcurrency = -1;
 
+    private const string ProjectionOfAComplexNode = "The argument of a projection is a complex node, which has both parts.";
+
     // The source of the limit: the device kernel ORs one 64-bit invalid mask (unsigned long long, atomicOr).
     /// <summary>Gets the largest number of operation nodes, one per invalid-mask bit.</summary>
     public const int MaximumOperationNodes = sizeof(ulong) * 8;
@@ -560,16 +562,12 @@ public sealed class MathBlockFusedExpression
             }
             else if (opcode == MathBlockFusedOpcode.ComplexVectorImaginary)
             {
-                // UGG override: UGG4003
-                // Why: the argument of a projection is a complex node, which has both parts.
-                first[node] = second[arguments[0]]!;
+                first[node] = second[arguments[0]] ?? throw new UnreachableException(ProjectionOfAComplexNode);
             }
             else
             {
                 MathBlockRowValue[] inputRows = opcode == MathBlockFusedOpcode.ComplexVectorMagnitude
-                    // UGG override: UGG4003
-                    // Why: the argument of a projection is a complex node, which has both parts.
-                    ? [first[arguments[0]], second[arguments[0]]!]
+                    ? [first[arguments[0]], second[arguments[0]] ?? throw new UnreachableException(ProjectionOfAComplexNode)]
                     : MathBlockCollectionPrimitives.Map(arguments, argument => first[argument]);
                 first[node] = new MathBlockRowValue();
                 rowProgram.Add(step.Operation, step.Lift, inputRows, first[node], computed, contexts[index] ?? MathBlockDomainContext.Default);

@@ -403,7 +403,7 @@ internal static class WindowCudaBlockCatalog
             return RowsPerThread(source, width, blockSize);
         var shortest = Math.Max(ShortestRun, planned / ShortestRunDivisor);
         var longest = LongestRunWidths * Math.Max(ShortestRun, planned);
-        return RunRowsPerThread(Math.Clamp(rows / RunsPerSeries, shortest, longest), blockSize);
+        return RunRowsPerThread(Math.Min(longest, Math.Max(shortest, rows / RunsPerSeries)), blockSize);
     }
 
     private static Dictionary<string, MathBlockCudaFeature> CreateIndex()

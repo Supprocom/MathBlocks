@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text;
-using System.Xml.Linq;
+using System.Xml;
 
 namespace Supprocom.MathBlocks;
 
@@ -42,12 +42,13 @@ internal static class MathBlockInterchangeProfiles
         using var stream = typeof(MathBlockInterchangeProfiles).Assembly.GetManifestResourceStream(
             "Supprocom.MathBlocks.OpenMath.v1.mathblocks_operations1.ocd") ??
             throw new InvalidOperationException("An embedded OpenMath profile artifact is missing.");
-        XNamespace dictionary = "http://www.openmath.org/OpenMathCD";
+        using var reader = XmlReader.Create(stream);
         var result = new List<MathBlockOperation>(Profile1OperationCount);
-        foreach (var name in XDocument.Load(stream).Descendants(dictionary + "CDDefinition").Elements(dictionary + "Name"))
+        while (reader.ReadToFollowing("Name", "http://www.openmath.org/OpenMathCD"))
         {
-            if (!TryParseOperationSymbolName(name.Value, out var identifier, out var version))
-                throw new InvalidOperationException($"The OpenMath profile names '{name.Value}', which is not an operation symbol.");
+            var name = reader.ReadElementContentAsString();
+            if (!TryParseOperationSymbolName(name, out var identifier, out var version))
+                throw new InvalidOperationException($"The OpenMath profile names '{name}', which is not an operation symbol.");
             var identity = $"{identifier}@{version}";
             if (byIdentity.TryGetValue(identity, out var operation))
             {

@@ -438,16 +438,17 @@ internal static unsafe class MathBlockPairMoments
         // finite has a shift of 0 as well.
         bool settled = largest >= System.BitConverter.Int32BitsToSingle((127 + PairLowExponent + 1) << 23)
             && largest < System.BitConverter.Int32BitsToSingle((127 + PairHighExponent) << 23);
-        int selected = settled ? 0 : ExactPairShift(x, y, count, stride, xMean, yMean);
-        *shift = selected;
+        *shift = 0;
         *xSquares = squares;
-        if (selected != 0)
-        {
-            sum = 0.0f;
-            for (int index = 0; index < count; index++)
-                sum += ScalePairProduct(x[index * stride] - xMean, y[index * stride] - yMean, selected);
-        }
-
+        if (settled)
+            return sum / count;
+        int selected = ExactPairShift(x, y, count, stride, xMean, yMean);
+        if (selected == 0)
+            return sum / count;
+        *shift = selected;
+        sum = 0.0f;
+        for (int index = 0; index < count; index++)
+            sum += ScalePairProduct(x[index * stride] - xMean, y[index * stride] - yMean, selected);
         return sum / count;
     }
 

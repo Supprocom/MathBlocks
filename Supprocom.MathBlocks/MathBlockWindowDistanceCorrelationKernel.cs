@@ -28,19 +28,23 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
 
         MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
         // UGG override: UGG7001
-        // Why: holds the four arrays q, r, a and b, each of width 4-byte values.
-        var members = new ulong[2 * (long)width];
+        // Why: each holds two arrays of width values: the places q and r, and the row sums a and b.
+        var places = new int[2L * width];
+        // UGG override: UGG7001
+        // Why: as above.
+        var sums = new uint[2L * width];
         var held = stackalloc long[Held];
         var totals = stackalloc long[MathBlockDistanceWindow.Totals];
         held[0] = 0L;
         var bits = MathBlockDistanceWindow.Bits(width);
         fixed (float* x = inputs[0].AsVector().Span, y = inputs[1].AsVector().Span)
-        fixed (ulong* state = members)
+        fixed (int* q = places)
+        fixed (uint* a = sums)
         {
             for (var end = width - 1; end < count; end++)
             {
                 var value = 0f;
-                var computed = Row(x, y, end, width, bits, held, (uint*)state, totals);
+                var computed = Row(x, y, end, width, bits, held, q, a, totals);
                 if (computed)
                 {
                     value = Correlation(totals, width);
@@ -55,10 +59,10 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
         }
     }
 
-    // The window x[end - width + 1 .. end] and y, with bits from MathBlockDistanceWindow.Bits(width). members holds q, r,
-    // a and b, 4 * width values. held[0] is 0, or held and members hold the window that ended one row earlier. Returns
+    // The window x[end - width + 1 .. end] and y, with bits from MathBlockDistanceWindow.Bits(width). q and a each hold
+    // 2 * width values: q those of q and r, a those of a and b. held[0] is 0, or held, q and a hold the window that ended one row earlier. Returns
     // whether the window has distances (a constant series has none), and then gives its totals.
-    private static unsafe bool Row(float* x, float* y, int end, int width, int bits, long* held, uint* members, long* totals)
+    private static unsafe bool Row(float* x, float* y, int end, int width, int bits, long* held, int* q, uint* a, long* totals)
     {
         var first = end - width + 1;
         var extremes = stackalloc float[4];
@@ -71,9 +75,7 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
             return false;
         }
 
-        var q = (int*)members;
         var r = q + width;
-        var a = members + (2L * width);
         var b = a + width;
         var running = held + 3;
         var pass = stackalloc long[MathBlockDistanceWindow.Accumulators];
