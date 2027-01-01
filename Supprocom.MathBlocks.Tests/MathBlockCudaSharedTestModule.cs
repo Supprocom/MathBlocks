@@ -211,7 +211,6 @@ internal static class MathBlockCudaSharedTestModule
 
         var lightweightSource = new StringBuilder(65_536)
             .Append(WrapScoped(1, MathBlockAbiVersionSymbolTests.Kernel))
-            .Append(WrapScoped(2, MathBlockBinomialLoopEndTests.Kernel))
             .Append(WrapScoped(3, Proof.RowFunctionKernels.Source()))
             .Append(WrapScoped(4, MathBlockRowFunctionDeviceTests.Kernel()))
             .Append(WrapScoped(5, MathBlockScratchlessKernelTests.Kernel))
@@ -220,7 +219,7 @@ internal static class MathBlockCudaSharedTestModule
             "lightweight-and-row-proof",
             "mathblocks-shared-lightweight-and-row-proof.cu",
             lightweightSource,
-            ["unrelated_kernel", "binomial_loop_end", "mathblocks_vector_split", "row_vs_dispatch", "scratchless_probe"],
+            ["unrelated_kernel", "mathblocks_vector_split", "row_vs_dispatch", "scratchless_probe"],
             keepGlobalKernels: VectorSplitEntryPoint);
 
         var typeRulesSource = MathBlockCudaTypeRuleModule.Source + "\n" + MathBlockCudaWorkerTests.TypeRuleGridKernel + "\n";

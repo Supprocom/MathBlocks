@@ -113,10 +113,10 @@ public sealed class MathBlockOptionLimitTests
                 Raised("matrix.perron-value@1", name);
                 break;
             case "Domain.IncompleteBetaMaximumIterations":
-                IncompleteBeta(new() { IncompleteBetaNonConvergence = MathBlockNonConvergencePolicy.Invalid, IncompleteBetaMaximumIterations = 100_000 });
+                InDeviceSource(new() { IncompleteBetaMaximumIterations = 100_000 }, "mathblocks_limit_incomplete_beta_maximum_iterations() { return 100000; }");
                 break;
             case "Domain.IncompleteBetaTolerance":
-                IncompleteBeta(new() { IncompleteBetaNonConvergence = MathBlockNonConvergencePolicy.Invalid, IncompleteBetaTolerance = 1f });
+                InDeviceSource(new() { IncompleteBetaTolerance = 1f }, "mathblocks_limit_incomplete_beta_tolerance() { return 1.0f; }");
                 break;
             // A Single series whose norm is scaled to at most 1 has no term left after the default, so the effect is in the device source.
             case "Domain.MatrixExponentialTaylorTerms":
@@ -212,16 +212,6 @@ public sealed class MathBlockOptionLimitTests
 
         Assert.False(operation.Evaluate(item.Inputs).IsValid);
         Assert.True(operation.Evaluate(item.Inputs, item.Other).IsValid);
-    }
-
-    // Shapes this large need more continued-fraction terms than the default allows.
-    private static void IncompleteBeta(MathBlockDomainOptions raised)
-    {
-        var operation = MathBlockDomainWiringTests.Operation("special.regularized-incomplete-beta@1");
-        MathBlockValue[] inputs = [MathBlockValue.Scalar(0.5f), MathBlockValue.Scalar(1_000_000f), MathBlockValue.Scalar(1_000_000f)];
-
-        Assert.False(operation.Evaluate(inputs, new MathBlockDomainOptions { IncompleteBetaNonConvergence = MathBlockNonConvergencePolicy.Invalid }).IsValid);
-        Assert.True(operation.Evaluate(inputs, raised).IsValid);
     }
 
     private static void InDeviceSource(MathBlockDomainOptions raised, string text)

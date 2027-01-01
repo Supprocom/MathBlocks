@@ -5,8 +5,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
 /// The probability operations read an integer parameter through a test against 2147483647.0f, which as a float is 2^31: the value 2^31 passes the test and converts to int.MaxValue.
-/// A loop that counts up to that parameter with <c>index &lt;= count</c> then never ends. Each operation at the float below 2^31, at 2^31 and at the float above gives on CUDA what CoreCLR gives
-/// (for the CDF forms, whose CoreCLR evaluation is too slow at 2^31, only that the launch ends), and the launch ends.
+/// Each operation at the float below 2^31, at 2^31 and at the float above gives on CUDA what CoreCLR gives, and the launch ends.
 /// </summary>
 [Collection("CudaCard")]
 public sealed class PoissonIntegerLimitTests
@@ -41,9 +40,7 @@ public sealed class PoissonIntegerLimitTests
             var scalars = Enumerable.Range(0, template.Length).Where(index => template[index].Type.Kind == MathBlockValueKind.Scalar).ToArray();
             foreach (var value in Values)
             {
-                // Rate and count both near 2^31 make the CDF sum billions of terms, on CoreCLR and on CUDA alike, so for the CDF forms each argument is changed alone.
-                int[][] together = identity.Contains("-cdf", StringComparison.Ordinal) ? [] : [scalars];
-                var variants = scalars.Select(index => new[] { index }).Concat(together).ToArray();
+                var variants = scalars.Select(index => new[] { index }).Append(scalars).ToArray();
                 foreach (var changed in variants)
                 {
                     var inputs = (MathBlockValue[])template.Clone();
@@ -64,10 +61,7 @@ public sealed class PoissonIntegerLimitTests
     // Runs one evaluation on CUDA in a background thread that is given 30 seconds; false when it did not finish (the device is then busy with it, so the test stops).
     private static bool Run(MathBlockCudaOperationContract contract, MathBlockValue[] inputs, string label, List<string> failures)
     {
-        // CoreCLR sums the Poisson CDF term by term up to the count, which at 2^31 takes longer than a test can wait (several minutes of CPU were
-        // spent on one case without an answer); for the CDF forms the test checks only that CUDA finishes and answers.
-        var compare = !contract.Identity.Contains("-cdf", StringComparison.Ordinal);
-        var expected = compare ? contract.EvaluateCoreCLR(inputs) : default;
+        var expected = contract.EvaluateCoreCLR(inputs);
         MathBlockValue? actual = null;
         string? error = null;
         var worker = new Thread(() =>
@@ -88,13 +82,13 @@ public sealed class PoissonIntegerLimitTests
         worker.Start();
         if (!worker.Join(TimeSpan.FromSeconds(30)))
         {
-            failures.Add($"{label}: CUDA did not finish in 30 s (CoreCLR {(compare ? Describe(expected) : "not evaluated")})");
+            failures.Add($"{label}: CUDA did not finish in 30 s (CoreCLR {Describe(expected)})");
             return false;
         }
 
         if (error is not null)
             failures.Add($"{label}: CUDA failed: {error}");
-        else if (compare && !Same(expected, actual!.Value))
+        else if (!Same(expected, actual!.Value))
             failures.Add($"{label}: CoreCLR {Describe(expected)}; CUDA {Describe(actual.Value)}");
         return true;
     }

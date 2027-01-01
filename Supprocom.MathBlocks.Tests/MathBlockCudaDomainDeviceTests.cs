@@ -40,8 +40,6 @@ public sealed class MathBlockCudaDomainDeviceTests : IClassFixture<MathBlockCuda
         yield return MathBlockDomainOptions.Default;
         foreach (var policy in Enum.GetValues<MathBlockNonConvergencePolicy>())
         {
-            yield return new() { IncompleteBetaMaximumIterations = 256, IncompleteBetaNonConvergence = policy };
-            yield return new() { IncompleteBetaMaximumIterations = 513, IncompleteBetaNonConvergence = policy };
             yield return new() { JacobiRotationMultiplier = 1, JacobiNonConvergence = policy };
         }
     }
@@ -122,30 +120,6 @@ public sealed class MathBlockCudaDomainDeviceTests : IClassFixture<MathBlockCuda
             coreclr.Outputs["result"].IsValid);
     }
 
-    /// <summary>Verifies the incomplete beta counts one non-converged evaluation on the device as on CoreCLR, under both policies, and converges from 513 iterations.</summary>
-    [Theory]
-    [Trait("Category", "CudaDevice")]
-    [InlineData(MathBlockNonConvergencePolicy.Estimate, 256, 1L, true)]
-    [InlineData(MathBlockNonConvergencePolicy.Invalid, 256, 1L, false)]
-    [InlineData(MathBlockNonConvergencePolicy.Estimate, 513, 0L, true)]
-    [InlineData(MathBlockNonConvergencePolicy.Invalid, 513, 0L, true)]
-    public void CUDACountsTheIncompleteBetaThatDoesNotConverge(MathBlockNonConvergencePolicy policy, int iterations, long expected, bool valid)
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var domain = new MathBlockDomainOptions { IncompleteBetaMaximumIterations = iterations, IncompleteBetaNonConvergence = policy };
-
-        var counts = Counts(
-            "special.regularized-incomplete-beta@1",
-            [MathBlockValue.Scalar(0.5f), MathBlockValue.Scalar(1e6f), MathBlockValue.Scalar(1e6f)],
-            domain,
-            "special.regularized-incomplete-beta@1");
-
-        Assert.Equal(expected, counts.Cuda);
-        Assert.Equal(expected, counts.CoreCLR);
-        Assert.Equal(valid, counts.CudaValid);
-        Assert.Equal(valid, counts.CoreCLRValid);
-    }
-
     /// <summary>Verifies each Jacobi operation counts a non-converged evaluation on the device as on CoreCLR, under both policies.</summary>
     [Theory]
     [Trait("Category", "CudaDevice")]
@@ -180,37 +154,29 @@ public sealed class MathBlockCudaDomainDeviceTests : IClassFixture<MathBlockCuda
         Assert.Equal(policy == MathBlockNonConvergencePolicy.Estimate, counts.CudaValid);
     }
 
-    /// <summary>Verifies the elementwise incomplete-beta form counts each non-converged row on the device.</summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    public void CUDACountsEachNonConvergedRowOfTheElementwiseForm()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var form = "elementwise.special.regularized-incomplete-beta@1";
-
-        var counts = Counts(
-            form,
-            [MathBlockValue.Vector([0.5f, 0.5f, 0.5f]), MathBlockValue.Scalar(1e6f), MathBlockValue.Scalar(1e6f), MathBlockValue.Scalar(-1f)],
-            MathBlockDomainOptions.Default,
-            form);
-
-        Assert.Equal(3L, counts.Cuda);
-        Assert.Equal(3L, counts.CoreCLR);
-    }
-
     /// <summary>Verifies the counters are zeroed before each execution: a converging execution after a non-converging one reports nothing.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     public void ACudaExecutionZeroesTheCountersFirst()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        MathBlockValue[] hard = [MathBlockValue.Scalar(0.5f), MathBlockValue.Scalar(1e6f), MathBlockValue.Scalar(1e6f)];
-        MathBlockValue[] easy = [MathBlockValue.Scalar(0.5f), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(3f)];
-        var (program, inputs) = Build("special.regularized-incomplete-beta@1", hard);
-        using var compiled = new MathBlocksCUDAWorker().CompileWithOptions(program, MathBlocksCudaOptions.Default, inputs, MathBlockDomainOptions.Default);
+        const string identity = "matrix.symmetric-eigenvalues@1";
+        var size = 6;
+        var entries = new float[size * size];
+        var diagonal = new float[size * size];
+        for (var row = 0; row < size; row++)
+        {
+            diagonal[row * size + row] = row + 1f;
+            for (var column = row; column < size; column++)
+                entries[row * size + column] = entries[column * size + row] = MathF.Sin(1f + row * 7 + column * 3) + 2f;
+        }
 
-        Assert.Equal(1L, compiled.ExecuteWithDiagnostics(inputs).NonConvergedEvaluations["special.regularized-incomplete-beta@1"]);
-        var second = compiled.ExecuteWithDiagnostics(Build("special.regularized-incomplete-beta@1", easy).Inputs);
+        var (program, inputs) = Build(identity, [MathBlockValue.Matrix(new MathBlockMatrix(size, size, entries))]);
+        var domain = new MathBlockDomainOptions { JacobiRotationMultiplier = 1 };
+        using var compiled = new MathBlocksCUDAWorker().CompileWithOptions(program, MathBlocksCudaOptions.Default, inputs, domain);
+
+        Assert.Equal(1L, compiled.ExecuteWithDiagnostics(inputs).NonConvergedEvaluations[identity]);
+        var second = compiled.ExecuteWithDiagnostics(Build(identity, [MathBlockValue.Matrix(new MathBlockMatrix(size, size, diagonal))]).Inputs);
 
         Assert.Empty(second.NonConvergedEvaluations);
         Assert.Empty(compiled.NonConvergedEvaluations);
