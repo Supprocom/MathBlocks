@@ -1999,7 +1999,7 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
             new(MathBlockCatalog.Standard);
         public IReadOnlyDictionary<string, MathBlockType> Bindings { get; } = bindings;
         public Dictionary<string, int> Variables { get; } = new(StringComparer.Ordinal);
-        public Dictionary<string, int> Ids { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, int> Ids { get; set; } = new(StringComparer.Ordinal);
 
         /// <summary>The node that says whether the branch of a piecewise being read is the chosen one.</summary>
         public int? Active { get; set; }

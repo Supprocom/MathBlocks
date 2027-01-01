@@ -521,18 +521,12 @@ public static partial class MathBlockFormulaInterchange
         int depth)
     {
         var outer = state.Active;
-        var known = new HashSet<string>(state.Ids.Keys, StringComparer.Ordinal);
+        var known = state.Ids;
+        state.Ids = new Dictionary<string, int>(known, StringComparer.Ordinal);
         state.Active = active;
         var result = ParseExpression(element, state, format, depth + BinaryArity);
         state.Active = outer;
-        var added = new List<string>();
-        foreach (var id in state.Ids.Keys)
-        {
-            if (!known.Contains(id))
-                added.Add(id);
-        }
-        foreach (ref readonly var id in CollectionsMarshal.AsSpan(added))
-            state.Ids.Remove(id);
+        state.Ids = known;
         return result;
     }
 }

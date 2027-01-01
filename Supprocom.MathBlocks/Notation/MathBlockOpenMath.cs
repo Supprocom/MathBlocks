@@ -436,8 +436,7 @@ public static partial class MathBlockOpenMath
     }
 
     private static XmlWriterSettings CreateWriterSettings(
-        Encoding? encoding = null,
-        bool async = false)
+        Encoding? encoding = null)
     {
         var settings = new XmlWriterSettings
         {
@@ -446,8 +445,7 @@ public static partial class MathBlockOpenMath
             NewLineHandling = NewLineHandling.None,
             NamespaceHandling = NamespaceHandling.OmitDuplicates,
             CheckCharacters = true,
-            CloseOutput = false,
-            Async = async
+            CloseOutput = false
         };
         if (encoding is not null)
             settings.Encoding = encoding;

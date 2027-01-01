@@ -402,8 +402,9 @@ public static partial class MathBlockFormulaInterchange
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options)
     {
-        var result = Import(source, format, options);
-        return Export(result.Program, result.OutputName, format, result.Profile);
+        // The import accepts a source only when it equals the canonical document, so there is nothing to write again.
+        _ = Import(source, format, options);
+        return source;
     }
 
     /// <summary>Normalizes a canonical UTF-8 formula.</summary>
