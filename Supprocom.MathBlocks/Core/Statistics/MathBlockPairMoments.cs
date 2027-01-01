@@ -30,8 +30,10 @@ internal static unsafe class MathBlockPairMoments
     private const int SafeExponent = -125, LargestExponent = 127, RoundsToZeroExponent = -152;
 
     // UGG override: UGG7001
-    // Why: 2^-63 and 2^-126: the product of two magnitudes of at least 2^-63 is a normal number, and 2^-126 is the smallest one.
-    private const float SmallestFactor = 1.0842022e-19f, SmallestNormal = 1.17549435e-38f;
+    // Why: 2^-54 and 2^-126, the smallest normal number. Products of magnitudes of at least 2^-54 are at least 2^-108, and those of
+    // the scaled definition are at least 2^-18 times as large: its pair shift leaves the largest exponent sum at -14 or above,
+    // which is at most 4 above -xPower - yPower.
+    private const float SmallestFactor = 5.5511151e-17f, SmallestNormal = 1.17549435e-38f;
 
     // The largest magnitude and the compensated sum of one series: the first pass. A NaN is passed over by the largest
     // magnitude and makes the sum NaN.
@@ -210,7 +212,7 @@ internal static unsafe class MathBlockPairMoments
     }
 
     // The second pass: the sums of dx * dy, dx * dx and dy * dy over count, with dx = (x - xMean) * 2^xPower and dy
-    // likewise. Returns whether they hold: no nonzero value or deviation is below 2^-63 after its scale (tested against the
+    // likewise. Returns whether they hold: no nonzero value or deviation is below 2^-54 after its scale (tested against the
     // value before it, as one that the scale turns into 0 would go unseen), the three sums are finite, and the covariance is
     // 0 or a normal number.
     public static bool SecondPass(
@@ -264,14 +266,15 @@ internal static unsafe class MathBlockPairMoments
         return exponent >= SafeExponent || exponent < RoundsToZeroExponent;
     }
 
-    // The quotient c / vx holds when vx, the quotient, and the variance and quotient that the scaled definition computes are
-    // 0 or normal numbers. Its quotient is the slope times 2^(shift - 2 * e), with 2^e the scale of x and shift the pair shift.
+    // The quotient c / vx holds when vx, the quotient, and the covariance, variance and quotient that the scaled definition
+    // computes are 0 or normal numbers. Its quotient is the slope times 2^(shift - 2 * e), with 2^e the scale of x and shift the pair shift.
     public static bool QuotientHolds(float quotient, float covariance, float xVariance, float xLargest, int xPower, int yPower)
     {
         int scaleExponent = MathBlockPairScale.ILogB(MathBlockPairScale.Of(xLargest, SlopeHighExponent));
         if (!Normal(xVariance, 0) || !Normal(xVariance, 2 * (scaleExponent - xPower)) || !Normal(quotient, 0))
             return false;
-        return ShiftedHolds(quotient, xPower - yPower - 2 * scaleExponent, covariance, xPower, yPower);
+        return ShiftedHolds(covariance, -xPower - yPower, covariance, xPower, yPower)
+            && ShiftedHolds(quotient, xPower - yPower - 2 * scaleExponent, covariance, xPower, yPower);
     }
 
     // The slope times the mean of x holds when the mean with its power, and the product here and in the scaled definition, are
@@ -477,7 +480,7 @@ internal static unsafe class MathBlockPairMoments
         return MathBlockPairScale.ScaleByPowerOfTwo(first, downFirst) * MathBlockPairScale.ScaleByPowerOfTwo(second, shift - downFirst);
     }
 
-    // Whether a nonzero value is below 2^-63 after its scale.
+    // Whether a nonzero value is below 2^-54 after its scale.
     private static bool Lost(float value, float scale) => value != 0.0f && System.MathF.Abs(value * scale) < SmallestFactor;
 
     // Whether value is 0, or it and value * 2^power are normal numbers of at least 2^-125.
