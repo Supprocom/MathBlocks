@@ -494,7 +494,7 @@ internal static unsafe class GeometryModule
                         break;
                     }
                 {
-                    // MathBlockGeometry.Circumradius: the three edges share one scale.
+                    // MathBlockGeometry.Circumradius: the three edges share one scale, and each length has its own besides.
                     float opposite_x = a[2] - a[4];
                     float opposite_y = a[3] - a[5];
                     float second_x = a[2] - a[0];
@@ -511,9 +511,9 @@ internal static unsafe class GeometryModule
                     second_y *= scale;
                     third_x *= scale;
                     third_y *= scale;
-                    float first_length = mathblocks_square_root(opposite_x * opposite_x + opposite_y * opposite_y);
-                    float second_length = mathblocks_square_root(third_x * third_x + third_y * third_y);
-                    float third_length = mathblocks_square_root(second_x * second_x + second_y * second_y);
+                    float first_length = mathblocks_geometry_distance_coordinates(opposite_x, opposite_y, 0.0f, 0.0f);
+                    float second_length = mathblocks_geometry_distance_coordinates(third_x, third_y, 0.0f, 0.0f);
+                    float third_length = mathblocks_geometry_distance_coordinates(second_x, second_y, 0.0f, 0.0f);
                     float cross = mathblocks_geometry_cross(0.0f, 0.0f, second_x, second_y, third_x, third_y);
                     output->scalar_value = first_length * second_length * third_length /
                         (2.0f * MathF.Abs(cross)) / scale;

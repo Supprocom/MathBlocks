@@ -12,6 +12,14 @@ public sealed class MathBlockDistanceRangeTests
     private static readonly MathBlockPoint[] Ordinary = [new(0.3f, 7f), new(-1.25f, 0.7f), new(3f, -0.25f)];
     private static readonly MathBlockPoint[] Other = [new(2f, 5.5f), new(-3f, -1f), new(0.5f, 0.25f)];
 
+    // Triangles with one edge far shorter than the other two, whose square underflows in the scale of the long ones, and their circumradii.
+    private static readonly (MathBlockPoint[] Corners, double Radius)[] ShortEdges =
+    [
+        ([new(-2.6270507e-19f, -4.822358e-23f), new(1.1782897e-19f, -1.416307e-21f), new(-2.5176116e-20f, -1.225061e12f)], 6.125345e11),
+        ([new(0f, 0f), new(1e-18f, 0f), new(0f, 2e12f)], 1e12),
+        ([new(0f, 3e14f), new(0f, 0f), new(5e-16f, 0f)], 1.5e14)
+    ];
+
     private static MathBlockPoint Scale(MathBlockPoint point, int k) => new(MathF.ScaleB(point.X, k), MathF.ScaleB(point.Y, k));
 
     private static MathBlockPoint[] Scale(MathBlockPoint[] points, int k) => [.. points.Select(point => Scale(point, k))];
@@ -28,6 +36,20 @@ public sealed class MathBlockDistanceRangeTests
             AssertBits(5f * unit, MathBlockGeometry.Distance(new(0f, 0f), new(3f * unit, 4f * unit)));
             AssertBits(3f * unit, MathBlockGeometry.PointToSegmentDistance(new(0f, 3f * unit), new(-4f * unit, 0f), new(4f * unit, 0f)));
             AssertBits(2.5f * unit, MathBlockGeometry.Circumradius(new(0f, 0f), new(3f * unit, 0f), new(0f, 4f * unit)));
+        }
+    }
+
+    /// <summary>Verifies the circumradius of a triangle with one edge far shorter than the others.</summary>
+    [Fact]
+    public void ACircumradiusCountsAnEdgeFarShorterThanTheOthers()
+    {
+        foreach (var (corners, radius) in ShortEdges)
+        {
+            foreach (var (first, second, third) in new[] { (0, 1, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0) })
+            {
+                var actual = MathBlockGeometry.Circumradius(corners[first], corners[second], corners[third]);
+                Assert.InRange(actual / radius, 1.0 - 1e-6, 1.0 + 1e-6);
+            }
         }
     }
 
@@ -99,6 +121,9 @@ public sealed class MathBlockDistanceRangeTests
             AssertDevice("geometry.discrete-frechet-distance@1", Points(shape), Points(other));
             AssertDevice("geometry.gabriel-graph@1", Points(shape));
         }
+
+        foreach (var (corners, _) in ShortEdges)
+            AssertDevice("geometry.circumradius@1", Points(corners));
 
         var far = Points(new(3e38f, 0f), new(-3e38f, 0f));
         AssertDevice("geometry.hausdorff-distance@1", far, far);
