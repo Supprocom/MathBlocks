@@ -11,7 +11,9 @@ namespace Supprocom.MathBlocks.Tests;
 /// and <see cref="MathBlockCudaOperationContract.EvaluateCoreCLR(ReadOnlySpan{MathBlockValue}, Span{float}, Span{bool}, MathBlockDomainOptions)"/>
 /// equal the allocating evaluation bit for bit for every operation with a span kernel across the representative unit classes,
 /// binary unit pairs (including mismatches), invalid arguments in every argument position, unequal series lengths, BooleanVector
-/// outputs, and the default window widths, and enumerates catalog span-evaluator coverage.
+/// outputs, and the default window widths, and enumerates catalog span-evaluator coverage. Every registered operation, whatever
+/// its result kind, is also compared on its sample, an invalid input and overflow-scale inputs, under the default options and
+/// under options away from their defaults.
 /// </summary>
 public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
 {
@@ -158,16 +160,35 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
         Assert.Equal(0, rowFallback);
     }
 
-    /// <summary>Verifies both span overloads equal the allocating evaluation on units, unit mismatches, invalid positions, unequal lengths and default window widths.</summary>
+    /// <summary>
+    /// Verifies both span overloads equal the allocating evaluation on units, unit mismatches, invalid positions, unequal lengths and default window widths,
+    /// and the span overload on every registered operation under the default and a non-default option set.
+    /// </summary>
     [Fact]
     public void SpanOverloadEqualsEvaluateForUnitsMismatchesAndInvalidInputs()
     {
+        (string Name, MathBlockDomainOptions Options)[] optionSets =
+            [("default", MathBlockDomainOptions.Default), ("non-default", MathBlockEvaluateIntoCatalogTests.NonDefault)];
         var failures = new List<string>();
         var covered = new SortedSet<string>(StringComparer.Ordinal);
         var rowCovered = 0;
         var comparisons = 0;
-        foreach (var (contract, operation, hasRowKernel) in SpanOperations(failures))
+        foreach (var (contract, operation, isSeries) in Operations(failures))
         {
+            foreach (var (variant, inputs) in Variants(operation))
+            {
+                foreach (var (optionName, options) in optionSets)
+                {
+                    comparisons++;
+                    var failure = Check(contract, operation, $"{operation.Identity}/{variant}/{optionName}", inputs, options);
+                    if (failure is not null)
+                        failures.Add(failure);
+                }
+            }
+
+            if (!isSeries)
+                continue;
+            var hasRowKernel = operation.Identity.StartsWith(ElementwisePrefix, StringComparison.Ordinal);
             covered.Add(operation.Identity);
             if (hasRowKernel)
                 rowCovered++;
@@ -178,7 +199,7 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
                 {
                     comparisons++;
                     var label = $"{operation.Identity}/{baseName}/{patternName}";
-                    var failure = Check(contract, operation, label, inputs);
+                    var failure = Check(contract, operation, label, inputs, MathBlockDomainOptions.Default);
                     if (failure is not null)
                         failures.Add(failure);
                     if (!hasRowKernel)
@@ -207,7 +228,7 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
     private static MathBlockUnit Unit(int first, int second) =>
         new(new MathRational(first), new MathRational(second), default, default);
 
-    private static List<(MathBlockCudaOperationContract Contract, MathBlockOperation Operation, bool HasRowKernel)> SpanOperations(List<string> failures)
+    private static List<(MathBlockCudaOperationContract Contract, MathBlockOperation Operation, bool IsSeries)> Operations(List<string> failures)
     {
         var found = new List<(MathBlockCudaOperationContract, MathBlockOperation, bool)>();
         foreach (var catalogOperation in MathBlockCatalog.Standard.Operations)
@@ -224,13 +245,36 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
             }
 
             var operation = (MathBlockOperation)OperationField.GetValue(contract)!;
-            var kind = ResolveCatalogOutputKind(operation);
-            var isElementwiseForm = operation.Identity.StartsWith(ElementwisePrefix, StringComparison.Ordinal);
-            if (kind is MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector)
-                found.Add((contract, operation, isElementwiseForm));
+            found.Add((contract, operation, ResolveCatalogOutputKind(operation) is MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector));
         }
 
         return found;
+    }
+
+    private static IEnumerable<(string Name, MathBlockValue[] Inputs)> Variants(MathBlockOperation operation)
+    {
+        var sample = operation.PerformanceCase.Inputs.ToArray();
+        yield return ("sample", sample);
+        if (sample.Length > 0)
+        {
+            var invalid = sample.ToArray();
+            invalid[0] = MathBlockValue.Invalid(invalid[0].Type, "The first input is invalid.");
+            yield return ("invalid-input", invalid);
+        }
+
+        // Scalars and vectors at 3e38: results overflow or leave a domain, which makes them invalid.
+        yield return ("overflow-scale", sample.Select(Overflow).ToArray());
+    }
+
+    private static MathBlockValue Overflow(MathBlockValue value)
+    {
+        if (!value.IsValid)
+            return value;
+        if (value.Type.Kind == MathBlockValueKind.Scalar)
+            return MathBlockValue.Scalar(3e38f, value.Type.Unit);
+        return value.Type.Kind == MathBlockValueKind.Vector
+            ? MathBlockValue.Vector(value.AsVector().ToArray().Select(_ => 3e38f), value.Type.Unit)
+            : value;
     }
 
     private static bool TryWindowWidthIndex(MathBlockOperation operation, out int widthIndex, out bool hasFill, out bool isMasked)
@@ -528,14 +572,15 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
         return false;
     }
 
-    private static string? Check(MathBlockCudaOperationContract contract, MathBlockOperation operation, string label, MathBlockValue[] inputs)
+    private static string? Check(MathBlockCudaOperationContract contract, MathBlockOperation operation, string label, MathBlockValue[] inputs, MathBlockDomainOptions options)
     {
         MathBlockValue expected = default;
-        var expectedError = Record.Exception(() => { expected = contract.EvaluateCoreCLR((IReadOnlyList<MathBlockValue>)inputs); });
+        var expectedError = Record.Exception(() => { expected = contract.EvaluateCoreCLR((IReadOnlyList<MathBlockValue>)inputs, options); });
         var vectorKind = expectedError is null && expected.IsValid && expected.Type.Kind is MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector;
-        var buffer = new float[vectorKind ? expected.Type.Rows : Math.Max(MinimumBuffer, 2 * inputs.Max(static input => input.Type.Rows))];
+        var buffer = new float[vectorKind ? expected.Type.Rows : Math.Max(MinimumBuffer, 2 * inputs.Sum(static input => input.Type.Rows))];
+        FillWithGarbage(buffer);
         MathBlockEvaluation actual = default;
-        var actualError = Record.Exception(() => { actual = contract.EvaluateCoreCLR(inputs, buffer, MathBlockDomainOptions.Default); });
+        var actualError = Record.Exception(() => { actual = contract.EvaluateCoreCLR(inputs, buffer, options); });
         if (expectedError is not null)
             return SameException(label, expectedError, actualError);
         if (expected.IsValid && expected.Type.Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector))
@@ -544,7 +589,7 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
                 : $"{label}: a {expected.Type.Kind} result gave {actualError?.GetType().Name ?? "no exception"}";
         if (actualError is not null)
             return $"{label}: Evaluate returned, the span overload threw {actualError.GetType().Name}: {actualError.Message}";
-        return CompareResult(operation, label, inputs, expected, actual, buffer);
+        return CompareResult(operation, label, inputs, options, expected, actual, buffer);
     }
 
     private static string? CheckRowValid(MathBlockCudaOperationContract contract, MathBlockOperation operation, string label, MathBlockValue[] inputs)
@@ -570,7 +615,7 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
             return SameException(label, expectedError, actualError);
         if (actualError is not null)
             return $"{label}: Evaluate returned, the rowValid span overload threw {actualError.GetType().Name}: {actualError.Message}";
-        var valueFailure = CompareResult(operation, label, inputs, expected, actual, buffer);
+        var valueFailure = CompareResult(operation, label, inputs, MathBlockDomainOptions.Default, expected, actual, buffer);
         if (valueFailure is not null || !expected.IsValid)
             return valueFailure;
         var flags = expectedValid.AsBooleanVector();
@@ -592,9 +637,9 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
             : $"{label}: Evaluate threw {expected.GetType().Name}: {expected.Message}; the span overload threw {actual.GetType().Name}: {actual.Message}";
     }
 
-    private static string? CompareResult(MathBlockOperation operation, string label, MathBlockValue[] inputs, MathBlockValue expected, MathBlockEvaluation actual, float[] buffer)
+    private static string? CompareResult(MathBlockOperation operation, string label, MathBlockValue[] inputs, MathBlockDomainOptions options, MathBlockValue expected, MathBlockEvaluation actual, float[] buffer)
     {
-        var nonConverged = NonConvergedOf(operation, inputs);
+        var nonConverged = NonConvergedOf(operation, inputs, options);
         if (actual.IsValid != expected.IsValid)
             return $"{label}: Valid {actual.IsValid}, Evaluate {expected.IsValid}";
         if (actual.Rows != expected.Type.Rows)
@@ -615,10 +660,17 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
         return null;
     }
 
-    private static long NonConvergedOf(MathBlockOperation operation, MathBlockValue[] inputs)
+    private static long NonConvergedOf(MathBlockOperation operation, MathBlockValue[] inputs, MathBlockDomainOptions options)
     {
-        var context = Activator.CreateInstance(ContextType, BindingFlags.Instance | BindingFlags.NonPublic, null, [MathBlockDomainOptions.Default, true], CultureInfo.InvariantCulture)!;
+        var context = Activator.CreateInstance(ContextType, BindingFlags.Instance | BindingFlags.NonPublic, null, [options, true], CultureInfo.InvariantCulture)!;
         _ = EvaluateWithContext.Invoke(operation, [inputs, context]);
         return (long)NonConvergedProperty.GetValue(context)!;
+    }
+
+    // Every byte 0xFF in even rows and a NaN payload in odd rows, as in MathBlockEvaluateIntoTests.
+    private static void FillWithGarbage(float[] buffer)
+    {
+        for (var row = 0; row < buffer.Length; row++)
+            buffer[row] = BitConverter.Int32BitsToSingle(row % 2 == 0 ? unchecked((int)0xFFFFFFFF) : 0x7FC1_2345);
     }
 }
