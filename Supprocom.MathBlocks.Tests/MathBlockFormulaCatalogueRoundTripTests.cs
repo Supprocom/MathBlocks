@@ -12,8 +12,6 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests(ITestOutputHelper ou
 {
     private static readonly MathBlockFormulaFormat[] Formats = [MathBlockFormulaFormat.ContentMathMl, MathBlockFormulaFormat.OpenMath];
 
-    private static readonly MathBlocksCoreCLRWorker SequentialWorker = new(maximumConcurrency: 1);
-
     private const int Levels = 3;
 
     // The nestings that the type rules refuse in the nested test.
@@ -92,11 +90,6 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests(ITestOutputHelper ou
                 ? MathBlockOpenMathValueText(result)
                 : "invalid: " + result.InvalidReason;
         }
-        // A parallel run that throws counts only when the sequential one fails too, whose failure is then the outcome.
-        catch (AggregateException exception) when (AreExpectedEvaluationExceptions(exception) && SequentialFailure(program, values) is { } failure)
-        {
-            return failure;
-        }
         catch (Exception exception) when (IsExpectedEvaluationException(exception))
         {
             return FormatEvaluationException(exception);
@@ -106,35 +99,8 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests(ITestOutputHelper ou
     private static bool IsExpectedEvaluationException(Exception exception) =>
         exception is ArgumentException or InvalidOperationException or OverflowException or NotSupportedException;
 
-    private static bool AreExpectedEvaluationExceptions(AggregateException exception)
-    {
-        var inner = exception.Flatten().InnerExceptions;
-        if (inner.Count == 0)
-            return false;
-        foreach (var item in inner)
-        {
-            if (!IsExpectedEvaluationException(item))
-                return false;
-        }
-        return true;
-    }
-
     private static string FormatEvaluationException(Exception exception) =>
         exception.GetType().Name + ": " + exception.Message;
-
-    private static string? SequentialFailure(MathBlockProgram program, Dictionary<string, MathBlockValue> values)
-    {
-        try
-        {
-            _ = SequentialWorker.Execute(program, values);
-        }
-        catch (Exception exception) when (IsExpectedEvaluationException(exception))
-        {
-            return FormatEvaluationException(exception);
-        }
-
-        return null;
-    }
 
     // The canonical export of a constant holds every bit of a value of any kind.
     private static string MathBlockOpenMathValueText(MathBlockValue value)

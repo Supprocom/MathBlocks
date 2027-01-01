@@ -154,7 +154,7 @@ internal sealed class MathBlockElementwiseForm
             }
             else if (count != length)
             {
-                invalid = MathBlockValue.Invalid(type, "The elementwise vector lengths differ.");
+                invalid = MathBlockValue.Invalid(type, MathBlockTypeRules.UnequalElementwiseLengths);
                 return false;
             }
         }

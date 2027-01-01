@@ -96,6 +96,61 @@ public sealed class MathBlockWindowDistanceCorrelationTests
     }
 
     /// <summary>
+    /// Checks windows with one outlier in each series, which makes the steps coarse: a built row and a slid row are the
+    /// definition on the values rounded to the window's steps, and a step is at most width / 2^26 of the window's range.
+    /// </summary>
+    [Theory]
+    [InlineData(89, 9_681f)]
+    [InlineData(1_024, 239_702f)]
+    [InlineData(4_096, 34_947f)]
+    [InlineData(16_384, 9_681f)]
+    public unsafe void RowsWithOutliersAreTheDefinitionOnTheRoundedValues(int width, float outlier)
+    {
+        var core = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.MathBlockDistanceWindow", throwOnError: true)!;
+        var quantise = core.GetMethod("Quantise", BindingFlags.Static | BindingFlags.Public)!
+            .CreateDelegate<Func<float, int, long>>();
+        var units = core.GetMethod("Units", BindingFlags.Static | BindingFlags.Public)!;
+        var bits = (int)core.GetMethod("Bits", BindingFlags.Static | BindingFlags.Public)!.Invoke(null, [width])!;
+        var random = new Random(58 + width);
+        var x = new float[width + 1];
+        for (var row = 0; row < x.Length; row++)
+            x[row] = (float)(Math.Sqrt(-2.0 * Math.Log(1.0 - random.NextDouble())) * Math.Cos(2.0 * Math.PI * random.NextDouble()));
+        var y = (float[])x.Clone();
+        x[width / 3] = outlier;
+        y[width / 2] = outlier;
+
+        MathBlockValue[] series = [MathBlockValue.Vector(x), MathBlockValue.Vector(y)];
+        var rows = Form(Source).Evaluate(FormInputs(series, width, MathBlockValue.Scalar(-7f))).AsVector();
+        var extremes = stackalloc float[4];
+        for (var end = width - 1; end < x.Length; end++)
+        {
+            var windowX = x[(end - width + 1)..(end + 1)];
+            var windowY = y[(end - width + 1)..(end + 1)];
+            extremes[0] = windowX.Min();
+            extremes[1] = windowX.Max();
+            extremes[2] = windowY.Min();
+            extremes[3] = windowY.Max();
+            var exponentX = 0;
+            var exponentY = 0;
+            Assert.True((bool)units.Invoke(null, [Pointer.Box(extremes, typeof(float*)), bits, Pointer.Box(&exponentX, typeof(int*)), Pointer.Box(&exponentY, typeof(int*))])!);
+            var stepX = Math.ScaleB(1.0, exponentX);
+            var stepY = Math.ScaleB(1.0, exponentY);
+            Assert.True(stepX <= ((double)extremes[1] - extremes[0]) * width / (1 << 26), $"w={width} row {end}: {stepX:R}");
+            Assert.True(stepY <= ((double)extremes[3] - extremes[2]) * width / (1 << 26), $"w={width} row {end}: {stepY:R}");
+
+            // A rounded value has no more significant bits than the value, so a float holds it.
+            for (var index = 0; index < width; index++)
+            {
+                windowX[index] = (float)(quantise(windowX[index], exponentX) * stepX);
+                windowY[index] = (float)(quantise(windowY[index], exponentY) * stepY);
+            }
+
+            var rounded = Exact(windowX, windowY);
+            Assert.True(Math.Abs(rounded - rows[end]) <= 1e-6, $"w={width} row {end}: {rows[end]:R} {rounded:R}");
+        }
+    }
+
+    /// <summary>
     /// Checks that a value that is not finite leaves nothing behind in the slid state. A vector value holds finite values
     /// only, so this calls the kernel's row, whose parts the device also runs on its input memory.
     /// </summary>
@@ -212,7 +267,7 @@ public sealed class MathBlockWindowDistanceCorrelationTests
     }
 
     /// <summary>
-    /// Checks, planning only, the widest window and the first that is refused, where the error is no longer stated: the 32
+    /// Checks, planning only, the widest window and the first that is refused, where the steps get too coarse: the 32
     /// threads of a warp share a window, so a thread holds 4 * ceil(w / 32) + 26 values.
     /// </summary>
     [Fact]
