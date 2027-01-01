@@ -47,34 +47,21 @@ internal static class MathBlockPrimitives
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float CopySign(float magnitude, float sign) =>
-        MathBlockImplementationChoices.CopySignSingle == MathBlockImplementation.Hardware
-            ? MathF.CopySign(magnitude, sign)
-            : MathBlockBits32.CopySign(magnitude, sign);
+    public static float CopySign(float magnitude, float sign) => MathF.CopySign(magnitude, sign);
 
     public static int Sign(float value) => MathBlockBits32.Sign(value);
 
-    // IEEE 754-2019 minimum and maximum: a NaN operand gives the canonical NaN, and -0 is less than +0. The implementation is the one the choice table names for
-    // this CPU: the bit-level reference, or the base library's MathF.Min with the NaN test of the reference (proven bit-identical over every operand class).
+    // IEEE 754-2019 minimum and maximum: a NaN operand gives the canonical NaN, and -0 is less than +0. These are the base library's MathF.Min and MathF.Max
+    // behind a NaN test, with the bits of the bit-level reference (MathBlockBits32).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float Min(float left, float right)
-    {
-        if (MathBlockImplementationChoices.MinSingle == MathBlockImplementation.Hybrid)
-            return IsNaN(left) || IsNaN(right) ? NaN : MathF.Min(left, right);
-        return MathBlockBits32.Min(left, right);
-    }
+    public static float Min(float left, float right) => IsNaN(left) || IsNaN(right) ? NaN : MathF.Min(left, right);
 
     public static int Min(int left, int right) => left < right ? left : right;
 
     public static long Min(long left, long right) => left < right ? left : right;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float Max(float left, float right)
-    {
-        if (MathBlockImplementationChoices.MaxSingle == MathBlockImplementation.Hybrid)
-            return IsNaN(left) || IsNaN(right) ? NaN : MathF.Max(left, right);
-        return MathBlockBits32.Max(left, right);
-    }
+    public static float Max(float left, float right) => IsNaN(left) || IsNaN(right) ? NaN : MathF.Max(left, right);
 
     public static int Max(int left, int right) => left > right ? left : right;
 
@@ -87,40 +74,20 @@ internal static class MathBlockPrimitives
         return value < lower ? lower : value > upper ? upper : value;
     }
 
-    // Truncate, Floor, Ceiling and Round return a NaN operand with its bits. The hybrid implementations are the base library's rounding with that test of the
-    // reference first, because the hardware instruction quiets a signalling NaN; the choice table names the implementation for this CPU.
+    // Truncate, Floor, Ceiling and Round return a NaN operand with its bits: the NaN test comes before the base library's rounding, because the hardware
+    // instruction quiets a signalling NaN.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float Truncate(float value)
-    {
-        if (MathBlockImplementationChoices.TruncateSingle == MathBlockImplementation.Hybrid)
-            return MathBlockBits32.IsNaN(value) ? value : MathF.Truncate(value);
-        return MathBlockBits32.Truncate(value);
-    }
+    public static float Truncate(float value) => MathBlockBits32.IsNaN(value) ? value : MathF.Truncate(value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float Floor(float value)
-    {
-        if (MathBlockImplementationChoices.FloorSingle == MathBlockImplementation.Hybrid)
-            return MathBlockBits32.IsNaN(value) ? value : MathF.Floor(value);
-        return MathBlockBits32.Floor(value);
-    }
+    public static float Floor(float value) => MathBlockBits32.IsNaN(value) ? value : MathF.Floor(value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float Ceiling(float value)
-    {
-        if (MathBlockImplementationChoices.CeilingSingle == MathBlockImplementation.Hybrid)
-            return MathBlockBits32.IsNaN(value) ? value : MathF.Ceiling(value);
-        return MathBlockBits32.Ceiling(value);
-    }
+    public static float Ceiling(float value) => MathBlockBits32.IsNaN(value) ? value : MathF.Ceiling(value);
 
     // Half to even.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float Round(float value)
-    {
-        if (MathBlockImplementationChoices.RoundSingle == MathBlockImplementation.Hybrid)
-            return MathBlockBits32.IsNaN(value) ? value : MathF.Round(value, MidpointRounding.ToEven);
-        return MathBlockBits32.Round(value);
-    }
+    public static float Round(float value) => MathBlockBits32.IsNaN(value) ? value : MathF.Round(value, MidpointRounding.ToEven);
 
     public static float Round(float value, MidpointRounding mode)
     {
@@ -130,8 +97,7 @@ internal static class MathBlockPrimitives
     }
 
     // IEEE 754 requires the square root to be correctly rounded, so the base library's MathF.Sqrt (the hardware
-    // instruction) and CUDA's single-precision sqrt give the same bits for every input. It is the one member of
-    // the base library's math classes that the library calls.
+    // instruction) and CUDA's single-precision sqrt give the same bits for every input.
     public static float Sqrt(float value)
     {
         if (value == 0f || IsPositiveInfinity(value))
@@ -142,8 +108,7 @@ internal static class MathBlockPrimitives
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int ILogB(float value) =>
-        MathBlockImplementationChoices.ILogBSingle == MathBlockImplementation.Hardware ? MathF.ILogB(value) : MathBlockBits32.ILogB(value);
+    public static int ILogB(float value) => MathF.ILogB(value);
 
     // value * 2^exponent rounded once to nearest, ties to even (IEEE 754 scaleB, C ldexp), including subnormal results.
     public static float ScaleB(float value, int exponent) => MathBlockBits32.ScaleB(value, exponent);
@@ -152,8 +117,7 @@ internal static class MathBlockPrimitives
     public static bool IsFinite(float value) => MathBlockBits32.IsFinite(value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsNaN(float value) =>
-        MathBlockImplementationChoices.IsNaNSingle == MathBlockImplementation.Hardware ? float.IsNaN(value) : MathBlockBits32.IsNaN(value);
+    public static bool IsNaN(float value) => float.IsNaN(value);
 
     public static bool IsPositiveInfinity(float value) => ToBits(value) == MathBlockBits32.ExponentMask;
 

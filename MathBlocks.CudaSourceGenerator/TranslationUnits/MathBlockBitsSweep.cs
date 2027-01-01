@@ -2,9 +2,9 @@
 
 using Supprocom.MathBlocks;
 
-// The patterns and the checksum of the device parity and speed sweeps of the bit-level primitives. This file has no CSharp2CUDA type: the
-// tests compile it for CoreCLR and the generator's translation of MathBlockBitsDevice.cs reaches it, so the host and a device generate the same
-// operands and fold the same results.
+// The functions, patterns and checksum of the device parity sweep of the single-precision bit-level primitives, and the patterns of the tests' samples.
+// This file has no CSharp2CUDA type: the tests compile it for CoreCLR and the translation of MathBlockBitsDevice.cs reaches it, so the host and a
+// device evaluate the same operands and fold the same results.
 internal static class MathBlockBitsSweep
 {
     private const ulong Golden = 0x9e37_79b9_7f4a_7c15ul;
@@ -24,23 +24,12 @@ internal static class MathBlockBitsSweep
         return value ^ (value >> 29);
     }
 
-    public static ulong Mix64(ulong operand, ulong result)
-    {
-        var value = (operand * Golden) ^ (result * 0xc2b2_ae3d_27d4_eb4ful);
-        value ^= value >> 29;
-        return value * Golden;
-    }
-
     // The second operand of a binary function and the exponent of a scaling, derived from the first operand.
     public static uint Second32(uint operand) => (operand * 0x85eb_ca6bu) ^ (operand >> 15);
 
     public static int ScaleExponent32(uint operand) => (int)((operand * 0x2545_f491u) >> 22) - 512;
 
-    public static ulong Second64(ulong operand) => Split(operand ^ 0x1234_5678_9abc_def1ul);
-
-    public static int ScaleExponent64(ulong operand) => (int)((Split(operand) >> 40) % 4400ul) - 2200;
-
-    // The index-th operand of the double sweep. Eight classes in turn: any pattern; exponents -32 to 31; exponents 48 to 55, which reach 2^52 and 2^53;
+    // The index-th operand of a double-precision sample. Eight classes in turn: any pattern; exponents -32 to 31; exponents 48 to 55, which reach 2^52 and 2^53;
     // subnormals; zeros, infinities and NaNs; k + 0.5; integers; and the neighbours of the integers.
     public static ulong Pattern64(ulong index)
     {
@@ -93,7 +82,33 @@ internal static class MathBlockBitsSweep
         }
     }
 
-    // Every function of MathBlockBits32 that has no hardware candidate, folded into one word: the flags, the comparisons with a second operand, the neighbours,
+    // The functions of MathBlockBits32 by number, as the kernels of MathBlockBitsDevice take them.
+    public const int FunctionCount = 12;
+
+    // The result bits of one function on one operand. The second operand of a binary function and the exponent of the scaling come from the first.
+    // The last function folds every other one.
+    public static uint Evaluate32(int function, uint operand)
+    {
+        var x = MathBlockBits32.FromBits(operand);
+        var z = MathBlockBits32.FromBits(Second32(operand));
+        switch (function)
+        {
+            case 0: return MathBlockBits32.ToBits(MathBlockBits32.Abs(x));
+            case 1: return MathBlockBits32.ToBits(MathBlockBits32.Negate(x));
+            case 2: return MathBlockBits32.ToBits(MathBlockBits32.Truncate(x));
+            case 3: return MathBlockBits32.ToBits(MathBlockBits32.Floor(x));
+            case 4: return MathBlockBits32.ToBits(MathBlockBits32.Ceiling(x));
+            case 5: return MathBlockBits32.ToBits(MathBlockBits32.Round(x));
+            case 6: return MathBlockBits32.ToBits(MathBlockBits32.CopySign(x, z));
+            case 7: return MathBlockBits32.ToBits(MathBlockBits32.Min(x, z));
+            case 8: return MathBlockBits32.ToBits(MathBlockBits32.Max(x, z));
+            case 9: return (uint)MathBlockBits32.ILogB(x);
+            case 10: return MathBlockBits32.ToBits(MathBlockBits32.ScaleB(x, ScaleExponent32(operand)));
+            default: return Fold32(operand);
+        }
+    }
+
+    // Every other function of MathBlockBits32, folded into one word: the flags, the comparisons with a second operand, the neighbours,
     // the split into mantissa and exponent, and the leading-zero count.
     public static uint Fold32(uint operand)
     {
@@ -108,24 +123,6 @@ internal static class MathBlockBitsSweep
             (uint)MathBlockBits32.CompareTotal(x, z) ^ (uint)MathBlockBits32.ExponentField(x) ^ MathBlockBits32.MantissaField(x) ^
             MathBlockBits32.ToBits(MathBlockBits32.Compose(MathBlockBits32.IsNegative(x), MathBlockBits32.ExponentField(x), MathBlockBits32.MantissaField(x)));
         uint total = (uint)MathBlockBits32.TotalOrderKey(x) ^ (uint)MathBlockBits32.LeadingZeros(operand);
-        return flags ^ word ^ total;
-    }
-
-    // Every function of MathBlockBits64 that has no hardware candidate, folded into one word: the flags, the comparisons with a second operand, the neighbours,
-    // the split into mantissa and exponent, and the leading-zero count.
-    public static ulong Fold64(ulong operand)
-    {
-        var x = MathBlockBits64.FromBits(operand);
-        var z = MathBlockBits64.FromBits(Second64(operand));
-        int exponent;
-        var m = MathBlockBits64.Frexp(x, out exponent);
-        ulong flags = (MathBlockBits64.IsNegative(x) ? 1u : 0u) | (MathBlockBits64.IsNaN(x) ? 2u : 0u) | (MathBlockBits64.IsInfinity(x) ? 4u : 0u) | (MathBlockBits64.IsFinite(x) ? 8u : 0u) |
-            (MathBlockBits64.IsZero(x) ? 16u : 0u) | (MathBlockBits64.IsSubnormal(x) ? 32u : 0u) | (MathBlockBits64.Equal(x, z) ? 64u : 0u) | (MathBlockBits64.Less(x, z) ? 128u : 0u) |
-            (MathBlockBits64.LessOrEqual(x, z) ? 256u : 0u);
-        ulong word = MathBlockBits64.ToBits(m) ^ MathBlockBits64.ToBits(MathBlockBits64.NextUp(x)) ^ (MathBlockBits64.ToBits(MathBlockBits64.NextDown(x)) * 3u) ^ (ulong)exponent ^ (ulong)MathBlockBits64.Sign(x) ^
-            (ulong)MathBlockBits64.CompareTotal(x, z) ^ (ulong)MathBlockBits64.ExponentField(x) ^ MathBlockBits64.MantissaField(x) ^
-            MathBlockBits64.ToBits(MathBlockBits64.Compose(MathBlockBits64.IsNegative(x), MathBlockBits64.ExponentField(x), MathBlockBits64.MantissaField(x)));
-        ulong total = (ulong)MathBlockBits64.TotalOrderKey(x) ^ (ulong)MathBlockBits64.LeadingZeros(operand);
         return flags ^ word ^ total;
     }
 }
