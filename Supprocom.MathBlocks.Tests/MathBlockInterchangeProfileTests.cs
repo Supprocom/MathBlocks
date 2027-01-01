@@ -102,70 +102,134 @@ public sealed class MathBlockInterchangeProfileTests
         Assert.All(resolved, operation => Assert.Same(operation, registry.Get(operation.Identifier, operation.Version)));
     }
 
-    /// <summary>Verifies regenerated 336-operation Profile 1 artifacts match the locked 337-entry tracked artifacts minus the retired pseudomedian@1 entry.</summary>
-    [Fact]
-    public void RegeneratedProfile1ArtifactsAreByteIdentical()
+    /// <summary>
+    /// Verifies the artifacts of a profile are generated, tracked, embedded, and hash-locked consistently. The
+    /// regenerated 336-operation Profile 1 artifacts match the locked 337-entry ones minus the retired
+    /// pseudomedian@1 entry.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void RegeneratedArtifactsMatchTheGeneratorAndTheHashLocks(int version)
     {
-        var openMath = OpenMathProfileArtifacts.Create(1, OpenMathProfileArtifacts.Operations(1));
-        Assert.Equal(5, openMath.Length);
+        var openMathProfile = version == 1 ? MathBlockOpenMath.Profile : MathBlockOpenMath.Profile2;
+        var formulaProfile = version == 1 ? MathBlockFormulaInterchange.Profile : MathBlockFormulaInterchange.Profile2;
+        var openMath = OpenMathProfileArtifacts.Create(version, OpenMathProfileArtifacts.Operations(version));
         foreach (var artifact in openMath)
         {
-            if (string.Equals(artifact.Name, "mathblocks_operations1.ocd", StringComparison.Ordinal))
+            if (version == 1 && string.Equals(artifact.Name, "mathblocks_operations1.ocd", StringComparison.Ordinal))
             {
                 AssertLockedArtifactWithoutRetiredOperation(
-                    MathBlockOpenMath.Profile.Artifacts,
+                    openMathProfile.Artifacts,
                     "openmath",
-                    1,
+                    version,
                     artifact.Name,
                     artifact.Content,
                     RetiredOpenMathOperationBlock);
             }
             else
             {
-                AssertLockedArtifact(MathBlockOpenMath.Profile.Artifacts, "openmath", 1, artifact.Name, artifact.Content);
+                AssertLockedArtifact(openMathProfile.Artifacts, "openmath", version, artifact.Name, artifact.Content);
             }
         }
 
-        var mappings = FormulaProfileArtifacts.Mappings(1);
-        var activeFingerprint = FormulaProfileArtifacts.Fingerprint(1, mappings);
-        var formula = FormulaProfileArtifacts.Create(1, mappings);
-        Assert.Equal(5, formula.Length);
+        var mappings = FormulaProfileArtifacts.Mappings(version);
+        var fingerprint = FormulaProfileArtifacts.Fingerprint(version, mappings);
+        var formula = FormulaProfileArtifacts.Create(version, mappings);
         foreach (var artifact in formula)
         {
-            if (string.Equals(artifact.Name, "mathblocks_formula_operations1.ocd", StringComparison.Ordinal))
+            if (version == 1 && string.Equals(artifact.Name, "mathblocks_formula_operations1.ocd", StringComparison.Ordinal))
             {
                 AssertLockedArtifactWithoutRetiredOperation(
-                    MathBlockFormulaInterchange.Profile.Artifacts,
+                    formulaProfile.Artifacts,
                     "formula",
-                    1,
+                    version,
                     artifact.Name,
                     artifact.Content,
                     RetiredFormulaOperationBlock);
             }
-            else if (string.Equals(artifact.Name, "mathblocks_formula_mappings1.xml", StringComparison.Ordinal))
+            else if (version == 1 && string.Equals(artifact.Name, "mathblocks_formula_mappings1.xml", StringComparison.Ordinal))
             {
                 AssertLockedArtifactWithoutRetiredOperation(
-                    MathBlockFormulaInterchange.Profile.Artifacts,
+                    formulaProfile.Artifacts,
                     "formula",
-                    1,
+                    version,
                     artifact.Name,
                     artifact.Content,
                     RetiredFormulaMappingLine,
                     ("count=\"337\"", "count=\"336\""),
-                    ($"fingerprint=\"{FormulaProfile1Fingerprint}\"", $"fingerprint=\"{activeFingerprint}\""));
+                    ($"fingerprint=\"{FormulaProfile1Fingerprint}\"", $"fingerprint=\"{fingerprint}\""));
             }
             else
             {
-                AssertLockedArtifact(MathBlockFormulaInterchange.Profile.Artifacts, "formula", 1, artifact.Name, artifact.Content);
+                AssertLockedArtifact(formulaProfile.Artifacts, "formula", version, artifact.Name, artifact.Content);
             }
         }
 
         Assert.All(
-            MathBlockOpenMath.Profile.Artifacts,
-            artifact => Assert.Equal(File.ReadAllBytes(TrackedPath("openmath", 1, artifact.Name)), ReadAll(artifact.OpenRead())));
+            openMathProfile.Artifacts,
+            artifact => Assert.Equal(File.ReadAllBytes(TrackedPath("openmath", version, artifact.Name)), ReadAll(artifact.OpenRead())));
         Assert.All(
-            MathBlockFormulaInterchange.Profile.Artifacts,
-            artifact => Assert.Equal(File.ReadAllBytes(TrackedPath("formula", 1, artifact.Name)), ReadAll(artifact.OpenRead())));
+            formulaProfile.Artifacts,
+            artifact => Assert.Equal(File.ReadAllBytes(TrackedPath("formula", version, artifact.Name)), ReadAll(artifact.OpenRead())));
+
+        if (version == 1)
+        {
+            Assert.Equal(5, openMath.Length);
+            Assert.Equal(5, formula.Length);
+            return;
+        }
+
+        Assert.Equal(
+            [
+                "mathblocks_operations2.ocd",
+                "mathblocks_profile2.cdg",
+                "mathblocks_profile2.rnc",
+                "mathblocks_program2.ocd",
+                "mathblocks_types2.ocd",
+                "mathblocks_values2.ocd",
+                "README.md"
+            ],
+            openMathProfile.Artifacts.Select(artifact => artifact.Name),
+            StringComparer.Ordinal);
+        Assert.All(openMathProfile.Artifacts, artifact =>
+        {
+            Assert.Equal(!string.Equals(artifact.Name, "README.md", StringComparison.Ordinal), artifact.IsNormative);
+            Assert.Equal(string.Concat("openmath/v2/", artifact.Name), artifact.PackagePath);
+        });
+
+        Assert.Equal(
+            [
+                "mathblocks_formula2.ocd",
+                "mathblocks_formula_mappings2.xml",
+                "mathblocks_formula_mappings2.rnc",
+                "mathblocks_formula_mathml2.rnc",
+                "mathblocks_formula_openmath2.rnc",
+                "mathblocks_formula_operations2.ocd",
+                "mathblocks_formula_profile2.cdg",
+                "mathblocks_formula_values2.ocd",
+                "README.md"
+            ],
+            formulaProfile.Artifacts.Select(artifact => artifact.Name),
+            StringComparer.Ordinal);
+        Assert.All(formulaProfile.Artifacts, artifact =>
+        {
+            Assert.Equal(!string.Equals(artifact.Name, "README.md", StringComparison.Ordinal), artifact.IsNormative);
+            Assert.Equal(string.Concat("formula/v2/", artifact.Name), artifact.PackagePath);
+        });
+
+        Assert.Equal(formulaProfile.Fingerprint, fingerprint);
+        Assert.Equal(
+            formulaProfile.Operations.Select(mapping => (mapping.Identity, mapping.Kind, mapping.Symbol)),
+            mappings.Select(mapping => (mapping.Operation.Identity, mapping.Kind, mapping.Symbol)));
+        var manifest = XDocument.Load(TrackedPath("formula", 2, "mathblocks_formula_mappings2.xml"));
+        var root = Assert.IsType<XElement>(manifest.Root);
+        Assert.Equal("https://supprocom.github.io/MathBlocks/formula-mapping/2", root.Name.NamespaceName);
+        Assert.Equal("2", root.Attribute("profile")?.Value);
+        Assert.Equal(formulaProfile.Fingerprint, root.Attribute("fingerprint")?.Value);
+        Assert.Equal(
+            MathBlockCatalog.Standard.Operations.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            root.Attribute("count")?.Value);
     }
 
     /// <summary>Verifies Profile 2 binds every standard operation under versioned names.</summary>
@@ -231,73 +295,6 @@ public sealed class MathBlockInterchangeProfileTests
                 Assert.Equal(profile1Mapping!.Symbol, mapping.Symbol);
             }
         }
-    }
-
-    /// <summary>Verifies the Profile 2 artifacts are generated, tracked, embedded, and hash-locked consistently.</summary>
-    [Fact]
-    public void Profile2ArtifactsMatchTheGeneratorAndTheHashLocks()
-    {
-        var openMath = OpenMathProfileArtifacts.Create(2, OpenMathProfileArtifacts.Operations(2));
-        foreach (var artifact in openMath)
-            AssertLockedArtifact(MathBlockOpenMath.Profile2.Artifacts, "openmath", 2, artifact.Name, artifact.Content);
-        Assert.Equal(
-            [
-                "mathblocks_operations2.ocd",
-                "mathblocks_profile2.cdg",
-                "mathblocks_profile2.rnc",
-                "mathblocks_program2.ocd",
-                "mathblocks_types2.ocd",
-                "mathblocks_values2.ocd",
-                "README.md"
-            ],
-            MathBlockOpenMath.Profile2.Artifacts.Select(artifact => artifact.Name),
-            StringComparer.Ordinal);
-        Assert.All(MathBlockOpenMath.Profile2.Artifacts, artifact =>
-        {
-            Assert.Equal(!string.Equals(artifact.Name, "README.md", StringComparison.Ordinal), artifact.IsNormative);
-            Assert.Equal(string.Concat("openmath/v2/", artifact.Name), artifact.PackagePath);
-            Assert.Equal(File.ReadAllBytes(TrackedPath("openmath", 2, artifact.Name)), ReadAll(artifact.OpenRead()));
-        });
-
-        var mappings = FormulaProfileArtifacts.Mappings(2);
-        var formula = FormulaProfileArtifacts.Create(2, mappings);
-        foreach (var artifact in formula)
-            AssertLockedArtifact(MathBlockFormulaInterchange.Profile2.Artifacts, "formula", 2, artifact.Name, artifact.Content);
-        Assert.Equal(
-            [
-                "mathblocks_formula2.ocd",
-                "mathblocks_formula_mappings2.xml",
-                "mathblocks_formula_mappings2.rnc",
-                "mathblocks_formula_mathml2.rnc",
-                "mathblocks_formula_openmath2.rnc",
-                "mathblocks_formula_operations2.ocd",
-                "mathblocks_formula_profile2.cdg",
-                "mathblocks_formula_values2.ocd",
-                "README.md"
-            ],
-            MathBlockFormulaInterchange.Profile2.Artifacts.Select(artifact => artifact.Name),
-            StringComparer.Ordinal);
-        Assert.All(MathBlockFormulaInterchange.Profile2.Artifacts, artifact =>
-        {
-            Assert.Equal(!string.Equals(artifact.Name, "README.md", StringComparison.Ordinal), artifact.IsNormative);
-            Assert.Equal(string.Concat("formula/v2/", artifact.Name), artifact.PackagePath);
-            Assert.Equal(File.ReadAllBytes(TrackedPath("formula", 2, artifact.Name)), ReadAll(artifact.OpenRead()));
-        });
-
-        Assert.Equal(
-            MathBlockFormulaInterchange.Profile2.Fingerprint,
-            FormulaProfileArtifacts.Fingerprint(2, mappings));
-        Assert.Equal(
-            MathBlockFormulaInterchange.Profile2.Operations.Select(mapping => (mapping.Identity, mapping.Kind, mapping.Symbol)),
-            mappings.Select(mapping => (mapping.Operation.Identity, mapping.Kind, mapping.Symbol)));
-        var manifest = XDocument.Load(TrackedPath("formula", 2, "mathblocks_formula_mappings2.xml"));
-        var root = Assert.IsType<XElement>(manifest.Root);
-        Assert.Equal("https://supprocom.github.io/MathBlocks/formula-mapping/2", root.Name.NamespaceName);
-        Assert.Equal("2", root.Attribute("profile")?.Value);
-        Assert.Equal(MathBlockFormulaInterchange.Profile2.Fingerprint, root.Attribute("fingerprint")?.Value);
-        Assert.Equal(
-            MathBlockCatalog.Standard.Operations.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            root.Attribute("count")?.Value);
     }
 
     /// <summary>Verifies the Profile 2 schemas are the Profile 1 schemas with versioned names only.</summary>
@@ -613,11 +610,7 @@ public sealed class MathBlockInterchangeProfileTests
         byte[] generated)
         where TArtifact : class
     {
-        var artifact = Assert.Single(
-            artifacts,
-            candidate => string.Equals((string)typeof(TArtifact).GetProperty("Name")!.GetValue(candidate)!, name, StringComparison.Ordinal));
-        var sha256 = (string)typeof(TArtifact).GetProperty("Sha256")!.GetValue(artifact)!;
-        Assert.Equal(sha256, Convert.ToHexString(SHA256.HashData(generated)));
+        Assert.Equal(LockedSha256(artifacts, name), Convert.ToHexString(SHA256.HashData(generated)));
         Assert.Equal(File.ReadAllBytes(TrackedPath(family, version, name)), generated);
     }
 
@@ -631,14 +624,19 @@ public sealed class MathBlockInterchangeProfileTests
         params (string Old, string New)[] headerReplacements)
         where TArtifact : class
     {
+        var tracked = File.ReadAllBytes(TrackedPath(family, version, name));
+        Assert.Equal(LockedSha256(artifacts, name), Convert.ToHexString(SHA256.HashData(tracked)));
+        var expected = Replace(Encoding.UTF8.GetString(tracked), [.. headerReplacements, (retiredEntry, string.Empty)]);
+        Assert.Equal(Encoding.UTF8.GetBytes(expected), generated);
+    }
+
+    private static string LockedSha256<TArtifact>(IReadOnlyList<TArtifact> artifacts, string name)
+        where TArtifact : class
+    {
         var artifact = Assert.Single(
             artifacts,
             candidate => string.Equals((string)typeof(TArtifact).GetProperty("Name")!.GetValue(candidate)!, name, StringComparison.Ordinal));
-        var sha256 = (string)typeof(TArtifact).GetProperty("Sha256")!.GetValue(artifact)!;
-        var tracked = File.ReadAllBytes(TrackedPath(family, version, name));
-        Assert.Equal(sha256, Convert.ToHexString(SHA256.HashData(tracked)));
-        var expected = Replace(Encoding.UTF8.GetString(tracked), [.. headerReplacements, (retiredEntry, string.Empty)]);
-        Assert.Equal(Encoding.UTF8.GetBytes(expected), generated);
+        return (string)typeof(TArtifact).GetProperty("Sha256")!.GetValue(artifact)!;
     }
 
     private static MathBlockRegistry CreateTestRegistry()
