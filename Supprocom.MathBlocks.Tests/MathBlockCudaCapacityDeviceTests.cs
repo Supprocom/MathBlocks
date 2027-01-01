@@ -45,8 +45,8 @@ public sealed class MathBlockCudaCapacityDeviceTests
 
     /// <summary>
     /// Verifies window forms and row operations planned for 1,000 rows and launched with 2,000 throw, and that a width of 0 or two series of
-    /// different lengths at that size stay an invalid value. All six give the message about elements: a row operation needs no working memory,
-    /// and the dispatcher does not compare the size of the working memory of a window form.
+    /// different lengths at that size stay an invalid value. The window median says what working memory it needs, which grows with the rows up
+    /// to one group; the other five need no more than planned and give the message about elements.
     /// </summary>
     [Theory]
     [Trait("Category", "CudaDevice")]
@@ -66,7 +66,7 @@ public sealed class MathBlockCudaCapacityDeviceTests
 
         AssertThrowsThenInvalid(
             program, prototype, RowInputs(identifier, 2_000, valid: true), RowInputs(identifier, 2_000, valid: false),
-            "at least 2000 elements and 1000 were planned");
+            identifier == "window.vector.median" ? "bytes of working memory" : "at least 2000 elements and 1000 were planned");
     }
 
     /// <summary>
