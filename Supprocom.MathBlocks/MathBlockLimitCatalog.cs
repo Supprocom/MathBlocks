@@ -134,7 +134,7 @@ internal static class MathBlockLimitCatalog
                 limits.Add(new MathBlockLimit(
                     "cuda.window.maximum-width", feature.Identity, MathBlockLimitKind.Fixed, MathBlockLimitDevice.All,
                     1, maximum, maximum, "rows", null, NoDrivers,
-                    "the largest width at which the arithmetic of this form is exact or, for the distance correlation, rounds to steps of at most 1/1,024 of the window's range; the plan throws above it, and every row of a wider window is invalid on CoreCLR and on CUDA"));
+                    "the largest width at which the arithmetic of this form is exact; the plan throws above it, and every row of a wider window is invalid on CoreCLR and on CUDA"));
                 continue;
             }
 

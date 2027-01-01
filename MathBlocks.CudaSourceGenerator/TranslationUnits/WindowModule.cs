@@ -266,7 +266,7 @@ internal static unsafe class WindowModule
         for (int end = first_row; end < last_row; end++)
         {
             int first = end - width + 1;
-            bool window = end >= width - 1 && width <= Supprocom.MathBlocks.MathBlockWindowWidth.DistanceCorrelation;
+            bool window = end >= width - 1;
             int exponent_x = 0;
             int exponent_y = 0;
             if (window)

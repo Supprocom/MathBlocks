@@ -31,8 +31,8 @@ public sealed class MathBlockWindowMaximumWidthTests
 
     /// <summary>
     /// Verifies the widths at which the arithmetic ends: the sum of Spearman's squared centred doubled ranks and the count
-    /// of the Theil-Sen slopes fit at the limit and not one width above it, the products one flush of Spearman's CoreCLR
-    /// pass adds are exact in double at the limit, and distance correlation still has 15 bits at its limit.
+    /// of the Theil-Sen slopes fit at the limit and not one width above it, and the products one flush of Spearman's CoreCLR
+    /// pass adds are exact in double at the limit.
     /// </summary>
     [Fact]
     public void TheArithmeticWidthLimitsAreWhereTheSumsStopFitting()
@@ -66,15 +66,10 @@ public sealed class MathBlockWindowMaximumWidthTests
         var theilSen = Limit("TheilSenSlope");
         Assert.True(Slopes(theilSen) <= int.MaxValue);
         Assert.True(Slopes(theilSen + 1) > int.MaxValue);
-
-        var bits = assembly.GetType("Supprocom.MathBlocks.MathBlockDistanceWindow", throwOnError: true)!
-            .GetMethod("Bits", BindingFlags.Static | BindingFlags.Public)!;
-        Assert.Equal(15, (int)bits.Invoke(null, [Limit("DistanceCorrelation")])!);
     }
 
     /// <summary>Verifies every row of a window one wider than the arithmetic allows holds the fill and is not computed.</summary>
     [Theory]
-    [InlineData("statistics.distance-correlation", 65_537)]
     [InlineData("statistics.spearman-correlation", 3_024_617)]
     public void EveryRowOfAWindowPastTheArithmeticIsInvalid(string source, int width)
     {

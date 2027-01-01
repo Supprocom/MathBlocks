@@ -66,7 +66,7 @@ public sealed class MathBlockWindowDistanceCorrelationTests
     }
 
     /// <summary>
-    /// Checks a built row and a slid row against the definition up to the widest window. The values are spread evenly over a
+    /// Checks a built row and a slid row against the definition on wide windows. The values are spread evenly over a
     /// range that takes the coarsest unit of its width: the unit's exponent is the range's, less the bits, rounded up to a
     /// multiple of 4. Each bound is just above the grid's own error on these windows, which is the definition on the values
     /// rounded to the unit against the definition on the values, both in exact whole-number arithmetic: 3.4e-7 at 16,384
@@ -75,6 +75,7 @@ public sealed class MathBlockWindowDistanceCorrelationTests
     [Theory]
     [InlineData(16_384, 3.5f, 5e-7)]
     [InlineData(65_536, 15f, 1e-7)]
+    [InlineData(65_537, 15f, 1e-7)]
     public void RowsOfWideWindowsAreWithinTheGridsError(int width, float range, double bound)
     {
         var x = new float[width + 1];
@@ -267,21 +268,19 @@ public sealed class MathBlockWindowDistanceCorrelationTests
     }
 
     /// <summary>
-    /// Checks, planning only, the widest window and the first that is refused, where the steps get too coarse: the 32
-    /// threads of a warp share a window, so a thread holds 4 * ceil(w / 32) + 26 values.
+    /// Checks, planning only, the scratch of a wide window: the 32 threads of a warp share a window, so a thread holds
+    /// 4 * ceil(w / 32) + 26 values. No width is refused for its arithmetic.
     /// </summary>
     [Fact]
-    public void ThePlanTakesTheWidestWindowAndRefusesTheNext()
+    public void ThePlanTakesAWideWindow()
     {
-        const int widest = 65_536;
-        var series = MathBlockValue.Vector(new float[widest + 1]);
+        const int width = 1_048_576;
+        var series = MathBlockValue.Vector(new float[width + 1]);
         var contract = MathBlockCudaDeviceModule.GetOperation($"window.{Source}@1");
 
-        var plan = contract.PlanCUDA(FormInputs([series, series], widest, MathBlockValue.Scalar(0f)));
-        Assert.Equal(((4 * (widest / 32)) + 26) * sizeof(float) * 128, plan.ScratchBytes);
-        var refusal = Assert.ThrowsAny<Exception>(
-            () => contract.PlanCUDA(FormInputs([series, series], widest + 1, MathBlockValue.Scalar(0f))));
-        Assert.Contains("arithmetic", refusal.Message, StringComparison.Ordinal);
+        var plan = contract.PlanCUDA(FormInputs([series, series], width, MathBlockValue.Scalar(0f)));
+
+        Assert.Equal(((4 * (width / 32)) + 26) * sizeof(float) * 128, plan.ScratchBytes);
     }
 
     /// <summary>Checks, planning only, that the first Spearman window past its arithmetic is refused.</summary>

@@ -23,12 +23,6 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
         Span<float> values,
         Span<bool> valid)
     {
-        if (width > MathBlockWindowWidth.DistanceCorrelation)
-        {
-            MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
-            return;
-        }
-
         MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
         // UGG override: UGG7001
         // Why: each holds two arrays of width values: the places q and r, and the row sums a and b.
@@ -134,6 +128,8 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
             highY = Vector128.ConditionalSelect(Vector128.GreaterThan(valueY, highY), valueY, highY);
         }
 
+        // UGG override: UGG7001
+        // Why: one thread takes every row.
         MathBlockDistanceWindow.Extremes(x, y, first, whole, 1, width, extremes);
         for (var lane = 0; lane < Vector128<float>.Count; lane++)
         {
