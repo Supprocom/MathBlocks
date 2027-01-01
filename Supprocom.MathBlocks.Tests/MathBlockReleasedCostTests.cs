@@ -76,10 +76,7 @@ public sealed class MathBlockReleasedCostTests(ITestOutputHelper output)
         var released = Released.Value;
         var current = new Library(typeof(MathBlockCatalog).Assembly);
         var filter = Environment.GetEnvironmentVariable(FilterVariable);
-        var newest = MathBlockCatalog.Standard.Operations
-            .GroupBy(operation => operation.Identifier, StringComparer.Ordinal)
-            .Select(group => group.MaxBy(operation => operation.Version)!)
-            .ToArray();
+        var newest = Newest();
         var shared = newest
             .Where(operation => released.Has(operation.Identifier))
             .OrderBy(operation => operation.Identifier, StringComparer.Ordinal)
@@ -89,14 +86,7 @@ public sealed class MathBlockReleasedCostTests(ITestOutputHelper output)
         var name = string.IsNullOrEmpty(filter) ? "all" : filter.Replace('/', '-').Replace(',', '-');
         var run = new Run(released, current, Path.Combine(AppContext.BaseDirectory, $"released-cost-{name}.tsv"));
         File.WriteAllText(run.Table, "operation\tcase\told_ns\tnew_ns\tratio" + Environment.NewLine);
-        var identifiers = newest.Select(operation => operation.Identifier).ToHashSet(StringComparer.Ordinal);
-        File.AppendAllLines(run.Table,
-        [
-            .. identifiers.Where(identifier => !released.Has(identifier)).Order(StringComparer.Ordinal)
-                .Select(identifier => $"{identifier}\tskipped: not in {version}"),
-            .. released.Identifiers.Where(identifier => !identifiers.Contains(identifier)).Order(StringComparer.Ordinal)
-                .Select(identifier => $"{identifier}\tskipped: only in {version}")
-        ]);
+        WriteSkipped(run.Table, newest, released.Identifiers, released, version);
 
         foreach (var batch in operations.Chunk(Batch))
         {
@@ -111,7 +101,68 @@ public sealed class MathBlockReleasedCostTests(ITestOutputHelper output)
         run.Measure([.. suspects.Select(suspect => suspect.Case)], LongerRounds, "second");
         if (operations.Any(operation => string.Equals(operation.Identifier, Mean, StringComparison.Ordinal)))
             WriteMeanCosts(run.Table);
-        Report(run, operations, version, name);
+        var took = $"released cost, part {name}: {operations.Length} operations against {version}; table {run.Table}";
+        var slower = run.Slower.Select(found => (found.Case.Identifier, found.Ratio, found.Text)).ToArray();
+        Report(SlowerOnPurpose, slower, operations, run.Failed, version, took);
+    }
+
+    // The newest version of every operation built here.
+    private static MathBlockOperation[] Newest() => MathBlockCatalog.Standard.Operations
+        .GroupBy(operation => operation.Identifier, StringComparer.Ordinal)
+        .Select(group => group.MaxBy(operation => operation.Version)!)
+        .ToArray();
+
+    // Names in the table the operations that only one side has.
+    private static void WriteSkipped(
+        string table, MathBlockOperation[] newest, IEnumerable<string> releasedNames, Library released, string version)
+    {
+        var identifiers = newest.Select(operation => operation.Identifier).ToHashSet(StringComparer.Ordinal);
+        File.AppendAllLines(table,
+        [
+            .. identifiers.Where(identifier => !released.Has(identifier)).Order(StringComparer.Ordinal)
+                .Select(identifier => $"{identifier}\tskipped: not in {version}"),
+            .. releasedNames.Where(identifier => !identifiers.Contains(identifier)).Order(StringComparer.Ordinal)
+                .Select(identifier => $"{identifier}\tskipped: only in {version}")
+        ]);
+    }
+
+    // The released and the built side in turns (released, built, built, released): the fastest sample of each, and the
+    // spread, which is the larger distance from the fastest to the second fastest of a side and at least LeastSpread.
+    private static (double Old, double New, double Spread) Turns(int rounds, Func<double> released, Func<double> built)
+    {
+        var oldTimes = new double[2 * rounds];
+        var builtTimes = new double[2 * rounds];
+        for (var round = 0; round < rounds; round++)
+        {
+            oldTimes[2 * round] = released();
+            builtTimes[2 * round] = built();
+            builtTimes[(2 * round) + 1] = built();
+            oldTimes[(2 * round) + 1] = released();
+        }
+
+        Array.Sort(oldTimes);
+        Array.Sort(builtTimes);
+        var spread = Math.Max(LeastSpread, Math.Max(
+            (oldTimes[1] - oldTimes[0]) / oldTimes[0], (builtTimes[1] - builtTimes[0]) / builtTimes[0]));
+        return (oldTimes[0], builtTimes[0], spread);
+    }
+
+    // A device fault or a refused input of one case is reported, and the other cases are still measured.
+    private static void Guarded(string what, List<string> failed, Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException
+            or NotSupportedException or ArithmeticException
+            or IndexOutOfRangeException or TargetInvocationException)
+        {
+            var cause = exception.InnerException ?? exception;
+            var line = $"{what}: {cause.GetType().Name}: {cause.Message}";
+            if (!failed.Contains(line, StringComparer.Ordinal))
+                failed.Add(line);
+        }
     }
 
     private static string Metadata(string key) =>
@@ -133,33 +184,38 @@ public sealed class MathBlockReleasedCostTests(ITestOutputHelper output)
         File.AppendAllLines(table, lines.ToArray());
     }
 
-    private void Report(Run run, MathBlockOperation[] operations, string version, string name)
+    private void Report(
+        Dictionary<string, (string Reason, string Release)> listed,
+        (string Identifier, double Ratio, string Text)[] found,
+        MathBlockOperation[] operations,
+        List<string> failed,
+        string version,
+        string took)
     {
-        var slower = run.Slower.Where(found => !SlowerOnPurpose.ContainsKey(found.Case.Identifier))
-            .OrderByDescending(found => found.Ratio)
-            .Select(found => found.Text)
+        var slower = found.Where(entry => !listed.ContainsKey(entry.Identifier))
+            .OrderByDescending(entry => entry.Ratio)
+            .Select(entry => entry.Text)
             .ToArray();
-        var listedSlower = run.Slower.Select(found => found.Case.Identifier).ToHashSet(StringComparer.Ordinal);
+        var listedSlower = found.Select(entry => entry.Identifier).ToHashSet(StringComparer.Ordinal);
         var fastAgain = operations.Select(operation => operation.Identifier)
-            .Where(identifier => SlowerOnPurpose.ContainsKey(identifier) && !listedSlower.Contains(identifier))
+            .Where(identifier => listed.ContainsKey(identifier) && !listedSlower.Contains(identifier))
             .ToArray();
         var known = MathBlockCatalog.Standard.Operations.Select(operation => operation.Identifier).ToHashSet(StringComparer.Ordinal);
-        var unknown = SlowerOnPurpose.Keys.Where(key => !known.Contains(key)).ToArray();
+        var unknown = listed.Keys.Where(key => !known.Contains(key)).ToArray();
         var built = typeof(MathBlockCatalog).Assembly.GetName().Version!;
-        var overdue = SlowerOnPurpose.Where(entry => Version.Parse(entry.Value.Release) <= built)
+        var overdue = listed.Where(entry => Version.Parse(entry.Value.Release) <= built)
             .Select(entry => $"{entry.Key}: due in {entry.Value.Release} ({entry.Value.Reason})")
             .ToArray();
-        var took = $"released cost, part {name}: {operations.Length} operations against {version}; table {run.Table}";
         output.WriteLine(took);
         Console.WriteLine(took);
-        Assert.True(slower.Length + fastAgain.Length + unknown.Length + overdue.Length + run.Failed.Count == 0,
+        Assert.True(slower.Length + fastAgain.Length + unknown.Length + overdue.Length + failed.Count == 0,
             string.Join(Environment.NewLine,
             [
                 $"Slower than in {version} and not listed ({slower.Length}):", .. slower,
                 $"Listed and no longer slower, to be taken off the list ({fastAgain.Length}):", .. fastAgain,
                 $"Listed and naming no operation ({unknown.Length}):", .. unknown,
                 $"Listed for the version being built ({built}) or an earlier one ({overdue.Length}):", .. overdue,
-                $"Not measured ({run.Failed.Count}):", .. run.Failed
+                $"Not measured ({failed.Count}):", .. failed
             ]));
     }
 
@@ -260,7 +316,7 @@ public sealed class MathBlockReleasedCostTests(ITestOutputHelper output)
             {
                 foreach (var item in cases.Where(item => item.Warm))
                 {
-                    Guarded(item, () =>
+                    Guarded($"{item.Identifier} {item.Name}", Failed, () =>
                     {
                         var inputs = item.Inputs(item.Rows == 0 ? 0 : WarmRows);
                         _ = Time(released.Prepare(item.Identifier, inputs), Calls);
@@ -276,25 +332,9 @@ public sealed class MathBlockReleasedCostTests(ITestOutputHelper output)
         {
             var lines = new List<string>();
             foreach (var item in cases)
-                Guarded(item, () => lines.Add(Compare(item, rounds, pass)));
+                Guarded($"{item.Identifier} {item.Name}", Failed, () => lines.Add(Compare(item, rounds, pass)));
             // Written batch by batch, so that a run that is stopped keeps what it measured.
             File.AppendAllLines(Table, lines);
-        }
-
-        private void Guarded(Case item, Action action)
-        {
-            try
-            {
-                action();
-            }
-            catch (Exception exception) when (exception is ArgumentException or InvalidOperationException
-                or NotSupportedException or ArithmeticException
-                or IndexOutOfRangeException or TargetInvocationException)
-            {
-                var line = $"{item.Identifier} {item.Name}: {exception.GetType().Name}: {exception.Message}";
-                if (!Failed.Contains(line, StringComparer.Ordinal))
-                    Failed.Add(line);
-            }
         }
 
         private string Compare(Case item, int rounds, string pass)
@@ -310,27 +350,15 @@ public sealed class MathBlockReleasedCostTests(ITestOutputHelper output)
             var calls = 1;
             while (Time(old, calls) < SampleNanoseconds)
                 calls *= 2;
-            var oldTimes = new double[2 * rounds];
-            var builtTimes = new double[2 * rounds];
-            for (var round = 0; round < rounds; round++)
-            {
-                oldTimes[2 * round] = (double)Time(old, calls) / calls;
-                builtTimes[2 * round] = (double)Time(built, calls) / calls;
-                builtTimes[(2 * round) + 1] = (double)Time(built, calls) / calls;
-                oldTimes[(2 * round) + 1] = (double)Time(old, calls) / calls;
-            }
-
-            Array.Sort(oldTimes);
-            Array.Sort(builtTimes);
-            var spread = Math.Max(LeastSpread, Math.Max(
-                (oldTimes[1] - oldTimes[0]) / oldTimes[0], (builtTimes[1] - builtTimes[0]) / builtTimes[0]));
-            var ratio = builtTimes[0] / oldTimes[0];
+            var (oldTime, builtTime, spread) = Turns(
+                rounds, () => (double)Time(old, calls) / calls, () => (double)Time(built, calls) / calls);
+            var ratio = builtTime / oldTime;
             var shown = item.Rows == 0 ? item.Name : $"{item.Name} rows={rows.ToString(CultureInfo.InvariantCulture)}";
             var line = string.Create(CultureInfo.InvariantCulture,
-                $"{item.Identifier}\t{shown} ({pass})\t{oldTimes[0]:F1}\t{builtTimes[0]:F1}\t{ratio:F3}{result}");
-            if (builtTimes[0] > oldTimes[0] * (1.0 + spread))
+                $"{item.Identifier}\t{shown} ({pass})\t{oldTime:F1}\t{builtTime:F1}\t{ratio:F3}{result}");
+            if (builtTime > oldTime * (1.0 + spread))
                 Slower.Add((item, ratio, string.Create(CultureInfo.InvariantCulture,
-                    $"{item.Identifier} {shown}: {oldTimes[0]:F1} to {builtTimes[0]:F1} ns a call, {ratio:F2} times, spread {spread:P0}")));
+                    $"{item.Identifier} {shown}: {oldTime:F1} to {builtTime:F1} ns a call, {ratio:F2} times, spread {spread:P0}")));
             return line;
         }
 
