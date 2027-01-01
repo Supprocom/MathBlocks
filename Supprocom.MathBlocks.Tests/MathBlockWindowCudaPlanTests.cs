@@ -139,9 +139,9 @@ public sealed class MathBlockWindowCudaPlanTests
     /// counts for Kendall tau-b (48 bytes) and one for the recurrence rate (16 bytes).
     /// </summary>
     [Theory]
-    [InlineData("statistics.kendall-tau-b", 4, 48)]
-    [InlineData("path.recurrence-rate", 30, 16)]
-    public void ThePairCountPlanAndKernelGiveEachThreadTheSameScratch(string source, int number, int bytesPerThread)
+    [InlineData("statistics.kendall-tau-b", "KendallTauB", 48)]
+    [InlineData("path.recurrence-rate", "RecurrenceRate", 16)]
+    public void ThePairCountPlanAndKernelGiveEachThreadTheSameScratch(string source, string name, int bytesPerThread)
     {
         // 128 rows at width 17 are one block of 128 threads.
         var series = CreateSourceInputs(source, 128, 17, 11);
@@ -151,7 +151,7 @@ public sealed class MathBlockWindowCudaPlanTests
             Path.GetDirectoryName(ThisFile())!, "..", "MathBlocks.CudaSourceGenerator", "TranslationUnits", "WindowModule.cs"))
             .ReplaceLineEndings("\n");
         var rule = kernel.IndexOf("static long mathblocks_window_scratch_count(", StringComparison.Ordinal);
-        var label = $"case {number}:\n                return ";
+        var label = $"case Source.{name}:\n                return ";
         var start = kernel.IndexOf(label, rule, StringComparison.Ordinal) + label.Length;
         var values = int.Parse(kernel[start..kernel.IndexOf(';', start)], System.Globalization.CultureInfo.InvariantCulture);
 

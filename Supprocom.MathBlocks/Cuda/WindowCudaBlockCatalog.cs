@@ -1,3 +1,5 @@
+using static Supprocom.MathBlocks.MathBlockWindowSource;
+
 namespace Supprocom.MathBlocks.Cuda;
 
 // The window.* forms and window-valid.* siblings run in one kernel that spreads rows across the grid. Opcode
@@ -17,47 +19,10 @@ internal static class WindowCudaBlockCatalog
 
     // UGG override: UGG7001
     // Why: the source number of the first window-masked form (opcode 118) in the generated device table; the masked index is the source number minus this.
-    internal const int FirstMaskedSource = 59;
+    internal const int FirstMaskedSource = MathBlockWindowSource.FirstMasked;
     // UGG override: UGG7001
     // Why: the opcode of the first masked form in the generated device table.
     internal const int MaskedFirstOpcode = 118;
-
-    // Source numbers (opcode / 2 in Features) that a rule below names.
-    private const int DistanceCorrelation = 2;
-    private const int InterquartileRange = 3;
-    private const int KendallTauB = 4;
-    private const int LinearIntercept = 5;
-    private const int LinearRSquared = 6;
-    private const int LinearSlope = 7;
-    private const int MedianAbsoluteDeviation = 8;
-    private const int PearsonCorrelation = 9;
-    private const int PopulationCovariance = 10;
-    private const int Pseudomedian = 15;
-    private const int SampleCovariance = 18;
-    private const int SpearmanCorrelation = 21;
-    private const int RecurrenceRate = 30;
-    private const int TheilSenSlope = 22;
-    private const int WeightedMean = 23;
-    private const int WeightedPopulationVariance = 24;
-    private const int GiniImpurity = 38;
-    private const int RawMoment = 16;
-    private const int PowerVariation = 28;
-    private const int ShannonEntropy = 35;
-    private const int RenyiEntropy = 36;
-    private const int TsallisEntropy = 37;
-    private const int BinaryShannonEntropy = 39;
-    private const int GeometricMean = 44;
-    private const int Median = 47;
-    private const int Quantile = 48;
-    private const int Rank = 51;
-    // UGG override: UGG7001
-    // Why: the first window-accurate source number in the generated device table (opcode / 2 for window-accurate.sum@1).
-    private const int AccurateSum = 53;
-    private const int AccurateMean = 54;
-    private const int AccuratePopulationVariance = 55;
-    private const int AccurateSampleVariance = 56;
-    private const int AccuratePopulationStandardDeviation = 57;
-    private const int AccurateSampleStandardDeviation = 58;
 
     public static string KernelEntryPoint => "mathblocks_window";
     public static string HeadKernelEntryPoint => "mathblocks_window_head";

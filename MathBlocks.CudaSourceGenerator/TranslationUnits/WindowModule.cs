@@ -2,9 +2,10 @@
 
 using System;
 using Supprocom.CSharp2CUDA;
+using Source = Supprocom.MathBlocks.MathBlockWindowSource;
 
-// Trailing-window forms. Opcode 2 * source + sibling, with source the index in the window source list (0 .. 52)
-// or a window-accurate source (53 .. 58). Every thread checks the inputs itself and then evaluates its rows: the
+// Trailing-window forms. Opcode 2 * source + sibling, with source a number of MathBlockWindowSource: the window
+// sources, then the window-accurate ones. Every thread checks the inputs itself and then evaluates its rows: the
 // window kernel passes the grid-wide thread index and count, the device dispatch path the thread index in the
 // block. Most sources take the rows end = thread, thread + threads, ..., and row end >= width - 1 calls the
 // source's per-thread function on rows end - width + 1 .. end of each series. The order-statistic sources share a
@@ -134,28 +135,28 @@ internal static unsafe class WindowModule
     {
         switch (source)
         {
-            case 34:
+            case Source.FirstPassageIndex:
                 return 3;
-            case 0:
-            case 1:
-            case 2:
-            case 4:
-            case 5:
-            case 6:
-            case 7:
-            case 9:
-            case 10:
-            case 16:
-            case 18:
-            case 21:
-            case 22:
-            case 23:
-            case 24:
-            case 28:
-            case 30:
-            case 36:
-            case 37:
-            case 48:
+            case Source.Autocorrelation:
+            case Source.CentralMoment:
+            case Source.DistanceCorrelation:
+            case Source.KendallTauB:
+            case Source.LinearIntercept:
+            case Source.LinearRSquared:
+            case Source.LinearSlope:
+            case Source.PearsonCorrelation:
+            case Source.PopulationCovariance:
+            case Source.RawMoment:
+            case Source.SampleCovariance:
+            case Source.SpearmanCorrelation:
+            case Source.TheilSenSlope:
+            case Source.WeightedMean:
+            case Source.WeightedPopulationVariance:
+            case Source.PowerVariation:
+            case Source.RecurrenceRate:
+            case Source.RenyiEntropy:
+            case Source.TsallisEntropy:
+            case Source.Quantile:
                 return 2;
             default:
                 return 1;
@@ -167,18 +168,18 @@ internal static unsafe class WindowModule
     {
         switch (source)
         {
-            case 2:
-            case 4:
-            case 5:
-            case 6:
-            case 7:
-            case 9:
-            case 10:
-            case 18:
-            case 21:
-            case 22:
-            case 23:
-            case 24:
+            case Source.DistanceCorrelation:
+            case Source.KendallTauB:
+            case Source.LinearIntercept:
+            case Source.LinearRSquared:
+            case Source.LinearSlope:
+            case Source.PearsonCorrelation:
+            case Source.PopulationCovariance:
+            case Source.SampleCovariance:
+            case Source.SpearmanCorrelation:
+            case Source.TheilSenSlope:
+            case Source.WeightedMean:
+            case Source.WeightedPopulationVariance:
                 return 2;
             default:
                 return 1;
@@ -193,22 +194,22 @@ internal static unsafe class WindowModule
         long count = width;
         switch (source)
         {
-            case 2:
+            case Source.DistanceCorrelation:
                 return Supprocom.MathBlocks.MathBlockDistanceWindow.ScratchValues(count, (int)Cuda.BlockDim.X);
-            case 21:
+            case Source.SpearmanCorrelation:
                 return 2L * Supprocom.MathBlocks.MathBlockDistanceWindow.Slots(count, (int)Cuda.BlockDim.X);
-            case 4:
+            case Source.KendallTauB:
                 return 12;
-            case 30:
+            case Source.RecurrenceRate:
                 return 4;
-            case 53:
-            case 54:
+            case Source.AccurateSum:
+            case Source.AccurateMean:
                 return Supprocom.MathBlocks.MathBlockWindowAccurateSegment.ScratchValues(
                     Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Sum, width);
-            case 55:
-            case 56:
-            case 57:
-            case 58:
+            case Source.AccuratePopulationVariance:
+            case Source.AccurateSampleVariance:
+            case Source.AccuratePopulationStandardDeviation:
+            case Source.AccurateSampleStandardDeviation:
                 return Supprocom.MathBlocks.MathBlockWindowAccurateSegment.ScratchValues(
                     Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Moment, width);
             default:
@@ -646,7 +647,7 @@ internal static unsafe class WindowModule
             before[row] = at;
             if (present[row] == 0)
                 continue;
-            if (source == 25)
+            if (source == Source.LongestTrueRun)
                 ((CudaInt32*)packed)[at] = ((CudaInt32*)a)[row];
             else
                 packed[at] = a[row];
@@ -794,7 +795,7 @@ internal static unsafe class WindowModule
     {
         switch (source)
         {
-            case 0:
+            case Source.Autocorrelation:
             {
                 int lag = 0;
                 if (!mathblocks_sequence_positive_integer(first_parameter->scalar_value, &lag) || lag >= count)
@@ -802,115 +803,115 @@ internal static unsafe class WindowModule
                 *value = mathblocks_statistics_pearson(a, a + lag, count - lag);
                 break;
             }
-            case 1:
+            case Source.CentralMoment:
                 return mathblocks_window_central_moment(a, count, first_parameter->scalar_value, value);
-            case 5:
-            case 6:
-            case 7:
-            case 9:
-            case 10:
-            case 18:
+            case Source.LinearIntercept:
+            case Source.LinearRSquared:
+            case Source.LinearSlope:
+            case Source.PearsonCorrelation:
+            case Source.PopulationCovariance:
+            case Source.SampleCovariance:
             {
                 if (count <= 0)
                     return false;
-                if (source == 10 || source == 18)
+                if (source == Source.PopulationCovariance || source == Source.SampleCovariance)
                 {
                     float covariance = mathblocks_statistics_population_covariance(a, b, count);
-                    *value = source == 10
+                    *value = source == Source.PopulationCovariance
                         ? covariance
                         : covariance * count / (count - 1.0f);
                 }
-                else if (source == 7)
+                else if (source == Source.LinearSlope)
                 {
                     *value = mathblocks_statistics_linear_slope(a, b, count);
                 }
-                else if (source == 5)
+                else if (source == Source.LinearIntercept)
                 {
                     *value = mathblocks_statistics_linear_intercept(a, b, count);
                 }
                 else
                 {
                     float correlation = mathblocks_statistics_pearson(a, b, count);
-                    *value = source == 6 ? correlation * correlation : correlation;
+                    *value = source == Source.LinearRSquared ? correlation * correlation : correlation;
                 }
                 break;
             }
-            case 11:
-            case 12:
-                return mathblocks_statistics_shape_moment_value(a, count, source == 11, value);
-            case 13:
-            case 14:
-            case 19:
-            case 20:
+            case Source.PopulationExcessKurtosis:
+            case Source.PopulationSkewness:
+                return mathblocks_statistics_shape_moment_value(a, count, source == Source.PopulationExcessKurtosis, value);
+            case Source.PopulationStandardDeviation:
+            case Source.PopulationVariance:
+            case Source.SampleStandardDeviation:
+            case Source.SampleVariance:
             {
                 if (count <= 0)
                     return false;
-                if (source == 13 || source == 19)
+                if (source == Source.PopulationStandardDeviation || source == Source.SampleStandardDeviation)
                 {
-                    *value = mathblocks_statistics_standard_deviation(a, count, source == 19);
+                    *value = mathblocks_statistics_standard_deviation(a, count, source == Source.SampleStandardDeviation);
                     break;
                 }
-                *value = mathblocks_statistics_variance(a, count, source == 20);
+                *value = mathblocks_statistics_variance(a, count, source == Source.SampleVariance);
                 break;
             }
-            case 17:
+            case Source.RootMeanSquare:
                 *value = mathblocks_root_mean_square(a, count);
                 break;
-            case 23:
-            case 24:
-                return mathblocks_statistics_weighted_value(a, b, count, count, source == 24, value);
-            case 25:
+            case Source.WeightedMean:
+            case Source.WeightedPopulationVariance:
+                return mathblocks_statistics_weighted_value(a, b, count, count, source == Source.WeightedPopulationVariance, value);
+            case Source.LongestTrueRun:
                 *value = mathblocks_sequence_longest_run_value(flags, count);
                 return true;
-            case 26:
+            case Source.MaximumDecline:
                 return mathblocks_sequence_decline_value(a, count, false, value);
-            case 27:
+            case Source.MaximumRelativeDecline:
                 return mathblocks_window_relative_decline(a, count, value);
-            case 29:
+            case Source.QuadraticVariation:
                 return mathblocks_sequence_variation_value(a, count, 2.0f, false, value);
-            case 31:
+            case Source.TotalVariation:
                 return mathblocks_sequence_variation_value(a, count, 1.0f, true, value);
-            case 32:
-            case 33:
-                *value = mathblocks_sequence_sign_change_value(a, count, source == 32);
+            case Source.TurningPointCount:
+            case Source.ZeroCrossingCount:
+                *value = mathblocks_sequence_sign_change_value(a, count, source == Source.TurningPointCount);
                 return true;
-            case 34:
+            case Source.FirstPassageIndex:
                 *value = mathblocks_sequence_first_passage_value(
                     a,
                     count,
                     first_parameter->scalar_value,
                     second_parameter->boolean_value != 0);
                 return true;
-            case 40:
-            case 41:
+            case Source.Sum:
+            case Source.Mean:
             {
                 float sum = mathblocks_compensated_sum(a, count);
-                *value = source == 41 ? sum / count : sum;
+                *value = source == Source.Mean ? sum / count : sum;
                 break;
             }
-            case 42:
-            case 43:
+            case Source.Minimum:
+            case Source.Maximum:
             {
                 if (count <= 0)
                     return false;
                 float selected = a[0];
                 for (int index = 1; index < count; index++)
-                    selected = source == 43
+                    selected = source == Source.Maximum
                         ? mathblocks_maximum(selected, a[index])
                         : mathblocks_minimum(selected, a[index]);
                 *value = selected;
                 return true;
             }
-            case 45:
+            case Source.L1Norm:
                 *value = mathblocks_compensated_absolute_sum(a, count);
                 break;
-            case 46:
+            case Source.L2Norm:
                 *value = mathblocks_l2_norm(a, count);
                 break;
-            case 49:
-            case 50:
-                return mathblocks_vector_arg_extreme_value(a, count, source == 49, value);
-            case 52:
+            case Source.ArgMaximum:
+            case Source.ArgMinimum:
+                return mathblocks_vector_arg_extreme_value(a, count, source == Source.ArgMaximum, value);
+            case Source.Standardize:
                 return mathblocks_window_standardize_last(a, count, value);
             default:
                 return false;
@@ -940,11 +941,11 @@ internal static unsafe class WindowModule
         int threads,
         MathBlockSlot* output)
     {
-        bool sample = source == 56 || source == 58;
-        bool deviation = source >= 57;
-        int kind = source == 53
+        bool sample = source == Source.AccurateSampleVariance || source == Source.AccurateSampleStandardDeviation;
+        bool deviation = source >= Source.AccuratePopulationStandardDeviation;
+        int kind = source == Source.AccurateSum
             ? Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Sum
-            : (source == 54
+            : (source == Source.AccurateMean
                 ? Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Mean
                 : Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Moment);
         int divisor = sample ? width - 1 : width;
@@ -992,7 +993,7 @@ internal static unsafe class WindowModule
     [CudaDevice]
     private static bool mathblocks_window_is_order(int source)
     {
-        return source == 3 || source == 8 || source == 15 || source == 47 || source == 48 || source == 51;
+        return source == Source.InterquartileRange || source == Source.MedianAbsoluteDeviation || source == Source.Pseudomedian || source == Source.Median || source == Source.Quantile || source == Source.Rank;
     }
 
     // Sorts the keys of one chunk in place (heap sort; the keys differ, so the order is defined).
@@ -1153,8 +1154,8 @@ internal static unsafe class WindowModule
         int missing,
         MathBlockSlot* output)
     {
-        int kind = source == 3 ? 1 : (source == 8 ? 2 : (source == 15 ? 3 : (source == 51 ? 4 : 0)));
-        bool computable = source == 3 || source == 8 || source == 15 || source == 51 || !(probability < 0.0f || probability > 1.0f);
+        int kind = source == Source.InterquartileRange ? 1 : (source == Source.MedianAbsoluteDeviation ? 2 : (source == Source.Pseudomedian ? 3 : (source == Source.Rank ? 4 : 0)));
+        bool computable = source == Source.InterquartileRange || source == Source.MedianAbsoluteDeviation || source == Source.Pseudomedian || source == Source.Rank || !(probability < 0.0f || probability > 1.0f);
         bool first_maximum = rolling && probability == 1.0f;
         int offset = rolling ? 0 : width - 1;
         if (!rolling)
@@ -1323,7 +1324,7 @@ internal static unsafe class WindowModule
         Cuda.SyncThreads();
         int lanes = (int)Cuda.BlockDim.X < 128 ? (int)Cuda.BlockDim.X : 128;
         mathblocks_window_order_rows(
-            48,
+            Source.Quantile,
             (float*)first->data_pointer,
             first->count,
             width,
@@ -1350,7 +1351,7 @@ internal static unsafe class WindowModule
     [CudaDevice]
     private static bool mathblocks_window_has_terms(int source)
     {
-        return source == 16 || source == 28 || (source >= 35 && source <= 39) || source == 44;
+        return source == Source.RawMoment || source == Source.PowerVariation || (source >= Source.ShannonEntropy && source <= Source.BinaryShannonEntropy) || source == Source.GeometricMean;
     }
 
     // An absent row's term is 0. The term of power variation is the change from the previous present row, looked for in
@@ -1367,9 +1368,9 @@ internal static unsafe class WindowModule
         if (!mathblocks_window_includes(present, row))
             return 0.0f;
         float current = a[row];
-        if (source == 16)
+        if (source == Source.RawMoment)
             return mathblocks_power(current, order);
-        if (source == 28)
+        if (source == Source.PowerVariation)
         {
             int previous = row - 1;
             while (previous >= 0 && previous > row - width && !mathblocks_window_includes(present, previous))
@@ -1378,16 +1379,16 @@ internal static unsafe class WindowModule
                 return 0.0f;
             return mathblocks_power(MathF.Abs(current - a[previous]), order);
         }
-        if (source == 44)
+        if (source == Source.GeometricMean)
         {
             float logarithm = mathblocks_natural_logarithm(current);
             return float.IsFinite(logarithm) ? logarithm : BitConverter.Int32BitsToSingle(0x7fc00000);
         }
         if (current < 0.0f)
             return BitConverter.Int32BitsToSingle(0x7fc00000);
-        if (source == 38)
+        if (source == Source.GiniImpurity)
             return current * current;
-        if (source == 35 || source == 39 || order == 1.0f)
+        if (source == Source.ShannonEntropy || source == Source.BinaryShannonEntropy || order == 1.0f)
             return current > 0.0f ? current * mathblocks_natural_logarithm(current) : 0.0f;
         return mathblocks_power(current, order);
     }
@@ -1425,13 +1426,13 @@ internal static unsafe class WindowModule
         long tile = (long)lanes * capacity - (width - 1);
         float* terms = block_scratch + block * lanes * capacity;
         bool order_valid = true;
-        if (source == 16)
+        if (source == Source.RawMoment)
         {
             int whole = 0;
             order_valid = mathblocks_nonnegative_integer(order, &whole);
             order = (float)whole;
         }
-        else if (source == 28 || source == 36 || source == 37)
+        else if (source == Source.PowerVariation || source == Source.RenyiEntropy || source == Source.TsallisEntropy)
         {
             order_valid = order > 0.0f;
         }
@@ -1461,7 +1462,7 @@ internal static unsafe class WindowModule
                         for (int index = 0; index < width; index++)
                             rows += held[index] != 0 ? 1 : 0;
                     }
-                    bool distribution = source >= 35 && source <= 39;
+                    bool distribution = source >= Source.ShannonEntropy && source <= Source.BinaryShannonEntropy;
                     if (mathblocks_window_includes(present, end) && width - rows <= missing)
                     {
                         if (distribution)
@@ -1470,8 +1471,8 @@ internal static unsafe class WindowModule
                             float prob_corr = 0.0f;
                             float term_sum = 0.0f;
                             float term_corr = 0.0f;
-                            bool entropy_form = source == 35 || source == 39 || ((source == 36 || source == 37) && order == 1.0f);
-                            bool compensated_term = source == 38;
+                            bool entropy_form = source == Source.ShannonEntropy || source == Source.BinaryShannonEntropy || ((source == Source.RenyiEntropy || source == Source.TsallisEntropy) && order == 1.0f);
+                            bool compensated_term = source == Source.GiniImpurity;
                             for (int index = 0; index < width; index++)
                             {
                                 if (mathblocks_window_includes(held, index))
@@ -1507,15 +1508,15 @@ internal static unsafe class WindowModule
                                 if (compensated_term)
                                     value = 1.0f - (term_sum + term_corr);
                                 else if (entropy_form)
-                                    value = source == 39 ? term_sum / 0.693147182f : term_sum;
-                                else if (source == 36)
+                                    value = source == Source.BinaryShannonEntropy ? term_sum / 0.693147182f : term_sum;
+                                else if (source == Source.RenyiEntropy)
                                     value = mathblocks_natural_logarithm(term_sum) / (1.0f - order);
                                 else
                                     value = (1.0f - term_sum) / (order - 1.0f);
                                 row_valid = float.IsFinite(value);
                             }
                         }
-                        else if (source == 44)
+                        else if (source == Source.GeometricMean)
                         {
                             value = mathblocks_exponential(mathblocks_compensated_sum(window, width) / rows);
                             row_valid = float.IsFinite(value);
@@ -1525,7 +1526,7 @@ internal static unsafe class WindowModule
                             // Power variation adds the changes between the present rows of the window: the term of
                             // the first of them reaches outside it.
                             int first_term = 0;
-                            if (source == 28)
+                            if (source == Source.PowerVariation)
                             {
                                 while (!mathblocks_window_includes(held, first_term))
                                     first_term++;
@@ -1534,7 +1535,7 @@ internal static unsafe class WindowModule
                             float sum = 0.0f;
                             for (int index = first_term; index < width; index++)
                                 sum += window[index];
-                            value = source == 16 ? sum / rows : sum;
+                            value = source == Source.RawMoment ? sum / rows : sum;
                             row_valid = float.IsFinite(value);
                         }
                     }
@@ -1551,9 +1552,9 @@ internal static unsafe class WindowModule
             Cuda.AtomicExchange(ref output->valid, 0);
     }
 
-    // The pairs that row t adds and row t - width takes away: window.statistics.kendall-tau-b (source 4: concordant minus
-    // discordant, then the ties in x and in y) and window.path.recurrence-rate (source 30:
-    // the pairs within the radius). Rows before first are not there yet.
+    // The pairs that row t adds and row t - width takes away: window.statistics.kendall-tau-b (concordant minus
+    // discordant, then the ties in x and in y) and window.path.recurrence-rate (the
+    // pairs within the radius). Rows before first are not there yet.
     [CudaDevice]
     private static void mathblocks_window_pair_change(
         int source,
@@ -1573,7 +1574,7 @@ internal static unsafe class WindowModule
         int added = row - first < width - 1 ? row - first : width - 1;
         int leaving = row - width;
         int removed = leaving >= first ? width - 1 : 0;
-        if (source == 30)
+        if (source == Source.RecurrenceRate)
         {
             float x = a[row];
             for (int distance = 1; distance <= added; distance++)
@@ -1649,7 +1650,7 @@ internal static unsafe class WindowModule
         int begin = (int)first_row - (width - 1);
         if (begin < 0)
             begin = 0;
-        int counters = source == 30 ? 1 : 3;
+        int counters = source == Source.RecurrenceRate ? 1 : 3;
         long* shared = (long*)shared_scratch;
         long total = 0;
         long total_a = 0;
@@ -1707,7 +1708,7 @@ internal static unsafe class WindowModule
             float value = 0.0f;
             if (row >= width - 1)
             {
-                if (source == 30)
+                if (source == Source.RecurrenceRate)
                 {
                     computed = radius >= 0.0f;
                     value = (float)(width + 2 * here) / (float)((long)width * width);
@@ -1761,97 +1762,97 @@ internal static unsafe class WindowModule
         switch (index)
         {
             case 0:
-                return 42;
+                return Source.Minimum;
             case 1:
-                return 41;
+                return Source.Mean;
             case 2:
-                return 17;
+                return Source.RootMeanSquare;
             case 3:
-                return 50;
+                return Source.ArgMinimum;
             case 4:
-                return 52;
+                return Source.Standardize;
             case 5:
-                return 19;
+                return Source.SampleStandardDeviation;
             case 6:
-                return 13;
+                return Source.PopulationStandardDeviation;
             case 7:
-                return 31;
+                return Source.TotalVariation;
             case 8:
-                return 26;
+                return Source.MaximumDecline;
             case 9:
-                return 43;
+                return Source.Maximum;
             case 10:
-                return 40;
+                return Source.Sum;
             case 11:
-                return 27;
+                return Source.MaximumRelativeDecline;
             case 12:
-                return 45;
+                return Source.L1Norm;
             case 13:
-                return 11;
+                return Source.PopulationExcessKurtosis;
             case 14:
-                return 38;
+                return Source.GiniImpurity;
             case 15:
-                return 32;
+                return Source.TurningPointCount;
             case 16:
-                return 35;
+                return Source.ShannonEntropy;
             case 17:
-                return 39;
+                return Source.BinaryShannonEntropy;
             case 18:
-                return 12;
+                return Source.PopulationSkewness;
             case 19:
-                return 46;
+                return Source.L2Norm;
             case 20:
-                return 49;
+                return Source.ArgMaximum;
             case 21:
-                return 33;
+                return Source.ZeroCrossingCount;
             case 22:
-                return 47;
+                return Source.Median;
             case 23:
-                return 48;
+                return Source.Quantile;
             case 24:
-                return 44;
+                return Source.GeometricMean;
             case 25:
-                return 0;
+                return Source.Autocorrelation;
             case 26:
-                return 1;
+                return Source.CentralMoment;
             case 27:
-                return 16;
+                return Source.RawMoment;
             case 28:
-                return 3;
+                return Source.InterquartileRange;
             case 29:
-                return 8;
+                return Source.MedianAbsoluteDeviation;
             case 30:
-                return 7;
+                return Source.LinearSlope;
             case 31:
-                return 5;
+                return Source.LinearIntercept;
             case 32:
-                return 6;
+                return Source.LinearRSquared;
             case 33:
-                return 9;
+                return Source.PearsonCorrelation;
             case 34:
-                return 10;
+                return Source.PopulationCovariance;
             case 35:
-                return 18;
+                return Source.SampleCovariance;
             case 36:
-                return 14;
+                return Source.PopulationVariance;
             case 37:
-                return 20;
+                return Source.SampleVariance;
             case 38:
-                return 23;
+                return Source.WeightedMean;
             case 39:
-                return 24;
+                return Source.WeightedPopulationVariance;
             case 40:
-                return 29;
+                return Source.QuadraticVariation;
             case 41:
-                return 28;
+                return Source.PowerVariation;
             case 42:
-                return 25;
+                return Source.LongestTrueRun;
             case 43:
-                return 36;
+                return Source.RenyiEntropy;
             case 44:
-                return 37;
+                return Source.TsallisEntropy;
             case 45:
-                return 51;
+                return Source.Rank;
             default:
                 return -1;
         }
@@ -1900,12 +1901,12 @@ internal static unsafe class WindowModule
         int series = source >= 0 ? mathblocks_window_series_count(source) : 0;
         bool valid = masked
             ? (source >= 0 && input_count == arity + (sibling ? 3 : 4))
-            : (opcode >= 0 && source < 59 && input_count == arity + (sibling ? 1 : 2));
+            : (opcode >= 0 && source < Source.FirstMasked && input_count == arity + (sibling ? 1 : 2));
         for (int index = 0; valid && index < input_count; index++)
             if (inputs[index] == null || !inputs[index]->valid)
                 valid = false;
         // A valid scalar parameter or fill is finite on CoreCLR (MathBlockValue.Scalar), so a non-finite one makes the call
-        // invalid; second_parameter of source 34 (first-passage-index) is a Boolean slot, and width and missing count are
+        // invalid; second_parameter of first-passage-index is a Boolean slot, and width and missing count are
         // checked as finite integers below.
         if (valid && arity > series && !float.IsFinite(inputs[masked ? series + 1 : series]->scalar_value))
             valid = false;
@@ -1986,7 +1987,7 @@ internal static unsafe class WindowModule
                 a,
                 count,
                 width,
-                source == 48 ? first_parameter->scalar_value : 0.5f,
+                source == Source.Quantile ? first_parameter->scalar_value : 0.5f,
                 fill,
                 sibling,
                 result,
@@ -2002,7 +2003,7 @@ internal static unsafe class WindowModule
                 output);
             return;
         }
-        if (!masked && (source == 4 || source == 30))
+        if (!masked && (source == Source.KendallTauB || source == Source.RecurrenceRate))
         {
             mathblocks_window_pair_count_rows(
                 source,
@@ -2010,7 +2011,7 @@ internal static unsafe class WindowModule
                 b,
                 count,
                 width,
-                source == 30 ? first_parameter->scalar_value : 0.0f,
+                source == Source.RecurrenceRate ? first_parameter->scalar_value : 0.0f,
                 fill,
                 sibling,
                 result,
@@ -2042,7 +2043,7 @@ internal static unsafe class WindowModule
                 output);
             return;
         }
-        if (!masked && source == 22)
+        if (!masked && source == Source.TheilSenSlope)
         {
             // The Theil-Sen slope slides its bracket over consecutive rows: one block of rows per thread.
             long share = ((long)count + threads - 1) / threads;
@@ -2056,7 +2057,7 @@ internal static unsafe class WindowModule
             mathblocks_window_clear_owned(b, (int)begin, (int)stop, output);
             return;
         }
-        if (!masked && (source == 2 || source == 21))
+        if (!masked && (source == Source.DistanceCorrelation || source == Source.SpearmanCorrelation))
         {
             // Distance and Spearman correlation slide a state over consecutive rows too: one block of rows per warp, whose
             // threads share the window, or per thread when the block size leaves a warp incomplete.
@@ -2069,7 +2070,7 @@ internal static unsafe class WindowModule
                 return;
             long stop = count - begin < share ? count : begin + share;
             float* state = scratch - (long)lane * capacity;
-            if (source == 2)
+            if (source == Source.DistanceCorrelation)
                 mathblocks_window_distance_rows(
                     a, b, width, (int)begin, (int)stop, fill, sibling, result, boolean_result, (uint*)state, lane, lanes);
             else
@@ -2082,7 +2083,7 @@ internal static unsafe class WindowModule
             }
             return;
         }
-        if (!masked && source >= 53)
+        if (!masked && source >= Source.AccurateSum)
         {
             mathblocks_window_accurate_rows(
                 source,
@@ -2128,7 +2129,7 @@ internal static unsafe class WindowModule
                         &value);
                     // A position (vector.arg-maximum and arg-minimum) is a slot of the window: that of the present value
                     // found, the last slot with at most from + value present rows before it.
-                    if (row_valid && masked && (source == 49 || source == 50))
+                    if (row_valid && masked && (source == Source.ArgMaximum || source == Source.ArgMinimum))
                     {
                         int found = from + (int)value;
                         int low = start;
@@ -2145,8 +2146,8 @@ internal static unsafe class WindowModule
                     }
                 }
             }
-            // path.longest-true-run (source 25) reads Boolean flags, which have no finiteness.
-            finite = finite && (source == 25 || float.IsFinite(a[end])) && (b == null || float.IsFinite(b[end]));
+            // path.longest-true-run reads Boolean flags, which have no finiteness.
+            finite = finite && (source == Source.LongestTrueRun || float.IsFinite(a[end])) && (b == null || float.IsFinite(b[end]));
             if (sibling)
                 boolean_result[end] = row_valid;
             else
