@@ -273,65 +273,10 @@ internal static partial class MathBlockSpanKernels
         if (!validity && !identity.StartsWith(formPrefix, StringComparison.Ordinal))
             return null;
         var sourceIdentity = identity[(validity ? validPrefix.Length : formPrefix.Length)..];
-        var source = FindSource(sourceIdentity);
-        if (source is null)
+        if (CreateElementwiseRows(sourceIdentity, validity, flagged: false) is not { } rows)
             return null;
-
-        if (MathBlockSimd.TryGetElementwiseUnary(sourceIdentity, out var simdUnary) && simdUnary is not null)
-        {
-            return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
-            {
-                var values = inputs[0].AsVector().Span;
-                var count = values.Length;
-                RequireLength(output, count);
-                var fill = validity ? 0f : inputs[1].AsScalar();
-                simdUnary(values, fill, validity, output[..count], default);
-                return Result(true, count, context);
-            };
-        }
-
-        if (TryGetDirectTranscendentalUnary(sourceIdentity, out var directUnary) && directUnary is not null)
-        {
-            return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
-            {
-                var values = inputs[0].AsVector().Span;
-                var count = values.Length;
-                RequireLength(output, count);
-                var fill = validity ? 0f : inputs[1].AsScalar();
-                directUnary(values, fill, validity, output[..count], default);
-                return Result(true, count, context);
-            };
-        }
-
-        if (MathBlockSimd.TryGetElementwiseBinary(sourceIdentity, out var simdBinary) && simdBinary is not null)
-        {
-            return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
-            {
-                var count = ElementwiseCount(MathBlockSampleSizes.Pair, inputs);
-                if (count < 0)
-                    return Invalid(context);
-                RequireLength(output, count);
-                var fill = validity ? 0f : inputs[2].AsScalar();
-                var leftIsVec = ReadArgument(in inputs[0], out var left, out var leftConst);
-                var rightIsVec = ReadArgument(in inputs[1], out var right, out var rightConst);
-                simdBinary(left, leftConst, leftIsVec, right, rightConst, rightIsVec, fill, validity, output[..count], default);
-                return Result(true, count, context);
-            };
-        }
-
-        var arity = source.Arity;
-        var mode = validity ? ElementwiseOutput.Validity : ElementwiseOutput.Values;
-        var isPower = string.Equals(sourceIdentity, "scalar.power@1", StringComparison.Ordinal);
         return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
-        {
-            var count = ElementwiseCount(arity, inputs);
-            if (count < 0)
-                return Invalid(context);
-            RequireLength(output, count);
-            var fill = validity ? 0f : inputs[arity].AsScalar();
-            ElementwiseRows(source, isPower, inputs, domainOptions, context, fill, mode, output[..count], default);
-            return Result(true, count, context);
-        };
+            rows(inputs, output, default, domainOptions, context);
     }
 
     private static RowEvaluator? CreateRows(string identity)
@@ -339,35 +284,28 @@ internal static partial class MathBlockSpanKernels
         const string formPrefix = "elementwise.";
         if (!identity.StartsWith(formPrefix, StringComparison.Ordinal))
             return null;
-        var sourceIdentity = identity[formPrefix.Length..];
+        return CreateElementwiseRows(identity[formPrefix.Length..], validity: false, flagged: true);
+    }
+
+    // The evaluator of one elementwise source. With validity it writes 1 or 0 for each row; with flagged it writes the
+    // values and one validity flag for each row.
+    private static RowEvaluator? CreateElementwiseRows(string sourceIdentity, bool validity, bool flagged)
+    {
         var source = FindSource(sourceIdentity);
         if (source is null)
             return null;
 
-        if (MathBlockSimd.TryGetElementwiseUnary(sourceIdentity, out var simdUnary) && simdUnary is not null)
+        if ((MathBlockSimd.TryGetElementwiseUnary(sourceIdentity, out var unary) && unary is not null) ||
+            (TryGetDirectTranscendentalUnary(sourceIdentity, out unary) && unary is not null))
         {
             return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
             {
                 var values = inputs[0].AsVector().Span;
                 var count = values.Length;
                 RequireLength(output, count);
-                RequireRowValidLength(rowValid, count);
-                var fill = inputs[1].AsScalar();
-                simdUnary(values, fill, false, output[..count], rowValid[..count]);
-                return Result(true, count, context);
-            };
-        }
-
-        if (TryGetDirectTranscendentalUnary(sourceIdentity, out var directUnary) && directUnary is not null)
-        {
-            return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
-            {
-                var values = inputs[0].AsVector().Span;
-                var count = values.Length;
-                RequireLength(output, count);
-                RequireRowValidLength(rowValid, count);
-                var fill = inputs[1].AsScalar();
-                directUnary(values, fill, false, output[..count], rowValid[..count]);
+                var flags = RowFlags(rowValid, count, flagged);
+                var fill = validity ? 0f : inputs[1].AsScalar();
+                unary(values, fill, validity, output[..count], flags);
                 return Result(true, count, context);
             };
         }
@@ -380,16 +318,19 @@ internal static partial class MathBlockSpanKernels
                 if (count < 0)
                     return Invalid(context);
                 RequireLength(output, count);
-                RequireRowValidLength(rowValid, count);
-                var fill = inputs[2].AsScalar();
+                var flags = RowFlags(rowValid, count, flagged);
+                var fill = validity ? 0f : inputs[2].AsScalar();
                 var leftIsVec = ReadArgument(in inputs[0], out var left, out var leftConst);
                 var rightIsVec = ReadArgument(in inputs[1], out var right, out var rightConst);
-                simdBinary(left, leftConst, leftIsVec, right, rightConst, rightIsVec, fill, false, output[..count], rowValid[..count]);
+                simdBinary(left, leftConst, leftIsVec, right, rightConst, rightIsVec, fill, validity, output[..count], flags);
                 return Result(true, count, context);
             };
         }
 
         var arity = source.Arity;
+        var mode = flagged ? ElementwiseOutput.ValuesWithFlags
+            : validity ? ElementwiseOutput.Validity
+            : ElementwiseOutput.Values;
         var isPower = string.Equals(sourceIdentity, "scalar.power@1", StringComparison.Ordinal);
         return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
@@ -397,11 +338,20 @@ internal static partial class MathBlockSpanKernels
             if (count < 0)
                 return Invalid(context);
             RequireLength(output, count);
-            RequireRowValidLength(rowValid, count);
-            var fill = inputs[arity].AsScalar();
-            ElementwiseRows(source, isPower, inputs, domainOptions, context, fill, ElementwiseOutput.ValuesWithFlags, output[..count], rowValid[..count]);
+            var flags = RowFlags(rowValid, count, flagged);
+            var fill = validity ? 0f : inputs[arity].AsScalar();
+            ElementwiseRows(source, isPower, inputs, domainOptions, context, fill, mode, output[..count], flags);
             return Result(true, count, context);
         };
+    }
+
+    // The flags to write: the first count elements of rowValid when the evaluator writes flags, and none otherwise.
+    private static Span<bool> RowFlags(Span<bool> rowValid, int count, bool flagged)
+    {
+        if (!flagged)
+            return default;
+        RequireRowValidLength(rowValid, count);
+        return rowValid[..count];
     }
 
     private static void RequireRowValidLength(Span<bool> rowValid, int count)
