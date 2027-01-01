@@ -181,7 +181,8 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                     "SoftDouble/MathBlockSoftDouble.cs", "Accurate/MathBlockWindowAccurateSum.cs", "MathBlockWindowSource.cs", "MathBlockWindowTile.cs", "MathBlockWindowWidth.cs"]
                 : string.Equals(unit.Name, "Scalar", StringComparison.Ordinal) ? ["Single/MathBlockSingleElementary.cs"]
                 : string.Equals(unit.Name, "Statistics", StringComparison.Ordinal) ? ["../MathBlockSampleSizes.cs", "Bits/MathBlockBits32.cs",
-                    "Statistics/MathBlockScale.cs", "Statistics/MathBlockPairMoments.cs"]
+                    "Statistics/MathBlockScale.cs", "Statistics/MathBlockPairMoments.cs",
+                    "Statistics/MathBlockSortedColumns.cs"]
                 : [];
             var result = coreFiles.Length > 0
                 ? CudaTranspiler.TranspileFiles(

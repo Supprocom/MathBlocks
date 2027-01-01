@@ -184,6 +184,12 @@ internal static unsafe class StatisticsModule
     }
 
     [CudaDevice]
+    private static float mathblocks_statistics_gini([CudaReadOnly] float* sorted, int count, float total)
+    {
+        return Supprocom.MathBlocks.MathBlockSortedColumns.Gini(sorted, count, total);
+    }
+
+    [CudaDevice]
     private static float mathblocks_statistics_sorted_quantile(
         [CudaReadOnly] float* sorted,
         int count,
