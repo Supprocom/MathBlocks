@@ -166,7 +166,7 @@ public static class MathBlockCudaDeviceModule
     /// <item>The slots, as for the dispatcher, and blocks of <see cref="DispatcherBlockSize"/> threads.</item>
     /// <item>The scratch: <see cref="MathBlockCudaOperationPlan.ScratchBytes"/> times the number of blocks, at most <see cref="int.MaxValue"/> bytes in all, as the scratch size of the output slot. Too little gives a refused result.</item>
     /// <item>The wait between phase 1 and phase 2: phase 2 starts once phase 1 has ended.</item>
-    /// <item>The same number of blocks in phase 1 and phase 2, and that many blocks in phase 2.</item>
+    /// <item>The same number of blocks in phase 1 and phase 2, and that many blocks in phase 2. With fewer blocks some rows aren't written, and <c>valid</c> doesn't show it.</item>
     /// </list>
     /// </remarks>
     public const string WindowRunSignature =

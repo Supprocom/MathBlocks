@@ -97,7 +97,8 @@ thread of a block calls it.
 
 Your program provides the slots, as for the dispatcher. The output slot's scratch holds `ScratchBytes` of `PlanCUDA` times
 the number of blocks, at most 2,147,483,647 bytes, and its scratch size says so; with less the result is refused. Phase 2
-starts once phase 1 has ended, has `blocks` blocks, and gets the same number of blocks as phase 1. In both kernels below
+starts once phase 1 has ended, has `blocks` blocks, and gets the same starts once phase 1 has ended, has `blocks` blocks, and gets the same number of blocks as phase 1. With fewer blocks some
+rows aren't written, and `valid` doesn't show it. In the kernels below
 `slots[0..input_count - 1]` are the inputs and `slots[input_count]` is the output.
 
 Phase 0 writes the header and all rows in one block, as the dispatcher does:

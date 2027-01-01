@@ -372,7 +372,6 @@ internal static class MathBlockCudaHarness
                 LaunchBlocks(rows, checked(layout.StepCount * window.Rows));
             }
 
-
             var fastest = TimeSpan.MaxValue;
             for (var launch = 0; launch < launches; launch++)
             {
