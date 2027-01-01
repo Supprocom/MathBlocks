@@ -58,7 +58,7 @@ public sealed class MathBlockCudaLargerInputDeviceTests
         Assert.Empty(planned.NodesThatWrotePastTheirScratch);
 
         var kept = MathBlockCudaHarness.Run(
-            program, Named(larger), scratchGuardBytes: GuardBytes, scratchPlanInputs: Named(Inputs(identity, Small)));
+            program, Named(larger), scratchGuardBytes: GuardBytes, scratchPlanInputs: Named(Inputs(identity, Small)), readRefusalsAsInvalid: true);
         Assert.False(kept.Outputs["result"].IsValid, identity);
         Assert.Empty(kept.NodesThatWrotePastTheirScratch);
     }

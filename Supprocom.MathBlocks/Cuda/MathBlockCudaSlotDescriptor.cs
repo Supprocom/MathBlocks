@@ -45,4 +45,8 @@ public struct MathBlockCudaSlotDescriptor
     /// <summary>Gets the size of the scratch in bytes.</summary>
     [FieldOffset(MathBlockCudaSlotLayout.ScratchBytesOffset)]
     public int ScratchBytes;
+
+    // The units of eight bytes of scratch the dispatcher needed when it refused the slot for too little, otherwise 0.
+    [FieldOffset(MathBlockCudaSlotLayout.NeededScratchUnitsOffset)]
+    internal int NeededScratchUnits;
 }

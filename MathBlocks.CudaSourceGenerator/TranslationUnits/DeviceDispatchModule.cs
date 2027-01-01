@@ -20,7 +20,7 @@ internal static unsafe class DeviceDispatchModule
         public int count;
         public int capacity;
         public int scratch_bytes;
-        public int reserved_after_scratch;
+        public int needed_scratch_units;
     }
 
     [CudaExternal]
@@ -66,12 +66,16 @@ internal static unsafe class DeviceDispatchModule
     private static void mathblocks_elementwise_dispatch(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output) => throw new NotSupportedException();
 
     // The 4 bytes after the boolean value are reserved: every dispatch writes 0 there in its output, so a host that still keeps its valid flag there
-    // (a slot of an earlier version) reads an invalid result, and one that keeps a stale flag there does not read it as valid.
+    // (a slot of an earlier version) reads an invalid result, and one that keeps a stale flag there does not read it as valid. The needed
+    // working memory of an earlier refusal is cleared with it.
     [CudaDevice]
     private static void mathblocks_clear_reserved(MathBlockSlot* output)
     {
         if (Cuda.ThreadIdx.X == 0)
+        {
             output->reserved = 0;
+            output->needed_scratch_units = 0;
+        }
     }
 
     [CudaDevice]
@@ -140,7 +144,7 @@ internal static unsafe class DeviceDispatchModule
 
     // The one check of the working memory: what the operation needs for these shapes, by the formula the planner sizes it with, against the size
     // the output slot holds. A slot without scratch holds 0, so a missing pointer fails here too. On false thread 0 writes an invalid result and
-    // no operation runs. The formula counts units of eight bytes.
+    // no operation runs; the slot then holds the needed units, which the host reports. The formula counts units of eight bytes.
     [CudaDevice]
     private static bool mathblocks_scratch_fits(
         int family,
@@ -169,6 +173,7 @@ internal static unsafe class DeviceDispatchModule
             output->rows = 0;
             output->count = 0;
             output->valid = 0;
+            output->needed_scratch_units = units > 2147483647L ? 2147483647 : (int)units;
         }
         return fits;
     }

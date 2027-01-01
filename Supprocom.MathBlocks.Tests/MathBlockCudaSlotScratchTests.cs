@@ -18,7 +18,7 @@ public sealed class MathBlockCudaSlotScratchTests
         static_assert(__builtin_offsetof(MathBlockSlot, count) == 40, "count");
         static_assert(__builtin_offsetof(MathBlockSlot, capacity) == 44, "capacity");
         static_assert(__builtin_offsetof(MathBlockSlot, scratch_bytes) == 48, "scratch_bytes");
-        static_assert(__builtin_offsetof(MathBlockSlot, reserved_after_scratch) == 52, "reserved_after_scratch");
+        static_assert(__builtin_offsetof(MathBlockSlot, needed_scratch_units) == 52, "needed_scratch_units");
         extern "C" __global__ void slot_layout_kernel(int* output) { output[0] = 1; }
         """;
 

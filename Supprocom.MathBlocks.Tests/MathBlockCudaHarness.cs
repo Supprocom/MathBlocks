@@ -77,12 +77,13 @@ internal static class MathBlockCudaHarness
     /// <param name="scratchShortBytes">Bytes taken off the scratch size each operation's slot holds; the memory itself keeps the planned size.</param>
     /// <param name="scratchPlanInputs">
     /// Inputs whose plan gives the scratch size each operation's slot holds, and where its guard starts, in place of the plan of
-    /// <paramref name="inputs"/>: what a consumer does who keeps the plan of smaller inputs, or gives the slots the scratch of larger ones.
-    /// Everything else is planned for <paramref name="inputs"/>.
+    /// <paramref name="inputs"/>: what a consumer does who keeps the plan of smaller inputs. Everything else is planned for <paramref name="inputs"/>.
     /// </param>
     /// <param name="launches">How often the kernel is launched on the same arena; <see cref="MathBlockCudaHarnessResult.KernelTime"/> is the fastest.</param>
     /// <param name="planInputs">When non-null, plans every slot, payload, and scratch from these inputs while launching with <paramref name="inputs"/>.</param>
     /// <param name="editArena">Changes the host copy of the arena after it is written and before it is uploaded.</param>
+    /// <param name="relaunchInputs">When non-null, writes these inputs into the arena the launches left, slots as they are, and launches once more.</param>
+    /// <param name="readRefusalsAsInvalid">Reads a slot refused for too little working memory as an invalid value, in place of the exception, so the other outputs can be read.</param>
     internal static MathBlockCudaHarnessResult Run(
         MathBlockProgram program,
         IReadOnlyDictionary<string, MathBlockValue> inputs,
@@ -93,21 +94,16 @@ internal static class MathBlockCudaHarness
         IReadOnlyDictionary<string, MathBlockValue>? scratchPlanInputs = null,
         int launches = 1,
         IReadOnlyDictionary<string, MathBlockValue>? planInputs = null,
-        Action<IntPtr, Layout>? editArena = null)
+        Action<IntPtr, Layout>? editArena = null,
+        IReadOnlyDictionary<string, MathBlockValue>? relaunchInputs = null,
+        bool readRefusalsAsInvalid = false)
     {
         domainOptions ??= MathBlockDomainOptions.Default;
         var layout = Plan(program, planInputs ?? inputs, domainOptions, blockSize, scratchGuardBytes, inputs);
         if (scratchPlanInputs is not null)
-        {
-            var scratch = Plan(program, scratchPlanInputs, domainOptions, blockSize);
-            layout = layout with { ScratchBytes = scratch.ScratchBytes };
-            // Larger scratch lies where its own plan puts it, behind data at least as large as this plan's.
-            if (scratch.ArenaBytes > layout.ArenaBytes && scratch.DataBytes >= layout.DataBytes)
-                layout = layout with { ScratchOffsets = scratch.ScratchOffsets, ArenaBytes = scratch.ArenaBytes };
-        }
-
+            layout = layout with { ScratchBytes = Plan(program, scratchPlanInputs, domainOptions, blockSize).ScratchBytes };
         var (module, function) = Load(domainOptions);
-        return Launch(program, inputs, InternalPrecisionReflection.GetPrecision(domainOptions), blockSize, scratchGuardBytes, scratchShortBytes, launches, editArena, layout, module, function);
+        return Launch(program, inputs, InternalPrecisionReflection.GetPrecision(domainOptions), blockSize, scratchGuardBytes, scratchShortBytes, launches, editArena, relaunchInputs, readRefusalsAsInvalid, layout, module, function);
     }
 
     /// <summary>Where every slot, payload and scratch of a program lies in one arena, and the steps of the kernel. Needs no device.</summary>
@@ -245,6 +241,8 @@ internal static class MathBlockCudaHarness
         int scratchShortBytes,
         int launches,
         Action<IntPtr, Layout>? editArena,
+        IReadOnlyDictionary<string, MathBlockValue>? relaunchInputs,
+        bool readRefusalsAsInvalid,
         Layout layout,
         IntPtr module,
         IntPtr function)
@@ -297,7 +295,33 @@ internal static class MathBlockCudaHarness
                     fastest = elapsed;
             }
 
+            if (relaunchInputs is not null)
+            {
+                Driver.Require(Driver.cuMemcpyDtoH(host, arena, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyDtoH");
+                foreach (var node in program.PlanNodes.Where(node => node.Kind == MathBlockProgramNodeKind.Input))
+                {
+                    var payload = layout.PayloadOffsets[node.Index];
+                    MathBlockCudaValueCodec.WriteValue(
+                        host,
+                        node.Index * MathBlockCudaSlotLayout.Size,
+                        payload,
+                        payload < 0 ? 0ul : arena + (ulong)payload,
+                        0ul,
+                        layout.Capacities[node.Index],
+                        relaunchInputs[node.Name!]);
+                }
+
+                Driver.Require(Driver.cuMemcpyHtoD(arena, host, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyHtoD");
+                Driver.Require(
+                    Driver.cuLaunchKernel(function, 1, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
+                    "cuLaunchKernel");
+                Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
+            }
+
             Driver.Require(Driver.cuMemcpyDtoH(host, arena, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyDtoH");
+            // The units the dispatcher needed lie in the 4 bytes after the scratch size.
+            for (var index = 0; readRefusalsAsInvalid && index < layout.Types.Length; index++)
+                Marshal.WriteInt32(host, (index * MathBlockCudaSlotLayout.Size) + MathBlockCudaSlotLayout.ScratchBytesOffset + sizeof(int), 0);
             return new MathBlockCudaHarnessResult(
                 Read(program, precision, layout, host),
                 ReadCounts(counts, checked((int)countBytes)),

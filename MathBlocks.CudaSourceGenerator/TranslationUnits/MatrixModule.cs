@@ -50,7 +50,7 @@ internal static unsafe class MatrixModule
         public int count;
         public int capacity;
         public int scratch_bytes;
-        public int reserved_after_scratch;
+        public int needed_scratch_units;
     }
 
     [CudaExternal(IsPure = true)]

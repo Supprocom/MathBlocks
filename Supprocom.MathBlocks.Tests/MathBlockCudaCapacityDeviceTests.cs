@@ -45,7 +45,8 @@ public sealed class MathBlockCudaCapacityDeviceTests
 
     /// <summary>
     /// Verifies window forms and row operations planned for 1,000 rows and launched with 2,000 throw, and that a width of 0 or two series of
-    /// different lengths at that size stay an invalid value.
+    /// different lengths at that size stay an invalid value. All six give the message about elements: a row operation needs no working memory,
+    /// and the dispatcher does not compare the size of the working memory of a window form.
     /// </summary>
     [Theory]
     [Trait("Category", "CudaDevice")]
@@ -70,7 +71,8 @@ public sealed class MathBlockCudaCapacityDeviceTests
 
     /// <summary>
     /// Verifies every operation whose vector result grows with its input throws when it is planned with the sample inputs of its performance
-    /// case and launched with every vector and matrix of them twice as long. The scratch is that of the larger inputs.
+    /// case and launched with every vector and matrix of them twice as long: the message is about the elements or, where the dispatcher finds
+    /// too little first, about the working memory. Every window form and elementwise operation is among the operations checked.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -79,7 +81,7 @@ public sealed class MathBlockCudaCapacityDeviceTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var supported = MathBlockCudaDeviceModule.Operations.Select(contract => contract.Identity).ToHashSet(StringComparer.Ordinal);
         var failures = new List<string>();
-        var checkedOperations = 0;
+        var checkedRowOperations = 0;
         foreach (var operation in MathBlockCatalog.Standard.Operations.Where(operation => supported.Contains(operation.Identity)))
         {
             var sample = operation.PerformanceCase.Inputs.ToArray();
@@ -92,27 +94,61 @@ public sealed class MathBlockCudaCapacityDeviceTests
                 continue;
             }
 
-            checkedOperations++;
+            var family = MathBlockCudaDeviceModule.GetOperation(operation.Identity).Family;
+            if (family is MathBlockCudaOperationFamily.Window or MathBlockCudaOperationFamily.Elementwise)
+                checkedRowOperations++;
             var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
             var nodes = sample.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
             var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
             var larger = Named(doubled);
             try
             {
-                var output = MathBlockCudaHarness.Run(program, larger, planInputs: Named(sample), scratchPlanInputs: larger).Outputs["result"];
+                var output = MathBlockCudaHarness.Run(program, larger, planInputs: Named(sample)).Outputs["result"];
                 failures.Add($"{operation.Identity}: no exception, valid {output.IsValid}");
             }
-            catch (InvalidOperationException exception) when (exception.Message.Contains("does not fit its planned capacity", StringComparison.Ordinal))
+            catch (InvalidOperationException exception) when (
+                exception.Message.Contains("does not fit its planned capacity", StringComparison.Ordinal) ||
+                exception.Message.Contains("bytes of working memory", StringComparison.Ordinal))
             {
             }
         }
 
-        Assert.NotEqual(0, checkedOperations);
+        Assert.Equal(
+            MathBlockCudaDeviceModule.Operations.Count(contract =>
+                contract.Family is MathBlockCudaOperationFamily.Window or MathBlockCudaOperationFamily.Elementwise),
+            checkedRowOperations);
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
 
         static Dictionary<string, MathBlockValue> Named(MathBlockValue[] inputs) =>
             inputs.Select((input, index) => (Name: $"input-{index}", Input: input))
                 .ToDictionary(item => item.Name, item => item.Input, StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Verifies a node between two others that has too little working memory is the one the exception names, and that the same slots launched
+    /// again with inputs that fit give the right result.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void CUDAIntermediateNodeWithTooLittleWorkingMemoryThrows()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var values = builder.Input("values", MathBlockValue.Vector(Series).Type);
+        var doubled = builder.Apply("vector.add", 1, values, values);
+        var sorted = builder.Apply("vector.sort", 1, doubled);
+        var program = builder.Output("result", builder.Apply("vector.absolute", 1, sorted)).Build();
+        var all = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["values"] = MathBlockValue.Vector(Series) };
+        var half = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["values"] = MathBlockValue.Vector(Series[..4]) };
+
+        // The sort of 8 values needs 16 units of 8 bytes, and of 4 values half as many.
+        var exception = Assert.Throws<InvalidOperationException>(() => MathBlockCudaHarness.Run(program, all, scratchShortBytes: 8));
+
+        Assert.Contains(
+            "of operation 'vector.sort@1' does not fit its planned working memory: it needs at least 128 bytes of working memory and 120 were planned",
+            exception.Message, StringComparison.Ordinal);
+        var relaunched = MathBlockCudaHarness.Run(program, all, scratchShortBytes: 8, relaunchInputs: half).Outputs["result"];
+        Assert.True(MathBlockDomainWiringTests.Same(program.Evaluate(half)["result"], relaunched));
     }
 
     // A vector of twice the length, or a matrix of twice the rows, with the values repeated; every other value as it is.

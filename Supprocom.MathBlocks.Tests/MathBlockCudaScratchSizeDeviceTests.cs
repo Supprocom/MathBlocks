@@ -57,7 +57,7 @@ public sealed class MathBlockCudaScratchSizeDeviceTests
             if (scratch == 0)
                 continue;
 
-            var shorter = MathBlockCudaHarness.Run(program, inputs, scratchGuardBytes: GuardBytes, scratchShortBytes: 1);
+            var shorter = MathBlockCudaHarness.Run(program, inputs, scratchGuardBytes: GuardBytes, scratchShortBytes: 1, readRefusalsAsInvalid: true);
             Assert.False(shorter.Outputs["result"].IsValid, $"{identity}/{regression.Name}: one byte less");
             Assert.Empty(shorter.NodesThatWrotePastTheirScratch);
             checkedCases++;

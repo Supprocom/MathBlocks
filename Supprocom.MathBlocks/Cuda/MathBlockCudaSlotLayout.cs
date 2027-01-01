@@ -31,6 +31,7 @@ public static class MathBlockCudaSlotLayout
     /// <summary>Gets the capacity offset value.</summary>
     public const int CapacityOffset = 44;
     /// <summary>Gets the offset of the size of the scratch in bytes. The dispatcher compares it with what the operation needs and gives an invalid result when it is smaller.</summary>
-    /// <remarks>The 4 bytes after it are reserved; a host writes 0 there.</remarks>
+    /// <remarks>The 4 bytes after it receive the needed units of eight bytes when the dispatcher refuses the slot for it; a host writes 0 there.</remarks>
     public const int ScratchBytesOffset = 48;
+    internal const int NeededScratchUnitsOffset = 52;
 }

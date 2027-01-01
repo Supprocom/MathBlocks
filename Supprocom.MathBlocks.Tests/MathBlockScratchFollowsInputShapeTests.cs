@@ -54,7 +54,7 @@ public sealed class MathBlockScratchFollowsInputShapeTests
         }
 
         var first = MathBlockCudaHarness.Run(program, Inputs(planned), scratchGuardBytes: GuardBytes);
-        var kept = MathBlockCudaHarness.Run(program, Inputs(larger), scratchGuardBytes: GuardBytes, scratchPlanInputs: Inputs(planned));
+        var kept = MathBlockCudaHarness.Run(program, Inputs(larger), scratchGuardBytes: GuardBytes, scratchPlanInputs: Inputs(planned), readRefusalsAsInvalid: true);
 
         Assert.True(first.Outputs["result"].IsValid, "The planned shape is valid.");
         Assert.False(kept.Outputs["result"].IsValid, "The larger shape needs more scratch than planned; the result must be invalid.");

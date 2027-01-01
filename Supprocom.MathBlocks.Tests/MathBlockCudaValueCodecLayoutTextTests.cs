@@ -96,7 +96,7 @@ public sealed partial class MathBlockCudaValueCodecLayoutTextTests
         Assert.Equal(3, BitConverter.ToInt32(vector, offsets["count"]));
         Assert.Equal(5, BitConverter.ToInt32(vector, offsets["capacity"]));
         Assert.Equal(0, BitConverter.ToInt32(vector, offsets["scratch-bytes"]));
-        Assert.Equal(0, BitConverter.ToInt32(vector, offsets["reserved-after-scratch"]));
+        Assert.Equal(0, BitConverter.ToInt32(vector, offsets["needed-scratch-units"]));
 
         var flag = Write(MathBlockValue.Boolean(true), 0, 0, 0UL, 0UL);
         Assert.Equal(1, BitConverter.ToInt32(flag, offsets["boolean"]));
