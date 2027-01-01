@@ -6,9 +6,10 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Checks an operation's causality label against its CoreCLR evaluator on seeded random inputs.</summary>
 /// <remarks>
 /// Vector-kind inputs are generated from a domain found per input; every other input keeps the operation's
-/// performance-case value, except the width input of a Trailing label, which takes each tested width. Output rows are
+/// performance-case value, except the width input of a Trailing label and the lag input of a Lagged one, which take each
+/// tested width or lag. Output rows are
 /// matched to input rows by the row mapping documented on <see cref="MathBlockCausality"/>.
-/// A Pointwise, Trailing or Expanding label is also swept over its regression inputs in two value regimes: the full
+/// A Pointwise, Trailing, Expanding or Lagged label is also swept over its regression inputs in two value regimes: the full
 /// run at several lengths is compared with every prefix, in value and in validity.
 /// </remarks>
 internal static class MathBlockCausalityChecks
@@ -42,14 +43,13 @@ internal static class MathBlockCausalityChecks
     private static readonly Dictionary<string, string> WarmUpExemptions = new(StringComparer.Ordinal)
     {
         ["sequence.rolling-sum@1"] = "valid only from a prefix of width rows",
-        ["sequence.rolling-mean@1"] = "valid only from a prefix of width rows",
-        ["sequence.difference@1"] = "valid only from a prefix of lag + 1 rows"
+        ["sequence.rolling-mean@1"] = "valid only from a prefix of width rows"
     };
 
     // The counts input must be non-negative integers, and the sweep draws every series input from one shared domain. Of the second
     // regime's domains only the integer one can then give valid counts, and it does so only for a series that happens to hold no
     // negative draw, so a second regime is neither required nor forbidden. MathBlockSequenceShiftTests.LagRowsDoNotChangeWhenLaterRowsAreRemoved runs the
-    // same prefix-invariance check for these operations with integer counts, so their Expanding label is still checked in value and validity.
+    // same prefix-invariance check for these operations with integer counts, so their Lagged label is still checked in value and validity.
     private static readonly HashSet<string> CountsInputOperations = new(StringComparer.Ordinal)
     {
         "sequence.lag@1",
@@ -105,12 +105,16 @@ internal static class MathBlockCausalityChecks
             context.Fail($"is {kind} but has no vector-kind input");
             return failures;
         }
-        if (kind is MathBlockCausality.Pointwise or MathBlockCausality.Trailing or MathBlockCausality.Expanding)
+        if (IsCausal(kind))
             CheckCausal(context);
         else
             CheckNonCausal(context);
         return failures;
     }
+
+    /// <summary>Gets whether a label of this kind says that output row t reads no input row after t.</summary>
+    public static bool IsCausal(MathBlockCausality kind) =>
+        kind is MathBlockCausality.Pointwise or MathBlockCausality.Trailing or MathBlockCausality.Expanding or MathBlockCausality.Lagged;
 
     private static void CheckCausal(Context context)
     {
@@ -122,6 +126,8 @@ internal static class MathBlockCausalityChecks
         }
 
         var kind = context.Operation.Causality.Kind;
+        // A Lagged label must be tight: for some input, changing row t - k changes row t.
+        var laggedRowRead = false;
         foreach (var length in plan.Lengths)
             foreach (var width in context.Widths(length))
                 for (var seed = 0; seed < SeedCount; seed++)
@@ -135,7 +141,7 @@ internal static class MathBlockCausalityChecks
                         return;
                     }
                     var outputLength = SeriesLength(baseline);
-                    if (kind == MathBlockCausality.Trailing && outputLength != length &&
+                    if (context.Operation.Causality.WidthInputIndex is not null && outputLength != length &&
                         length - outputLength != context.Operation.Causality.WarmUpRows(width))
                     {
                         context.Fail($"returned {outputLength} rows for n={length}, w={width}, which matches neither n nor n - WarmUpRows(w)");
@@ -151,16 +157,24 @@ internal static class MathBlockCausalityChecks
                             RequireUnchanged(context, plan, inputs, width, baseline, inputRow, random, row => row < inputRow, $"rows before {inputRow} were perturbed", where);
                             RequireUnchanged(context, plan, inputs, width, baseline, inputRow, random, row => row != inputRow, $"every row except {inputRow} was perturbed", where);
                         }
-                        else if (kind == MathBlockCausality.Trailing)
+                        else if (context.Operation.Causality.WidthInputIndex is not null)
                         {
-                            var first = inputRow - width + 1;
+                            var first = inputRow - context.Operation.Causality.WarmUpRows(width);
                             RequireUnchanged(context, plan, inputs, width, baseline, inputRow, random, row => row < first, $"rows before the window start {first} were perturbed", where);
                             RequireUnchanged(context, plan, inputs, width, baseline, inputRow, random, row => row < first || row > inputRow, $"every row outside the window {first}..{inputRow} was perturbed", where);
                         }
                         if (context.Failures.Count != 0)
                             return;
+                        if (kind == MathBlockCausality.Lagged && inputRow >= width && !laggedRowRead)
+                        {
+                            var changed = context.Evaluate(plan.Perturb(random, inputs, row => row == inputRow - width), width);
+                            laggedRowRead = changed.IsValid &&
+                                !RowEquals(baseline, outputRow, changed, OutputRow(inputRow, length, SeriesLength(changed)));
+                        }
                     }
                 }
+        if (kind == MathBlockCausality.Lagged && !laggedRowRead)
+            context.Fail("never changed output row t when row t - k changed");
         if (context.Failures.Count == 0)
             CheckPrefixSweep(context.Operation, context.Failures);
     }
@@ -376,7 +390,7 @@ internal static class MathBlockCausalityChecks
     }
 
     /// <summary>
-    /// Sweeps a Pointwise, Trailing or Expanding label over the regression inputs of the operation, in two value
+    /// Sweeps a Pointwise, Trailing, Expanding or Lagged label over the regression inputs of the operation, in two value
     /// regimes, at several lengths. Row t of the full run must equal the matching row of the run on the first t rows
     /// in value, and the run on the first t rows must be valid exactly when the full run is. Only inputs inside the
     /// operation's domain count: an out-of-domain or overflowing row invalidates a whole vector result by design, so
@@ -506,8 +520,8 @@ internal static class MathBlockCausalityChecks
     // The number of leading prefix lengths whose run may be invalid because the window or lag is not yet covered.
     private static int SweepWarmUpLimit(MathBlockOperation operation, IReadOnlyList<MathBlockValue> template, int width)
     {
-        if (operation.Causality.Kind == MathBlockCausality.Trailing)
-            return width - 1;
+        if (operation.Causality.WidthInputIndex is not null)
+            return operation.Causality.WarmUpRows(width);
         return WarmUpExemptions.ContainsKey(operation.Identity) ? (int)template[1].AsScalar() : 0;
     }
 
@@ -802,9 +816,11 @@ internal static class MathBlockCausalityChecks
         {
             if (Operation.Causality.WidthInputIndex is null)
                 return [0];
+            // A lag is shorter than the series: sequence.difference has no row for one that is not.
+            var largest = Operation.Causality.Kind == MathBlockCausality.Lagged ? length - 1 : length;
             var widths = new SortedSet<int>();
-            foreach (var width in new[] { 1, 2, 3, 5, length })
-                if (width <= length)
+            foreach (var width in new[] { 1, 2, 3, 5, largest })
+                if (width <= largest)
                     widths.Add(width);
             return [.. widths];
         }

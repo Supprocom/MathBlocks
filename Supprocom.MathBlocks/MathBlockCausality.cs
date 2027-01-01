@@ -15,8 +15,8 @@ namespace Supprocom.MathBlocks;
 /// </para>
 /// <para>
 /// A label states how output row t's value and its validity depend on the input rows, for inputs inside the
-/// operation's domain. For <see cref="Pointwise"/>, <see cref="Trailing"/> and <see cref="Expanding"/>, neither the value
-/// nor the validity of row t depends on the values of input rows after t, nor on how many rows follow t; a call is
+/// operation's domain. For <see cref="Pointwise"/>, <see cref="Trailing"/>, <see cref="Expanding"/> and <see cref="Lagged"/>,
+/// neither the value nor the validity of row t depends on the values of input rows after t, nor on how many rows follow t; a call is
 /// valid only once the rows up to t cover its window or lag. A validity rule over the whole series, such as a
 /// power-of-two length, a length limit or a total of 1, makes an operation <see cref="WholeSeries"/>.
 /// </para>
@@ -46,5 +46,10 @@ public enum MathBlockCausality
     /// </summary>
     Forward,
     /// <summary>The operation has no vector-kind input, so it has no row semantics.</summary>
-    NotSeries
+    NotSeries,
+    /// <summary>
+    /// Output row t reads input rows t - k through t, where k is the input that
+    /// <see cref="MathBlockCausalityInfo.WidthInputIndex"/> names.
+    /// </summary>
+    Lagged
 }

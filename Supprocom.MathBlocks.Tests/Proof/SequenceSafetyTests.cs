@@ -45,17 +45,18 @@ public sealed class SequenceSafetyTests
         ProofBar.Fail("Output length", failures);
     }
 
-    /// <summary>Verifies lag is labelled Expanding and every other operation and every sibling is labelled Forward.</summary>
+    /// <summary>Verifies lag is labelled Lagged and every other operation and every sibling is labelled Forward.</summary>
     [Fact]
-    public void TheCausalityLabelIsForwardExceptForLagWhichIsExpanding()
+    public void TheCausalityLabelIsForwardExceptForLagWhichIsLagged()
     {
         for (var index = 0; index < SequenceOps.Names.Length; index++)
         {
             var name = SequenceOps.Names[index];
-            var expected = string.Equals(name, SequenceOps.Lag, StringComparison.Ordinal) ? MathBlockCausality.Expanding : MathBlockCausality.Forward;
+            var lagged = string.Equals(name, SequenceOps.Lag, StringComparison.Ordinal);
+            var expected = lagged ? MathBlockCausality.Lagged : MathBlockCausality.Forward;
             Assert.Equal(expected, SequenceOps.Operation(name, false).Causality.Kind);
             Assert.Equal(expected, SequenceOps.Operation(name, true).Causality.Kind);
-            Assert.Null(SequenceOps.Operation(name, false).Causality.WidthInputIndex);
+            Assert.Equal(lagged ? 3 : (int?)null, SequenceOps.Operation(name, false).Causality.WidthInputIndex);
         }
     }
 

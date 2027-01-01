@@ -25,6 +25,7 @@ New: MathBlockFormulaInterchange.Profile3 exports standard operators wherever th
 Changed: window.statistics.theil-sen-slope is version 2. From a width of 10, it's the median of the slopes at eight distances instead of all pairs. Version 1 is gone. statistics.theil-sen-slope still uses all pairs.
 Changed: statistics.pseudomedian and window.statistics.pseudomedian are version 2. From 17 values on, the result is an estimate from 16 of them, corrected by a count over all pairs. Version 1 is gone.
 Changed: matrix and vector functions throw an ArgumentException for shapes that don't fit, and their operations give an invalid result.
+New: the causality label Lagged says that output row t reads input rows t - k through t, k being a lag input. sequence.lag, sequence.lag-valid and sequence.difference have it instead of Expanding, so the catalog's causality fingerprint changes.
 Faster: windows of median, quantile, interquartile range, median absolute deviation, pseudomedian, rank, Spearman correlation, distance correlation and Theil-Sen slope.
 More accurate: sin, cos, tan, sinh, cosh, tanh, asinh, acosh, atanh, logistic, logit, softplus, log1p, pow, the operations that use them, and window-accurate.*. Results can differ from 0.7.5.
 Fixed for very large and very small values: complex.divide, matrix.exponential, geometry.delaunay-graph, transport.energy-distance, weighted mean and variance, covariance, covariance-matrix, linear-slope and linear-intercept.
