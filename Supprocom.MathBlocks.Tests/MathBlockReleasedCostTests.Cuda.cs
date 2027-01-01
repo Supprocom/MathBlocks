@@ -55,14 +55,14 @@ public sealed partial class MathBlockReleasedCostTests
             // Written operation by operation, so that a run that is stopped keeps what it measured.
             foreach (var operation in operations)
                 card.Measure(CardCases(operation), Rounds, "first");
-            var suspects = slower.Select(found => found.Case).ToArray();
+            var suspects = slower.Select(entry => entry.Case).ToArray();
             slower.Clear();
             card.Measure(suspects, LongerRounds, "second");
         }
 
         var took = $"released cost on the card, part {name}: {operations.Length} operations against {version}; table {table}";
-        var found = slower.Select(entry => (entry.Case.Operation.Identifier, entry.Ratio, entry.Text)).ToArray();
-        Report(SlowerOnPurposeOnTheCard, found, operations, failed, version, took);
+        var slowerKernels = slower.Select(entry => (entry.Case.Operation.Identifier, entry.Ratio, entry.Text)).ToArray();
+        Report(SlowerOnPurposeOnTheCard, slowerKernels, operations, failed, version, took);
     }
 
     private static bool IsWindow(string identifier) => identifier.StartsWith("window", StringComparison.Ordinal);
