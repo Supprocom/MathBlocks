@@ -198,48 +198,6 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(20)));
     }
 
-    /// <summary>Writes the device cost per row of each form next to the window mean's at the same width.</summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    [Trait("Category", "Performance")]
-    public void DeviceCostPerRowNextToTheMean()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        const int rows = 1_000_000;
-        var worker = new MathBlocksCUDAWorker();
-        foreach (var width in new[] { 12, 89, 256 })
-        {
-            foreach (var className in Classes)
-            {
-                var mean = DeviceNanosecondsPerRow(worker, "window.vector.mean", Inputs("vector.mean", className, rows), width);
-                foreach (var source in Sources)
-                {
-                    var cost = DeviceNanosecondsPerRow(worker, $"window.{source}", Inputs(source, className, rows), width);
-                    Console.WriteLine(string.Create(
-                        System.Globalization.CultureInfo.InvariantCulture,
-                        $"{source} w={width} {className}: {cost:F1} ns/row, mean {mean:F1}, {cost / mean:F2}x"));
-                }
-            }
-        }
-    }
-
-    private static double DeviceNanosecondsPerRow(MathBlocksCUDAWorker worker, string identifier, MathBlockValue[] inputs, int width)
-    {
-        var all = FormInputs(identifier, inputs, width, withFill: true);
-        using var compiled = Compile(worker, identifier, all);
-        var named = Named(all);
-        compiled.Execute(named);
-        var best = double.MaxValue;
-        for (var round = 0; round < 5; round++)
-        {
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            compiled.Execute(named);
-            best = Math.Min(best, watch.Elapsed.TotalNanoseconds / inputs[0].AsVector().Count);
-        }
-
-        return best;
-    }
-
     private static MathBlockValue[] FormInputs(string identifier, MathBlockValue[] inputs, int width, bool withFill)
     {
         // The recurrence radius is the only scalar parameter.

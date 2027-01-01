@@ -9,7 +9,7 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// Proves that the consumer kernel (MathBlockFusedExpression.CudaSource) reports the same invalid mask, outputs and validity as the CPU routines when the invalid bits are gathered per thread, OR-reduced across the warp and
-/// issued as one atomic per warp, and times the kernel on invalid-heavy inputs. They need a CUDA device and are excluded from the device-free runs.
+/// issued as one atomic per warp. They need a CUDA device and are excluded from the device-free runs.
 /// </summary>
 [Collection("CudaCard")]
 public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
@@ -17,7 +17,6 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
     // Not a multiple of 32 or of the launch block size.
     private const int MaskRows = (1 << 20) + 7;
     private const int SanitizerRows = 3_001;
-    private const int TimingRows = 1 << 24;
     private const uint QuietNaN = 0x7fc0_0000u;
 
     /// <summary>
@@ -91,81 +90,6 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
 
         output.WriteLine(table.ToString());
         Assert.True(failures.Count == 0, string.Join(" | ", failures));
-    }
-
-    /// <summary>
-    /// Times the kernel alone (CUDA events, 3 warm-up and 21 timed launches) of vector.exponential and vector.natural-logarithm over 2^24 rows on five classes: typical, 100% overflow (the spoof price level, 1e4 to 6e4, as the
-    /// argument of the exponential, and its negation for the logarithm), all bit patterns, every 16th row NaN, +Infinity, -Infinity, 0 or negative
-    /// in turn, and 100% NaN. The table (function, class, rows, median_us, min_us, ns_per_row) goes to device-atomic-fix-timing.tsv beside the test assembly. Timing is data; nothing is asserted.
-    /// </summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    [Trait("Category", "Performance")]
-    public void CUDATimesTheExponentialAndLogarithmKernelsOnInvalidHeavyInputs()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        VectorBlockDriver.Initialize();
-        var spoof = MathBlockSpoofFrameColumns.Get();
-        var table = new StringBuilder("function\tclass\trows\tmedian_us\tmin_us\tns_per_row\n");
-        foreach (var (identifier, name) in new[] { ("vector.exponential", "exponential"), ("vector.natural-logarithm", "natural logarithm") })
-        {
-            var isExponential = string.Equals(name, "exponential", StringComparison.Ordinal);
-            var vector = MathBlockValue.Vector([0f]).Type;
-            var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-            var expression = MathBlockFusedExpression.Create(builder.Output("y", builder.Apply(identifier, 1, builder.Input("x", vector))).Build());
-            VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var module, MathBlockCudaTestPtx.Compile(expression.CudaSource, isExponential ? "device-invalid-mask-timing-exp.cu" : "device-invalid-mask-timing-log.cu")), "cuModuleLoadData");
-            VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out var started, 0), "cuEventCreate");
-            VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out var finished, 0), "cuEventCreate");
-            try
-            {
-                VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
-                var classes = new (string Label, Func<uint[]> Make)[]
-                {
-                    ("typical", () => MathBlockDeviceKernelTimingTests.Fill(1, random => isExponential
-                        ? MathBlockDeviceKernelTimingTests.Bits((random.NextDouble() * 194.0) - 105.0)
-                        : MathBlockDeviceKernelTimingTests.Bits(random.NextDouble() * 10_000.0))),
-                    (isExponential ? "100% overflow (1e4..6e4)" : "100% invalid (-6e4..-1e4)", () => PriceLevel(spoof, isExponential)),
-                    ("all bit patterns", () => MathBlockDeviceKernelTimingTests.Fill(2, random => (uint)random.NextInt64(0, 1L << 32))),
-                    ("every 16th row NaN, +Inf, -Inf, 0 or negative", EveryTimingSixteenth),
-                    ("100% NaN", () => Enumerable.Repeat(QuietNaN, TimingRows).ToArray()),
-                };
-                foreach (var (label, make) in classes)
-                {
-                    var (median, minimum, _) = MathBlockDeviceKernelTimingTests.TimeKernel(function, started, finished, make());
-                    table.Append(CultureInfo.InvariantCulture, $"{name}\t{label}\t{TimingRows}\t{median * 1e3:F2}\t{minimum * 1e3:F2}\t{median * 1e6 / TimingRows:F4}\n");
-                }
-            }
-            finally
-            {
-                _ = VectorBlockDriver.cuEventDestroy(started);
-                _ = VectorBlockDriver.cuEventDestroy(finished);
-                _ = VectorBlockDriver.cuModuleUnload(module);
-            }
-        }
-
-        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "device-atomic-fix-timing.tsv"), table.ToString());
-        output.WriteLine(table.ToString());
-    }
-
-    private static uint[] PriceLevel((float[] Ratios, float[] Prices) spoof, bool positive)
-    {
-        var inputs = MathBlockDeviceKernelTimingTests.Tile(spoof.Prices);
-        if (!positive)
-        {
-            for (var row = 0; row < inputs.Length; row++)
-                inputs[row] |= MathBlockBits32.SignMask;
-        }
-
-        return inputs;
-    }
-
-    private static uint[] EveryTimingSixteenth()
-    {
-        var inputs = MathBlockDeviceKernelTimingTests.Fill(5, random => MathBlockDeviceKernelTimingTests.Bits((random.NextDouble() * 194.0) - 105.0));
-        uint[] invalid = [QuietNaN, 0x7f80_0000u, 0xff80_0000u, 0u, MathBlockBits32.ToBits(-2.5f)];
-        for (var row = 0; row < inputs.Length; row += 16)
-            inputs[row] = invalid[(row / 16) % invalid.Length];
-        return inputs;
     }
 
     // The row sets as the bits of x and y, with the optional row validity of x and of y (0 or 1 per row) and the grid in blocks (0: as many as the rows need). The finite base keeps all three outputs finite; an invalid row

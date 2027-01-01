@@ -67,11 +67,6 @@ internal sealed class VectorBlockDevice : IDisposable
 
     private readonly IntPtr started;
 
-    /// <summary>The one-block dispatch kernel (window family, the heaviest lane kernel).</summary>
-    internal static IntPtr DispatchFunction => MathBlockCudaSharedTestModule.GetFamilyDispatchFunction((int)MathBlockCudaOperationFamily.Window);
-
-    /// <summary>The lane kernel (window family, the heaviest lane kernel).</summary>
-    internal static IntPtr LaneFunction => MathBlockCudaSharedTestModule.GetFamilyDispatchFunction((int)MathBlockCudaOperationFamily.Window);
     private readonly IntPtr finished;
 
     /// <summary>Initializes the driver and creates the CUDA timing events.</summary>

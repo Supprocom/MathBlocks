@@ -558,15 +558,13 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
     }
 
     /// <summary>
-    /// Times the consumer kernel of the fused expression add, exponential, multiply over 2^24 rows (finite values, with a NaN row every 97th, +Infinity every 193rd and -Infinity every 389th) with the canonicalising select of a non-finite number
-    /// output (isfinite(n) ? n : mathblocks_quiet_nan()) against the same kernel without it. The kernel without it is a test-only variant of MathBlockFusedExpression.CudaSource, made by replacing that select text with its first operand.
-    /// The two kernels alternate, which goes first alternates per round, after 3 warm-up launches each; the time is the launch plus its synchronization (no transfer). The table (median and minimum of 21 launches each, the ratio, and the rows where
-    /// the two outputs differ in a finite result, which must be 0) goes to device-fused-canonical-nan-timing.tsv beside the test assembly.
+    /// Runs the consumer kernel of the fused expression add, exponential, multiply over 2^24 rows (finite values, with a NaN row every 97th, +Infinity every 193rd and -Infinity every 389th) with the canonicalising select of a non-finite number
+    /// output (isfinite(n) ? n : mathblocks_quiet_nan()) and without it, and requires the same bits on every row with a finite result. The kernel without it is a test-only variant of MathBlockFusedExpression.CudaSource,
+    /// made by replacing that select text with its first operand.
     /// </summary>
     [Fact]
-    [Trait("Category", "Performance")]
     [Trait("Category", "CudaDevice")]
-    public void CUDATimesTheFusedKernelWithAndWithoutTheCanonicalNaNSelect()
+    public void CUDAFusedKernelGivesTheSameFiniteRowsWithAndWithoutTheCanonicalNaNSelect()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         Driver.Initialize();
@@ -605,102 +603,16 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         }
 
         var vectors = new Dictionary<string, uint[]>(StringComparer.Ordinal) { ["a"] = first, ["b"] = second, ["c"] = third };
-        var (withTimes, withoutTimes, finiteDifferences, nonFiniteDifferences) = TimeFusedVariants(expression, withSource, withoutSource, vectors, 21);
-        Array.Sort(withTimes);
-        Array.Sort(withoutTimes);
-        var withMedian = withTimes[withTimes.Length / 2];
-        var withoutMedian = withoutTimes[withoutTimes.Length / 2];
-        var table = new StringBuilder("variant\trows\tlaunches\tmedian_ms\tmin_ms\tmedian_ns_per_row\tratio_to_without\tfinite_rows_differing\tnon_finite_rows_differing\n");
-        table.Append(string.Create(
-            CultureInfo.InvariantCulture,
-            $"with the canonicalising select\t{NanRows}\t{withTimes.Length}\t{withMedian:F4}\t{withTimes[0]:F4}\t{withMedian * 1e6 / NanRows:F4}\t{withMedian / withoutMedian:F4}\t{finiteDifferences}\t{nonFiniteDifferences}\n"));
-        table.Append(string.Create(
-            CultureInfo.InvariantCulture,
-            $"without (test-only source variant)\t{NanRows}\t{withoutTimes.Length}\t{withoutMedian:F4}\t{withoutTimes[0]:F4}\t{withoutMedian * 1e6 / NanRows:F4}\t1\t{finiteDifferences}\t{nonFiniteDifferences}\n"));
-        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "device-fused-canonical-nan-timing.tsv"), table.ToString());
-        output.WriteLine(table.ToString());
-        Assert.Equal(0L, finiteDifferences);
-    }
-
-    private static unsafe (double[] With, double[] Without, long FiniteDifferences, long NonFiniteDifferences) TimeFusedVariants(
-        MathBlockFusedExpression expression,
-        string withSource,
-        string withoutSource,
-        Dictionary<string, uint[]> vectors,
-        int rounds)
-    {
         Driver.Require(Driver.cuModuleLoadData(out var withModule, MathBlockCudaTestPtx.Compile(withSource, "canonical-nan-with.cu")), "cuModuleLoadData");
         Driver.Require(Driver.cuModuleLoadData(out var withoutModule, MathBlockCudaTestPtx.Compile(withoutSource, "canonical-nan-without.cu")), "cuModuleLoadData");
-        var rows = vectors[expression.VectorInputNames[0]].Length;
-        var allocations = new List<ulong>();
         try
         {
-            Driver.Require(Driver.cuModuleGetFunction(out var withFunction, withModule, expression.CudaKernelName), "cuModuleGetFunction");
-            Driver.Require(Driver.cuModuleGetFunction(out var withoutFunction, withoutModule, expression.CudaKernelName), "cuModuleGetFunction");
-            var inputPointers = new ulong[expression.VectorInputNames.Count];
-            for (var ordinal = 0; ordinal < inputPointers.Length; ordinal++)
-                inputPointers[ordinal] = UploadDevice(allocations, vectors[expression.VectorInputNames[ordinal]]);
-            var inputTable = UploadDevice(allocations, inputPointers);
-            var scalars = UploadDevice(allocations, new float[1]);
-            var outputBuffer = AllocateDevice(allocations, rows * sizeof(uint));
-            var outputTable = UploadDevice(allocations, new[] { outputBuffer });
-            var validityTable = UploadDevice(allocations, new[] { AllocateDevice(allocations, rows * sizeof(uint)) });
-            var maskBuffer = UploadDevice(allocations, new ulong[1]);
-            ulong noValidity = 0;
-            long rowCount = rows;
-            var parameters = stackalloc IntPtr[7];
-            parameters[0] = (IntPtr)(&inputTable);
-            parameters[1] = (IntPtr)(&scalars);
-            parameters[2] = (IntPtr)(&noValidity);
-            parameters[3] = (IntPtr)(&rowCount);
-            parameters[4] = (IntPtr)(&outputTable);
-            parameters[5] = (IntPtr)(&validityTable);
-            parameters[6] = (IntPtr)(&maskBuffer);
-            var options = MathBlocksCudaOptions.Default;
-            var blocks = (uint)Math.Min((long)options.FusedMaximumBlocks, (rows + options.FusedBlockSize - 1L) / options.FusedBlockSize);
-            var blockSize = (uint)options.FusedBlockSize;
-            var parameterBlock = (IntPtr)parameters;
-            double Time(IntPtr function)
-            {
-                var started = Stopwatch.GetTimestamp();
-                Driver.Require(Driver.cuLaunchKernel(function, blocks, 1, 1, blockSize, 1, 1, 0, IntPtr.Zero, parameterBlock, IntPtr.Zero), "cuLaunchKernel");
-                Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
-                return Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-            }
-
-            for (var warm = 0; warm < 3; warm++)
-            {
-                _ = Time(withFunction);
-                _ = Time(withoutFunction);
-            }
-
-            _ = Time(withFunction);
-            var withOutput = DownloadWords(outputBuffer, rows);
-            _ = Time(withoutFunction);
-            var withoutOutput = DownloadWords(outputBuffer, rows);
-            var withTimes = new double[rounds];
-            var withoutTimes = new double[rounds];
-            for (var round = 0; round < rounds; round++)
-            {
-                if (round % 2 == 0)
-                {
-                    withTimes[round] = Time(withFunction);
-                    withoutTimes[round] = Time(withoutFunction);
-                }
-                else
-                {
-                    withoutTimes[round] = Time(withoutFunction);
-                    withTimes[round] = Time(withFunction);
-                }
-            }
-
-            var (finiteDifferences, nonFiniteDifferences) = CountDifferences(withOutput, withoutOutput);
-            return (withTimes, withoutTimes, finiteDifferences, nonFiniteDifferences);
+            var (withOutput, _, _) = LaunchFused(withModule, expression, vectors, []);
+            var (withoutOutput, _, _) = LaunchFused(withoutModule, expression, vectors, []);
+            Assert.Equal(0L, CountFiniteDifferences(withOutput, withoutOutput));
         }
         finally
         {
-            foreach (ref var pointer in System.Runtime.InteropServices.CollectionsMarshal.AsSpan(allocations))
-                _ = Driver.cuMemFree(pointer);
             _ = Driver.cuModuleUnload(withModule);
             _ = Driver.cuModuleUnload(withoutModule);
         }
@@ -738,30 +650,17 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         ];
     }
 
-    private static unsafe uint[] DownloadWords(ulong pointer, int count)
-    {
-        var result = new uint[count];
-        fixed (uint* destination = result)
-            Driver.Require(Driver.cuMemcpyDtoH((IntPtr)destination, pointer, new UIntPtr((uint)(count * sizeof(uint)))), "cuMemcpyDtoH");
-        return result;
-    }
-
-    // The rows where two output buffers differ, split by whether the second buffer's value is finite.
-    private static (long Finite, long NonFinite) CountDifferences(uint[] left, uint[] right)
+    // The rows where two output buffers differ and the second buffer's value is finite.
+    private static long CountFiniteDifferences(uint[] left, uint[] right)
     {
         long finite = 0;
-        long nonFinite = 0;
         for (var row = 0; row < left.Length; row++)
         {
-            if (left[row] == right[row])
-                continue;
-            if (MathBlockBits32.IsFinite(MathBlockBits32.FromBits(right[row])))
+            if (left[row] != right[row] && MathBlockBits32.IsFinite(MathBlockBits32.FromBits(right[row])))
                 finite++;
-            else
-                nonFinite++;
         }
 
-        return (finite, nonFinite);
+        return finite;
     }
 
     private static MathBlocksCUDAProgram Compile(string identity, float[] inputs)
