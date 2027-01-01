@@ -1,8 +1,8 @@
 namespace Supprocom.MathBlocks;
 
 // The two-series statistics (sums, mean, covariance, slope, intercept and correlation), one source for CoreCLR and the
-// device. Plain static methods over pointers; the scaling that one-series statistics use as well comes from
-// MathBlockPairScale.
+// device. Plain static methods over pointers; the scaling that one-series statistics use as well is
+// MathBlockScale.
 //
 // Each statistic is defined by its Scaled function. All usual data takes two passes with the same bits: the first finds
 // each series' largest magnitude and compensated sum, and from them the means; the second multiplies each series'
@@ -64,7 +64,7 @@ internal static unsafe class MathBlockPairMoments
         if (exponent > LargestExponent || exponent < MeanHighExponent)
             return sum / count;
         float scale = System.BitConverter.Int32BitsToSingle((127 + MeanHighExponent - 1 - exponent) << 23);
-        return MathBlockPairScale.ScaledSum(values, count, scale) / count / scale;
+        return MathBlockScale.ScaledSum(values, count, scale) / count / scale;
     }
 
     public static float Mean([CudaReadOnly] float* values, int count)
@@ -119,7 +119,7 @@ internal static unsafe class MathBlockPairMoments
         float vy;
         if (SecondPass(x, y, count, xMean, yMean, xPower, yPower, &c, &vx, &vy) && MeanHolds(xSum, xMean) && MeanHolds(ySum, yMean)
             && ResultHolds(c, -xPower - yPower))
-            return MathBlockPairScale.ScaleByPowerOfTwo(c, -xPower - yPower);
+            return MathBlockScale.ScaleByPowerOfTwo(c, -xPower - yPower);
         return ScaledCovarianceAbout(x, y, count, 1, xMean, yMean);
     }
 
@@ -143,7 +143,7 @@ internal static unsafe class MathBlockPairMoments
         {
             float quotient = c / vx;
             if (QuotientHolds(quotient, c, vx, xLargest, xPower, yPower) && ResultHolds(quotient, xPower - yPower))
-                return MathBlockPairScale.ScaleByPowerOfTwo(quotient, xPower - yPower);
+                return MathBlockScale.ScaleByPowerOfTwo(quotient, xPower - yPower);
         }
 
         return ScaledSlope(x, y, count, xLargest, xSum, yMean);
@@ -168,11 +168,11 @@ internal static unsafe class MathBlockPairMoments
         if (SecondPass(x, y, count, xMean, yMean, xPower, yPower, &c, &vx, &vy) && MeanHolds(xSum, xMean) && MeanHolds(ySum, yMean))
         {
             float quotient = c / vx;
-            float mean = MathBlockPairScale.ScaleByPowerOfTwo(xMean, xPower);
+            float mean = MathBlockScale.ScaleByPowerOfTwo(xMean, xPower);
             float product = quotient * mean;
             if (QuotientHolds(quotient, c, vx, xLargest, xPower, yPower)
                 && ProductHolds(product, quotient, mean, xMean, c, xLargest, xPower, yPower))
-                return yMean - MathBlockPairScale.ScaleByPowerOfTwo(product, -yPower);
+                return yMean - MathBlockScale.ScaleByPowerOfTwo(product, -yPower);
         }
 
         return ScaledIntercept(x, y, count, xLargest, xSum, yMean);
@@ -196,7 +196,7 @@ internal static unsafe class MathBlockPairMoments
         float vy;
         if (SecondPass(x, y, count, xMean, yMean, xPower, yPower, &c, &vx, &vy) && MeanHolds(xSum, xMean) && MeanHolds(ySum, yMean))
         {
-            float correlation = c / (MathBlockPairScale.Sqrt(vx) * MathBlockPairScale.Sqrt(vy));
+            float correlation = c / (MathBlockSquareRoot.Of(vx) * MathBlockSquareRoot.Of(vy));
             if (CorrelationHolds(correlation, c, vx, vy, xLargest, yLargest, xPower, yPower))
                 return correlation;
         }
@@ -262,7 +262,7 @@ internal static unsafe class MathBlockPairMoments
             return true;
         if (!Normal(value, 0))
             return false;
-        int exponent = MathBlockPairScale.ILogB(value) + power;
+        int exponent = MathBlockBits32.ILogB(value) + power;
         return exponent >= SafeExponent || exponent < RoundsToZeroExponent;
     }
 
@@ -270,7 +270,7 @@ internal static unsafe class MathBlockPairMoments
     // computes are 0 or normal numbers. Its quotient is the slope times 2^(shift - 2 * e), with 2^e the scale of x and shift the pair shift.
     public static bool QuotientHolds(float quotient, float covariance, float xVariance, float xLargest, int xPower, int yPower)
     {
-        int scaleExponent = MathBlockPairScale.ILogB(MathBlockPairScale.Of(xLargest, SlopeHighExponent));
+        int scaleExponent = MathBlockBits32.ILogB(MathBlockScale.Of(xLargest, SlopeHighExponent));
         if (!Normal(xVariance, 0) || !Normal(xVariance, 2 * (scaleExponent - xPower)) || !Normal(quotient, 0))
             return false;
         return ShiftedHolds(covariance, -xPower - yPower, covariance, xPower, yPower)
@@ -291,7 +291,7 @@ internal static unsafe class MathBlockPairMoments
     {
         if ((mean == 0.0f && xMean != 0.0f) || !Normal(mean, 0) || !Normal(product, 0) || (product == 0.0f && quotient != 0.0f && mean != 0.0f))
             return false;
-        int scaleExponent = MathBlockPairScale.ILogB(MathBlockPairScale.Of(xLargest, SlopeHighExponent));
+        int scaleExponent = MathBlockBits32.ILogB(MathBlockScale.Of(xLargest, SlopeHighExponent));
         return ShiftedHolds(product, -yPower - scaleExponent, covariance, xPower, yPower) && ResultHolds(product, -yPower);
     }
 
@@ -307,8 +307,8 @@ internal static unsafe class MathBlockPairMoments
         int xPower,
         int yPower)
     {
-        int x = MathBlockPairScale.ILogB(MathBlockPairScale.Of(xLargest)) - xPower;
-        int y = MathBlockPairScale.ILogB(MathBlockPairScale.Of(yLargest)) - yPower;
+        int x = MathBlockBits32.ILogB(MathBlockScale.Of(xLargest)) - xPower;
+        int y = MathBlockBits32.ILogB(MathBlockScale.Of(yLargest)) - yPower;
         return Normal(xVariance, 0) && Normal(yVariance, 0) && Normal(correlation, 0) && Normal(covariance, x + y)
             && Normal(xVariance, 2 * x) && Normal(yVariance, 2 * y);
     }
@@ -320,35 +320,35 @@ internal static unsafe class MathBlockPairMoments
         int shift;
         float xSquares;
         float covariance = ShiftedCovariance(x, y, count, stride, xMean, yMean, &shift, &xSquares);
-        return MathBlockPairScale.ScaleByPowerOfTwo(covariance, -shift);
+        return MathBlockScale.ScaleByPowerOfTwo(covariance, -shift);
     }
 
     // The shifted covariance over the variance of the scaled x, with both scales taken out. yMean is that of the whole of y,
     // which may be longer than count.
     public static float ScaledSlope([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count, float xLargest, float xSum, float yMean)
     {
-        float xScale = MathBlockPairScale.Of(xLargest, SlopeHighExponent);
+        float xScale = MathBlockScale.Of(xLargest, SlopeHighExponent);
         float xMean = Mean(x, count, xLargest, xSum);
         int shift;
         float xSquares;
         float covariance = ShiftedCovariance(x, y, count, 1, xMean, yMean, &shift, &xSquares);
         // A scale of 1 means the largest |x| is below 2^47 (or not finite), so xMean is the plain mean and the squares summed
         // with the covariance are those of the variance.
-        float variance = xScale == 1.0f ? xSquares / count : MathBlockPairScale.ScaledVariance(x, count, xScale);
-        return MathBlockPairScale.ScaleByPowerOfTwo(covariance / variance, 2 * MathBlockPairScale.ILogB(xScale) - shift);
+        float variance = xScale == 1.0f ? xSquares / count : MathBlockScale.ScaledVariance(x, count, xScale);
+        return MathBlockScale.ScaleByPowerOfTwo(covariance / variance, 2 * MathBlockBits32.ILogB(xScale) - shift);
     }
 
     // The slope times the mean of x, taken from the mean of y. yMean is that of the whole of y, which may be longer than count.
     public static float ScaledIntercept([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count, float xLargest, float xSum, float yMean)
     {
-        float xScale = MathBlockPairScale.Of(xLargest, SlopeHighExponent);
-        float xMeanScaled = (xScale == 1.0f ? xSum : MathBlockPairScale.ScaledSum(x, count, xScale)) / count;
+        float xScale = MathBlockScale.Of(xLargest, SlopeHighExponent);
+        float xMeanScaled = (xScale == 1.0f ? xSum : MathBlockScale.ScaledSum(x, count, xScale)) / count;
         float xMean = Mean(x, count, xLargest, xSum);
         int shift;
         float xSquares;
         float covariance = ShiftedCovariance(x, y, count, 1, xMean, yMean, &shift, &xSquares);
-        float variance = xScale == 1.0f ? xSquares / count : MathBlockPairScale.ScaledVariance(x, count, xScale);
-        return yMean - MathBlockPairScale.ScaleByPowerOfTwo(covariance / variance * xMeanScaled, MathBlockPairScale.ILogB(xScale) - shift);
+        float variance = xScale == 1.0f ? xSquares / count : MathBlockScale.ScaledVariance(x, count, xScale);
+        return yMean - MathBlockScale.ScaleByPowerOfTwo(covariance / variance * xMeanScaled, MathBlockBits32.ILogB(xScale) - shift);
     }
 
     // The correlation of each side's values times its own scale.
@@ -361,10 +361,10 @@ internal static unsafe class MathBlockPairMoments
         float xSum,
         float ySum)
     {
-        float xScale = MathBlockPairScale.Of(xLargest);
-        float yScale = MathBlockPairScale.Of(yLargest);
-        float xMean = (xScale == 1.0f ? xSum : MathBlockPairScale.ScaledSum(x, count, xScale)) / count;
-        float yMean = (yScale == 1.0f ? ySum : MathBlockPairScale.ScaledSum(y, count, yScale)) / count;
+        float xScale = MathBlockScale.Of(xLargest);
+        float yScale = MathBlockScale.Of(yLargest);
+        float xMean = (xScale == 1.0f ? xSum : MathBlockScale.ScaledSum(x, count, xScale)) / count;
+        float yMean = (yScale == 1.0f ? ySum : MathBlockScale.ScaledSum(y, count, yScale)) / count;
         float products = 0.0f;
         float xSquares = 0.0f;
         float ySquares = 0.0f;
@@ -377,7 +377,7 @@ internal static unsafe class MathBlockPairMoments
             ySquares += dy * dy;
         }
 
-        return products / count / (MathBlockPairScale.Sqrt(xSquares / count) * MathBlockPairScale.Sqrt(ySquares / count));
+        return products / count / (MathBlockSquareRoot.Of(xSquares / count) * MathBlockSquareRoot.Of(ySquares / count));
     }
 
     // mean((x[i] - xMean) * (y[i] - yMean) * 2^shift). The power of two follows the largest nonzero pair product and goes onto
@@ -440,7 +440,7 @@ internal static unsafe class MathBlockPairMoments
                 return 0;
             if (xDeviation == 0.0f || yDeviation == 0.0f)
                 continue;
-            int exponent = MathBlockPairScale.ILogB(xDeviation) + MathBlockPairScale.ILogB(yDeviation);
+            int exponent = MathBlockBits32.ILogB(xDeviation) + MathBlockBits32.ILogB(yDeviation);
             if (!hasProduct || exponent > most)
             {
                 most = exponent;
@@ -470,14 +470,14 @@ internal static unsafe class MathBlockPairMoments
 
         if (shift > 0)
         {
-            int headroom = MaximumSinglePower - MathBlockPairScale.ILogB(first);
+            int headroom = MaximumSinglePower - MathBlockBits32.ILogB(first);
             int firstShift = shift < headroom ? shift : headroom;
             firstShift = firstShift < 0 ? 0 : firstShift;
-            return MathBlockPairScale.ScaleByPowerOfTwo(first, firstShift) * MathBlockPairScale.ScaleByPowerOfTwo(second, shift - firstShift);
+            return MathBlockScale.ScaleByPowerOfTwo(first, firstShift) * MathBlockScale.ScaleByPowerOfTwo(second, shift - firstShift);
         }
 
         int downFirst = shift > -MaximumSinglePower ? shift : -MaximumSinglePower;
-        return MathBlockPairScale.ScaleByPowerOfTwo(first, downFirst) * MathBlockPairScale.ScaleByPowerOfTwo(second, shift - downFirst);
+        return MathBlockScale.ScaleByPowerOfTwo(first, downFirst) * MathBlockScale.ScaleByPowerOfTwo(second, shift - downFirst);
     }
 
     // Whether a nonzero value is below 2^-54 after its scale.
@@ -490,7 +490,7 @@ internal static unsafe class MathBlockPairMoments
             return true;
         if (!float.IsFinite(value))
             return false;
-        int exponent = MathBlockPairScale.ILogB(value);
+        int exponent = MathBlockBits32.ILogB(value);
         return exponent >= SafeExponent && exponent + power >= SafeExponent && exponent + power <= LargestExponent;
     }
 
@@ -502,8 +502,8 @@ internal static unsafe class MathBlockPairMoments
             return true;
         // The largest exponent sum is at most 4 above those of the largest magnitudes, and at least 2 below that of the covariance.
         int lowest = PairShift(4 - xPower - yPower);
-        int highest = PairShift(MathBlockPairScale.ILogB(covariance) - xPower - yPower - 2);
-        int exponent = MathBlockPairScale.ILogB(value) + power;
+        int highest = PairShift(MathBlockBits32.ILogB(covariance) - xPower - yPower - 2);
+        int exponent = MathBlockBits32.ILogB(value) + power;
         return exponent + lowest >= SafeExponent && exponent + highest < LargestExponent;
     }
 }

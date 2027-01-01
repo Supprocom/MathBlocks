@@ -114,61 +114,12 @@ internal static unsafe class VectorModule
         return sum + correction;
     }
 
-    // The device copy of MathBlockSquareScale.Of: the power of two of a sum of squares or of fourth powers for a largest
-    // magnitude; 1 for ordinary data and for a NaN or infinite largest magnitude. high_exponent is 16 for sums of squares and
-    // of fourth powers and 47 for the x of a regression slope (MathBlockSquareScale.SlopeHighExponent).
-    [CudaDevice]
-    private static float mathblocks_square_scale(float largest, int high_exponent)
-    {
-        // The device copies of MathBlockBits32.ExponentShift and Bias and of the exponents of MathBlockSquareScale.
-        const int ExponentShift = 23, Bias = 127, LowExponent = -7;
-        int exponent = (BitConverter.SingleToInt32Bits(largest) >> ExponentShift) - Bias;
-        int power = exponent > Bias ? 0 : exponent >= high_exponent ? high_exponent - 1 - exponent : exponent < LowExponent ? -exponent : 0;
-        return BitConverter.Int32BitsToSingle((Bias + power) << ExponentShift);
-    }
+    // Defined in the Statistics unit, from MathBlockScale.
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_square_scale(float largest, int high_exponent) => throw new NotSupportedException();
 
-    // MathBlockSquareScale.EvenOf.
-    [CudaDevice]
-    private static float mathblocks_even_scale(float largest, int high_exponent)
-    {
-        float scale = mathblocks_square_scale(largest, high_exponent);
-        return ((BitConverter.SingleToInt32Bits(scale) >> 23) & 1) == 0 ? scale * 0.5f : scale;
-    }
-
-    // MathBlockSquareScale.ScaleByPowerOfTwo.
-    [CudaDevice]
-    private static float mathblocks_scale_power(float value, int power)
-    {
-        if (power == 0 || value == 0.0f || !float.IsFinite(value))
-            return value;
-        int step = power > 0 ? 100 : -100;
-        float step_scale = BitConverter.Int32BitsToSingle((127 + step) << 23);
-        int remaining = power;
-        while (remaining > 100 || remaining < -100)
-        {
-            value *= step_scale;
-            if (value == 0.0f || !float.IsFinite(value))
-                return value;
-            remaining -= step;
-        }
-        return value * BitConverter.Int32BitsToSingle((127 + remaining) << 23);
-    }
-
-    // Unbiased binary exponent of a finite single (subnormals included).
-    [CudaDevice]
-    private static int mathblocks_binary_exponent(float value)
-    {
-        uint bits = (uint)BitConverter.SingleToInt32Bits(value) & 0x7fffffffu;
-        int field = (int)(bits >> 23);
-        if (field == 0xff)
-            return 2147483647;
-        if (field != 0)
-            return field - 127;
-        if (bits == 0u)
-            return -2147483647 - 1;
-        // A subnormal value times 2^24 is exact and normal.
-        return (BitConverter.SingleToInt32Bits(MathF.Abs(value) * 16777216.0f) >> 23) - 127 - 24;
-    }
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_scaled_sum([CudaReadOnly] float* values, int count, float scale) => throw new NotSupportedException();
 
     // The scale for the largest magnitude of all values.
     [CudaDevice]
@@ -193,24 +144,6 @@ internal static unsafe class VectorModule
         {
             float scaled = values[index] * scale;
             float value = scaled * scaled;
-            float next = sum + value;
-            correction += MathF.Abs(sum) >= MathF.Abs(value)
-                ? sum - next + value
-                : value - next + sum;
-            sum = next;
-        }
-        return sum + correction;
-    }
-
-    // mathblocks_compensated_sum of the scaled values.
-    [CudaDevice]
-    private static float mathblocks_scaled_sum([CudaReadOnly] float* values, int count, float scale)
-    {
-        float sum = 0.0f;
-        float correction = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            float value = values[index] * scale;
             float next = sum + value;
             correction += MathF.Abs(sum) >= MathF.Abs(value)
                 ? sum - next + value

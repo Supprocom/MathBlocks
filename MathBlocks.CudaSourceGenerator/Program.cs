@@ -103,6 +103,9 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
 
     // Functions that one unit calls and a later unit defines.
     private const string ForwardDeclarations =
+        "// Defined in the Statistics unit.\n" +
+        "__device__ float mathblocks_square_scale(float largest, int high_exponent);\n" +
+        "__device__ float mathblocks_scaled_sum(const float* values, int count, float scale);\n" +
         "// Defined in the Window unit.\n" +
         "__device__ float mathblocks_pseudomedian_of_sorted(float* sorted, int count);\n" +
         "__device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_FromSingle_b6df1c6fa35ace59(unsigned int f);\n" +
@@ -177,7 +180,8 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                     "Order/MathBlockTheilSen.cs",
                     "SoftDouble/MathBlockSoftDouble.cs", "Accurate/MathBlockWindowAccurateSegment.cs", "MathBlockWindowSource.cs", "MathBlockWindowTile.cs", "MathBlockWindowWidth.cs"]
                 : string.Equals(unit.Name, "Scalar", StringComparison.Ordinal) ? ["Single/MathBlockSingleElementary.cs"]
-                : string.Equals(unit.Name, "Statistics", StringComparison.Ordinal) ? ["Statistics/MathBlockPairMoments.cs"]
+                : string.Equals(unit.Name, "Statistics", StringComparison.Ordinal) ? ["../MathBlockSampleSizes.cs", "Bits/MathBlockBits32.cs",
+                    "Statistics/MathBlockScale.cs", "Statistics/MathBlockPairMoments.cs"]
                 : [];
             var result = coreFiles.Length > 0
                 ? CudaTranspiler.TranspileFiles(
@@ -185,7 +189,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                         // The card's bodies of shared functions whose CoreCLR form the translator does not map.
                         .. string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockBitCount.cs")]
                         : string.Equals(unit.Name, "Scalar", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockSoftDoubleExternals.cs")]
-                        : string.Equals(unit.Name, "Statistics", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockPairScaleExternals.cs")]
+                        : string.Equals(unit.Name, "Statistics", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockSquareRoot.cs")]
                         : Array.Empty<string>()],
                     options: transpilationOptions)
                 : CudaTranspiler.TranspileFile(unitPath, options: transpilationOptions);
