@@ -23,6 +23,25 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests
     private static Term Call(MathBlockOperation operation) =>
         new(operation, operation.PerformanceCase.Inputs.ToArray().Select(Leaf).ToArray(), default);
 
+    // The type a program gives the term: that of its operation for the types of its arguments, whose shape can be open where a value's is fixed.
+    private static MathBlockType DeclaredType(Term term) => term.Operation is { } operation
+        ? operation.ResolveOutputType([.. term.Arguments.Select(DeclaredType)])
+        : term.Value.Type;
+
+    // An operation can refuse an argument whose shape is open, such as a determinant of a matrix of unknown size.
+    private static bool Accepts(MathBlockOperation operation, Term[] arguments)
+    {
+        try
+        {
+            _ = operation.ResolveOutputType([.. arguments.Select(DeclaredType)]);
+            return true;
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            return false;
+        }
+    }
+
     private sealed class Written(MathBlockFormulaFormat format)
     {
         private readonly MathBlockProgramBuilder builder = new(MathBlockCatalog.Standard);
@@ -217,8 +236,12 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests
                 if (!producers.TryGetValue(arguments[index].Value.Type, out var list))
                     continue;
                 // The producers are taken in turn, so that many operations appear inside others.
+                var leaf = arguments[index];
                 arguments[index] = Deepen(Call(list[turn++ % list.Count]), level - 1);
-                nested++;
+                if (Accepts(term.Operation!, arguments))
+                    nested++;
+                else
+                    arguments[index] = leaf;
             }
             return term with { Arguments = arguments };
         }
