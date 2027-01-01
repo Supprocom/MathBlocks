@@ -170,38 +170,6 @@ internal static unsafe class VectorModule
         return (BitConverter.SingleToInt32Bits(MathF.Abs(value) * 16777216.0f) >> 23) - 127 - 24;
     }
 
-    // MathBlockSquareScale.PairProductShift.
-    [CudaDevice]
-    private static int mathblocks_pair_product_shift(int max_product_exponent)
-    {
-        return max_product_exponent >= 93 ? 93 - max_product_exponent
-            : max_product_exponent < -14 ? -max_product_exponent
-            : 0;
-    }
-
-    // MathBlockSquareScale.ScalePairProduct: 2^shift goes onto the larger operand first, then any remainder onto the smaller operand.
-    [CudaDevice]
-    private static float mathblocks_scale_pair_product(float first, float second, int shift)
-    {
-        if (shift == 0 || first == 0.0f || second == 0.0f)
-            return first * second;
-        if (MathF.Abs(first) < MathF.Abs(second))
-        {
-            float swap = first;
-            first = second;
-            second = swap;
-        }
-        if (shift > 0)
-        {
-            int headroom = 126 - mathblocks_binary_exponent(first);
-            int first_shift = shift < headroom ? shift : headroom;
-            first_shift = first_shift < 0 ? 0 : first_shift;
-            return mathblocks_scale_power(first, first_shift) * mathblocks_scale_power(second, shift - first_shift);
-        }
-        int down_first = shift > -126 ? shift : -126;
-        return mathblocks_scale_power(first, down_first) * mathblocks_scale_power(second, shift - down_first);
-    }
-
     // The scale for the largest magnitude of all values.
     [CudaDevice]
     private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count, int high_exponent)

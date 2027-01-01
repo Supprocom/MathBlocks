@@ -177,6 +177,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                     "Order/MathBlockTheilSen.cs",
                     "SoftDouble/MathBlockSoftDouble.cs", "Accurate/MathBlockWindowAccurateSegment.cs"]
                 : string.Equals(unit.Name, "Scalar", StringComparison.Ordinal) ? ["Single/MathBlockSingleElementary.cs"]
+                : string.Equals(unit.Name, "Statistics", StringComparison.Ordinal) ? ["Statistics/MathBlockPairMoments.cs"]
                 : [];
             var result = coreFiles.Length > 0
                 ? CudaTranspiler.TranspileFiles(
@@ -184,6 +185,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                         // The card's bodies of shared functions whose CoreCLR form the translator does not map.
                         .. string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockBitCount.cs")]
                         : string.Equals(unit.Name, "Scalar", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockSoftDoubleExternals.cs")]
+                        : string.Equals(unit.Name, "Statistics", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockPairScaleExternals.cs")]
                         : Array.Empty<string>()],
                     options: transpilationOptions)
                 : CudaTranspiler.TranspileFile(unitPath, options: transpilationOptions);
