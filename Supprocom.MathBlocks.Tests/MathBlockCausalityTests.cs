@@ -116,7 +116,7 @@ public sealed class MathBlockCausalityTests
 
     /// <summary>
     /// Verifies the prefix sweep rejects the operations whose validity depends on the whole series when they are
-    /// labelled Expanding, as they were in 0.7.0-local.3: a power-of-two length, a length limit and a total of 1.
+    /// labelled Expanding: a power-of-two length, a length limit and a total of 1.
     /// </summary>
     [Theory]
     [Trait("Category", "CausalityContract")]

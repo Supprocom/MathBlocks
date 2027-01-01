@@ -93,7 +93,7 @@ public sealed class LaneWindowRouteTests
     /// Verifies bit parity, in values and validity, between CoreCLR and the lane route for every window form, width, input class and fill. Each lane has its own column and its own row count
     /// (1, w-1, w, w+1 and about 3,000 rows, rotated over the lanes), and the raw class writes a NaN or an infinity into a valid slot at the first, middle or last row. A zero-row operand is
     /// taken out of the grid: the device planner refuses it ("row authority", RequireInputShapeRows) and the test pins that refusal as LaneRouteAZeroRowOperandIsRefusedByTheDevicePlannerWhileCoreCLRAcceptsIt
-    /// pins D1 for concatenate and slice; a form the planner accepts at zero rows is compared strictly.
+    /// pins it for concatenate and slice; a form the planner accepts at zero rows is compared strictly.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -763,7 +763,7 @@ public sealed class LaneWindowRouteTests
     private static string ReductionNote(int requested, int used, long fullScratch) =>
         used == requested ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"; lanes reduced from {requested} to {used} (scratch {fullScratch / GigaByte:F2} GB)");
 
-    // A zero-row operand: the device planner refuses it with "row authority" (pinned as the vector zero-row Fact pins D1); a planner that accepts it is compared strictly. Returns 1 for a pinned refusal.
+    // A zero-row operand: the device planner refuses it with "row authority" (pinned as the vector zero-row Fact pins it); a planner that accepts it is compared strictly. Returns 1 for a pinned refusal.
     private static int ZeroRows(VectorBlockDevice device, Form form, int width, List<string> failures)
     {
         var call = Call(form, true);

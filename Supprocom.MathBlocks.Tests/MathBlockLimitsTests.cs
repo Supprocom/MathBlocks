@@ -7,7 +7,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Contains tests for the limit catalog of <see cref="MathBlockLimits"/>.</summary>
 public sealed class MathBlockLimitsTests(ITestOutputHelper output)
 {
-    // Every row of the two hard-coded-limits audits (2026-11-13), with the record names that cover it.
+    // Every hard-coded limit by its row label, with the record names that cover it.
     private static readonly Dictionary<string, string[]> RowRecords = new(StringComparer.Ordinal)
     {
         ["MB-1"] = ["cuda.window.maximum-width"],
@@ -39,7 +39,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
     private static readonly string[] JsonFields =
         ["name", "operation", "kind", "device", "minimum", "maximum", "value", "unit", "option", "drivenBy", "rule"];
 
-    /// <summary>Verifies every audit row has at least one record and every listed record exists.</summary>
+    /// <summary>Verifies every row has at least one record and every listed record exists.</summary>
     [Fact]
     public void EveryAuditRowHasARecord()
     {

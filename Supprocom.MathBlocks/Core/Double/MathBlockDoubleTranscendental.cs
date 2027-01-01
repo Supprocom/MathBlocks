@@ -7,12 +7,12 @@ namespace Supprocom.MathBlocks;
 // bound for all seven is 1 ulp, the published bound of the CUDA Math API double functions; MathBlockDoubleExpLogAccuracyTests measures it.
 //
 // Origin: exp, expm1 and log1p are the fdlibm algorithms (e_exp.c, s_expm1.c, s_log1p.c: Remez rational, hi/lo split of ln 2, correction c for the
-// rounding of 1 + x), each below 1 ulp; the 0.6.1 (4fad6aa) Cephes versions measured up to 3.9 ulp (expm1) and were replaced. The scaling by 2^k is one
+// rounding of 1 + x), each below 1 ulp; the 0.6.1 Cephes versions measured up to 3.9 ulp (expm1) and were replaced. The scaling by 2^k is one
 // ScaleB (one rounding) where fdlibm adds to the exponent word. log, log2 and log10 keep the 0.6.1 Cephes logarithm of the reduced mantissa, but add the
 // exponent and mantissa parts in double-double (Dekker products, Knuth two-sum), so they round once and log2 of a power of two is exact. exp2 is new
 // (0.6.1 had none): the fraction times ln 2 as a double-double feeds the e_exp.c core as hi - lo.
-// The 0.8.0 changes to the single code of these operations are the single thresholds and the single bit layout only (git log 4fad6aa..HEAD on
-// ScalarMathBlocks.cs): the overflow and underflow limits of exp, which here are the double ones, and the explicit canonical NaN, which this class
+// The 0.8.0 changes to the single code of these operations are the single thresholds and the single bit layout only:
+// the overflow and underflow limits of exp, which here are the double ones, and the explicit canonical NaN, which this class
 // returns for every NaN input and every out-of-domain input (0x7ff8000000000000, the double form of the single canonical NaN 0x7fc00000).
 // Cost does not depend on the value: the only branches are the special cases and the fixed argument classes of the reduction.
 internal static class MathBlockDoubleTranscendental

@@ -50,7 +50,7 @@ public sealed class MathBlockPrecisionOptionsTests
         Assert.Equal(MathBlockCudaDeviceModule.SourceFingerprint, MathBlockCudaDeviceModule.GetSourceFingerprint(new MathBlockDomainOptions()), StringComparer.Ordinal);
     }
 
-    /// <summary>Verifies the Single source and its fingerprint are the text of the 0.8.0-local.4 source.</summary>
+    /// <summary>Verifies the Single source and its fingerprint are the pinned ones.</summary>
     [Fact]
     public void TheSingleSourceAndItsFingerprintAreUnchanged()
     {

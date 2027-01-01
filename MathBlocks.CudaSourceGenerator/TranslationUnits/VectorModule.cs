@@ -837,7 +837,7 @@ internal static unsafe class VectorModule
                         : opcode == 26 ? a[index] * b[index]
                         : a[index] - b[index];
                     result[index] = value;
-                    // D5 value-only checks: add, subtract, multiply, add-scalar and scale give a non-finite result for any non-finite operand,
+                    // Value-only checks: add, subtract, multiply, add-scalar and scale give a non-finite result for any non-finite operand,
                     // and divide gives a non-finite result whenever the numerator is non-finite; only a non-finite divisor (x / +-inf = +-0) needs an operand check.
                     if ((opcode == 9 && !float.IsFinite(b[index])) || !float.IsFinite(value))
                         Cuda.AtomicExchange(ref output->valid, 0);

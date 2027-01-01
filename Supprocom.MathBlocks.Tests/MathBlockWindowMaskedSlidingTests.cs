@@ -58,7 +58,7 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
         output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{source}: {cases} cases bit-identical"));
     }
 
-    /// <summary>Verifies a few hand-built rows: the tie, the signed zero and the original-slot index per ruling (b).</summary>
+    /// <summary>Verifies a few hand-built rows: the tie and the signed zero keep the first original slot.</summary>
     [Fact]
     public void TiesAndSignedZerosKeepTheFirstSlot()
     {

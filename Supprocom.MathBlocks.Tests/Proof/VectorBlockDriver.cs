@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
 /// The CUDA driver calls of the vector-block proof, imported as nvcuda.dll like the other device tests (the test driver resolver maps the name on Linux). It adds the event calls that
-/// the timing needs. The file has no test-framework dependency, so the 0.6.1 baseline console links it unchanged.
+/// the timing needs. The file has no test-framework dependency.
 /// </summary>
 internal static class VectorBlockDriver
 {

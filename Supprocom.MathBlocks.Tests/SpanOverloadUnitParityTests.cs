@@ -85,7 +85,7 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
 
     /// <summary>
     /// Machine-verifies the catalog's Vector and BooleanVector operations and classifies which operations take the single
-    /// span path in <c>0.7.3-local.3</c> versus <c>TEMPORARY-FALLBACK</c>, and verifies non-series operations refuse the span overload.
+    /// span path versus <c>TEMPORARY-FALLBACK</c>, and verifies non-series operations refuse the span overload.
     /// </summary>
     [Fact]
     public void CatalogVectorAndBooleanVectorSpanCoverageIsExact()
