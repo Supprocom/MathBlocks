@@ -7,9 +7,17 @@ public static partial class MathBlockVectorMath
     {
         ArgumentNullException.ThrowIfNull(values);
         var result = new float[values.Count];
+        // An empty series fails here, with the list's own exception.
         result[0] = values[0];
-        for (var index = 1; index < values.Count; index++)
-            result[index] = alpha * values[index] + (1f - alpha) * result[index - 1];
+        ExponentialMovingAverageSpan(MathBlockSpans.AsSpan(values), alpha, result);
         return result;
+    }
+
+    internal static void ExponentialMovingAverageSpan(ReadOnlySpan<float> values, float alpha, Span<float> output)
+    {
+        output[0] = values[0];
+        var complement = 1f - alpha;
+        for (var index = 1; index < values.Length; index++)
+            output[index] = alpha * values[index] + complement * output[index - 1];
     }
 }

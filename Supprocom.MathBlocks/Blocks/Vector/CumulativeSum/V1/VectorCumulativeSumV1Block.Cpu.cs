@@ -7,13 +7,17 @@ public static partial class MathBlockVectorMath
     {
         ArgumentNullException.ThrowIfNull(values);
         var result = new float[values.Count];
+        CumulativeSumSpan(MathBlockSpans.AsSpan(values), result);
+        return result;
+    }
+
+    internal static void CumulativeSumSpan(ReadOnlySpan<float> values, Span<float> output)
+    {
         var sum = 0f;
-        for (var index = 0; index < values.Count; index++)
+        for (var index = 0; index < values.Length; index++)
         {
             sum += values[index];
-            result[index] = sum;
+            output[index] = sum;
         }
-
-        return result;
     }
 }

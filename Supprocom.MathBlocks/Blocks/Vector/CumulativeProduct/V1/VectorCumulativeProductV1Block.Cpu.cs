@@ -7,13 +7,17 @@ public static partial class MathBlockVectorMath
     {
         ArgumentNullException.ThrowIfNull(values);
         var result = new float[values.Count];
+        CumulativeProductSpan(MathBlockSpans.AsSpan(values), result);
+        return result;
+    }
+
+    internal static void CumulativeProductSpan(ReadOnlySpan<float> values, Span<float> output)
+    {
         var product = 1f;
-        for (var index = 0; index < values.Count; index++)
+        for (var index = 0; index < values.Length; index++)
         {
             product *= values[index];
-            result[index] = product;
+            output[index] = product;
         }
-
-        return result;
     }
 }

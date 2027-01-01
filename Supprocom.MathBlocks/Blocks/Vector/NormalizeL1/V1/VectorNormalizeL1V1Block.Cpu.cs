@@ -8,4 +8,7 @@ public static partial class MathBlockVectorMath
         var norm = L1Norm(values);
         return Scale(values, 1f / norm);
     }
+
+    internal static void NormalizeL1Span(ReadOnlySpan<float> values, Span<float> output) =>
+        MathBlockSimd.Scale(values, 1f / L1NormSpan(values), output);
 }

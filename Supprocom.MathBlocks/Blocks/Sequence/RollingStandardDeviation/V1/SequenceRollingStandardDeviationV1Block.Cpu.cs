@@ -7,7 +7,14 @@ public static partial class MathBlockVectorMath
     {
         ArgumentNullException.ThrowIfNull(values);
         var result = new float[values.Count - width + 1];
-        for (var start = 0; start < result.Length; start++)
+        RollingStandardDeviationSpan(MathBlockSpans.AsSpan(values), width, result);
+        return result;
+    }
+
+    // One deviation per row of the output: that of the width values from the row on.
+    internal static void RollingStandardDeviationSpan(ReadOnlySpan<float> values, int width, Span<float> output)
+    {
+        for (var start = 0; start < output.Length; start++)
         {
             var largest = 0f;
             for (var index = 0; index < width; index++)
@@ -24,9 +31,7 @@ public static partial class MathBlockVectorMath
                 sumSquares += difference * difference;
             }
 
-            result[start] = Math.Sqrt(sumSquares / width) / scale;
+            output[start] = Math.Sqrt(sumSquares / width) / scale;
         }
-
-        return result;
     }
 }

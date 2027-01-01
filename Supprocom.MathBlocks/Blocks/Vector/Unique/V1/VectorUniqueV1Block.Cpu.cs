@@ -8,23 +8,29 @@ public static partial class MathBlockStructure
     {
         ArgumentNullException.ThrowIfNull(values);
         var result = new float[values.Count];
+        var count = UniqueSpan(MathBlockSpans.AsSpan(values), result);
+        return result[..count];
+    }
+
+    // Writes each value at its first occurrence to the output and returns how many there are.
+    internal static int UniqueSpan(ReadOnlySpan<float> values, Span<float> output)
+    {
         var count = 0;
-        for (var index = 0; index < values.Count; index++)
+        for (var index = 0; index < values.Length; index++)
         {
             var found = false;
             for (var prior = 0; prior < count; prior++)
             {
-                if (result[prior] != values[index])
+                if (output[prior] != values[index])
                     continue;
                 found = true;
                 break;
             }
+
             if (!found)
-                result[count++] = values[index];
+                output[count++] = values[index];
         }
-        var exact = new float[count];
-        for (var index = 0; index < count; index++)
-            exact[index] = result[index];
-        return exact;
+
+        return count;
     }
 }
