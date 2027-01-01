@@ -105,7 +105,8 @@ public sealed partial class MathBlocksCUDAProgram
     // ScratchBytes = ScratchCapacity * ElementBytes * threads (4 in Single, 8 in Double). The width is the exact width input (a constant or prototype);
     // without one, the series length bounds the width of the O(w) sources. The grid is the smaller of the blocks
     // the rows need (WantedBlocks), MaximumGridX, and the blocks whose slices fit the scratch budget, and at least one
-    // block. With enforceWindowBudget a budget below one block is an error.
+    // block. With enforceWindowBudget a budget below one block is an error. A masked launch that packs its present values
+    // (WindowCudaBlockCatalog.PackedScratchValues) has one scratch whatever its grid, and ScratchCapacity counts all of it.
 
     // UGG override: UGG7002
     // Why: 0 means no device multiprocessor count was supplied, so order-statistic launches fall back to row-based block sizing.
@@ -145,6 +146,10 @@ public sealed partial class MathBlocksCUDAProgram
         if (rowBlocks > options.MaximumGridX)
             rowBlocks = options.MaximumGridX;
         var perThread = WindowCudaBlockCatalog.BlockScratchDoubles(source, width, options.BlockSize, rows);
+        // A masked launch that packs its present values has one scratch for all its blocks, planned as that of one block.
+        var packed = WindowCudaBlockCatalog.PackedScratchValues(source, rows);
+        if (packed != 0L)
+            perThread = (packed + blockSize - 1L) / blockSize;
         if (perThread == 0L)
             return new RowStripedPlan(
                 new WindowLaunch((int)rowBlocks, 0, 0),
@@ -160,6 +165,14 @@ public sealed partial class MathBlocksCUDAProgram
         var blockBytes = perThread * elementBytes * blockSize;
         if (enforceWindowBudget)
             MathBlocksCudaOptionsValidator.ValidateWindowBudget(options, identity, perThread, blockBytes);
+        if (packed != 0L)
+        {
+            return new RowStripedPlan(
+                new WindowLaunch((int)rowBlocks, (int)(perThread * blockSize), (int)blockBytes),
+                wantedBlocks,
+                blockBytes,
+                rowBlocks < wantedBlocks ? ClampedByMaximumGridX : null);
+        }
         var budgetBlocks = options.WindowScratchBudgetBytes / blockBytes;
         var gridX = budgetBlocks < FewestBlocks ? FewestBlocks : budgetBlocks < rowBlocks ? budgetBlocks : rowBlocks;
         var bytes = blockBytes * gridX;
