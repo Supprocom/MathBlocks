@@ -50,7 +50,8 @@ public sealed class MathBlockElementwiseRowTests
     {
         foreach (var source in new[] { MathBlockCudaDeviceModule.Source, MathBlockCudaDeviceModule.GetSource(Configured()) })
         {
-            var code = WithoutWhiteSpace(source);
+            // A definition has a #line between its head and its body.
+            var code = WithoutWhiteSpace(string.Join('\n', source.Split('\n').Where(line => !line.StartsWith("#line", StringComparison.Ordinal))));
             Assert.Contains(WithoutWhiteSpace(signature) + ";", code, StringComparison.Ordinal);
             Assert.Contains(WithoutWhiteSpace(signature) + "{", code, StringComparison.Ordinal);
         }
