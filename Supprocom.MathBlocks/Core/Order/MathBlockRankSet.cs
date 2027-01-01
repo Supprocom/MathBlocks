@@ -131,6 +131,42 @@ internal static unsafe class MathBlockRankSet
         return (word << 6) + MathBlockBitCount.Of(bits) - 1;
     }
 
+    // The count-th member above rank, which must exist; rank itself for count 0. Whole words are passed by their bit counts.
+    internal static int Advance(ulong* words, int rank, int count)
+    {
+        if (count == 0)
+            return rank;
+        var word = rank >> 6;
+        var bits = words[word] & (~1UL << (rank & 63));
+        var members = MathBlockBitCount.Of(bits);
+        while (count > members)
+        {
+            count -= members;
+            word++;
+            bits = words[word];
+            members = MathBlockBitCount.Of(bits);
+        }
+        return (word << 6) + Kth(&bits, null, 0, count - 1);
+    }
+
+    // The count-th member below rank, which must exist; rank itself for count 0.
+    internal static int Retreat(ulong* words, int rank, int count)
+    {
+        if (count == 0)
+            return rank;
+        var word = rank >> 6;
+        var bits = words[word] & ((1UL << (rank & 63)) - 1UL);
+        var members = MathBlockBitCount.Of(bits);
+        while (count > members)
+        {
+            count -= members;
+            word--;
+            bits = words[word];
+            members = MathBlockBitCount.Of(bits);
+        }
+        return (word << 6) + Kth(&bits, null, 0, members - count);
+    }
+
     // The number of members below rank, 0 <= rank <= capacity.
     internal static int CountBelow(ulong* words, int* counts, int capacity, int rank)
     {

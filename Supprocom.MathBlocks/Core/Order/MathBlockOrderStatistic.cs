@@ -289,7 +289,8 @@ internal static unsafe class MathBlockOrderStatistic
     // The median of |v - median|. The lower + 1 members nearest to the median are neighbours in the sorted order, the places
     // from .. from + lower, held by cursors 1 and 2. The run starts at the last row's place and moves down while the member
     // under it is nearer than its last one, then up while the member over it is not farther than its first one. A NaN member
-    // is below all numbers and its distance compares false, so a run that holds one moves up.
+    // is below all numbers and its distance compares false, so a run that holds one moves up. Cursor 0 holds the median's
+    // member.
     private static float Deviation(ulong* words, float* sorted, int width, float median, int* cursor)
     {
         var position = 0.5f * (width - 1);
@@ -307,28 +308,73 @@ internal static unsafe class MathBlockOrderStatistic
         var next = from < most ? MathBlockRankSet.Next(words, last) : 0;
         var under = from > 0 ? Distance(sorted[previous], median) : float.PositiveInfinity;
         var over = from < most ? Distance(sorted[next], median) : float.PositiveInfinity;
-        while (under < lastDistance)
+        // While the median lies between its two members, a run reaches from a member not above it to one not below it, so
+        // each comparison holds up to one place and not past it. The steps then grow with the members already passed (1, 1,
+        // 2, 4, ...) and halve after the first one that is too long. Only halving subnormal members can round the median
+        // outside them; the steps then stay 1.
+        var middle = sorted[cursor[0]];
+        var above = upper != lower ? sorted[MathBlockRankSet.Next(words, cursor[0])] : middle;
+        var grows = !(median < middle || median > above);
+        var step = 1;
+        var passed = 0;
+        var growing = true;
+        while (step > 0)
         {
-            from--;
-            first = previous;
-            next = last;
-            last = MathBlockRankSet.Previous(words, last);
-            over = lastDistance;
-            lastDistance = Distance(sorted[last], median);
-            firstDistance = under;
-            previous = from > 0 ? MathBlockRankSet.Previous(words, first) : 0;
-            under = from > 0 ? Distance(sorted[previous], median) : float.PositiveInfinity;
+            if (step <= from)
+            {
+                // The run step places down starts at head, and tail leaves it on the last of those places.
+                var head = MathBlockRankSet.Retreat(words, previous, step - 1);
+                var tail = MathBlockRankSet.Retreat(words, last, step - 1);
+                var headDistance = Distance(sorted[head], median);
+                var tailDistance = Distance(sorted[tail], median);
+                if (headDistance < tailDistance)
+                {
+                    from -= step;
+                    passed += step;
+                    first = head;
+                    next = tail;
+                    last = MathBlockRankSet.Previous(words, tail);
+                    over = tailDistance;
+                    lastDistance = Distance(sorted[last], median);
+                    firstDistance = headDistance;
+                    previous = from > 0 ? MathBlockRankSet.Previous(words, first) : 0;
+                    under = from > 0 ? Distance(sorted[previous], median) : float.PositiveInfinity;
+                    step = growing ? (grows ? passed : 1) : step >> 1;
+                    continue;
+                }
+            }
+            growing = false;
+            step >>= 1;
         }
-        while (from < most && !(over > firstDistance))
+        step = 1;
+        passed = 0;
+        growing = true;
+        while (step > 0)
         {
-            from++;
-            last = next;
-            first = MathBlockRankSet.Next(words, first);
-            under = firstDistance;
-            firstDistance = Distance(sorted[first], median);
-            lastDistance = over;
-            next = from < most ? MathBlockRankSet.Next(words, last) : 0;
-            over = from < most ? Distance(sorted[next], median) : float.PositiveInfinity;
+            if (step <= most - from)
+            {
+                // The run step places up ends at tail, and head leaves it on the last of those places.
+                var head = MathBlockRankSet.Advance(words, first, step - 1);
+                var tail = MathBlockRankSet.Advance(words, next, step - 1);
+                var headDistance = Distance(sorted[head], median);
+                var tailDistance = Distance(sorted[tail], median);
+                if (!(tailDistance > headDistance))
+                {
+                    from += step;
+                    passed += step;
+                    last = tail;
+                    first = MathBlockRankSet.Next(words, head);
+                    under = headDistance;
+                    firstDistance = Distance(sorted[first], median);
+                    lastDistance = tailDistance;
+                    next = from < most ? MathBlockRankSet.Next(words, last) : 0;
+                    over = from < most ? Distance(sorted[next], median) : float.PositiveInfinity;
+                    step = growing ? (grows ? passed : 1) : step >> 1;
+                    continue;
+                }
+            }
+            growing = false;
+            step >>= 1;
         }
         cursor[1] = first;
         cursor[2] = last;
