@@ -27,6 +27,8 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
 
     private const string Mean = "window.vector.mean";
 
+    private const string CoreCLR = "CoreCLR";
+
     private const string FilterVariable = "MATHBLOCKS_BAR_FILTER";
 
     // Stands for the row count that the CoreCLR route chooses for itself.
@@ -219,7 +221,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
     [Fact]
     [Trait("Category", "Performance")]
     public void EveryWindowOperationIsWithinTheBarOnCoreCLR() =>
-        Report("CoreCLR", SlowOnCoreCLR, [Adaptive], (operation, width, label, _) => CoreCLRCost(operation, width, label));
+        Report(CoreCLR, SlowOnCoreCLR, [Adaptive], (operation, width, label, _) => CoreCLRCost(operation, width, label));
 
     /// <summary>Measures the kernel time per row of every window operation against the window mean.</summary>
     [Fact]
@@ -275,6 +277,9 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
             var worst = 0.0;
             var cases = new List<string>();
             foreach (var width in Widths)
+            {
+                if (route == CoreCLR)
+                    Compile(mean, operation, width);
                 foreach (var length in lengths)
                 {
                     var widest = 0.0;
@@ -301,6 +306,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
                         $"{route} {widest,9:F1} {widestCost,12:F3} ns/row  w={width,-3} rows={shown,-8} {widestData,-12} {operation.Identifier}")));
                     worst = Math.Max(worst, widest);
                 }
+            }
 
             // Written operation by operation, so that a run that is stopped keeps what it measured.
             File.AppendAllLines(file, cases);
@@ -329,6 +335,28 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
                 $"Listed and now within the bar, to be taken off the list ({fastAgain.Count}):", .. fastAgain,
                 $"Listed for the version being built ({built}) or an earlier one ({overdue.Length}):", .. overdue
             ]));
+    }
+
+    // The runtime compiles a method with optimisation once it was called 30 times and no new method was compiled for
+    // 100 ms. Without this the first input classes of a width measure unoptimised code. The second round is for the
+    // methods that only the optimised code of the first calls.
+    private static void Compile(MathBlockOperation mean, MathBlockOperation operation, int width)
+    {
+        const int Calls = 40;
+        const int CompilationMilliseconds = 250;
+        var inputs = Classes
+            .Select(label => (Mean: Inputs(mean, width, 2 * width, label), Operation: Inputs(operation, width, 2 * width, label)))
+            .ToArray();
+        for (var round = 0; round < 2; round++)
+        {
+            for (var call = 0; call < Calls; call++)
+            {
+                _ = mean.Evaluate(inputs[call % inputs.Length].Mean);
+                _ = operation.Evaluate(inputs[call % inputs.Length].Operation);
+            }
+
+            Thread.Sleep(CompilationMilliseconds);
+        }
     }
 
     // Nanoseconds of processor time of this thread per row with a full window: the median of several runs after a warm-up.
