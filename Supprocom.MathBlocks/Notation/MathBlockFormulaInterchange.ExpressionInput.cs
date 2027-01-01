@@ -828,13 +828,7 @@ public static partial class MathBlockFormulaInterchange
         return true;
     }
 
-    private static List<FormulaXmlElement> CopyChildren(FormulaXmlElement[] children)
-    {
-        var list = new List<FormulaXmlElement>(children.Length);
-        for (var index = 0; index < children.Length; index++)
-            list.Add(children[index]);
-        return list;
-    }
+    private static List<FormulaXmlElement> CopyChildren(FormulaXmlElement[] children) => [.. children];
 
     private static List<FormulaXmlElement> WithoutFirst(IReadOnlyList<FormulaXmlElement> elements)
     {
@@ -1988,13 +1982,7 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
             throw Located("A formula application contains text.", element);
     }
 
-    private static bool IsFormulaWhitespace(string value)
-    {
-        for (var index = 0; index < value.Length; index++)
-            if (!XmlWhitespace.AsSpan().Contains(value[index]))
-                return false;
-        return true;
-    }
+    private static bool IsFormulaWhitespace(string value) => !value.AsSpan().ContainsAnyExcept(XmlWhitespace);
 
     private static bool IsFormulaElement(
         FormulaXmlElement element,
