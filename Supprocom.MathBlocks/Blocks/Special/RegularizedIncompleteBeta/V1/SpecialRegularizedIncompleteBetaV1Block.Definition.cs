@@ -23,25 +23,13 @@ internal static partial class ProbabilityMathBlocks
             var right = inputs[2].AsScalar();
             if (!(x is >= 0f and <= MathBlockPrimitives.WholeShare && left > 0f && right > 0f))
                 return MathBlockValue.Invalid(MathBlockType.Scalar(), "The inputs are outside the beta domain.");
-            var options = domain.Options;
-            var value = MathBlockProbability.RegularizedIncompleteBeta(x, left, right, options.IncompleteBetaMaximumIterations, options.IncompleteBetaTolerance, out var converged);
-            if (converged)
-                return MathBlockValue.Scalar(value);
-            domain.RecordNonConvergence();
-            return options.IncompleteBetaNonConvergence == MathBlockNonConvergencePolicy.Invalid
-                ? MathBlockValue.Invalid(MathBlockType.Scalar(), "The continued fraction did not converge.")
-                : MathBlockValue.Scalar(value);
+            return MathBlockValue.Scalar(MathBlockProbability.RegularizedIncompleteBeta(x, left, right));
         }, [MathBlockValue.Scalar(0.5f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(1f)], MathBlockValue.Scalar(0.5f), 3e-5f, 32);
-        operation.TernaryDomainKernel = static (x, left, right, domain) =>
+        operation.TernaryDomainKernel = static (x, left, right, _) =>
         {
             if (!(x is >= 0f and <= MathBlockPrimitives.WholeShare && left > 0f && right > 0f))
                 return float.NaN;
-            var options = domain.Options;
-            var value = MathBlockProbability.RegularizedIncompleteBeta(x, left, right, options.IncompleteBetaMaximumIterations, options.IncompleteBetaTolerance, out var converged);
-            if (converged)
-                return value;
-            domain.RecordNonConvergence();
-            return options.IncompleteBetaNonConvergence == MathBlockNonConvergencePolicy.Invalid ? float.NaN : value;
+            return MathBlockProbability.RegularizedIncompleteBeta(x, left, right);
         };
         return operation;
     }
