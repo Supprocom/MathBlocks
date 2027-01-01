@@ -18,7 +18,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// its reason and the release it is due in. MATHBLOCKS_BAR_FILTER restricts a run as it does for the window cost bar.
 /// </summary>
 [Collection("CudaCard")]
-public sealed class MathBlockReleasedCostTests(ITestOutputHelper output)
+public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
 {
     private const string FilterVariable = "MATHBLOCKS_BAR_FILTER";
 
@@ -86,7 +86,7 @@ public sealed class MathBlockReleasedCostTests(ITestOutputHelper output)
         var name = string.IsNullOrEmpty(filter) ? "all" : filter.Replace('/', '-').Replace(',', '-');
         var run = new Run(released, current, Path.Combine(AppContext.BaseDirectory, $"released-cost-{name}.tsv"));
         File.WriteAllText(run.Table, "operation\tcase\told_ns\tnew_ns\tratio" + Environment.NewLine);
-        WriteSkipped(run.Table, newest, released.Identifiers, released, version);
+        WriteSkipped(run.Table, newest, released.Identifiers, version);
 
         foreach (var batch in operations.Chunk(Batch))
         {
@@ -114,14 +114,15 @@ public sealed class MathBlockReleasedCostTests(ITestOutputHelper output)
 
     // Names in the table the operations that only one side has.
     private static void WriteSkipped(
-        string table, MathBlockOperation[] newest, IEnumerable<string> releasedNames, Library released, string version)
+        string table, MathBlockOperation[] newest, IEnumerable<string> releasedNames, string version)
     {
+        var released = releasedNames.ToHashSet(StringComparer.Ordinal);
         var identifiers = newest.Select(operation => operation.Identifier).ToHashSet(StringComparer.Ordinal);
         File.AppendAllLines(table,
         [
-            .. identifiers.Where(identifier => !released.Has(identifier)).Order(StringComparer.Ordinal)
+            .. identifiers.Where(identifier => !released.Contains(identifier)).Order(StringComparer.Ordinal)
                 .Select(identifier => $"{identifier}\tskipped: not in {version}"),
-            .. releasedNames.Where(identifier => !identifiers.Contains(identifier)).Order(StringComparer.Ordinal)
+            .. released.Where(identifier => !identifiers.Contains(identifier)).Order(StringComparer.Ordinal)
                 .Select(identifier => $"{identifier}\tskipped: only in {version}")
         ]);
     }
@@ -391,17 +392,19 @@ public sealed class MathBlockReleasedCostTests(ITestOutputHelper output)
 
     // One version of the library, reached by reflection: the types of the two versions are different types with the same
     // names. Both versions go through this class, so that a measured call costs the same on both sides.
-    private sealed class Library
+    private sealed partial class Library
     {
         private readonly Assembly assembly;
 
         private readonly Dictionary<string, object> operations;
 
+        private readonly object registry;
+
         internal Library(Assembly assembly)
         {
             this.assembly = assembly;
-            var catalog = Find("MathBlockCatalog").GetProperty("Standard")!.GetValue(null)!;
-            operations = ((IEnumerable)catalog.GetType().GetProperty("Operations")!.GetValue(catalog)!).Cast<object>()
+            registry = Find("MathBlockCatalog").GetProperty("Standard")!.GetValue(null)!;
+            operations = ((IEnumerable)Property(registry, "Operations")).Cast<object>()
                 .GroupBy(operation => (string)Property(operation, "Identifier"), StringComparer.Ordinal)
                 .ToDictionary(
                     group => group.Key,
