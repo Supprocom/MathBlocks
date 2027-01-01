@@ -90,13 +90,12 @@ internal static class MathBlockRowKernels
     internal static MathBlockRowKernel For(MathBlockOperation source) =>
         Block(source.Identity) ?? EachRow(source.Identity) ?? Rows(source);
 
-    // A function of a source with a domain kernel iterates.
+    // The functions that iterate are named here.
     internal static MathBlockRowWork WorkOf(string identity)
     {
         if (Block(identity) is not null)
             return MathBlockRowWork.Block;
-        var source = MathBlockSpanKernels.FindSource(identity);
-        return source?.UnaryDomainKernel is not null || source?.TernaryDomainKernel is not null
+        return identity is "scalar.cube-root@1" or "special.regularized-incomplete-beta@1"
             ? MathBlockRowWork.Iterating
             : MathBlockRowWork.EachRow;
     }

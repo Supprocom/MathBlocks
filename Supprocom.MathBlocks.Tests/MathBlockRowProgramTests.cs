@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -72,6 +73,45 @@ public sealed class MathBlockRowProgramTests
         Assert.False(result.Outputs["c"].IsValid);
         Assert.Equal(0b101ul, result.InvalidMask);
         Assert.Equal([false, true], result.Validity["b"].AsBooleanVector().ToArray());
+    }
+
+    /// <summary>
+    /// Verifies the work by which the chunk of a row program is chosen: a clamp calls its function once for each row, and
+    /// every function that counts evaluations that did not converge iterates.
+    /// </summary>
+    [Fact]
+    public void TheFunctionsThatIterateAreKnownAsIterating()
+    {
+        var library = typeof(MathBlockCatalog).Assembly;
+        var workOf = library.GetType("Supprocom.MathBlocks.MathBlockRowKernels", throwOnError: true)!
+            .GetMethod("WorkOf", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var contextType = library.GetType("Supprocom.MathBlocks.MathBlockDomainContext", throwOnError: true)!;
+        var nonConverged = contextType.GetProperty("NonConverged", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var options = new MathBlockDomainOptions { IncompleteBetaMaximumIterations = 1, IncompleteBetaTolerance = 0f };
+
+        // The sources whose function takes the context, each called once where its iterations cannot be enough.
+        var counting = new List<string>();
+        foreach (var operation in MathBlockCatalog.Standard.Operations)
+        {
+            var kernel = DomainKernel(operation, "UnaryDomainKernel") ?? DomainKernel(operation, "TernaryDomainKernel");
+            if (kernel is null)
+                continue;
+            var context = Activator.CreateInstance(
+                contextType, BindingFlags.Instance | BindingFlags.NonPublic, null, [options, true], null)!;
+            _ = kernel.DynamicInvoke(operation.Arity == 1 ? [0.3f, context] : [0.3f, 2f, 3f, context]);
+            if ((long)nonConverged.GetValue(context)! > 0)
+                counting.Add(operation.Identity);
+        }
+
+        Assert.Equal(["special.regularized-incomplete-beta@1"], counting);
+        Assert.All(counting, identity => Assert.Equal("Iterating", Work(identity)));
+        Assert.Equal("Iterating", Work("scalar.cube-root@1"));
+        Assert.Equal("EachRow", Work("scalar.clamp@1"));
+
+        string Work(string identity) => workOf.Invoke(null, [identity])!.ToString()!;
+
+        static Delegate? DomainKernel(MathBlockOperation operation, string name) => (Delegate?)typeof(MathBlockOperation)
+            .GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(operation);
     }
 
     // x = [1e30, 2], a = square(x), b = the form of minimum(a, 1) with fill 0, c = x / b.
