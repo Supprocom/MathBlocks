@@ -101,8 +101,7 @@ public static partial class MathBlockOpenMath
             throw InvalidFormat(Code.SourceEmpty, "The OpenMath source is empty.");
         if (source.Length > snapshot.MaximumDocumentBytes)
             throw InvalidFormat(Code.DocumentByteLimitExceeded, "The OpenMath source exceeds the byte limit.");
-        using var stream = new ReadOnlySequenceStream(source);
-        return ReadUtf8Core(stream, snapshot, false);
+        return ImportUtf8(source.ToArray(), options);
     }
 
     /// <summary>Reads one Profile 1 or Profile 2 UTF-8 document from a caller-owned stream.</summary>
@@ -2435,48 +2434,6 @@ public static partial class MathBlockOpenMath
             processingInstructionStartMatchLength = 0;
             prohibitedDtdMatchLength = 0;
         }
-    }
-
-    private sealed class ReadOnlySequenceStream : Stream
-    {
-        private readonly long length;
-        private ReadOnlySequence<byte> remaining;
-
-        public ReadOnlySequenceStream(ReadOnlySequence<byte> source)
-        {
-            length = source.Length;
-            remaining = source;
-        }
-
-        public override bool CanRead => true;
-        public override bool CanSeek => false;
-        public override bool CanWrite => false;
-        public override long Length => length;
-        public override long Position
-        {
-            get => length - remaining.Length;
-            set => throw new NotSupportedException();
-        }
-
-        public override int Read(byte[] buffer, int offset, int count) =>
-            Read(buffer.AsSpan(offset, count));
-
-        public override int Read(Span<byte> buffer)
-        {
-            if (buffer.Length == 0 || remaining.IsEmpty)
-                return 0;
-            var count = (int)Math.Min(buffer.Length, remaining.Length);
-            remaining.Slice(0, count).CopyTo(buffer);
-            remaining = remaining.Slice(count);
-            return count;
-        }
-
-        public override void Flush() => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) =>
-            throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) =>
-            throw new NotSupportedException();
     }
 
     private sealed class OpenMathByteLimitException : IOException

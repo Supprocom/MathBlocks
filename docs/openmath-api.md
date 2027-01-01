@@ -95,7 +95,7 @@ The library leaves each caller-owned reader open.
 ## UTF-8 input
 
 `ImportUtf8` accepts a contiguous `ReadOnlySpan<byte>` or a segmented
-`ReadOnlySequence<byte>`. The sequence path does not join all segments.
+`ReadOnlySequence<byte>`.
 
 `ReadUtf8` reads from a caller-owned stream at its current position.
 `ReadUtf8Async` performs async stream I/O.
