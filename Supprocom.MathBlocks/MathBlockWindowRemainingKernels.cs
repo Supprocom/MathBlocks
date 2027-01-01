@@ -107,7 +107,7 @@ internal static class MathBlockWindowRemainingKernels
                 {
                     var start = through - rows;
                     var sliceLength = rows - lag;
-                    result = MathBlockWindowReductionKernel.PearsonCorrelation(
+                    result = MathBlockStatistics.PearsonCorrelationSpan(
                         held.Slice(start, sliceLength),
                         held.Slice(start + lag, sliceLength));
                 }

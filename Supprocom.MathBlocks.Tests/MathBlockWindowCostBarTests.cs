@@ -215,7 +215,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
 
     private static readonly int[] DeviceRows = [1 << 16, 1_000_000];
 
-    private static readonly string[] Classes = ["noise", "trend", "ties", "constant", "heavy-tailed", "mixed", "subnormal", "extreme", "alternating"];
+    private static readonly string[] Classes = ["noise", "trend", "ties", "constant", "heavy-tailed", "mixed", "subnormal", "extreme", "alternating", "money"];
 
     /// <summary>Measures the processor time per row of every window operation against the window mean.</summary>
     [Fact]
@@ -559,6 +559,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
             ? 0f
             : (random.Next(2) == 0 ? -1f : 1f) * MathF.Pow(10f, (random.NextSingle() * 12f) - 6f),
         "subnormal" => BitConverter.Int32BitsToSingle(random.Next(1, 0x0080_0000)),
+        "money" => 1e15f * (0.5f + random.NextSingle()),
         _ => random.Next(6) switch
         {
             0 => float.MaxValue,
@@ -589,7 +590,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         {
             cell[index] = label switch
             {
-                "noise" => 0.1f + random.NextSingle(),
+                "noise" or "money" => 0.1f + random.NextSingle(),
                 "trend" => index + 1f,
                 "ties" => 1 + random.Next(4),
                 "constant" => 1f,
