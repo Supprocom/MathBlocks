@@ -75,7 +75,7 @@ public sealed class LaneWindowRouteTests
     private static readonly Split Timing = new();
     private static readonly float[] Probabilities = [0.25f, 0.75f];
     private static readonly float[] ParityFills = [VectorBlockCalls.Fill, float.NaN];
-    private static readonly string[] ParityClassNames = [.. ProductRouteBlocks.ParityClasses, ProductRouteBlocks.Spoof];
+    private static readonly string[] ParityClassNames = [.. ProductRouteBlocks.HandWrittenClasses, ProductRouteBlocks.Spoof];
     private static readonly string[] GrowthClasses = [ProductRouteBlocks.Typical, ProductRouteBlocks.Spoof];
 
     // The ProofData classes the bars have and the old parity lacked, from the one-block seeds (100 + the class index in ProofSets: Counts 101, Extreme 102, NearOverflow 103, Subnormal 104, DomainEdge 106), cleaned
@@ -817,7 +817,7 @@ public sealed class LaneWindowRouteTests
         return 4_000_000 + ((ordinal / 2) * 16) + Array.IndexOf(AllParityClassNames(), className);
     }
 
-    // Every class the parity knows: its 8 (the 7 ParityClasses and Spoof, and Raw) and the ProofData classes.
+    // Every class the parity knows: its 8 (the 6 HandWrittenClasses, Spoof and Raw) and the ProofData classes.
     private static string[] AllParityClassNames() => [.. ParityClassNames, "Raw", .. ProofColumns.Select(column => column.Name)];
 
     // The fills of causality: unset is 0 only (the fill PR passes); "0", "NaN" or "0,NaN" otherwise; anything else, an empty value or a repeat fails.

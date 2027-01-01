@@ -30,6 +30,21 @@ internal static class ProductRouteBlocks
     /// <summary>The class of the in-memory spoof market columns (close as the first operand, volume as the second), as the proof matrix has it.</summary>
     internal const string Spoof = "Spoof";
 
+    /// <summary>The class of whole-number counts (the proof matrix class of the same name).</summary>
+    internal const string Counts = nameof(ProofClass.Counts);
+
+    /// <summary>The class of magnitudes between 1e31 and 1e37 or 1e-37 and 1e-31.</summary>
+    internal const string Extreme = nameof(ProofClass.Extreme);
+
+    /// <summary>The class of operands whose sum, difference, product or quotient overflows.</summary>
+    internal const string NearOverflow = nameof(ProofClass.NearOverflow);
+
+    /// <summary>The class of subnormal values of both signs.</summary>
+    internal const string Subnormal = nameof(ProofClass.Subnormal);
+
+    /// <summary>The class of signed zeros, units, negative radicands and the largest and smallest finite magnitudes.</summary>
+    internal const string DomainEdge = nameof(ProofClass.DomainEdge);
+
     /// <summary>The scalar of the scalar forms.</summary>
     internal const float Constant = 1.5f;
 
@@ -42,8 +57,11 @@ internal static class ProductRouteBlocks
     /// <summary>The input classes of the lane-route cost matrix: the cost classes and the spoof market class.</summary>
     internal static readonly string[] LaneClasses = [Typical, Mixed, Invalid, SignedZeros, Ties, Spoof];
 
-    /// <summary>The input classes of the parity test (a block without a non-finite result has no NonFinite operands).</summary>
-    internal static readonly string[] ParityClasses = [Typical, Invalid, Mixed, SignedZeros, Ties, NonFinite];
+    /// <summary>The input classes written by hand here (a block without a non-finite result has no NonFinite operands).</summary>
+    internal static readonly string[] HandWrittenClasses = [Typical, Invalid, Mixed, SignedZeros, Ties, NonFinite];
+
+    /// <summary>The input classes of the parity tests: the hand-written ones and the seeded classes of ProofData.</summary>
+    internal static readonly string[] ParityClasses = [.. HandWrittenClasses, Counts, Extreme, NearOverflow, Subnormal, DomainEdge];
 
     /// <summary>The per-row vector arithmetic blocks of the cost matrix.</summary>
     internal static readonly string[] Arithmetic =
@@ -101,34 +119,12 @@ internal static class ProductRouteBlocks
         var nonFinite = string.Equals(className, NonFinite, StringComparison.Ordinal);
         if (nonFinite && !HasNonFiniteResult(identity))
             return null;
-        var first = new float[rows];
-        var second = new float[rows];
-        var divide = string.Equals(identity, "vector.divide@1", StringComparison.Ordinal);
-        var positive = Array.IndexOf(PositiveDomain, identity) >= 0;
-        var bounded = string.Equals(identity, "vector.exponential@1", StringComparison.Ordinal);
-        var kindOf = className switch { Mixed => -1, SignedZeros => 1, Ties => 2, _ => 0 };
-        var spoof = string.Equals(className, Spoof, StringComparison.Ordinal);
-        var closes = spoof ? ProofSets.Tile(ProofSpoofMarketData.Get().Close, rows, 0) : [];
-        var volumes = spoof ? ProofSets.Tile(ProofSpoofMarketData.Get().Volume, rows, 1) : [];
-        for (var row = 0; row < rows; row++)
-        {
-            if (spoof)
-            {
-                first[row] = closes[row];
-                second[row] = divide && volumes[row] == 0f ? 1f : volumes[row];
-            }
-            else
-            {
-                (first[row], second[row]) = Pair(kindOf < 0 ? row % 4 : kindOf, row, divide);
-            }
-
-            if (positive && kindOf != 1)
-                first[row] = Math.Abs(first[row]) + 0.5f;
-            if (bounded)
-                first[row] = Math.Clamp(first[row], -20f, 20f);
-        }
-
-        var scalar = Constant;
+        var data = DataClass(className);
+        var first = data is { } firstKind ? ProofData.Series(firstKind, rows, 100 + (int)firstKind, 0, false) : new float[rows];
+        var second = data is { } secondKind ? ProofData.Series(secondKind, rows, 200 + (int)secondKind, 1, false) : new float[rows];
+        if (data is null)
+            FillHandWritten(identity, className, first, second);
+        var scalar = data is not null && rows > 0 ? second[rows - 1] : Constant;
         if (nonFinite && rows > 0)
         {
             int[] bad = [0, rows / 2, rows - 1];
@@ -152,6 +148,46 @@ internal static class ProductRouteBlocks
         if (!invalidated)
             inputs[0] = MathBlockValue.Invalid(inputs[0].Type, "The first scalar is not finite.");
         return inputs;
+    }
+
+    // The proof matrix class that generates the rows of a class name, or null for the classes written by hand here.
+    private static ProofClass? DataClass(string className) => className switch
+    {
+        Counts => ProofClass.Counts,
+        Extreme => ProofClass.Extreme,
+        NearOverflow => ProofClass.NearOverflow,
+        Subnormal => ProofClass.Subnormal,
+        DomainEdge => ProofClass.DomainEdge,
+        _ => null
+    };
+
+    // The rows of the hand-written classes and of Spoof; the operands of Invalid are the typical rows.
+    private static void FillHandWritten(string identity, string className, float[] first, float[] second)
+    {
+        var divide = string.Equals(identity, "vector.divide@1", StringComparison.Ordinal);
+        var positive = Array.IndexOf(PositiveDomain, identity) >= 0;
+        var bounded = string.Equals(identity, "vector.exponential@1", StringComparison.Ordinal);
+        var kindOf = className switch { Mixed => -1, SignedZeros => 1, Ties => 2, _ => 0 };
+        var spoof = string.Equals(className, Spoof, StringComparison.Ordinal);
+        var closes = spoof ? ProofSets.Tile(ProofSpoofMarketData.Get().Close, first.Length, 0) : [];
+        var volumes = spoof ? ProofSets.Tile(ProofSpoofMarketData.Get().Volume, first.Length, 1) : [];
+        for (var row = 0; row < first.Length; row++)
+        {
+            if (spoof)
+            {
+                first[row] = closes[row];
+                second[row] = divide && volumes[row] == 0f ? 1f : volumes[row];
+            }
+            else
+            {
+                (first[row], second[row]) = Pair(kindOf < 0 ? row % 4 : kindOf, row, divide);
+            }
+
+            if (positive && kindOf != 1)
+                first[row] = Math.Abs(first[row]) + 0.5f;
+            if (bounded)
+                first[row] = Math.Clamp(first[row], -20f, 20f);
+        }
     }
 
     private static bool HasNonFiniteResult(string identity) => Array.IndexOf(WithNonFiniteResult, identity) >= 0;
@@ -221,13 +257,13 @@ internal static class ProductRouteBlocks
         }
     }
 
-    // The scalar of a block that builds a vector from scalars, by class.
-    private static float ClassScalar(string className) => className switch
+    // The scalar of a block that builds a vector from scalars, by class: the seeded classes take the first row of the operand.
+    private static float ClassScalar(string className, float[] first) => className switch
     {
         SignedZeros => -0f,
         Ties => 2f,
         Mixed => -3.75f,
-        _ => Constant
+        _ => DataClass(className) is not null && first.Length > 0 ? first[0] : Constant
     };
 
     // Operands of a block from two finite rows: the flags and the other flags as the logic proof builds them, the scalar forms with the scalar, and the shape blocks with meaningful
@@ -253,10 +289,12 @@ internal static class ProductRouteBlocks
                 var length = rows > 130 ? rows - 128 : rows - start - (rows / 7);
                 return [vector, MathBlockValue.Scalar(start), MathBlockValue.Scalar(length)];
             case "vector.repeat@1":
-                return [MathBlockValue.Scalar(ClassScalar(className)), MathBlockValue.Scalar(rows)];
+                return [MathBlockValue.Scalar(ClassScalar(className, first)), MathBlockValue.Scalar(rows)];
             case "vector.linspace@1":
-                var begin = ClassScalar(className);
-                var end = className switch { SignedZeros => 0f, Ties => begin, _ => begin + 7.5f };
+                var begin = ClassScalar(className, first);
+                var end = DataClass(className) is not null && second.Length > 0
+                    ? second[0]
+                    : className switch { SignedZeros => 0f, Ties => begin, _ => begin + 7.5f };
                 return [MathBlockValue.Scalar(begin), MathBlockValue.Scalar(end), MathBlockValue.Scalar(rows)];
             default:
                 return LogicBlocks.Arity(identity) == 1 ? [vector] : [vector, MathBlockValue.Vector(second, MathBlockUnit.Dimensionless)];

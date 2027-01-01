@@ -7,7 +7,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// Bit parity, in value bits and in validity, of every vector arithmetic, logic and shape block between CoreCLR and the device through the public MathBlocksCUDAProgram, at row counts that
 /// span several device blocks (0, 1, 127, 128, 129, 4,095, 65,537 and 262,144), at one count above 65,535 times 128 rows, and for any, all and true-count above 2^24 rows. Each count is run
 /// on the classes of the cost matrix (the Invalid class holds every vector operand as an invalid value, which is the only way a non-finite row reaches this route from outside) and on the
-/// NonFinite class (finite operands whose exact result is not finite at the first, middle and last row), and once more in a chained program where a divide produces the operand: its zero
+/// NonFinite class (finite operands whose exact result is not finite at the first, middle and last row), on the seeded classes Counts, Extreme, NearOverflow, Subnormal and DomainEdge, and once more in a chained program where a divide produces the operand: its zero
 /// divisors make a row that is not finite, for a dividend of ordinary values and for zeros (zero over zero is NaN). The expected result is the program on CoreCLR. At zero rows a block whose
 /// CoreCLR result for an empty vector is invalid is not accepted by the block and is listed on the console, not failed. The Facts of large counts have LargeCount in their names; a
 /// filter that leaves them out is <c>FullyQualifiedName~ProductRouteParityTests&amp;FullyQualifiedName!~LargeCount</c>.
