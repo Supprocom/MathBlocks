@@ -247,6 +247,41 @@ public sealed class MathBlockEveryArgumentTests
         }
     }
 
+    /// <summary>Verifies the total of random whole-number costs from 1 to 10, with their many ties, is that of the best permutation.</summary>
+    [Fact]
+    public void TiedCostsHaveTheCheapestTotal()
+    {
+        var random = new Random(20270104);
+        for (var round = 0; round < 300; round++)
+        {
+            var costs = Square(2 + (round % 7), (_, _) => random.Next(1, 11));
+
+            Assert.Equal(Cheapest(costs, 0, new bool[costs.Rows]), Cost(costs, MathBlockTransport.MinimumAssignment(costs)));
+        }
+    }
+
+    /// <summary>Verifies costs with several assignments of the least total, 3.</summary>
+    [Fact]
+    public void SeveralCheapestAssignmentsHaveTheirTotal()
+    {
+        var costs = Tied();
+
+        Assert.Equal(3d, Cost(costs, MathBlockTransport.MinimumAssignment(costs)));
+    }
+
+    /// <summary>Verifies the card takes the same one of several cheapest assignments as CoreCLR.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void CUDATakesTheSameOfSeveralCheapestAssignments()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+
+        var (coreclr, cuda) = Run("transport.minimum-assignment@2", [MathBlockValue.Matrix(Tied())]);
+
+        Assert.True(coreclr.IsValid);
+        Assert.True(MathBlockDomainWiringTests.Same(coreclr, cuda));
+    }
+
     /// <summary>Verifies closed forms at 50 and 200 rows: the products reverse the order and the squared differences keep it.</summary>
     [Theory]
     [InlineData(50)]
@@ -258,7 +293,7 @@ public sealed class MathBlockEveryArgumentTests
 
         Assert.Equal(Enumerable.Range(0, size).Select(row => (float)(size - 1 - row)), MathBlockTransport.MinimumAssignment(products));
         Assert.Equal(Enumerable.Range(0, size).Select(row => (float)row), MathBlockTransport.MinimumAssignment(differences));
-        var value = MathBlockCatalog.Standard.Get("transport.minimum-assignment").Evaluate(MathBlockValue.Matrix(products));
+        var value = MathBlockCudaDeviceModule.GetOperation("transport.minimum-assignment@2").EvaluateCoreCLR(MathBlockValue.Matrix(products));
         Assert.True(value.IsValid);
         Assert.Equal(MathBlockTransport.MinimumAssignment(products), value.AsVector().ToArray());
     }
@@ -275,33 +310,44 @@ public sealed class MathBlockEveryArgumentTests
         cases.Add(Square(200, (_, _) => (float)((random.NextDouble() * 20) - 10)));
         foreach (var costs in cases)
         {
-            var (coreclr, cuda) = Run("transport.minimum-assignment@1", [MathBlockValue.Matrix(costs)]);
+            var (coreclr, cuda) = Run("transport.minimum-assignment@2", [MathBlockValue.Matrix(costs)]);
 
             Assert.True(coreclr.IsValid);
             Assert.True(MathBlockDomainWiringTests.Same(coreclr, cuda), $"{costs.Rows} rows differ.");
         }
     }
 
-    /// <summary>Verifies the count of the first complete graph whose count does not fit int.</summary>
+    /// <summary>
+    /// Verifies a count that does not fit int, that of a graph of three parts with an edge between every two vertices of different parts. The parts
+    /// have 1,292, 1,291 and 1,290 vertices; the smallest part has the most neighbours and the lowest ids, so the count takes one step for each
+    /// triangle, about 2.15 billion, half of what a complete graph takes.
+    /// </summary>
     [Fact]
     public void TheTriangleCountGoesBeyondTheIntRange()
     {
-        const int vertexCount = 2346;
-        var edges = new MathBlockGraphEdge[vertexCount * (vertexCount - 1) / 2];
+        const int small = 1290, middle = 1291, large = 1292;
+        var edges = new MathBlockGraphEdge[(small * middle) + (small * large) + (middle * large)];
         var index = 0;
-        for (var first = 0; first < vertexCount; first++)
-        {
-            for (var second = first + 1; second < vertexCount; second++)
-                edges[index++] = new MathBlockGraphEdge(first, second, 1f);
-        }
+        Join(0, small, small, middle);
+        Join(0, small, small + middle, large);
+        Join(small, middle, small + middle, large);
 
-        var expected = (long)((BigInteger)vertexCount * (vertexCount - 1) * (vertexCount - 2) / 6);
+        var expected = (long)((BigInteger)small * middle * large);
         Assert.True(expected > int.MaxValue);
         var value = MathBlockCatalog.Standard.Get("graph.triangle-count")
-            .Evaluate(MathBlockValue.Graph(new MathBlockGraph(vertexCount, edges)));
+            .Evaluate(MathBlockValue.Graph(new MathBlockGraph(small + middle + large, edges)));
 
         Assert.True(value.IsValid);
         Assert.Equal((float)expected, value.AsScalar());
+
+        void Join(int first, int firstCount, int second, int secondCount)
+        {
+            for (var one = first; one < first + firstCount; one++)
+            {
+                for (var other = second; other < second + secondCount; other++)
+                    edges[index++] = new MathBlockGraphEdge(one, other, 1f);
+            }
+        }
     }
 
     /// <summary>Verifies the count of an ordinary graph has the bits of the count as int, on CoreCLR and on the card.</summary>
@@ -325,6 +371,8 @@ public sealed class MathBlockEveryArgumentTests
         using var compiled = new MathBlocksCUDAWorker().CompileWithOptions(program, MathBlocksCudaOptions.Default, inputs);
         return (coreclr, compiled.Execute(inputs)["result"]);
     }
+
+    private static MathBlockMatrix Tied() => new(3, 3, [1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 2f]);
 
     private static MathBlockMatrix Square(int size, Func<int, int, float> cost) =>
         new(size, size, Enumerable.Range(0, size * size).Select(index => cost(index / size, index % size)));

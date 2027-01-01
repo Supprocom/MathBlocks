@@ -36,6 +36,25 @@ public sealed class MathBlockInterchangeProfileTests
     private const string RetiredFormulaMappingLine =
         "  <operation identity=\"statistics.pseudomedian@1\" arity=\"1\" classification=\"direct-mapping\" kind=\"mathblocks-extension\" cdbase=\"https://raw.githubusercontent.com/Supprocom/MathBlocks/main/formula/v1\" cd=\"mathblocks_formula_operations1\" name=\"op.statistics.pseudomedian.v1\" />\n";
 
+    private const string RetiredAssignmentIdentity = "transport.minimum-assignment@1";
+
+    private const string RetiredAssignmentOpenMathBlock =
+        "  <CDDefinition>\n" +
+        "    <Name>op.transport.minimum-assignment.v1</Name>\n" +
+        "    <Role>application</Role>\n" +
+        "    <Description>This application identifies MathBlocks operation transport.minimum-assignment@1. It requires 1 ordered operand references.</Description>\n" +
+        "  </CDDefinition>\n";
+
+    private const string RetiredAssignmentFormulaBlock =
+        "  <CDDefinition>\n" +
+        "    <Name>op.transport.minimum-assignment.v1</Name>\n" +
+        "    <Role>application</Role>\n" +
+        "    <Description>This application identifies exact MathBlocks operation transport.minimum-assignment@1. It requires 1 ordered arguments.</Description>\n" +
+        "  </CDDefinition>\n";
+
+    private const string RetiredAssignmentMappingLine =
+        "  <operation identity=\"transport.minimum-assignment@1\" arity=\"1\" classification=\"direct-mapping\" kind=\"mathblocks-extension\" cdbase=\"https://raw.githubusercontent.com/Supprocom/MathBlocks/main/formula/v1\" cd=\"mathblocks_formula_operations1\" name=\"op.transport.minimum-assignment.v1\" />\n";
+
     private const string OpenMathBase = "https://raw.githubusercontent.com/Supprocom/MathBlocks/main/openmath/v";
     private const string FormulaBase = "https://raw.githubusercontent.com/Supprocom/MathBlocks/main/formula/v";
 
@@ -45,7 +64,7 @@ public sealed class MathBlockInterchangeProfileTests
         MathBlockFormulaFormat.ContentMathMl
     ];
 
-    /// <summary>Verifies the active Profile 1 list matches the published 337-entry artifacts minus the retired pseudomedian@1 entry.</summary>
+    /// <summary>Verifies the active Profile 1 list matches the published 337-entry artifacts minus the two retired entries.</summary>
     [Fact]
     public void Profile1OperationListMatchesThePublishedHashLocks()
     {
@@ -53,9 +72,10 @@ public sealed class MathBlockInterchangeProfileTests
             .Select(definition => definition.Identity)
             .ToArray();
 
-        Assert.Equal(336, identities.Length);
+        Assert.Equal(335, identities.Length);
         Assert.Equal(identities.Order(StringComparer.Ordinal), identities, StringComparer.Ordinal);
         Assert.DoesNotContain(RetiredProfile1Identity, identities, StringComparer.Ordinal);
+        Assert.DoesNotContain(RetiredAssignmentIdentity, identities, StringComparer.Ordinal);
         Assert.Equal(
             identities,
             MathBlockFormulaInterchange.Profile.Operations.Select(mapping => mapping.Identity),
@@ -77,7 +97,7 @@ public sealed class MathBlockInterchangeProfileTests
                 string.Concat(publishedIdentities.Select(identity => string.Concat(identity, "\n")))))));
         Assert.Equal(
             identities,
-            publishedIdentities.Where(identity => !string.Equals(identity, RetiredProfile1Identity, StringComparison.Ordinal)),
+            publishedIdentities.Where(identity => identity is not (RetiredProfile1Identity or RetiredAssignmentIdentity)),
             StringComparer.Ordinal);
     }
 
@@ -93,7 +113,7 @@ public sealed class MathBlockInterchangeProfileTests
             "ResolveProfile1",
             registry);
 
-        Assert.Equal(336, resolved.Length);
+        Assert.Equal(335, resolved.Length);
         Assert.Equal(
             MathBlockOpenMath.Profile.Operations.Select(definition => definition.Identity),
             resolved.Select(operation => operation.Identity),
@@ -104,8 +124,8 @@ public sealed class MathBlockInterchangeProfileTests
 
     /// <summary>
     /// Verifies the artifacts of a profile are generated, tracked, embedded, and hash-locked consistently. The
-    /// regenerated 336-operation Profile 1 artifacts match the locked 337-entry ones minus the retired
-    /// pseudomedian@1 entry.
+    /// regenerated 335-operation Profile 1 artifacts match the locked 337-entry ones minus the two
+    /// retired entries.
     /// </summary>
     [Theory]
     [InlineData(1)]
@@ -125,7 +145,8 @@ public sealed class MathBlockInterchangeProfileTests
                     version,
                     artifact.Name,
                     artifact.Content,
-                    RetiredOpenMathOperationBlock);
+                    RetiredOpenMathOperationBlock,
+                    (RetiredAssignmentOpenMathBlock, string.Empty));
             }
             else
             {
@@ -146,7 +167,8 @@ public sealed class MathBlockInterchangeProfileTests
                     version,
                     artifact.Name,
                     artifact.Content,
-                    RetiredFormulaOperationBlock);
+                    RetiredFormulaOperationBlock,
+                    (RetiredAssignmentFormulaBlock, string.Empty));
             }
             else if (version == 1 && string.Equals(artifact.Name, "mathblocks_formula_mappings1.xml", StringComparison.Ordinal))
             {
@@ -157,7 +179,8 @@ public sealed class MathBlockInterchangeProfileTests
                     artifact.Name,
                     artifact.Content,
                     RetiredFormulaMappingLine,
-                    ("count=\"337\"", "count=\"336\""),
+                    (RetiredAssignmentMappingLine, string.Empty),
+                    ("count=\"337\"", "count=\"335\""),
                     ($"fingerprint=\"{FormulaProfile1Fingerprint}\"", $"fingerprint=\"{fingerprint}\""));
             }
             else

@@ -13,6 +13,7 @@ public sealed class MathBlockEndedOperationTests
     [InlineData("window-valid.statistics.pseudomedian", 1, 2)]
     [InlineData("window.statistics.theil-sen-slope", 1, 2)]
     [InlineData("window-valid.statistics.theil-sen-slope", 1, 2)]
+    [InlineData("transport.minimum-assignment", 1, 2)]
     public void ASavedVersionThatIsGoneNamesTheOneThatReplacesIt(string identifier, int ended, int current)
     {
         var message = $"OpenMath operation '{identifier}@{ended}' is not registered; available version(s): {current}.";

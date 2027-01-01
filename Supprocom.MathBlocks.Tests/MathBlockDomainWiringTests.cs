@@ -334,7 +334,7 @@ public sealed class MathBlockDomainWiringTests
         MathBlockValue[] size = [MathBlockValue.Scalar(5000f)];
         Assert.Equal(5000 * 5000, identity.PlanCUDA(size, new MathBlockDomainOptions { MaximumMatrixSize = 5000 }, 128).OutputCapacity);
 
-        var assignment = MathBlockCudaDeviceModule.GetOperation("transport.minimum-assignment@1");
+        var assignment = MathBlockCudaDeviceModule.GetOperation("transport.minimum-assignment@2");
         MathBlockValue[] costs = [MathBlockValue.Matrix(Square(21, 1f))];
         // Six arrays of rows + 1 four-byte values, whatever the subset limit.
         Assert.Equal(6 * 22 * 4, assignment.PlanCUDA(costs, MathBlockDomainOptions.Default, 128).ScratchBytes);
