@@ -399,26 +399,19 @@ internal static unsafe class WindowModule
         }
     }
 
-    // The distance correlation of two whole columns into scratch[0]: that of the one window of their length, shared by the
-    // first warp of the block, or done by its first thread. Every thread of the block may call it. scratch holds
-    // MathBlockDistanceWindow.ColumnScratchValues(width) 4-byte values. NaN for constant columns; the caller makes it NaN for a
-    // value that is not finite.
+    // The distance correlation of two whole columns into scratch[0], from the totals of the one window of their length, by
+    // one thread. scratch holds 6 * width 4-byte values (MathBlockDistanceWindow.ColumnTotals). NaN for constant columns; the
+    // caller makes it NaN for a value that is not finite.
     [CudaDevice]
     private static void mathblocks_window_distance_whole(float* x, float* y, int width, float* scratch)
     {
-        int lanes = Supprocom.MathBlocks.MathBlockDistanceWindow.Lanes((int)Cuda.BlockDim.X);
-        int lane = (int)Cuda.ThreadIdx.X;
-        if (lane >= lanes)
-            return;
-        uint* state = (uint*)scratch;
-        int stride = (width + lanes - 1) / lanes * lanes;
-        // The one row's value takes the word after the units, which the state leaves free.
-        float* value = (float*)(state + 4L * stride + 22 * lanes + 3);
-        mathblocks_window_distance_rows(
-            x, y, width, width - 1, width, BitConverter.Int32BitsToSingle(0x7FC00000), false, value - (width - 1), null,
-            state, lane, lanes);
-        if (lane == 0)
-            scratch[0] = *value;
+        // UGG override: UGG7001
+        // Why: the 11 totals of a row (MathBlockDistanceWindow.Totals).
+        long* totals = stackalloc long[11];
+        float value = BitConverter.Int32BitsToSingle(0x7FC00000);
+        if (Supprocom.MathBlocks.MathBlockDistanceWindow.ColumnTotals(x, y, width, (uint*)scratch, totals))
+            value = Supprocom.MathBlocks.MathBlockDistanceWindow.Correlation(totals, width);
+        scratch[0] = value;
     }
 
     // 2 where value is below member, 1 where they are equal and 0 otherwise. Twice the average rank of a member among the

@@ -802,15 +802,6 @@ internal static unsafe class StatisticsModule
         float* result = (float*)output->data_pointer;
         float* scratch = (float*)output->scratch_pointer;
 
-        // Distance correlation: the window operation's sums over one window of the column's length, shared by a warp. The
-        // condition is the one of the case below.
-        if (opcode == 3 && first->count > 0 && first->count == second->count && scratch != null)
-        {
-            mathblocks_window_distance_whole(
-                (float*)first->data_pointer, (float*)second->data_pointer, first->count, scratch);
-            Cuda.SyncThreads();
-        }
-
         if (thread == 0)
         {
             switch (opcode)
@@ -872,7 +863,10 @@ internal static unsafe class StatisticsModule
                         output->valid = 0;
                         break;
                     }
-                    // A value that is not finite makes the result NaN and it is invalid.
+                    // Distance correlation: the window operation's totals over one window of the column's length. A value that is
+                    // not finite makes the result NaN and it is invalid.
+                    mathblocks_window_distance_whole(
+                        (float*)first->data_pointer, (float*)second->data_pointer, count, scratch);
                     output->scalar_value = scratch[0] + mathblocks_statistics_zero(a, count) + mathblocks_statistics_zero(b, count);
                     break;
                 }

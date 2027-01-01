@@ -66,21 +66,13 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
         if (width == 0)
             return float.NaN;
         // UGG override: UGG7001
-        // Why: each holds two arrays of width values: the places q and r, and the row sums a and b.
-        var places = new int[2L * width];
-        // UGG override: UGG7001
-        // Why: as above.
-        var sums = new uint[2L * width];
-        var held = stackalloc long[Held];
+        // Why: MathBlockDistanceWindow.ColumnTotals holds six arrays of width values.
+        var state = new uint[6L * width];
         var totals = stackalloc long[MathBlockDistanceWindow.Totals];
-        held[0] = 0L;
         fixed (float* x = first, y = second)
-        fixed (int* q = places)
-        fixed (uint* a = sums)
+        fixed (uint* held = state)
         {
-            var value = Row(x, y, width - 1, width, MathBlockDistanceWindow.Bits(width), held, q, a, totals)
-                ? Correlation(totals, width)
-                : float.NaN;
+            var value = MathBlockDistanceWindow.ColumnTotals(x, y, width, held, totals) ? Correlation(totals, width) : float.NaN;
             return value + MathBlockSortedColumns.Zero(x, width) + MathBlockSortedColumns.Zero(y, width);
         }
     }

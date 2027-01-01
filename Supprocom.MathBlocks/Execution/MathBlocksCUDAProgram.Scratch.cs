@@ -166,8 +166,8 @@ public sealed partial class MathBlocksCUDAProgram
         // A count of scratch units (ScratchUnitBytes each), not bytes: 8 units per row for the hull's keys and indices.
         "geometry.convex-hull@1" => checked(n * 8),
         "topology.zero-dimensional-persistence@1" => checked(n * (n - 1) * 2 + n * 2),
-        // The 4-byte values of one window of n rows, two to a unit.
-        "statistics.distance-correlation@1" => MathBlockDistanceWindow.ColumnScratchValues(n) / MathBlockSampleSizes.Pair,
+        // The six arrays of n 4-byte values of MathBlockDistanceWindow.ColumnTotals, two values to a unit.
+        "statistics.distance-correlation@1" => checked(n * 3),
         _ => null
     };
 

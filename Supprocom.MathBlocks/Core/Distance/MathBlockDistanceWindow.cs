@@ -154,18 +154,6 @@ internal static unsafe class MathBlockDistanceWindow
         return true;
     }
 
-    // The most threads that share one window.
-    // UGG override: UGG7001
-    // Why: the threads of a warp.
-    public const int WarpLanes = 32;
-
-    // The 4-byte values of scratch a whole column of count values needs: one window of that width, shared by a warp. A
-    // block whose threads do not share it needs less.
-    public static long ColumnScratchValues(long count)
-    {
-        return WarpLanes * ScratchValues(count, WarpLanes);
-    }
-
     // The threads that share one window: the 32 of a warp when the block size is a multiple of 32, and one otherwise.
     public static int Lanes(int blockSize)
     {
@@ -319,6 +307,151 @@ internal static unsafe class MathBlockDistanceWindow
             ulong joined = low + (high << 32);
             totals[5 + (2 * sum)] = (long)joined;
             totals[6 + (2 * sum)] = (long)((high >> 32) + (joined < low ? 1UL : 0UL));
+        }
+    }
+
+    // The totals of the one window that is two whole columns of count rows, in count x log(count) steps: the same whole
+    // numbers as Distances over all pairs, from sorted rows. False for a constant column. state holds 6 * count 4-byte values:
+    // the quantised values u and v, each less its column's smallest, the order of the rows, the other array of its merges,
+    // and the row sums a and b.
+    // Widths for 33,554,208 rows (below 2^25), where Bits gives 6, so u and v are at most 2^6: a[i] and b[i] are below 2^31;
+    // sum a, sum b and 2 P are below 2^62; every term of a merge and the sums of u, v, u * v and their squares are below
+    // 2^63. All of these are 64-bit. The sums of a * b, a * a and b * b reach 2^87 and are the two-word sums of Products.
+    public static bool ColumnTotals(float* x, float* y, int count, uint* state, long* totals)
+    {
+        // UGG override: UGG7001
+        // Why: the lowest and the highest value of both series.
+        float* extremes = stackalloc float[4];
+        // UGG override: UGG7001
+        // Why: one thread takes every row.
+        Extremes(x, y, 0, 0, 1, count, extremes);
+        int exponentX = 0;
+        int exponentY = 0;
+        if (!Units(extremes, Bits(count), &exponentX, &exponentY))
+            return false;
+        uint* u = state;
+        uint* v = state + count;
+        int* order = (int*)(state + (2L * count));
+        int* spare = (int*)(state + (3L * count));
+        uint* a = state + (4L * count);
+        uint* b = state + (5L * count);
+        long* running = stackalloc long[Running];
+        long* pass = stackalloc long[Accumulators];
+        for (int index = 0; index < Running; index++)
+            running[index] = 0L;
+        for (int index = 0; index < Accumulators; index++)
+            pass[index] = 0L;
+        long lowX = Quantise(extremes[0], exponentX);
+        long lowY = Quantise(extremes[2], exponentY);
+        for (int row = 0; row < count; row++)
+        {
+            u[row] = (uint)(Quantise(x[row], exponentX) - lowX);
+            v[row] = (uint)(Quantise(y[row], exponentY) - lowY);
+            order[row] = row;
+            running[3] += u[row];
+            running[4] = (long)((ulong)running[4] + ((ulong)u[row] * u[row]));
+            running[5] += v[row];
+            running[6] = (long)((ulong)running[6] + ((ulong)v[row] * v[row]));
+        }
+
+        // The first merge sort puts the rows in the order of x; its sum is of no use. The second starts from that order.
+        MergeRows(u, v, order, spare, count);
+        RowSums(u, order, count, a);
+        long pairs = MergeRows(v, u, order, spare, count);
+        RowSums(v, order, count, b);
+        for (int row = 0; row < count; row++)
+            Built(a, b, row, a[row], b[row], 0L, pass);
+        // UGG override: UGG7001
+        // Why: the first accumulator holds 2 P, as after the pass over all pairs.
+        pass[0] = 2L * pairs;
+        Begun(pass, running);
+        Moments(count, running, pass, totals);
+        return true;
+    }
+
+    // Sorts the rows in order by their key with a stable merge sort and returns the sum, over the pairs of rows, of (carried of
+    // the later - carried of the earlier) * |difference of the keys|, earlier and later by the order at the start. That is the
+    // sum of |difference of carried| * |difference of the keys| when the order starts ascending in carried.
+    private static long MergeRows(uint* key, uint* carried, int* order, int* spare, int count)
+    {
+        long sum = 0L;
+        int* from = order;
+        int* to = spare;
+        for (long width = 1L; width < count; width += width)
+        {
+            for (long start = 0L; start < count; start += width + width)
+            {
+                int middle = (int)(start + width < count ? start + width : count);
+                int end = (int)(start + width + width < count ? start + width + width : count);
+                // The count and the sums of carried, key and their product over the left run, and over the rows taken from it.
+                long runCount = middle - start;
+                long runCarried = 0L;
+                long runKey = 0L;
+                long runBoth = 0L;
+                for (int index = (int)start; index < middle; index++)
+                {
+                    int row = from[index];
+                    runCarried += carried[row];
+                    runKey += key[row];
+                    runBoth += (long)carried[row] * key[row];
+                }
+
+                long taken = 0L;
+                long takenCarried = 0L;
+                long takenKey = 0L;
+                long takenBoth = 0L;
+                int left = (int)start;
+                int right = middle;
+                for (int place = (int)start; place < end; place++)
+                {
+                    if (right >= end || (left < middle && key[from[left]] <= key[from[right]]))
+                    {
+                        int row = from[left++];
+                        taken++;
+                        takenCarried += carried[row];
+                        takenKey += key[row];
+                        takenBoth += (long)carried[row] * key[row];
+                        to[place] = row;
+                    }
+                    else
+                    {
+                        int row = from[right++];
+                        long value = carried[row];
+                        long own = key[row];
+                        // The taken rows of the left run have a key at most this row's, the rest a larger one.
+                        // UGG override: UGG7001
+                        // Why: a sum over the taken rows less that over the rest is twice the taken one less the whole run.
+                        sum += (((2L * taken) - runCount) * value * own) - (value * ((2L * takenKey) - runKey)) -
+                               (own * ((2L * takenCarried) - runCarried)) + ((2L * takenBoth) - runBoth);
+                        to[place] = row;
+                    }
+                }
+            }
+
+            int* other = from;
+            from = to;
+            to = other;
+        }
+
+        if (from != order)
+            for (int index = 0; index < count; index++)
+                order[index] = from[index];
+        return sum;
+    }
+
+    // The sum of each row's distances to all rows, from the rows in ascending order of their values.
+    private static void RowSums(uint* values, int* order, int count, uint* sums)
+    {
+        long total = 0L;
+        for (int row = 0; row < count; row++)
+            total += values[row];
+        long before = 0L;
+        for (int place = 0; place < count; place++)
+        {
+            int row = order[place];
+            long value = values[row];
+            sums[row] = (uint)((value * place) - before + (total - before) - (value * (count - place)));
+            before += value;
         }
     }
 
