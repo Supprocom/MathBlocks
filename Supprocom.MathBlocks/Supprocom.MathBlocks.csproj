@@ -33,6 +33,7 @@ Changed: a program reports a type error of its vector operations directly, not i
 Faster: vector, Boolean vector and elementwise operations that follow each other in a program run together over blocks of rows.
 Faster: windows of median, quantile, interquartile range, median absolute deviation, pseudomedian, rank, Spearman correlation, distance correlation and Theil-Sen slope.
 More accurate: sin, cos, tan, sinh, cosh, tanh, asinh, acosh, atanh, logistic, logit, softplus, log1p, pow, the operations that use them, and window-accurate.*. Results can differ from 0.7.5.
+More accurate: window-accurate variance and deviation are now the window's exact variance, rounded once; results differ from 0.7.4 in the last places; windows that 0.7.4 refused as too small or too large have a value now.
 Fixed for very large and very small values: complex.divide, matrix.exponential, geometry.delaunay-graph, transport.energy-distance, weighted mean and variance, covariance, covariance-matrix, linear-slope and linear-intercept.
 Fixed: windows of covariance, linear-slope, linear-intercept, weighted-mean and weighted-population-variance, with and without missing rows, give the operation's own result on that window for very large and very small values too. Until now, CoreCLR and CUDA could differ there.
 Fixed: matrix.frobenius-norm accepts matrices that aren't square.

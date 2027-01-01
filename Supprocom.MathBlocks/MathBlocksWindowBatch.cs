@@ -11,10 +11,10 @@ namespace Supprocom.MathBlocks;
 /// <c>window.vector.arg-minimum@1</c>, <c>window.vector.arg-maximum@1</c>, <c>window.vector.median@1</c> and
 /// <c>window.vector.quantile@1</c>, which give the bits of their source on each window, and the six
 /// <c>window-accurate.*</c> forms: <c>window-accurate.sum@1</c> and <c>window-accurate.mean@1</c>, the exact window
-/// sum and mean correctly rounded, and <c>window-accurate.population-variance@1</c>,
-/// <c>window-accurate.sample-variance@1</c>, <c>window-accurate.population-standard-deviation@1</c> and
-/// <c>window-accurate.sample-standard-deviation@1</c>, within the stated bound of the exact window variance and
-/// deviation.</para>
+/// sum and mean correctly rounded, <c>window-accurate.population-variance@1</c> and
+/// <c>window-accurate.sample-variance@1</c>, the exact window variance rounded once, and
+/// <c>window-accurate.population-standard-deviation@1</c> and <c>window-accurate.sample-standard-deviation@1</c>, within
+/// one unit in the last place of the exact window deviation.</para>
 /// <para>Every result is bit-identical, including its type and invalid state, to evaluating the form's operation
 /// alone with the same inputs. Work that depends only on the series is done once per call.</para>
 /// </remarks>
