@@ -66,4 +66,22 @@ internal static class MathBlockWindowSource
 
     // The number of the first window-masked form in the opcodes, after the sources above.
     internal const int FirstMasked = 59;
+
+    // Whether the source with this number has a window-masked form: the accurate sources and the seven named here have none.
+    public static bool HasMaskedForm(int source)
+    {
+        switch (source)
+        {
+            case DistanceCorrelation:
+            case KendallTauB:
+            case Pseudomedian:
+            case SpearmanCorrelation:
+            case TheilSenSlope:
+            case RecurrenceRate:
+            case FirstPassageIndex:
+                return false;
+            default:
+                return source < AccurateSum;
+        }
+    }
 }
