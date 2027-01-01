@@ -59,7 +59,7 @@ internal static class MathBlockSingleElementary
     // value, which is not negative, with the sign of signSource.
     private static float Signed(float value, float signSource) => FromBits(ToBits(value) | (ToBits(signSource) & SignMask));
 
-    private static float QuietNaN() => FromBits(QuietNaNBits);
+    internal static float QuietNaN() => FromBits(QuietNaNBits);
 
     private static float Infinity() => FromBits(InfinityBits);
 
