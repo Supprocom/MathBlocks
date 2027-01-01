@@ -106,8 +106,8 @@ The byte-order mark makes otherwise valid input noncanonical.
 Malformed UTF-8 is invalid. UTF-16, UTF-32, EBCDIC, and conflicting XML
 encoding declarations are unsupported.
 
-The library leaves caller-owned streams open. An input failure can leave a
-stream at the detected failure position.
+The library leaves caller-owned streams open. After an input failure, a
+stream stands at its end, or past the limit that it exceeded.
 
 ## Import options
 
