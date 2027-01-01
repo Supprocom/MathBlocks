@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Xml;
@@ -1622,24 +1623,32 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
             throw new FormatException(
                 $"A Content MathML number is invalid: text '{text}' is not a {(allowFraction ? "real" : "integer")} number in base {radix} (base attribute '{baseText}').");
         }
-        return RoundDigits(digits, fractionDigits, radix, negative, allowFraction, text, baseText);
+        return RoundDigits(digits, [1], -fractionDigits, radix, negative, allowFraction, text, baseText);
     }
 
+    /// <summary>
+    /// Rounds the exact value numerator / denominator * radix^scale, given as digit sequences, once to a 32-bit float, ties to even.
+    /// A denominator must not be zero.
+    /// </summary>
     private static float RoundDigits(
-        List<int> digits,
-        long fractionDigits,
+        List<int> numerator,
+        List<int> denominator,
+        long scale,
         int radix,
         bool negative,
         bool keepNegativeZero,
         string text,
         string baseText)
     {
-        var start = 0;
-        while (start < digits.Count && digits[start] == 0)
-            start++;
-        if (start == digits.Count)
+        var start = FirstSignificantDigit(numerator);
+        if (start == numerator.Count)
             return negative && keepNegativeZero ? -0f : 0f;
-        var bits = RoundRadixValue(digits, start, digits.Count - start, fractionDigits, radix, text, baseText);
+        var bits = RoundQuotient(numerator, start, denominator, FirstSignificantDigit(denominator), scale, radix);
+        if (bits == SingleInfinityBits)
+        {
+            throw new FormatException(
+                $"A number is invalid: text '{text}' in base {baseText} is too large for a 32-bit float.");
+        }
         return BitConverter.Int32BitsToSingle(negative ? bits | int.MinValue : bits);
     }
 
@@ -1670,7 +1679,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
             magnitude = next < ExponentClamp ? next : ExponentClamp;
         }
         var clamped = exponentNegative ? -magnitude : magnitude;
-        return RoundDigits(digits, fractionDigits - clamped, DecimalRadix, negative, true, shown, DecimalRadix.ToString(CultureInfo.InvariantCulture));
+        return RoundDigits(digits, [1], clamped - fractionDigits, DecimalRadix, negative, true, shown, DecimalRadix.ToString(CultureInfo.InvariantCulture));
     }
 
     private static float ParseRational(string[] parts, int separators)
@@ -1693,15 +1702,10 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
             throw new FormatException(
                 $"A rational number is invalid: the denominator '{denominatorText}' is not an integer (text '{shown}').");
         }
-        var numeratorStart = FirstSignificantDigit(numerator);
-        var denominatorStart = FirstSignificantDigit(denominator);
-        if (denominatorStart == denominator.Count)
+        if (FirstSignificantDigit(denominator) == denominator.Count)
             throw new FormatException($"A rational number is invalid: the denominator is zero (text '{shown}').");
-        if (numeratorStart == numerator.Count)
-            return 0f;
-        var bits = RequireFiniteSingle(
-            RoundQuotient(numerator, numeratorStart, denominator, denominatorStart), shown, DecimalRadix.ToString(CultureInfo.InvariantCulture));
-        return BitConverter.Int32BitsToSingle(numeratorNegative != denominatorNegative ? bits | int.MinValue : bits);
+        var negative = numeratorNegative != denominatorNegative;
+        return RoundDigits(numerator, denominator, 0, DecimalRadix, negative, false, shown, DecimalRadix.ToString(CultureInfo.InvariantCulture));
     }
 
     private static int FirstSignificantDigit(List<int> digits)
@@ -1713,124 +1717,88 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
     }
 
     /// <summary>
-    /// Rounds the quotient of two positive decimal integers. Their leading digits give a lower and an upper bound; when these round
-    /// to different floats, the exact quotient is compared with the half-way point between them.
+    /// Rounds the positive value numerator / denominator * radix^scale. The leading digits give a lower and an upper bound; when
+    /// these round to different floats, the exact value is compared with the half-way point between them. A value that rounds
+    /// beyond the largest float gives the bits of infinity.
     /// </summary>
-    private static int RoundQuotient(List<int> numerator, int numeratorStart, List<int> denominator, int denominatorStart)
+    private static int RoundQuotient(List<int> numerator, int numeratorStart, List<int> denominator, int denominatorStart, long scale, int radix)
     {
         var numeratorLength = numerator.Count - numeratorStart;
         var denominatorLength = denominator.Count - denominatorStart;
         var numeratorCount = Math.Min(numeratorLength, FirstRoundingDigits);
         var denominatorCount = Math.Min(denominatorLength, FirstRoundingDigits);
-        var numeratorHead = new Natural();
-        for (var index = 0; index < numeratorCount; index++)
-            numeratorHead.MultiplyAdd((uint)DecimalRadix, (uint)numerator[numeratorStart + index]);
-        var denominatorHead = new Natural();
-        for (var index = 0; index < denominatorCount; index++)
-            denominatorHead.MultiplyAdd((uint)DecimalRadix, (uint)denominator[denominatorStart + index]);
-        var scale = (long)(numeratorLength - numeratorCount) - (denominatorLength - denominatorCount);
+        var numeratorHead = LeadingValue(numerator, numeratorStart, numeratorCount, radix);
+        var denominatorHead = LeadingValue(denominator, denominatorStart, denominatorCount, radix);
+        var headScale = scale + (numeratorLength - numeratorCount) - (denominatorLength - denominatorCount);
         // A head lies from 2^(length - 1) up to but below 2^length, so their ratio lies within one power of two of this.
-        var headRatio = numeratorHead.BitLength - denominatorHead.BitLength;
-        var scaleLog2 = scale * MathBlockScalar.BinaryLogarithm(DecimalRadix);
+        var headRatio = numeratorHead.GetBitLength() - denominatorHead.GetBitLength();
+        var scaleLog2 = headScale * MathBlockScalar.BinaryLogarithm(radix);
         if (headRatio - 1 + scaleLog2 > CertainOverflowLog2)
             return SingleInfinityBits;
         if (headRatio + 1 + scaleLog2 < CertainUnderflowLog2)
             return 0;
-        var numeratorAbove = numeratorHead.Copy();
-        if (numeratorLength > numeratorCount)
-            numeratorAbove.MultiplyAdd(1, 1);
-        var denominatorAbove = denominatorHead.Copy();
-        if (denominatorLength > denominatorCount)
-            denominatorAbove.MultiplyAdd(1, 1);
-        if (scale > 0)
-        {
-            numeratorHead.MultiplyByPower(DecimalRadix, (int)scale);
-            numeratorAbove.MultiplyByPower(DecimalRadix, (int)scale);
-        }
-        else
-        {
-            denominatorHead.MultiplyByPower(DecimalRadix, (int)-scale);
-            denominatorAbove.MultiplyByPower(DecimalRadix, (int)-scale);
-        }
-        var low = RoundRatio(numeratorHead, denominatorAbove);
-        var high = RoundRatio(numeratorAbove, denominatorHead);
+        // Past the two cut-offs the scale of the heads is small, whatever the text holds.
+        var power = BigInteger.Pow(radix, (int)Math.Abs(headScale));
+        var up = headScale > 0 ? power : BigInteger.One;
+        var down = headScale < 0 ? power : BigInteger.One;
+        var low = RoundRatio(numeratorHead * up, (denominatorHead + (denominatorLength > denominatorCount ? 1 : 0)) * down);
+        var high = RoundRatio((numeratorHead + (numeratorLength > numeratorCount ? 1 : 0)) * up, denominatorHead * down);
+        // The exact value lies between the two bounds, which are so close that unequal results are neighbouring floats.
         if (low == high)
             return low;
-        var sign = CompareQuotientWithHalfway(numerator, numeratorStart, denominator, denominatorStart, low);
-        if (sign != 0)
-            return sign > 0 ? low + 1 : low;
-        return (low & 1) == 0 ? low : low + 1;
+        var sign = CompareWithHalfway(numerator, numeratorStart, denominator, denominatorStart, scale, radix, low);
+        return sign > 0 || (sign == 0 && (low & 1) != 0) ? low + 1 : low;
+    }
+
+    private static BigInteger LeadingValue(List<int> digits, int start, int count, int radix)
+    {
+        var value = BigInteger.Zero;
+        for (var index = 0; index < count; index++)
+            value = (value * radix) + digits[start + index];
+        return value;
     }
 
     /// <summary>
-    /// Gets the sign of numerator / denominator minus the half-way point above the float <paramref name="low"/>. The difference of the
-    /// cross products is built from the leading digits on and is decided as soon as the digits still unread cannot change its sign,
-    /// so it stays bounded.
+    /// Gets the sign of numerator / denominator * radix^scale minus the half-way point above the float <paramref name="low"/>. The
+    /// difference of the cross products is built from the leading digits on and is decided as soon as the digits still unread
+    /// cannot change its sign, so it stays bounded.
     /// </summary>
-    private static int CompareQuotientWithHalfway(
+    private static int CompareWithHalfway(
         List<int> numerator,
         int numeratorStart,
         List<int> denominator,
         int denominatorStart,
+        long scale,
+        int radix,
         int low)
-    {
-        var (halfway, unit) = HalfwayAbove(low);
-        var length = Math.Max(numerator.Count - numeratorStart, denominator.Count - denominatorStart);
-        var numeratorOffset = numerator.Count - length;
-        var denominatorOffset = denominator.Count - length;
-        // The difference so far is its magnitude and its sign; the other number holds what is taken from it or given to it.
-        var magnitude = new Natural();
-        var other = new Natural();
-        var negative = false;
-        for (var index = 0; index < length; index++)
-        {
-            // The shorter number has leading zeros here.
-            var above = numeratorOffset + index >= numeratorStart ? numerator[numeratorOffset + index] : 0;
-            var below = denominatorOffset + index >= denominatorStart ? denominator[denominatorOffset + index] : 0;
-            magnitude.MultiplyAdd((uint)DecimalRadix, 0);
-            other.Clear();
-            // difference * radix + above * unit - below * halfway, as one gain and one loss
-            magnitude.AddMultiple(negative ? halfway : unit, (uint)(negative ? below : above));
-            other.AddMultiple(negative ? unit : halfway, (uint)(negative ? above : below));
-            if (magnitude.Compare(other) >= 0)
-            {
-                _ = magnitude.TrySubtract(other, 1);
-            }
-            else
-            {
-                _ = other.TrySubtract(magnitude, 1);
-                (magnitude, other) = (other, magnitude);
-                negative = !negative;
-            }
-            if (magnitude.IsZero)
-                negative = false;
-            else if (!negative && magnitude.Compare(halfway) >= 0)
-                return 1;
-            else if (negative && magnitude.Compare(unit) >= 0)
-                return -1;
-        }
-        if (magnitude.IsZero)
-            return 0;
-        return negative ? -1 : 1;
-    }
-
-    /// <summary>Gets the half-way point between the float <paramref name="low"/> and the next one as a fraction.</summary>
-    private static (Natural Numerator, Natural Denominator) HalfwayAbove(int low)
     {
         var field = low >> MathBlockBits32.ExponentShift;
         var mantissa = field == 0 ? low : (low & (int)MathBlockBits32.MantissaMask) | (int)MathBlockBits32.ImplicitBit;
         // The half-way point is (2 * mantissa + 1) * 2^exponent.
         var exponent = Math.Max(field, MathBlockBits32.SmallestNormalField) - (MathBlockBits32.Bias + MathBlockBits32.ExponentShift + 1);
-        var numerator = new Natural();
-        numerator.MultiplyAdd(0, (uint)((2 * mantissa) + 1));
-        var denominator = new Natural();
-        denominator.MultiplyAdd(0, 1);
-        if (exponent >= 0)
-            numerator.ShiftLeft(exponent);
-        else
-            denominator.ShiftLeft(-exponent);
-        return (numerator, denominator);
+        var halfway = (BigInteger)((2 * mantissa) + 1) << Math.Max(exponent, 0);
+        var unit = BigInteger.One << Math.Max(-exponent, 0);
+        // The scale is a run of zeros after the numerator if it is positive and after the denominator if it is negative.
+        var numeratorLength = numerator.Count - numeratorStart + Math.Max(scale, 0);
+        var denominatorLength = denominator.Count - denominatorStart + Math.Max(-scale, 0);
+        var length = Math.Max(numeratorLength, denominatorLength);
+        var difference = BigInteger.Zero;
+        for (var index = 0L; index < length; index++)
+        {
+            // The shorter number has leading zeros here.
+            var above = DigitAt(numerator, numeratorStart, index - (length - numeratorLength));
+            var below = DigitAt(denominator, denominatorStart, index - (length - denominatorLength));
+            difference = (difference * radix) + (above * unit) - (below * halfway);
+            if (difference >= halfway)
+                return 1;
+            if (difference <= -unit)
+                return -1;
+        }
+        return difference.Sign;
     }
+
+    private static int DigitAt(List<int> digits, int start, long place) =>
+        place >= 0 && place < digits.Count - start ? digits[start + (int)place] : 0;
 
     /// <summary>
     /// Reads an OpenMath integer as the OpenMath schema writes it: an optional minus sign, then decimal digits or x and hexadecimal digits
@@ -1871,7 +1839,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         try
         {
             var radix = hexadecimal ? HexadecimalRadix : DecimalRadix;
-            return RoundDigits(digits, 0, radix, negative, false, text, radix.ToString(CultureInfo.InvariantCulture));
+            return RoundDigits(digits, [1], 0, radix, negative, false, text, radix.ToString(CultureInfo.InvariantCulture));
         }
         catch (FormatException exception)
         {
@@ -1879,298 +1847,27 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         }
     }
 
-    private static int RoundRadixValue(
-        List<int> digits,
-        int start,
-        int significant,
-        long fractionDigits,
-        int radix,
-        string text,
-        string baseText)
-    {
-        // fractionDigits holds an e-notation exponent too, so it and the scale are longs; past the two cut-offs both fit an int.
-        // The value is M * radix^(-fractionDigits), M being the significant digits. Rounding is monotonic, so when the lower and the
-        // upper bound given by the leading digits round to the same float, every longer text rounds to it too; otherwise the text
-        // is compared with the half-way point between the two floats.
-        var log2Radix = MathBlockScalar.BinaryLogarithm(radix);
-        var count = Math.Min(significant, FirstRoundingDigits);
-        var tail = significant - count;
-        var head = new Natural();
-        for (var index = 0; index < count; index++)
-            head.MultiplyAdd((uint)radix, (uint)digits[start + index]);
-        var scale = tail - fractionDigits;
-        // The head lies from 2^(length - 1) up to but below 2^length, and the head plus one is at most 2^length.
-        var headLength = head.BitLength;
-        var lowEstimate = headLength - 1 + (scale * log2Radix);
-        var highEstimate = headLength + (scale * log2Radix);
-        if (lowEstimate > CertainOverflowLog2)
-        {
-            throw new FormatException(
-                $"A number is invalid: text '{text}' in base {baseText} is too large for a 32-bit float.");
-        }
-        if (highEstimate < CertainUnderflowLog2)
-            return 0;
-        var denominator = new Natural();
-        denominator.MultiplyAdd(0, 1);
-        if (tail == 0)
-        {
-            if (fractionDigits >= 0)
-                denominator.MultiplyByPower(radix, (int)fractionDigits);
-            else
-                head.MultiplyByPower(radix, (int)-fractionDigits);
-            return RequireFiniteSingle(RoundRatio(head, denominator), text, baseText);
-        }
-        var above = head.Copy();
-        above.MultiplyAdd(1, 1);
-        if (scale >= 0)
-        {
-            head.MultiplyByPower(radix, (int)scale);
-            above.MultiplyByPower(radix, (int)scale);
-        }
-        else
-        {
-            denominator.MultiplyByPower(radix, (int)-scale);
-        }
-        var low = RoundRatio(head, denominator);
-        var high = RoundRatio(above, denominator);
-        // The exact value lies between the two bounds, which are so close that unequal results are neighbouring floats.
-        var bits = low == high
-            ? low
-            : RoundAtHalfway(digits, start, significant, (int)(significant - 1 - fractionDigits), radix, low);
-        return RequireFiniteSingle(bits, text, baseText);
-    }
-
-    /// <summary>
-    /// Rounds digits to the float <paramref name="low"/> or its upper neighbour. The digits of the half-way point between them come
-    /// from a long division whose remainder stays below its divisor, so the text is read once with numbers of bounded size.
-    /// </summary>
-    private static int RoundAtHalfway(List<int> digits, int start, int significant, int leadingPlace, int radix, int low)
-    {
-        var (remainder, divisor) = HalfwayAbove(low);
-        // Divided by radix^(leadingPlace + 1), so that its digits line up with the text's digits.
-        if (leadingPlace >= 0)
-            divisor.MultiplyByPower(radix, leadingPlace + 1);
-        else
-            remainder.MultiplyByPower(radix, -(leadingPlace + 1));
-        if (remainder.Compare(divisor) >= 0)
-            return low;
-        for (var index = 0; index < significant; index++)
-        {
-            // The next digit of the half-way point is the quotient of remainder * radix by the divisor; it is not formed.
-            remainder.MultiplyAdd((uint)radix, 0);
-            if (!remainder.TrySubtract(divisor, (uint)digits[start + index]))
-                return low + 1;
-            if (remainder.Compare(divisor) >= 0)
-                return low;
-        }
-        // Every digit of the text agrees, and the digits it does not have are zeros.
-        if (!remainder.IsZero)
-            return low;
-        return (low & 1) == 0 ? low : low + 1;
-    }
-
     // UGG override: UGG7001
     // Why: the IEEE single bit pattern of infinity.
     private const int SingleInfinityBits = 0x7F800000;
 
-    private static int RequireFiniteSingle(int bits, string text, string baseText)
-    {
-        if (bits == SingleInfinityBits)
-        {
-            throw new FormatException(
-                $"A number is invalid: text '{text}' in base {baseText} is too large for a 32-bit float.");
-        }
-        return bits;
-    }
-
     /// <summary>Rounds the positive ratio to a 32-bit float, ties to even, and returns the bit pattern without sign; a value that rounds beyond the largest float gives the bits of infinity.</summary>
-    private static int RoundRatio(Natural numerator, Natural denominator)
+    private static int RoundRatio(BigInteger numerator, BigInteger denominator)
     {
-        if (numerator.IsZero)
-            return 0;
-        var exponent = numerator.BitLength - denominator.BitLength;
-        var remainder = numerator.Copy();
-        var divisor = denominator.Copy();
-        if (exponent >= 0)
-            divisor.ShiftLeft(exponent);
-        else
-            remainder.ShiftLeft(-exponent);
-        if (remainder.Compare(divisor) < 0)
-        {
+        var exponent = (int)(numerator.GetBitLength() - denominator.GetBitLength());
+        if (numerator << Math.Max(-exponent, 0) < denominator << Math.Max(exponent, 0))
             exponent--;
-            remainder.ShiftLeft(1);
-        }
-        // The ratio is (remainder / divisor) * 2^exponent, with remainder / divisor in [1, 2).
+        // The ratio lies from 2^exponent up to but below 2^(exponent + 1); subnormal floats share the smallest normal exponent.
         var unitExponent = Math.Max(exponent, MathBlockBits32.SmallestNormalField - MathBlockBits32.Bias);
-        var steps = exponent - unitExponent + MathBlockBits32.ExponentShift;
-        if (steps < -MathBlockSampleSizes.Single)
-            return 0;
-        var significand = 0L;
-        // Each step gives one bit and leaves twice what is left, so that what remains is compared with the divisor for the half.
-        for (var step = 0; step <= steps; step++)
-        {
-            significand <<= 1;
-            if (remainder.Compare(divisor) >= 0)
-            {
-                _ = remainder.TrySubtract(divisor, 1);
-                significand |= 1;
-            }
-            remainder.ShiftLeft(1);
-        }
-        var comparison = remainder.Compare(divisor);
-        if (comparison > 0 || (comparison == 0 && (significand & 1) != 0))
+        var shift = MathBlockBits32.ExponentShift - unitExponent;
+        var divisor = denominator << Math.Max(-shift, 0);
+        var significand = BigInteger.DivRem(numerator << Math.Max(shift, 0), divisor, out var remainder);
+        var comparison = (remainder << 1).CompareTo(divisor);
+        if (comparison > 0 || (comparison == 0 && !significand.IsEven))
             significand++;
-        if (significand >= ((long)MathBlockSampleSizes.Single << (MathBlockBits32.ExponentShift + MathBlockSampleSizes.Single)))
-        {
-            significand >>= 1;
-            unitExponent++;
-        }
-        if (unitExponent > MathBlockBits32.Bias)
-            return SingleInfinityBits;
-        return significand < ((long)MathBlockSampleSizes.Single << MathBlockBits32.ExponentShift)
-            ? (int)significand
-            : ((unitExponent + MathBlockBits32.Bias) << MathBlockBits32.ExponentShift) | (int)(significand - ((long)MathBlockSampleSizes.Single << MathBlockBits32.ExponentShift));
-    }
-
-    /// <summary>A natural number of any length, with the few operations that reading a number in a base needs.</summary>
-    private sealed class Natural
-    {
-        // Little endian; the limbs from the length on hold nothing, and the top limb below the length is not zero.
-        private uint[] _limbs = new uint[MathBlockCollectionPrimitives.InitialCapacity];
-        private int _length;
-
-        public bool IsZero => _length == 0;
-
-        public int BitLength
-        {
-            get
-            {
-                if (_length == 0)
-                    return 0;
-                var bits = 0;
-                for (var top = _limbs[_length - 1]; top != 0; top >>= MathBlockSampleSizes.Single)
-                    bits++;
-                return ((_length - 1) * 32) + bits;
-            }
-        }
-
-        public Natural Copy()
-        {
-            var copy = new Natural { _limbs = new uint[_limbs.Length], _length = _length };
-            _limbs.AsSpan(0, _length).CopyTo(copy._limbs);
-            return copy;
-        }
-
-        public void MultiplyAdd(uint multiplier, uint addend)
-        {
-            ulong carry = addend;
-            for (var index = 0; index < _length; index++)
-            {
-                var value = ((ulong)_limbs[index] * multiplier) + carry;
-                _limbs[index] = unchecked((uint)value);
-                carry = value >> 32;
-            }
-            if (carry != 0)
-            {
-                Reserve(_length + 1);
-                _limbs[_length++] = (uint)carry;
-            }
-            Trim();
-        }
-
-        public void MultiplyByPower(int radix, int exponent)
-        {
-            for (var index = 0; index < exponent; index++)
-                MultiplyAdd((uint)radix, 0);
-        }
-
-        public void Clear() => _length = 0;
-
-        public void AddMultiple(Natural other, uint multiplier)
-        {
-            var length = Math.Max(_length, other._length) + 2;
-            Reserve(length);
-            _limbs.AsSpan(_length, length - _length).Clear();
-            ulong carry = 0;
-            for (var index = 0; index < length; index++)
-            {
-                var value = _limbs[index] + carry;
-                if (index < other._length)
-                    value += (ulong)other._limbs[index] * multiplier;
-                _limbs[index] = unchecked((uint)value);
-                carry = value >> 32;
-            }
-            _length = length;
-            Trim();
-        }
-
-        public void ShiftLeft(int bits)
-        {
-            var words = bits / 32;
-            var rest = bits % 32;
-            var length = _length + words + 1;
-            Reserve(length);
-            _limbs[length - 1] = 0;
-            for (var index = _length - 1; index >= 0; index--)
-            {
-                var value = (ulong)_limbs[index] << rest;
-                _limbs[index + words + 1] |= (uint)(value >> 32);
-                _limbs[index + words] = unchecked((uint)value);
-            }
-            _limbs.AsSpan(0, words).Clear();
-            _length = length;
-            Trim();
-        }
-
-        public int Compare(Natural other)
-        {
-            if (_length != other._length)
-                return _length < other._length ? -1 : 1;
-            for (var index = _length - 1; index >= 0; index--)
-            {
-                if (_limbs[index] != other._limbs[index])
-                    return _limbs[index] < other._limbs[index] ? -1 : 1;
-            }
-            return 0;
-        }
-
-        /// <summary>Subtracts a small multiple of another number. False when the result would be negative; this number then holds nothing of use.</summary>
-        public bool TrySubtract(Natural other, uint multiplier)
-        {
-            if (multiplier == 0)
-                return true;
-            if (other._length > _length)
-                return false;
-            ulong carry = 0;
-            long borrow = 0;
-            for (var index = 0; index < _length; index++)
-            {
-                var product = carry;
-                if (index < other._length)
-                    product += (ulong)other._limbs[index] * multiplier;
-                carry = product >> 32;
-                var difference = (long)_limbs[index] - unchecked((uint)product) - borrow;
-                _limbs[index] = unchecked((uint)difference);
-                borrow = difference < 0 ? 1 : 0;
-            }
-            Trim();
-            return carry == 0 && borrow == 0;
-        }
-
-        private void Reserve(int length)
-        {
-            if (length <= _limbs.Length)
-                return;
-            var larger = new uint[Math.Max(length, _limbs.Length * 2)];
-            _limbs.AsSpan(0, _length).CopyTo(larger);
-            _limbs = larger;
-        }
-
-        private void Trim()
-        {
-            while (_length > 0 && _limbs[_length - 1] == 0)
-                _length--;
-        }
+        // The implicit bit of a normal significand, and a carry out of the rounding, add into the exponent field.
+        var bits = ((long)(unitExponent + MathBlockBits32.Bias - MathBlockBits32.SmallestNormalField) << MathBlockBits32.ExponentShift) + (long)significand;
+        return (int)Math.Min(bits, SingleInfinityBits);
     }
 
     private static float ParseFormulaArbitraryInteger(string text, string message)
