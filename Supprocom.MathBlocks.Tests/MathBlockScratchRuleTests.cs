@@ -128,16 +128,8 @@ public sealed partial class MathBlockScratchRuleTests
         foreach (var (identity, _, _) in OperationsThatPlanScratch())
         {
             var operation = MathBlockCatalog.Standard.Operations.Single(item => item.Identity == identity);
-            var variants = MathBlockInvalidStateTests.Variants(operation);
-            // One row above the largest subset size, which the assignment refuses.
-            if (identity == "transport.minimum-assignment@1")
-            {
-                var size = MathBlockDomainOptions.Default.MaximumExplicitSubsetSize + 1;
-                variants = variants.Prepend([MathBlockValue.Matrix(new MathBlockMatrix(size, size, new float[size * size]))]);
-            }
-
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var inputs in variants)
+            foreach (var inputs in MathBlockInvalidStateTests.Variants(operation))
             {
                 var sizes = string.Join(' ', inputs.Select(SizeOf));
                 if (seen.Contains(sizes) || !inputs.All(input => input.IsValid))
@@ -145,9 +137,7 @@ public sealed partial class MathBlockScratchRuleTests
                 MathBlockProgram program;
                 try
                 {
-                    var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-                    var nodes = inputs.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
-                    program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
+                    program = ProgramOf(operation, inputs);
                 }
                 catch (Exception exception) when (exception is InvalidOperationException or ArgumentException)
                 {
@@ -157,29 +147,87 @@ public sealed partial class MathBlockScratchRuleTests
                 if (operation.Evaluate(inputs).IsValid)
                     continue;
                 _ = seen.Add(sizes);
-                launches++;
-                try
-                {
-                    var run = MathBlockCudaHarness.Run(program, Named(inputs), scratchGuardBytes: GuardBytes);
-                    if (run.Outputs["result"].IsValid)
-                        failures.Add($"{identity} ({sizes}): valid on CUDA");
-                    if (run.NodesThatWrotePastTheirScratch.Count != 0)
-                        failures.Add($"{identity} ({sizes}): a guard changed");
-                }
                 // A size that is not a nonnegative integer is refused by the planner itself, before anything is launched.
-                catch (InvalidOperationException exception) when (!exception.Message.Contains("is not a nonnegative integer", StringComparison.Ordinal))
-                {
-                    failures.Add($"{identity} ({sizes}): {exception.Message}");
-                }
-                catch (InvalidOperationException)
-                {
-                    launches--;
-                }
+                if (ExpectInvalid(identity, program, inputs, failures))
+                    launches++;
             }
         }
 
         Assert.NotEqual(0, launches);
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    /// <summary>
+    /// Verifies one input with each kind of wrong parameter, and one row above the largest subset size, gives an invalid value as CoreCLR does and
+    /// no exception.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void CUDAEachWrongParameterGivesAnInvalidValue()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var size = MathBlockDomainOptions.Default.MaximumExplicitSubsetSize + 1;
+        var large = MathBlockValue.Matrix(new MathBlockMatrix(size, size, new float[size * size]));
+        var three = MathBlockValue.Vector([1f, 2f, 3f]);
+        var pair = MathBlockValue.Vector([1f, 2f]);
+        var two = MathBlockValue.Scalar(2f);
+        (string Identity, MathBlockValue[] Inputs)[] cases =
+        [
+            ("vector.quantile@1", [three, MathBlockValue.Scalar(1.5f)]),
+            ("sequence.rolling-maximum@1", [three, MathBlockValue.Scalar(0f)]),
+            ("sequence.rolling-maximum@1", [three, MathBlockValue.Scalar(4f)]),
+            ("sequence.rolling-minimum@1", [three, MathBlockValue.Scalar(0f)]),
+            ("sequence.rolling-minimum@1", [three, MathBlockValue.Scalar(4f)]),
+            ("matrix.schur-complement@1", [MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [2f, 0f, 0f, 2f])), two]),
+            ("information.conditional-mutual-information@1", [MathBlockValue.Vector([0.25f, 0.25f, 0.25f, 0.25f]), two, two, two]),
+            ("graph.undirected-shortest-paths@1",
+                [MathBlockValue.Graph(new MathBlockGraph(3, [new MathBlockGraphEdge(0, 1, 1f)])), MathBlockValue.Scalar(3f)]),
+            ("polynomial.elementary-symmetric@1", [three, MathBlockValue.Scalar(4f)]),
+            ("transport.uniform-wasserstein@1", [pair, pair, MathBlockValue.Scalar(0.5f)]),
+            ("matrix.principal-minors@1", [large]),
+            ("transport.minimum-assignment@1", [large])
+        ];
+
+        var failures = new List<string>();
+        foreach (var (identity, inputs) in cases)
+        {
+            var operation = MathBlockCatalog.Standard.Operations.Single(item => item.Identity == identity);
+            Assert.False(operation.Evaluate(inputs).IsValid, $"{identity}: valid on CoreCLR");
+            Assert.True(ExpectInvalid(identity, ProgramOf(operation, inputs), inputs, failures), $"{identity}: not launched");
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    private static MathBlockProgram ProgramOf(MathBlockOperation operation, MathBlockValue[] inputs)
+    {
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var nodes = inputs.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
+        return builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
+    }
+
+    // Runs refused inputs on the card and records any difference from an invalid value; false when the planner refuses a size before the launch.
+    private static bool ExpectInvalid(string identity, MathBlockProgram program, MathBlockValue[] inputs, List<string> failures)
+    {
+        var sizes = string.Join(' ', inputs.Select(SizeOf));
+        try
+        {
+            var run = MathBlockCudaHarness.Run(program, Named(inputs), scratchGuardBytes: GuardBytes);
+            if (run.Outputs["result"].IsValid)
+                failures.Add($"{identity} ({sizes}): valid on CUDA");
+            if (run.NodesThatWrotePastTheirScratch.Count != 0)
+                failures.Add($"{identity} ({sizes}): a guard changed");
+        }
+        catch (InvalidOperationException exception) when (exception.Message.Contains("is not a nonnegative integer", StringComparison.Ordinal))
+        {
+            return false;
+        }
+        catch (InvalidOperationException exception)
+        {
+            failures.Add($"{identity} ({sizes}): {exception.Message}");
+        }
+
+        return true;
     }
 
     // The size of a list or a matrix, or the single value itself.

@@ -162,9 +162,6 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* first = input_count > 0 ? slots[0] : null;
         MathBlockSlot* second = input_count > 1 ? slots[1] : null;
         MathBlockSlot* third = input_count > 2 ? slots[2] : null;
-        // The assignment above the largest subset size is planned without scratch: its kernel refuses it before it reads any.
-        if (family == 9 && opcode == 3 && first != null && first->rows > mathblocks_limit_explicit_subset_size())
-            return true;
         long units = Supprocom.MathBlocks.MathBlockScratchRequirement.Units(
             family,
             opcode,
@@ -172,7 +169,8 @@ internal static unsafe class DeviceDispatchModule
             second == null ? 0 : second->count,
             third == null ? 0 : third->count,
             first == null ? 0 : first->rows,
-            first == null ? 0 : first->columns);
+            first == null ? 0 : first->columns,
+            mathblocks_limit_explicit_subset_size());
         bool fits = units <= output->scratch_bytes / 8;
         if (!fits && Cuda.ThreadIdx.X == 0)
         {

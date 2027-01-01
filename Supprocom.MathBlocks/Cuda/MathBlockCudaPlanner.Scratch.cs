@@ -4,34 +4,8 @@ namespace Supprocom.MathBlocks.Cuda;
 internal static partial class MathBlockCudaPlanner
 {
     // The scratch an operation node needs. An always-invalid node gets what the size rule asks for its shapes, so the dispatcher lets its kernel
-    // refuse them. It gets 0 where no size is given: for the windows and rolling order statistics, and for a shape outside the domain of its scratch
-    // rule, which also makes the node always invalid.
-    internal static int ResolveScratchBytesOrMarkInvalid(
-        MathBlockProgramNode node,
-        IReadOnlyList<MathBlockProgramNode> nodes,
-        MathBlockCudaPayloadLayout payloadLayout,
-        int blockSize,
-        MathBlockDomainOptions domainOptions)
-    {
-        if (payloadLayout.AlwaysInvalid[node.Index] && node.Kind == MathBlockProgramNodeKind.Operation &&
-            (WindowCudaBlockCatalog.IsWindowIdentity(node.OperationIdentity) ||
-             string.Equals(node.OperationIdentity, "sequence.rolling-median@1", StringComparison.Ordinal) ||
-             string.Equals(node.OperationIdentity, "sequence.rolling-quantile@1", StringComparison.Ordinal)))
-        {
-            return 0;
-        }
-        try
-        {
-            return ResolveScratchBytes(node, nodes, payloadLayout, blockSize, domainOptions);
-        }
-        catch (StaticDomainException)
-        {
-            payloadLayout.AlwaysInvalid[node.Index] = true;
-            return 0;
-        }
-    }
-
-    private static int ResolveScratchBytes(
+    // refuse them; the windows and rolling order statistics, which the rule does not size, get 0.
+    internal static int ResolveScratchBytes(
         MathBlockProgramNode node,
         IReadOnlyList<MathBlockProgramNode> nodes,
         MathBlockCudaPayloadLayout payloadLayout,
@@ -40,6 +14,13 @@ internal static partial class MathBlockCudaPlanner
     {
         if (node.Kind != MathBlockProgramNodeKind.Operation)
             return 0;
+        if (payloadLayout.AlwaysInvalid[node.Index] &&
+            (WindowCudaBlockCatalog.IsWindowIdentity(node.OperationIdentity) ||
+             string.Equals(node.OperationIdentity, "sequence.rolling-median@1", StringComparison.Ordinal) ||
+             string.Equals(node.OperationIdentity, "sequence.rolling-quantile@1", StringComparison.Ordinal)))
+        {
+            return 0;
+        }
         if (WindowCudaBlockCatalog.IsWindowIdentity(node.OperationIdentity))
             return ResolveWindowScratchBytes(node, payloadLayout, blockSize, domainOptions.Precision);
         var inputTypes = new MathBlockType[node.Inputs.Count];
@@ -111,9 +92,6 @@ internal static partial class MathBlockCudaPlanner
             throw new InvalidOperationException($"CUDA scratch row authority is unavailable for '{identity}'.");
         if (columns < 0 && UnitsDependOn(operation, ScratchArgument.Columns))
             throw new InvalidOperationException($"CUDA scratch column authority is unavailable for '{identity}'.");
-        // The assignment's size is part of the operation domain.
-        if (string.Equals(identity, "transport.minimum-assignment@1", StringComparison.Ordinal) && rows > domainOptions.MaximumExplicitSubsetSize)
-            throw new StaticDomainException("CUDA assignment shape is outside the operation domain.");
         var unitCount = MathBlockScratchRequirement.Units(
             (int)operation.Family,
             operation.Opcode,
@@ -121,7 +99,8 @@ internal static partial class MathBlockCudaPlanner
             secondCount,
             thirdCount,
             Math.Max(rows, 0L),
-            Math.Max(columns, 0L));
+            Math.Max(columns, 0L),
+            domainOptions.MaximumExplicitSubsetSize);
         return unitCount == 0 ? 0 : ToScratchBytes(operation, unitCount, inputTypes[0].Kind, firstCount, rows);
     }
 
@@ -148,7 +127,8 @@ internal static partial class MathBlockCudaPlanner
                 Size(ScratchArgument.SecondCount),
                 Size(ScratchArgument.ThirdCount),
                 Size(ScratchArgument.Rows),
-                Size(ScratchArgument.Columns));
+                Size(ScratchArgument.Columns),
+                int.MaxValue);
         }
 
         return At(MathBlockSampleSizes.Single) != At(MathBlockSampleSizes.Pair);
@@ -172,7 +152,7 @@ internal static partial class MathBlockCudaPlanner
         }
 
         long Units(long rows) => MathBlockScratchRequirement.Units(
-            (int)operation.Family, operation.Opcode, byCount ? rows : 0L, 0L, 0L, byRows ? rows : 0L, 0L);
+            (int)operation.Family, operation.Opcode, byCount ? rows : 0L, 0L, 0L, byRows ? rows : 0L, 0L, int.MaxValue);
         long low = 1;
         long high = int.MaxValue;
         while (low < high)

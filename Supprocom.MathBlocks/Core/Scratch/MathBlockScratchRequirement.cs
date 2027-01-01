@@ -5,17 +5,19 @@ namespace Supprocom.MathBlocks;
 // source serves CoreCLR and the device (the generator translates this file with the dispatcher).
 //
 // The unit is eight bytes, whatever the precision: the kernels keep 64-bit keys, edge descriptors, integers and values in the scratch, and none
-// of these is larger than the unit its count is written for. The result is monotone in every argument, so a plan made from capacities covers
-// every run whose counts are within them.
+// of these is larger than the unit its count is written for. The result is monotone in every size up to the largest subset size, so a
+// plan made from capacities covers every run whose counts are within them. Above it the operations that work through the subsets of their rows
+// refuse their input before they touch the scratch, and need none.
 //
 // Family and opcode are those of MathBlockCudaDeviceModule.GetOperation. firstCount, secondCount and thirdCount are the element counts of the
-// first three inputs; rows and columns are those of the first input. An operation that is not listed needs none. The comment above a case names the
-// operation of each of its opcodes, and a test compares them with the device module.
+// first three inputs; rows and columns are those of the first input; largestSubsetSize is that of the domain options. An operation that is not
+// listed needs none. The comment above a case names the operation of each of its opcodes, and a test compares them with the device module.
 internal static class MathBlockScratchRequirement
 {
     // UGG override: UGG7001
     // Why: the cases are the device families and their opcodes, and the factors are the layouts of the kernels that use the memory.
-    internal static long Units(int family, int opcode, long firstCount, long secondCount, long thirdCount, long rows, long columns)
+    internal static long Units(int family, int opcode, long firstCount, long secondCount, long thirdCount, long rows, long columns,
+        long largestSubsetSize)
     {
         // Advanced
         if (family == 0)
@@ -98,9 +100,11 @@ internal static class MathBlockScratchRequirement
                 return firstCount + rows * 2L;
             // 28 matrix.integer-power@1
             // 32 matrix.is-totally-nonnegative@1
-            // 37 matrix.principal-minors@1
-            if (opcode == 28 || opcode == 32 || opcode == 37)
+            if (opcode == 28 || opcode == 32)
                 return firstCount * 2L;
+            // 37 matrix.principal-minors@1
+            if (opcode == 37)
+                return rows > largestSubsetSize ? 0L : firstCount * 2L;
             // 27 matrix.exponential@1
             // 34 matrix.maximal-minors@1
             if (opcode == 27 || opcode == 34)
@@ -198,7 +202,11 @@ internal static class MathBlockScratchRequirement
             // Two units per subset of the rows; a shape beyond the shift cannot be allocated.
             // 3 transport.minimum-assignment@1
             if (opcode == 3)
+            {
+                if (rows > largestSubsetSize)
+                    return 0L;
                 return rows < 62L ? 2L << (int)rows : 9223372036854775807L;
+            }
             // 6 transport.sinkhorn-coupling@1
             if (opcode == 6)
                 return firstCount + rows + columns;
