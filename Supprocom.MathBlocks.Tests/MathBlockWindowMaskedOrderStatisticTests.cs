@@ -86,6 +86,85 @@ public sealed class MathBlockWindowMaskedOrderStatisticTests
         AssertRows("statistics.median-absolute-deviation", clean, vector, presence, 0.5f, 4, 0, "median below zero");
     }
 
+    /// <summary>
+    /// Verifies every row of the median absolute deviation against its definition, the window sorted and then its distances
+    /// from the median sorted, while the window slides: noise, a trend, steps, few levels, a constant, both zeros with
+    /// subnormal values, values near the largest and infinities, with every slot present and with changing members.
+    /// </summary>
+    [Fact]
+    public void TheSlidDeviationHasTheBitsOfItsDefinition()
+    {
+        const string source = "statistics.median-absolute-deviation";
+        foreach (var width in new[] { 1, 2, 3, 4, 5, 12, 13, 89, 256 })
+        {
+            for (var kind = 0; kind < 8; kind++)
+            {
+                foreach (var changing in new[] { false, true })
+                {
+                    var random = new Random((31 * width) + kind);
+                    var owned = new float[Count];
+                    var vector = MathBlockValue.VectorOwned(owned, default);
+                    for (var slot = 0; slot < Count; slot++)
+                        owned[slot] = SlidValue(kind, slot, random);
+                    var presence = new bool[Count];
+                    for (var slot = 0; slot < Count; slot++)
+                        presence[slot] = !changing || random.Next(5) != 0;
+                    var inputs = MaskedInputs(source, [vector], presence, width, width - 1, Fill, true);
+                    var actual = MaskedForm(source).Evaluate(inputs).AsVector();
+                    var valid = MaskedValidity(source)
+                        .Evaluate(MaskedInputs(source, [vector], presence, width, width - 1, Fill, false))
+                        .AsBooleanVector();
+                    for (var row = 0; row < actual.Length; row++)
+                    {
+                        var expected = row >= width - 1 && presence[row]
+                            ? Deviation(owned, presence, row - width + 1, width)
+                            : float.NaN;
+                        var finite = float.IsFinite(expected);
+                        Assert.True(
+                            BitsEqual(finite ? expected : Fill, actual[row]) && finite == valid[row],
+                            $"w={width} kind {kind} changing {changing} row {row}: {actual[row]}, expected {expected}");
+                    }
+                }
+            }
+        }
+    }
+
+    private static float SlidValue(int kind, int slot, Random random)
+    {
+        var noise = (random.NextSingle() * 2f) - 1f;
+        return kind switch
+        {
+            0 => noise,
+            1 => (slot * 0.01f) + (noise * 0.05f),
+            2 => slot / 37 % 5,
+            3 => random.Next(4) - 1,
+            4 => 3.5f,
+            5 => random.Next(3) == 0 ? noise : random.Next(2) == 0 ? 0f : -0f,
+            6 => (random.Next(21) - 10) * float.Epsilon,
+            _ => random.Next(10) switch
+            {
+                0 => float.PositiveInfinity,
+                1 => float.NegativeInfinity,
+                _ => noise * 3e38f
+            }
+        };
+    }
+
+    // The definition on the present values of the window that starts at first.
+    private static float Deviation(float[] series, bool[] presence, int first, int width)
+    {
+        var members = Enumerable.Range(first, width).Where(slot => presence[slot]).Select(slot => series[slot]).ToArray();
+        Array.Sort(members);
+        var position = 0.5f * (members.Length - 1);
+        var lower = (int)MathF.Floor(position);
+        var upper = (int)MathF.Ceiling(position);
+        var weight = position - lower;
+        var median = members.Length == 1 ? members[0] : (members[lower] * (1.0f - weight)) + (members[upper] * weight);
+        var distances = Array.ConvertAll(members, value => MathF.Abs(value - median));
+        Array.Sort(distances);
+        return (distances[lower] * (1.0f - weight)) + (distances[upper] * weight);
+    }
+
     private static void AssertRows(
         string source,
         float[] reference,
