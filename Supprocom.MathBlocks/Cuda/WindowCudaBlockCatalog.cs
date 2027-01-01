@@ -1,3 +1,5 @@
+using static Supprocom.MathBlocks.MathBlockWindowSource;
+
 namespace Supprocom.MathBlocks.Cuda;
 
 // The window.* forms and window-valid.* siblings run in one kernel that spreads rows across the grid. Opcode
@@ -5,10 +7,9 @@ namespace Supprocom.MathBlocks.Cuda;
 // the window-accurate.* forms and window-accurate-valid.* siblings (sum, mean, population variance, sample variance,
 // population and sample standard deviation); the source index selects the per-thread function and the scratch
 // rule below, which mirrors mathblocks_window_scratch_count. The window-masked.* forms and window-masked-valid.* siblings
-// (WindowMaskedMathBlocks.Sources, in that frozen order) take the opcodes 118 + 2 * index + sibling, so their source number
-// opcode / 2 is 59 + index; they are the only entries with a source number of 59 or more. Their rows are one per thread, and
-// their scratch is that of MaskedScratchDoubles and PackedScratchValues. Every rule for the sources 0 to
-// 58 is unchanged.
+// (WindowMaskedMathBlocks.Sources) take the opcodes 2 * (FirstMasked + source) + sibling, so their source number opcode / 2
+// is FirstMasked plus that of the source they evaluate; they are the only entries with a source number of FirstMasked or
+// more. Apart from the order statistics they run in tiles (IsTiled), as the term sources do.
 internal static class WindowCudaBlockCatalog
 {
     // Each thread's scratch slice is planned so that every slice of the grid fits this budget.
@@ -16,54 +17,17 @@ internal static class WindowCudaBlockCatalog
     internal const int MaximumGridX = 65_535;
 
     // UGG override: UGG7001
-    // Why: the source number of the first window-masked form (opcode 118) in the generated device table; the masked index is the source number minus this.
-    internal const int FirstMaskedSource = 59;
+    // Why: the number of a masked form in the generated device table is this plus its source.
+    internal const int FirstMaskedSource = MathBlockWindowSource.FirstMasked;
     // UGG override: UGG7001
-    // Why: the opcode of the first masked form in the generated device table.
-    internal const int MaskedFirstOpcode = 118;
-
-    // Source numbers (opcode / 2 in Features) that a rule below names.
-    private const int DistanceCorrelation = 2;
-    private const int InterquartileRange = 3;
-    private const int KendallTauB = 4;
-    private const int LinearIntercept = 5;
-    private const int LinearRSquared = 6;
-    private const int LinearSlope = 7;
-    private const int MedianAbsoluteDeviation = 8;
-    private const int PearsonCorrelation = 9;
-    private const int PopulationCovariance = 10;
-    private const int Pseudomedian = 15;
-    private const int SampleCovariance = 18;
-    private const int SpearmanCorrelation = 21;
-    private const int RecurrenceRate = 30;
-    private const int TheilSenSlope = 22;
-    private const int WeightedMean = 23;
-    private const int WeightedPopulationVariance = 24;
-    private const int GiniImpurity = 38;
-    private const int RawMoment = 16;
-    private const int PowerVariation = 28;
-    private const int ShannonEntropy = 35;
-    private const int RenyiEntropy = 36;
-    private const int TsallisEntropy = 37;
-    private const int BinaryShannonEntropy = 39;
-    private const int GeometricMean = 44;
-    private const int Median = 47;
-    private const int Quantile = 48;
-    private const int Rank = 51;
-    // UGG override: UGG7001
-    // Why: the first window-accurate source number in the generated device table (opcode / 2 for window-accurate.sum@1).
-    private const int AccurateSum = 53;
-    private const int AccurateMean = 54;
-    private const int AccuratePopulationVariance = 55;
-    private const int AccurateSampleVariance = 56;
-    private const int AccuratePopulationStandardDeviation = 57;
-    private const int AccurateSampleStandardDeviation = 58;
+    // Why: the opcodes of the masked forms in the generated device table start here.
+    internal const int MaskedFirstOpcode = 2 * FirstMaskedSource;
 
     public static string KernelEntryPoint => "mathblocks_window";
     public static string HeadKernelEntryPoint => "mathblocks_window_head";
     public static uint BlockSize => 128;
 
-    internal static readonly MathBlockCudaFeature[] Features =
+    private static readonly MathBlockCudaFeature[] unmaskedFeatures =
     [
         new("window.statistics.autocorrelation@1", MathBlockCudaFamily.Window, 0),
         new("window-valid.statistics.autocorrelation@1", MathBlockCudaFamily.Window, 1),
@@ -183,14 +147,11 @@ internal static class WindowCudaBlockCatalog
         new("window-accurate-valid.population-standard-deviation@1", MathBlockCudaFamily.Window, 115),
         new("window-accurate.sample-standard-deviation@1", MathBlockCudaFamily.Window, 116),
         new("window-accurate-valid.sample-standard-deviation@1", MathBlockCudaFamily.Window, 117),
-        .. CreateMaskedFeatures(),
     ];
 
-    private static readonly Dictionary<string, MathBlockCudaFeature> featuresByIdentity = CreateIndex();
+    internal static readonly MathBlockCudaFeature[] Features = [.. unmaskedFeatures, .. CreateMaskedFeatures()];
 
-    // The window source (0 to 52) that each masked index evaluates, in the order of WindowMaskedMathBlocks.Sources. The device
-    // table mathblocks_window_masked_source (WindowModule.cs) holds the same numbers; a test pins both.
-    internal static readonly int[] MaskedSources = CreateMaskedSourceNumbers();
+    private static readonly Dictionary<string, MathBlockCudaFeature> featuresByIdentity = CreateIndex();
 
     internal static IReadOnlyCollection<string> Identities { get; } =
         Array.AsReadOnly(MathBlockCollectionPrimitives.Map(Features, feature => feature.Identity));
@@ -204,10 +165,9 @@ internal static class WindowCudaBlockCatalog
             : throw new NotSupportedException($"MathBlock '{identity}' has no CUDA implementation.");
 
     // Scratch doubles one thread needs. The order-statistic sources (interquartile range, median absolute deviation,
-    // median, pseudomedian, quantile): a share of its block's sorted group (MathBlockOrderStatistic.ScratchValues). The sources over the block's terms (raw moment,
-    // power variation, entropies): a value per thread and width, shared by the block (mathblocks_window_term_rows).
-    // Otherwise for one window: the logarithms
-    // (geometric mean), the shared window of a warp (distance correlation, MathBlockDistanceWindow.ScratchValues, and
+    // median, pseudomedian, quantile): a share of its block's sorted group (MathBlockOrderStatistic.ScratchValues). The tiled
+    // sources (IsTiled): a share of its block's tile (MathBlockWindowTile.ScratchValues).
+    // Otherwise for one window: the shared window of a warp (distance correlation, MathBlockDistanceWindow.ScratchValues, and
     // Spearman, two doubled ranks a member). The window-accurate sources (53 .. 58): the held suffix states of one segment, 2 ceil(sqrt(n)) of
     // them for a series of n rows (MathBlockWindowAccurateSegment.ScratchValues).
     internal static long ScratchDoubles(int source, long width) => BlockScratchDoubles(source, width, (int)BlockSize);
@@ -217,17 +177,48 @@ internal static class WindowCudaBlockCatalog
     internal static long BlockScratchDoubles(int source, long width, int blockSize, long rows = long.MaxValue) => source switch
     {
         _ when IsOrderStatistic(UnmaskedSource(source)) => MathBlockOrderStatistic.ScratchValues(rows, width, blockSize),
-        >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
+        _ when IsTiled(source) => TileScratch(source, width, blockSize, rows),
         DistanceCorrelation => MathBlockDistanceWindow.ScratchValues(width, blockSize),
         SpearmanCorrelation => 2L * MathBlockDistanceWindow.Slots(width, blockSize),
-        RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or TsallisEntropy or GiniImpurity or BinaryShannonEntropy => width,
         // The planned width may come from a prototype; sized for the series, the scratch holds every width that fits it.
         >= AccurateSum => SourceScratch(source, rows == long.MaxValue ? width : rows),
         _ => SourceScratch(source, width)
     };
 
-    // The window source a masked form (59 + its masked index) evaluates; an unmasked source itself.
-    private static int UnmaskedSource(int source) => source >= FirstMaskedSource ? MaskedSources[source - FirstMaskedSource] : source;
+    // The window source a masked form evaluates; an unmasked source itself.
+    private static int UnmaskedSource(int source) => source >= FirstMaskedSource ? source - FirstMaskedSource : source;
+
+    // The sources whose rows add stored per-value terms (mathblocks_window_has_terms).
+    private static bool HasTerms(int source) => source is RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or
+        TsallisEntropy or GiniImpurity or BinaryShannonEntropy or GeometricMean;
+
+    // The sources a block takes in tiles of rows (mathblocks_window_tile_rows): the term sources and the masked forms other
+    // than the order statistics.
+    internal static bool IsTiled(int source) => !IsOrderStatisticSource(source) && (source >= FirstMaskedSource || HasTerms(source));
+
+    // A term source writes one value a row; another masked form writes its present values of each series and their counts. A
+    // width below 1 is invalid on the device, which then reads no scratch.
+    private static long TileScratch(int source, long width, int blockSize, long rows)
+    {
+        if (width <= 0)
+            return 0;
+        var plain = UnmaskedSource(source);
+        var terms = HasTerms(plain);
+        return MathBlockWindowTile.ScratchValues(rows, width, terms ? 1 : SeriesCount(plain), !terms, blockSize);
+    }
+
+    // UGG override: UGG7001
+    // Why: the blocks a tiled launch has on each multiprocessor, as many as read memory at once; it changes speed and no result bit.
+    private const long TiledBlocksPerMultiprocessor = 16;
+
+    // A tiled launch runs the blocks the device holds at once, and no more than there are tiles; without a multiprocessor
+    // count, one block per tile.
+    internal static long TiledDeviceBlocks(long rows, int blockSize, int multiprocessorCount)
+    {
+        long tileRows = MathBlockWindowTile.Rows(blockSize);
+        long tiles = Math.Max(1L, (rows + tileRows - 1L) / tileRows);
+        return multiprocessorCount > 0 ? Math.Min(tiles, TiledBlocksPerMultiprocessor * multiprocessorCount) : tiles;
+    }
 
     // The order-statistic sources sort a group of rows once per block and slide each thread's set of ranks over it.
     private static bool IsOrderStatistic(int source) => source is InterquartileRange or MedianAbsoluteDeviation or Median or Pseudomedian or Quantile or Rank;
@@ -255,7 +246,6 @@ internal static class WindowCudaBlockCatalog
         // Why: fixed per-thread scratch counts in 4-byte values required by the device kernels: KendallTauB uses 12 (two buffers of 64-bit scan sums: three counts and one) and RecurrenceRate uses 4.
         return source switch
         {
-            GeometricMean => width,
             KendallTauB => 12,
             RecurrenceRate => 4,
             AccurateSum or AccurateMean =>
@@ -271,40 +261,19 @@ internal static class WindowCudaBlockCatalog
         or LinearSlope or PearsonCorrelation or PopulationCovariance or SampleCovariance or SpearmanCorrelation or TheilSenSlope
         or WeightedMean or WeightedPopulationVariance ? 2 : 1;
 
-    // Scratch values one thread needs for one masked window of the given width: a term per row for the term sources. Every other
-    // masked row keeps nothing of its own: it reads the launch's packed values (PackedScratchValues). The order statistics have
-    // their own rule (BlockScratchDoubles).
-    internal static long MaskedScratchDoubles(int maskedIndex, long width) =>
-        MaskedSources[maskedIndex] is GeometricMean or RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or
-            TsallisEntropy or GiniImpurity or BinaryShannonEntropy
-            ? width
-            : 0;
-
-    // The scratch of a masked launch that packs its present values (every masked source but the order statistics and the term
-    // sources), mirroring mathblocks_window_run: one scratch for the whole launch over a series of rows values, with the packed
-    // values of each series, rows + 1 numbers of present rows and the counts of up to 128 threads. 0 for every other source.
-    internal static long PackedScratchValues(int source, long rows) =>
-        source >= FirstMaskedSource && !IsOrderStatisticSource(source) && MaskedScratchDoubles(source - FirstMaskedSource, 1) == 0
-            ? (rows * (1 + SeriesCount(MaskedSources[source - FirstMaskedSource]))) + 1 + BlockSize
-            : 0;
-
-    private static int[] CreateMaskedSourceNumbers()
-    {
-        var sources = WindowMaskedMathBlocks.Sources;
-        var result = new int[sources.Length];
-        for (var index = 0; index < sources.Length; index++)
-            result[index] = Resolve($"window.{sources[index]}@1").Opcode / 2;
-        return result;
-    }
-
     private static MathBlockCudaFeature[] CreateMaskedFeatures()
     {
         var sources = WindowMaskedMathBlocks.Sources;
         var result = new MathBlockCudaFeature[sources.Length * 2];
         for (var index = 0; index < sources.Length; index++)
         {
-            result[index * 2] = new($"{WindowMaskedMathBlocks.FormFamily}.{sources[index]}@1", MathBlockCudaFamily.Window, MaskedFirstOpcode + (index * 2));
-            result[(index * 2) + 1] = new($"{WindowMaskedMathBlocks.ValidityFamily}.{sources[index]}@1", MathBlockCudaFamily.Window, MaskedFirstOpcode + (index * 2) + 1);
+            var identity = $"window.{sources[index]}@1";
+            var plain = 0;
+            while (!string.Equals(unmaskedFeatures[plain].Identity, identity, StringComparison.Ordinal))
+                plain++;
+            var opcode = MaskedFirstOpcode + unmaskedFeatures[plain].Opcode;
+            result[index * 2] = new($"{WindowMaskedMathBlocks.FormFamily}.{sources[index]}@1", MathBlockCudaFamily.Window, opcode);
+            result[(index * 2) + 1] = new($"{WindowMaskedMathBlocks.ValidityFamily}.{sources[index]}@1", MathBlockCudaFamily.Window, opcode + 1);
         }
         return result;
     }

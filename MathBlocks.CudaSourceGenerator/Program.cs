@@ -175,7 +175,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                     "Order/MathBlockRankSet.cs", "Order/MathBlockOrderStatistic.cs",
                     "Distance/MathBlockDistanceWindow.cs", "Order/MathBlockPseudomedian.cs",
                     "Order/MathBlockTheilSen.cs",
-                    "SoftDouble/MathBlockSoftDouble.cs", "Accurate/MathBlockWindowAccurateSegment.cs"]
+                    "SoftDouble/MathBlockSoftDouble.cs", "Accurate/MathBlockWindowAccurateSegment.cs", "MathBlockWindowSource.cs", "MathBlockWindowTile.cs"]
                 : string.Equals(unit.Name, "Scalar", StringComparison.Ordinal) ? ["Single/MathBlockSingleElementary.cs"]
                 : [];
             var result = coreFiles.Length > 0

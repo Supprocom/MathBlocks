@@ -1,0 +1,69 @@
+namespace Supprocom.MathBlocks;
+
+// The source numbers of the window forms, one list for the host and the device: a window.* or window-accurate.* form has the
+// opcode 2 * source + sibling (sibling 1 for its validity form), and the generated feature table is in this order.
+internal static class MathBlockWindowSource
+{
+    internal const int Autocorrelation = 0;
+    internal const int CentralMoment = 1;
+    internal const int DistanceCorrelation = 2;
+    internal const int InterquartileRange = 3;
+    internal const int KendallTauB = 4;
+    internal const int LinearIntercept = 5;
+    internal const int LinearRSquared = 6;
+    internal const int LinearSlope = 7;
+    internal const int MedianAbsoluteDeviation = 8;
+    internal const int PearsonCorrelation = 9;
+    internal const int PopulationCovariance = 10;
+    internal const int PopulationExcessKurtosis = 11;
+    internal const int PopulationSkewness = 12;
+    internal const int PopulationStandardDeviation = 13;
+    internal const int PopulationVariance = 14;
+    internal const int Pseudomedian = 15;
+    internal const int RawMoment = 16;
+    internal const int RootMeanSquare = 17;
+    internal const int SampleCovariance = 18;
+    internal const int SampleStandardDeviation = 19;
+    internal const int SampleVariance = 20;
+    internal const int SpearmanCorrelation = 21;
+    internal const int TheilSenSlope = 22;
+    internal const int WeightedMean = 23;
+    internal const int WeightedPopulationVariance = 24;
+    internal const int LongestTrueRun = 25;
+    internal const int MaximumDecline = 26;
+    internal const int MaximumRelativeDecline = 27;
+    internal const int PowerVariation = 28;
+    internal const int QuadraticVariation = 29;
+    internal const int RecurrenceRate = 30;
+    internal const int TotalVariation = 31;
+    internal const int TurningPointCount = 32;
+    internal const int ZeroCrossingCount = 33;
+    internal const int FirstPassageIndex = 34;
+    internal const int ShannonEntropy = 35;
+    internal const int RenyiEntropy = 36;
+    internal const int TsallisEntropy = 37;
+    internal const int GiniImpurity = 38;
+    internal const int BinaryShannonEntropy = 39;
+    internal const int Sum = 40;
+    internal const int Mean = 41;
+    internal const int Minimum = 42;
+    internal const int Maximum = 43;
+    internal const int GeometricMean = 44;
+    internal const int L1Norm = 45;
+    internal const int L2Norm = 46;
+    internal const int Median = 47;
+    internal const int Quantile = 48;
+    internal const int ArgMaximum = 49;
+    internal const int ArgMinimum = 50;
+    internal const int Rank = 51;
+    internal const int Standardize = 52;
+    internal const int AccurateSum = 53;
+    internal const int AccurateMean = 54;
+    internal const int AccuratePopulationVariance = 55;
+    internal const int AccurateSampleVariance = 56;
+    internal const int AccuratePopulationStandardDeviation = 57;
+    internal const int AccurateSampleStandardDeviation = 58;
+
+    // The number of the first window-masked form in the opcodes, after the sources above.
+    internal const int FirstMasked = 59;
+}
