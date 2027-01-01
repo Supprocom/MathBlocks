@@ -80,6 +80,8 @@ internal static class MathBlockRowKernels
 
     internal static MathBlockRowKernel For(MathBlockOperation source) => Block(source.Identity) ?? Rows(source);
 
+    internal static bool HasBlock(string identity) => Block(identity) is not null;
+
     // The comparisons, the selection, the logic operations and the complex magnitude have a block here and no scalar operation.
     private static MathBlockRowKernel? Block(string identity) => identity switch
     {

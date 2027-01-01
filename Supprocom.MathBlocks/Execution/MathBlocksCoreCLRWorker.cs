@@ -200,6 +200,7 @@ public sealed class MathBlocksCoreCLRWorker
         var rowProgram = new MathBlockRowProgram();
         // What the steps read and write, by node: the results of earlier steps and the sources.
         var rowValues = new Dictionary<int, MathBlockRowValue>();
+        var runsByRow = false;
         foreach (var state in group)
         {
             var nodeIndex = state.Index;
@@ -213,6 +214,7 @@ public sealed class MathBlocksCoreCLRWorker
             // UGG override: UGG4003
             // Why: a node of a row program has an entry in the table of row operations.
             var operation = program.RowOperation(nodeIndex)!;
+            runsByRow |= !operation.HasBlockKernel;
             MathBlockElementwiseForm? lift = null;
             var context = MathBlockDomainContext.Default;
             if (operation.IsElementwise)
@@ -237,9 +239,9 @@ public sealed class MathBlocksCoreCLRWorker
             state.Result = result;
         }
 
-        // Several steps take their rows in one chunk for each processor at least, as far as the row block allows.
+        // A step that calls its function row by row is slow enough to give every processor a chunk of a short column.
         var chunkRows = MathBlocksCudaOptions.Default.FusedRowBlock;
-        if (group.Count > MathBlockSampleSizes.Single)
+        if (runsByRow)
         {
             var processors = MaximumConcurrency < 0 ? Environment.ProcessorCount : MaximumConcurrency;
             chunkRows = Math.Max(1, Math.Min(chunkRows, (int)(((long)rows + processors - 1) / processors)));

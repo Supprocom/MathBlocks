@@ -38,6 +38,9 @@ internal sealed class MathBlockFusedOperation
     // Looked up when first asked for: the catalog is not complete while the operation table is built.
     public MathBlockRowKernel? Kernel => scalarIdentity is null ? null : kernel ??= MathBlockRowKernels.For(scalarIdentity);
 
+    // Whether the kernel has an entry in the block list; without one it calls its function row by row.
+    public bool HasBlockKernel => scalarIdentity is not null && MathBlockRowKernels.HasBlock(scalarIdentity);
+
     public MathBlockFusedOpcode Opcode { get; }
     public MathBlockFusedKind Result { get; }
     public MathBlockFusedKind[] Arguments { get; }
