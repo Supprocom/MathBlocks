@@ -67,13 +67,13 @@ public sealed class MathBlockWindowDistanceCorrelationTests
 
     /// <summary>
     /// Checks that a value that is not finite leaves nothing behind in the slid state. A vector value holds finite values
-    /// only, so this calls the shared core, which the device also runs on its input memory.
+    /// only, so this calls the kernel's row, whose parts the device also runs on its input memory.
     /// </summary>
     [Fact]
     public unsafe void ARowAfterNaNAndInfinityHaveLeftIsTheRebuiltRow()
     {
         var core = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.MathBlockDistanceWindow", throwOnError: true)!;
-        var row = core.GetMethod("Row", BindingFlags.Static | BindingFlags.Public)!;
+        var row = Kernel().GetMethod("Row", BindingFlags.Static | BindingFlags.NonPublic)!;
         var bitsOf = core.GetMethod("Bits", BindingFlags.Static | BindingFlags.Public)!;
         var correlation = core.GetMethod("Correlation", BindingFlags.Static | BindingFlags.Public)!;
         const int width = 12;
@@ -83,10 +83,12 @@ public sealed class MathBlockWindowDistanceCorrelationTests
         y[90] = float.PositiveInfinity;
         x[140] = float.NegativeInfinity;
         var bits = (int)bitsOf.Invoke(null, [width])!;
-        var slid = new long[14];
-        var alone = new long[14];
-        var slidSums = new uint[2 * width];
-        var aloneSums = new uint[2 * width];
+        var slid = new long[10];
+        var alone = new long[10];
+        var slidSums = new uint[4 * width];
+        var aloneSums = new uint[4 * width];
+        var totals = stackalloc long[11];
+        var rebuiltTotals = stackalloc long[11];
         var compared = 0;
         fixed (float* px = x, py = y)
         fixed (long* state = slid, fresh = alone)
@@ -94,16 +96,16 @@ public sealed class MathBlockWindowDistanceCorrelationTests
         {
             for (var end = width - 1; end < count; end++)
             {
-                var computed = (bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, Pointer.Box(state, typeof(long*)), Pointer.Box(stateSums, typeof(uint*))])!;
+                var computed = (bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, Pointer.Box(state, typeof(long*)), Pointer.Box(stateSums, typeof(uint*)), Pointer.Box(totals, typeof(long*))])!;
                 if (Enumerable.Range(end - width + 1, width).Any(index => !float.IsFinite(x[index]) || !float.IsFinite(y[index])))
                     continue;
                 alone[0] = 0L;
-                var rebuiltComputed = (bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, Pointer.Box(fresh, typeof(long*)), Pointer.Box(freshSums, typeof(uint*))])!;
+                var rebuiltComputed = (bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, Pointer.Box(fresh, typeof(long*)), Pointer.Box(freshSums, typeof(uint*)), Pointer.Box(rebuiltTotals, typeof(long*))])!;
                 Assert.Equal(rebuiltComputed, computed);
                 if (computed)
                 {
-                    var value = (float)correlation.Invoke(null, [Pointer.Box(state, typeof(long*)), width])!;
-                    var rebuilt = (float)correlation.Invoke(null, [Pointer.Box(fresh, typeof(long*)), width])!;
+                    var value = (float)correlation.Invoke(null, [Pointer.Box(totals, typeof(long*)), width])!;
+                    var rebuilt = (float)correlation.Invoke(null, [Pointer.Box(rebuiltTotals, typeof(long*)), width])!;
                     Assert.Equal(BitConverter.SingleToInt32Bits(rebuilt), BitConverter.SingleToInt32Bits(value));
                 }
 
@@ -124,11 +126,12 @@ public sealed class MathBlockWindowDistanceCorrelationTests
         var assembly = typeof(MathBlockCudaDeviceModule).Assembly;
         var core = assembly.GetType("Supprocom.MathBlocks.MathBlockDistanceWindow", throwOnError: true)!;
         var kernel = assembly.GetType("Supprocom.MathBlocks.MathBlockWindowDistanceCorrelationKernel", throwOnError: true)!;
-        var row = core.GetMethod("Row", BindingFlags.Static | BindingFlags.Public)!;
+        var row = kernel.GetMethod("Row", BindingFlags.Static | BindingFlags.NonPublic)!;
         var bitsOf = core.GetMethod("Bits", BindingFlags.Static | BindingFlags.Public)!;
         var whole = core.GetMethod("Correlation", BindingFlags.Static | BindingFlags.Public)!;
         var hardware = kernel.GetMethod("Correlation", BindingFlags.Static | BindingFlags.NonPublic)!;
-        var totals = new long[14];
+        var totals = new long[11];
+        var held = stackalloc long[10];
         var compared = 0;
         fixed (long* state = totals)
         {
@@ -147,14 +150,14 @@ public sealed class MathBlockWindowDistanceCorrelationTests
                 for (var kind = 0; kind < Kinds; kind++)
                 {
                     var (x, y) = Data(kind, width + 300, 11 + width + kind);
-                    var sums = new uint[2 * width];
+                    var sums = new uint[4 * width];
                     var bits = (int)bitsOf.Invoke(null, [width])!;
-                    state[0] = 0L;
+                    held[0] = 0L;
                     fixed (float* px = x, py = y)
                     fixed (uint* rowSums = sums)
                     {
                         for (var end = width - 1; end < x.Length; end++)
-                            if ((bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, pointer, Pointer.Box(rowSums, typeof(uint*))])!)
+                            if ((bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, Pointer.Box(held, typeof(long*)), Pointer.Box(rowSums, typeof(uint*)), pointer])!)
                                 Check(width, $"w={width} data {kind} row {end}");
                     }
                 }
@@ -164,12 +167,12 @@ public sealed class MathBlockWindowDistanceCorrelationTests
             long Whole() => random.NextInt64() >> random.Next(63);
             for (var trial = 0; trial < 100_000; trial++)
             {
-                for (var index = 3; index < totals.Length; index++)
+                for (var index = 0; index < totals.Length; index++)
                     state[index] = Whole();
                 // The low words of the 128-bit sums use all 64 bits.
-                for (var index = 8; index < totals.Length; index += 2)
+                for (var index = 5; index < totals.Length; index += 2)
                     state[index] = random.NextInt64() - random.NextInt64();
-                for (var index = 9; index < totals.Length; index += 2)
+                for (var index = 6; index < totals.Length; index += 2)
                     state[index] = random.Next(1 << 20);
                 Check(2 + random.Next(100_000), $"trial {trial}");
             }
@@ -179,21 +182,143 @@ public sealed class MathBlockWindowDistanceCorrelationTests
     }
 
     /// <summary>
-    /// Checks, planning only, the widest window of a block of 128 threads and the first that does not fit: the scratch is
-    /// 2w values per thread, as before this form slid its sums, so the limit is the one of earlier versions.
+    /// Checks, planning only, the widest window of a block of 128 threads and the first that does not fit: the 32 threads
+    /// of a warp share a window, so a thread holds 4 * ceil(w / 32) + 26 values.
     /// </summary>
     [Fact]
     public void ThePlanTakesTheWidestWindowAndRefusesTheNext()
     {
-        const int widest = 2_097_151;
+        const int widest = 33_554_208;
         var series = MathBlockValue.Vector(new float[widest + 1]);
         var contract = MathBlockCudaDeviceModule.GetOperation($"window.{Source}@1");
 
         var plan = contract.PlanCUDA(FormInputs([series, series], widest, MathBlockValue.Scalar(0f)));
-        Assert.Equal(widest * 2 * sizeof(float) * 128, plan.ScratchBytes);
+        Assert.Equal(((4 * (widest / 32)) + 26) * sizeof(float) * 128, plan.ScratchBytes);
         var refusal = Assert.ThrowsAny<Exception>(
             () => contract.PlanCUDA(FormInputs([series, series], widest + 1, MathBlockValue.Scalar(0f))));
         Assert.Contains("scratch", refusal.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Checks every row against a plain reference that takes P, Tx, Ty, the row sums and the 128-bit sums of their products
+    /// from all pairs of each window, and then the same last step.
+    /// </summary>
+    [Fact]
+    public unsafe void RowsHaveTheBitsOfTheSumsOverAllPairs()
+    {
+        var core = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.MathBlockDistanceWindow", throwOnError: true)!;
+        var bitsOf = core.GetMethod("Bits", BindingFlags.Static | BindingFlags.Public)!;
+        var units = core.GetMethod("Units", BindingFlags.Static | BindingFlags.Public)!;
+        var quantise = core.GetMethod("Quantise", BindingFlags.Static | BindingFlags.Public)!;
+        var hardware = Kernel().GetMethod("Correlation", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var totals = stackalloc long[11];
+        var extremes = stackalloc float[4];
+        foreach (var width in new[] { 1, 2, 3, 4, 5, 12, 31, 32, 33, 89 })
+        {
+            for (var kind = 0; kind < 5; kind++)
+            {
+                var (x, y) = PairData(kind, width + 200, 17 + width + kind);
+                MathBlockValue[] series = [MathBlockValue.Vector(x), MathBlockValue.Vector(y)];
+                var rows = Form(Source).Evaluate(FormInputs(series, width, MathBlockValue.Scalar(-7f))).AsVector();
+                var valid = Validity(Source).Evaluate(ValidityInputs(series, width)).AsBooleanVector();
+                var bits = (int)bitsOf.Invoke(null, [width])!;
+                for (var end = width - 1; end < x.Length; end++)
+                {
+                    var windowX = x[(end - width + 1)..(end + 1)];
+                    var windowY = y[(end - width + 1)..(end + 1)];
+                    extremes[0] = windowX.Min();
+                    extremes[1] = windowX.Max();
+                    extremes[2] = windowY.Min();
+                    extremes[3] = windowY.Max();
+                    var exponentX = 0;
+                    var exponentY = 0;
+                    var computed = (bool)units.Invoke(null, [Pointer.Box(extremes, typeof(float*)), bits, Pointer.Box(&exponentX, typeof(int*)), Pointer.Box(&exponentY, typeof(int*))])!;
+                    var expected = -7f;
+                    if (computed)
+                    {
+                        // A lambda cannot use a local whose address is taken.
+                        var (unitX, unitY) = (exponentX, exponentY);
+                        SumsOverPairs(
+                            [.. windowX.Select(value => (long)quantise.Invoke(null, [value, unitX])!)],
+                            [.. windowY.Select(value => (long)quantise.Invoke(null, [value, unitY])!)],
+                            new Span<long>(totals, 11));
+                        var value = (float)hardware.Invoke(null, [Pointer.Box(totals, typeof(long*)), width])!;
+                        computed = float.IsFinite(value);
+                        expected = computed ? value : expected;
+                    }
+
+                    Assert.True(computed == valid[end], $"w={width} data {kind} row {end}");
+                    Assert.True(BitConverter.SingleToInt32Bits(expected) == BitConverter.SingleToInt32Bits(rows[end]), $"w={width} data {kind} row {end}: {rows[end]:R} {expected:R}");
+                }
+            }
+        }
+    }
+
+    private static Type Kernel() => typeof(MathBlockCudaDeviceModule).Assembly.GetType(
+        "Supprocom.MathBlocks.MathBlockWindowDistanceCorrelationKernel", throwOnError: true)!;
+
+    // The totals of a window of quantised values from all pairs: P, Tx, Ty, sum a, sum b and the three sums of products.
+    private static void SumsOverPairs(long[] q, long[] r, Span<long> totals)
+    {
+        Int128 p = 0, tx = 0, ty = 0, sumA = 0, sumB = 0;
+        UInt128 products = 0, squaresA = 0, squaresB = 0;
+        for (var i = 0; i < q.Length; i++)
+        {
+            long a = 0, b = 0;
+            for (var j = 0; j < q.Length; j++)
+            {
+                var dx = Math.Abs(q[i] - q[j]);
+                var dy = Math.Abs(r[i] - r[j]);
+                a += dx;
+                b += dy;
+                if (j < i)
+                {
+                    p += (Int128)dx * dy;
+                    tx += (Int128)dx * dx;
+                    ty += (Int128)dy * dy;
+                }
+            }
+            sumA += a;
+            sumB += b;
+            products += (UInt128)a * (UInt128)b;
+            squaresA += (UInt128)a * (UInt128)a;
+            squaresB += (UInt128)b * (UInt128)b;
+        }
+        totals[0] = (long)p;
+        totals[1] = (long)tx;
+        totals[2] = (long)ty;
+        totals[3] = (long)sumA;
+        totals[4] = (long)sumB;
+        var place = 5;
+        foreach (var sum in new[] { products, squaresA, squaresB })
+        {
+            totals[place++] = unchecked((long)(ulong)sum);
+            totals[place++] = (long)(sum >> 64);
+        }
+    }
+
+    // Noise, steps, a level of 1e30 with small changes, values whose unit changes every few rows, subnormals.
+    private static (float[] X, float[] Y) PairData(int kind, int count, int seed)
+    {
+        var random = new Random(seed);
+        var x = new float[count];
+        var y = new float[count];
+        var level = BitConverter.SingleToInt32Bits(1e30f);
+        for (var row = 0; row < count; row++)
+        {
+            var u = (float)(random.NextDouble() - 0.5);
+            var v = (float)(random.NextDouble() - 0.5);
+            var scale = MathF.Pow(16f, row / 3 % 7);
+            (x[row], y[row]) = kind switch
+            {
+                0 => (u, u + v),
+                1 => (row / 7 % 5, row / 11 % 3),
+                2 => (BitConverter.Int32BitsToSingle(level + random.Next(50)), BitConverter.Int32BitsToSingle(level + random.Next(3))),
+                3 => (u * scale, v / scale),
+                _ => (BitConverter.Int32BitsToSingle(random.Next(1, 1000)), BitConverter.Int32BitsToSingle(random.Next(1, 1000)))
+            };
+        }
+        return (x, y);
     }
 
     // Normal dependent and independent, random walks, tied, mixed magnitudes, subnormal, extreme, a large level with a

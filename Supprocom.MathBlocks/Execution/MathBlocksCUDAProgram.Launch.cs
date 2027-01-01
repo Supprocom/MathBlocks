@@ -137,7 +137,7 @@ public sealed partial class MathBlocksCUDAProgram
             width = rows;
         }
         var blockSize = (long)options.BlockSize;
-        var rowsPerThread = WindowCudaBlockCatalog.PlannedRowsPerThread(source, plannedWidth, rows);
+        var rowsPerThread = WindowCudaBlockCatalog.PlannedRowsPerThread(source, plannedWidth, rows, options.BlockSize);
         var threads = (rows + rowsPerThread - 1L) / rowsPerThread;
         var wantedBlocks = multiprocessorCount > 0 && WindowCudaBlockCatalog.IsOrderStatisticSource(source)
             ? WindowCudaBlockCatalog.OrderStatisticDeviceBlocks(rows, plannedWidth, blockSize, multiprocessorCount)
