@@ -15,6 +15,7 @@ public sealed class MathBlockScratchlessKernelTests
             slot->scalar_value = 0.0f;
             slot->data_pointer = (unsigned long long)data;
             slot->scratch_pointer = scratch;
+            slot->scratch_bytes = scratch == 0ull ? 0 : 256;
             slot->boolean_value = 0;
             slot->valid = 1;
             slot->rows = rows;

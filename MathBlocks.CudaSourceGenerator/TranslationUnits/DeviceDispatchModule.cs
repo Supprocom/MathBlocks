@@ -142,9 +142,14 @@ internal static unsafe class DeviceDispatchModule
         return finite;
     }
 
+    [CudaExternal(IsPure = true)]
+    private static int mathblocks_limit_explicit_subset_size() => throw new NotSupportedException();
+
     // The one check of the working memory: what the operation needs for these shapes, by the formula the planner sizes it with, against the size
     // the output slot holds. A slot without scratch holds 0, so a missing pointer fails here too. On false thread 0 writes an invalid result and
     // no operation runs; the slot then holds the needed units, which the host reports. The formula counts units of eight bytes.
+    // Inputs that are invalid by their shapes and larger than planned in a length, in rows or in columns fail here too, because the slot really is
+    // too small for them.
     [CudaDevice]
     private static bool mathblocks_scratch_fits(
         int family,
@@ -157,6 +162,9 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* first = input_count > 0 ? slots[0] : null;
         MathBlockSlot* second = input_count > 1 ? slots[1] : null;
         MathBlockSlot* third = input_count > 2 ? slots[2] : null;
+        // The assignment above the largest subset size is planned without scratch: its kernel refuses it before it reads any.
+        if (family == 9 && opcode == 3 && first != null && first->rows > mathblocks_limit_explicit_subset_size())
+            return true;
         long units = Supprocom.MathBlocks.MathBlockScratchRequirement.Units(
             family,
             opcode,

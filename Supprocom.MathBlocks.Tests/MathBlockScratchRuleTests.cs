@@ -114,6 +114,87 @@ public sealed partial class MathBlockScratchRuleTests
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
+    /// <summary>
+    /// Verifies every operation that plans scratch, planned and launched with inputs its rules refuse, gives an invalid value as CoreCLR does and
+    /// no exception. The inputs are those of the out-of-domain variants, one for each combination of sizes and single values.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void CUDAEveryOperationWithScratchGivesRefusedInputsAnInvalidValue()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var failures = new List<string>();
+        var launches = 0;
+        foreach (var (identity, _, _) in OperationsThatPlanScratch())
+        {
+            var operation = MathBlockCatalog.Standard.Operations.Single(item => item.Identity == identity);
+            var variants = MathBlockInvalidStateTests.Variants(operation);
+            // One row above the largest subset size, which the assignment refuses.
+            if (identity == "transport.minimum-assignment@1")
+            {
+                var size = MathBlockDomainOptions.Default.MaximumExplicitSubsetSize + 1;
+                variants = variants.Prepend([MathBlockValue.Matrix(new MathBlockMatrix(size, size, new float[size * size]))]);
+            }
+
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var inputs in variants)
+            {
+                var sizes = string.Join(' ', inputs.Select(SizeOf));
+                if (seen.Contains(sizes) || !inputs.All(input => input.IsValid))
+                    continue;
+                MathBlockProgram program;
+                try
+                {
+                    var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+                    var nodes = inputs.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
+                    program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
+                }
+                catch (Exception exception) when (exception is InvalidOperationException or ArgumentException)
+                {
+                    continue;
+                }
+
+                if (operation.Evaluate(inputs).IsValid)
+                    continue;
+                _ = seen.Add(sizes);
+                launches++;
+                try
+                {
+                    var run = MathBlockCudaHarness.Run(program, Named(inputs), scratchGuardBytes: GuardBytes);
+                    if (run.Outputs["result"].IsValid)
+                        failures.Add($"{identity} ({sizes}): valid on CUDA");
+                    if (run.NodesThatWrotePastTheirScratch.Count != 0)
+                        failures.Add($"{identity} ({sizes}): a guard changed");
+                }
+                // A size that is not a nonnegative integer is refused by the planner itself, before anything is launched.
+                catch (InvalidOperationException exception) when (!exception.Message.Contains("is not a nonnegative integer", StringComparison.Ordinal))
+                {
+                    failures.Add($"{identity} ({sizes}): {exception.Message}");
+                }
+                catch (InvalidOperationException)
+                {
+                    launches--;
+                }
+            }
+        }
+
+        Assert.NotEqual(0, launches);
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    // The size of a list or a matrix, or the single value itself.
+    private static string SizeOf(MathBlockValue value) => !value.IsValid ? "invalid" : value.Type.Kind switch
+    {
+        MathBlockValueKind.Scalar => value.AsScalar().ToString("R", CultureInfo.InvariantCulture),
+        MathBlockValueKind.Vector => $"{value.AsVector().Count}",
+        MathBlockValueKind.BooleanVector => $"{value.AsBooleanVector().Count}",
+        MathBlockValueKind.ComplexVector => $"{value.AsComplexVector().Count}",
+        MathBlockValueKind.Matrix => $"{value.AsMatrix().Rows}x{value.AsMatrix().Columns}",
+        MathBlockValueKind.PointSet => $"{value.AsPointSet().Count}",
+        MathBlockValueKind.Graph => $"{value.AsGraph().VertexCount}/{value.AsGraph().Count}",
+        _ => value.Type.Kind.ToString()
+    };
+
     private static IEnumerable<(string Identity, MathBlockProgram Program, MathBlockValue[] Sample)> OperationsThatPlanScratch()
     {
         var supported = MathBlockCudaDeviceModule.Operations.Select(contract => contract.Identity).ToHashSet(StringComparer.Ordinal);

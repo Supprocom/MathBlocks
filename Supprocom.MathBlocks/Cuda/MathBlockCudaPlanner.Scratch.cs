@@ -3,8 +3,9 @@ namespace Supprocom.MathBlocks.Cuda;
 // Scratch sizing: the device scratch every operation node needs.
 internal static partial class MathBlockCudaPlanner
 {
-    // The scratch an operation node needs, or 0 for an always-invalid node, which a scratch rule outside the
-    // operation domain also makes.
+    // The scratch an operation node needs. An always-invalid node gets what the size rule asks for its shapes, so the dispatcher lets its kernel
+    // refuse them. It gets 0 where no size is given: for the windows and rolling order statistics, and for a shape outside the domain of its scratch
+    // rule, which also makes the node always invalid.
     internal static int ResolveScratchBytesOrMarkInvalid(
         MathBlockProgramNode node,
         IReadOnlyList<MathBlockProgramNode> nodes,
@@ -12,8 +13,13 @@ internal static partial class MathBlockCudaPlanner
         int blockSize,
         MathBlockDomainOptions domainOptions)
     {
-        if (payloadLayout.AlwaysInvalid[node.Index])
+        if (payloadLayout.AlwaysInvalid[node.Index] && node.Kind == MathBlockProgramNodeKind.Operation &&
+            (WindowCudaBlockCatalog.IsWindowIdentity(node.OperationIdentity) ||
+             string.Equals(node.OperationIdentity, "sequence.rolling-median@1", StringComparison.Ordinal) ||
+             string.Equals(node.OperationIdentity, "sequence.rolling-quantile@1", StringComparison.Ordinal)))
+        {
             return 0;
+        }
         try
         {
             return ResolveScratchBytes(node, nodes, payloadLayout, blockSize, domainOptions);

@@ -392,7 +392,7 @@ public sealed class MathBlockCudaOperationContract
         MathBlockCudaPlanner.ValidateProgram(program);
         var layout = MathBlockCudaPlanner.ResolvePayloadLayout(program.PlanNodes, prototypes, domainOptions);
         var outputNode = program.PlanNodes[output];
-        // An always-invalid output (inputs outside the domain for this plan) has no payload and no scratch.
+        // An always-invalid output (inputs outside the domain for this plan) has no payload.
         var scratchBytes = MathBlockCudaPlanner.ResolveScratchBytesOrMarkInvalid(
             outputNode,
             program.PlanNodes,
