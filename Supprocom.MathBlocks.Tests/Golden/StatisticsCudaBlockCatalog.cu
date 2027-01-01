@@ -699,9 +699,6 @@ struct MathBlockPairSums
     bool Holds;
 };
 
-#line 10 "Shared/MathBlockSquareRoot.cs"
-__device__ float Of(float value);
-
 #line 246 "../../Supprocom.MathBlocks/Core/Bits/MathBlockBits32.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockBits32_ILogB_c8a9f3d829733dbc(float value);
 
@@ -848,26 +845,29 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_Slope_f97837c
 #line 173 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_Slope_f97837cd392c98c8(const float* x, const float* y, int count, const MathBlockPairSums* sums);
 
-#line 29 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 31 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockScale_EvenOf_c327aee29eb72b74(float largest, int highExponent);
 
 #line 19 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockScale_Of_091d6007b5b342e8(float largest, int highExponent);
 
-#line 26 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 28 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockScale_Of_091d6007b5b342e8(float largest);
 
-#line 36 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockScale_ScaleByPowerOfTwo_a49b225c6d04ced6(float value, int power);
 
-#line 55 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockScale_ScaledSum_e0eb32e1d9cef87a(const float* values, int count, float scale);
 
-#line 71 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockScale_ScaledVariance_71033ac2de6ef410(const float* values, int count, float scale);
 
-#line 77 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 79 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockScale_ScaledVariance_71033ac2de6ef410(const float* values, int count, float scale, float mean);
+
+#line 10 "Shared/MathBlockSquareRoot.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSquareRoot_Of_091d6007b5b342e8(float value);
 
 #line 72 "StatisticsModule.cs"
 __device__ float mathblocks_even_scale(float largest, int high_exponent);
@@ -1067,14 +1067,6 @@ __device__ void mathblocks_window_pair_values(
     const float* b_kept,
     int capacity,
     float* values);
-
-#line 10 "Shared/MathBlockSquareRoot.cs"
-__device__ float Of(float value)
-#line 10 "Shared/MathBlockSquareRoot.cs"
-{
-    return mathblocks_square_root(value);
-#line 10 "Shared/MathBlockSquareRoot.cs"
-}
 
 #line 246 "../../Supprocom.MathBlocks/Core/Bits/MathBlockBits32.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockBits32_ILogB_c8a9f3d829733dbc(float value)
@@ -1477,11 +1469,11 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_Correlation_f
 #line 221 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         float csharp2cuda_temp_12 = (sums)->XVariance;
 #line 221 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-        float csharp2cuda_temp_13 = Of(csharp2cuda_temp_12);
+        float csharp2cuda_temp_13 = cs2cuda_Supprocom_MathBlocks_MathBlockSquareRoot_Of_091d6007b5b342e8(csharp2cuda_temp_12);
 #line 221 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         float csharp2cuda_temp_14 = (sums)->YVariance;
 #line 221 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-        float csharp2cuda_temp_15 = Of(csharp2cuda_temp_14);
+        float csharp2cuda_temp_15 = cs2cuda_Supprocom_MathBlocks_MathBlockSquareRoot_Of_091d6007b5b342e8(csharp2cuda_temp_14);
 #line 221 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         float correlation = __fdiv_rn(csharp2cuda_temp_11, __fmul_rn(csharp2cuda_temp_13, csharp2cuda_temp_15));
         float csharp2cuda_temp_16 = (sums)->Covariance;
@@ -2872,11 +2864,11 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ScaledCorrela
 #line 406 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     float csharp2cuda_temp_12 = __fdiv_rn(xSquares, ((float)(count)));
 #line 406 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-    float csharp2cuda_temp_13 = Of(csharp2cuda_temp_12);
+    float csharp2cuda_temp_13 = cs2cuda_Supprocom_MathBlocks_MathBlockSquareRoot_Of_091d6007b5b342e8(csharp2cuda_temp_12);
 #line 406 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     float csharp2cuda_temp_14 = __fdiv_rn(ySquares, ((float)(count)));
 #line 406 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-    float csharp2cuda_temp_15 = Of(csharp2cuda_temp_14);
+    float csharp2cuda_temp_15 = cs2cuda_Supprocom_MathBlocks_MathBlockSquareRoot_Of_091d6007b5b342e8(csharp2cuda_temp_14);
 #line 406 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     return __fdiv_rn(csharp2cuda_temp_11, __fmul_rn(csharp2cuda_temp_13, csharp2cuda_temp_15));
 #line 389 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
@@ -3470,31 +3462,31 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_Slope_f97837c
 #line 174 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 }
 
-#line 29 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 31 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockScale_EvenOf_c327aee29eb72b74(float largest, int highExponent)
-#line 30 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 32 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 {
     float scale = cs2cuda_Supprocom_MathBlocks_MathBlockScale_Of_091d6007b5b342e8(((float)(largest)), ((int)(highExponent)));
     float csharp2cuda_temp_0;
-#line 32 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     if (((csharp2cuda_i32_and(csharp2cuda_i32_shr(__float_as_int(scale), 23), 1)) == (0)))
-#line 32 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     {
-#line 32 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         csharp2cuda_temp_0 = __fmul_rn(scale, 0.5f);
-#line 32 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     }
-#line 32 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     else
-#line 32 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     {
-#line 32 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         csharp2cuda_temp_0 = scale;
-#line 32 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     }
-#line 32 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 34 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     return csharp2cuda_temp_0;
-#line 30 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 32 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 }
 
 #line 19 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
@@ -3502,325 +3494,335 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockScale_Of_091d6007b5b342e8
 #line 20 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 {
     int exponent = csharp2cuda_i32_sub(csharp2cuda_i32_shr(__float_as_int(largest), 23), 127);
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     int csharp2cuda_temp_0;
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     if (((exponent) > (127)))
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     {
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         csharp2cuda_temp_0 = 0;
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     }
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     else
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     {
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         int csharp2cuda_temp_1;
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         if (((exponent) >= (highExponent)))
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         {
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             csharp2cuda_temp_1 = csharp2cuda_i32_sub(csharp2cuda_i32_sub(highExponent, 1), exponent);
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         }
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         else
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         {
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             int csharp2cuda_temp_2;
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             if (((exponent) < (-7)))
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             {
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 csharp2cuda_temp_2 = csharp2cuda_i32_neg(exponent);
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             }
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             else
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             {
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 csharp2cuda_temp_2 = 0;
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             }
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             csharp2cuda_temp_1 = csharp2cuda_temp_2;
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         }
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         csharp2cuda_temp_0 = csharp2cuda_temp_1;
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     }
-#line 22 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     int power = csharp2cuda_temp_0;
     return __int_as_float(csharp2cuda_i32_shl(csharp2cuda_i32_add(127, power), 23));
 #line 20 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 }
 
-#line 26 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 28 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockScale_Of_091d6007b5b342e8(float largest)
-#line 26 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 28 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 {
-#line 26 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 28 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     return cs2cuda_Supprocom_MathBlocks_MathBlockScale_Of_091d6007b5b342e8(((float)(largest)), ((int)(16)));
-#line 26 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 28 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 }
 
-#line 36 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockScale_ScaleByPowerOfTwo_a49b225c6d04ced6(float value, int power)
-#line 37 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 39 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 {
     bool csharp2cuda_temp_0;
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     if (!(((power) == (0))))
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     {
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         csharp2cuda_temp_0 = ((value) == (0.0f));
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     }
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     else
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     {
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         csharp2cuda_temp_0 = true;
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     }
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     bool csharp2cuda_temp_1;
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     if (!(csharp2cuda_temp_0))
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     {
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         csharp2cuda_temp_1 = (!(isfinite(value)));
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     }
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     else
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     {
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         csharp2cuda_temp_1 = true;
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     }
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     if (csharp2cuda_temp_1)
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     {
         return value;
-#line 38 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
-    }
 #line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+    }
+#line 42 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     int csharp2cuda_temp_2;
-#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     if (((power) > (0)))
-#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     {
-#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         csharp2cuda_temp_2 = 100;
-#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     }
-#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     else
-#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     {
-#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         csharp2cuda_temp_2 = csharp2cuda_i32_neg(100);
-#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     }
-#line 40 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     int step = csharp2cuda_temp_2;
     float stepScale = __int_as_float(csharp2cuda_i32_shl(csharp2cuda_i32_add(127, step), 23));
     int remaining = power;
     while (true)
-#line 43 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     {
-#line 43 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         bool csharp2cuda_temp_3;
-#line 43 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         if (!(((remaining) > (100))))
-#line 43 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         {
-#line 43 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             csharp2cuda_temp_3 = ((remaining) < (csharp2cuda_i32_neg(100)));
-#line 43 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         }
-#line 43 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         else
-#line 43 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         {
-#line 43 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             csharp2cuda_temp_3 = true;
-#line 43 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         }
-#line 43 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         if (!(csharp2cuda_temp_3))
-#line 43 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             break;
         {
             float* csharp2cuda_temp_4 = &(value);
-#line 45 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             float csharp2cuda_temp_5 = *(csharp2cuda_temp_4);
-#line 45 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             (*(csharp2cuda_temp_4) = __fmul_rn(csharp2cuda_temp_5, stepScale));
             bool csharp2cuda_temp_6;
-#line 46 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 48 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             if (!(((value) == (0.0f))))
-#line 46 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 48 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             {
-#line 46 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 48 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 csharp2cuda_temp_6 = (!(isfinite(value)));
-#line 46 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 48 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             }
-#line 46 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 48 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             else
-#line 46 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 48 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             {
-#line 46 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 48 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 csharp2cuda_temp_6 = true;
-#line 46 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 48 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             }
-#line 46 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 48 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             if (csharp2cuda_temp_6)
-#line 46 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 48 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             {
                 return value;
-#line 46 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 48 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             }
-#line 48 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 50 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             int* csharp2cuda_temp_7 = &(remaining);
-#line 48 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 50 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             int csharp2cuda_temp_8 = *(csharp2cuda_temp_7);
-#line 48 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 50 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             (*(csharp2cuda_temp_7) = csharp2cuda_i32_sub(csharp2cuda_temp_8, step));
-#line 44 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         }
-#line 43 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     }
-#line 51 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 53 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     return __fmul_rn(value, __int_as_float(csharp2cuda_i32_shl(csharp2cuda_i32_add(127, remaining), 23)));
-#line 37 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 39 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 }
 
-#line 55 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockScale_ScaledSum_e0eb32e1d9cef87a(const float* values, int count, float scale)
-#line 56 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 58 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 {
     float sum = 0.0f;
     float correction = 0.0f;
     {
-#line 59 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         int index = 0;
-#line 59 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         while (true)
-#line 59 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         {
-#line 59 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             if (!(((index) < (count))))
-#line 59 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 break;
             {
                 float csharp2cuda_temp_1 = (values)[index];
-#line 61 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 63 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 float value = __fmul_rn(csharp2cuda_temp_1, scale);
                 float next = __fadd_rn(sum, value);
                 float* csharp2cuda_temp_2 = &(correction);
-#line 63 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 float csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
-#line 63 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 float csharp2cuda_temp_4;
-#line 63 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 if (((fabsf(sum)) >= (fabsf(value))))
-#line 63 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 {
-#line 63 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                     csharp2cuda_temp_4 = __fadd_rn(__fsub_rn(sum, next), value);
-#line 63 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 }
-#line 63 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 else
-#line 63 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 {
-#line 63 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                     csharp2cuda_temp_4 = __fadd_rn(__fsub_rn(value, next), sum);
-#line 63 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 }
-#line 63 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 (*(csharp2cuda_temp_2) = __fadd_rn(csharp2cuda_temp_3, csharp2cuda_temp_4));
                 float* csharp2cuda_temp_5 = &(sum);
-#line 64 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 66 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 (*(csharp2cuda_temp_5) = next);
-#line 60 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             }
-#line 59 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             int* csharp2cuda_temp_0 = &(index);
-#line 59 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 59 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         }
-#line 59 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 61 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     }
-#line 67 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 69 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     return __fadd_rn(sum, correction);
-#line 56 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 58 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 }
 
-#line 71 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockScale_ScaledVariance_71033ac2de6ef410(const float* values, int count, float scale)
-#line 72 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 74 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 {
     float csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockScale_ScaledSum_e0eb32e1d9cef87a(values, count, scale);
-#line 73 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     float csharp2cuda_temp_1 = __fdiv_rn(csharp2cuda_temp_0, ((float)(count)));
-#line 73 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 75 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     return cs2cuda_Supprocom_MathBlocks_MathBlockScale_ScaledVariance_71033ac2de6ef410(values, ((int)(count)), ((float)(scale)), ((float)(csharp2cuda_temp_1)));
-#line 72 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 74 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 }
 
-#line 77 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 79 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockScale_ScaledVariance_71033ac2de6ef410(const float* values, int count, float scale, float mean)
-#line 78 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
 {
     float sum = 0.0f;
     {
-#line 80 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         int index = 0;
-#line 80 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         while (true)
-#line 80 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         {
-#line 80 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             if (!(((index) < (count))))
-#line 80 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 break;
             {
                 float csharp2cuda_temp_1 = (values)[index];
-#line 82 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 84 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 float difference = __fsub_rn(__fmul_rn(csharp2cuda_temp_1, scale), mean);
                 float* csharp2cuda_temp_2 = &(sum);
-#line 83 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 85 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 float csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
-#line 83 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 85 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
                 (*(csharp2cuda_temp_2) = __fadd_rn(csharp2cuda_temp_3, __fmul_rn(difference, difference)));
-#line 81 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             }
-#line 80 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             int* csharp2cuda_temp_0 = &(index);
-#line 80 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 80 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
         }
-#line 80 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     }
-#line 86 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 88 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
     return __fdiv_rn(sum, ((float)(count)));
-#line 78 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+#line 80 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockScale.cs"
+}
+
+#line 10 "Shared/MathBlockSquareRoot.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSquareRoot_Of_091d6007b5b342e8(float value)
+#line 10 "Shared/MathBlockSquareRoot.cs"
+{
+#line 10 "Shared/MathBlockSquareRoot.cs"
+    return mathblocks_square_root(value);
+#line 10 "Shared/MathBlockSquareRoot.cs"
 }
 
 #line 72 "StatisticsModule.cs"

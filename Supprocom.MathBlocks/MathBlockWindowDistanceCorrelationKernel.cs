@@ -5,6 +5,8 @@ namespace Supprocom.MathBlocks;
 // The kernel of window.statistics.distance-correlation: the parts of MathBlockDistanceWindow, which the device runs too,
 // slid over the series, with four slots a step in Vector128. The last operations of a row are the hardware's here and
 // MathBlockSoftDouble's on the device (MathBlockDistanceWindow.Correlation), with the same bits.
+// A wider window rounds to coarser steps, at most width / 2^26 of its range, so that every sum keeps its bound at any
+// width: an estimate, with the same bits on the device.
 internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindowKernel
 {
     // The mark in held[0] that the arrays hold the window of the row before.
