@@ -93,18 +93,48 @@ internal static unsafe class MathBlockOrderStatistic
         return Deviation(words, counts, capacity, sorted, width, first);
     }
 
-    // The samples of MathBlockPseudomedian are order statistics of the window, each found by its rank.
+    // The samples of MathBlockPseudomedian are order statistics of the window. Their places ascend, so one walk over the words
+    // from the smallest member's finds them all, and the largest member after them: before counts the members below word,
+    // and whole coarse blocks and blocks below a place are passed by their counts.
     private static float PseudomedianOfSamples(ulong* words, int* counts, int capacity, float* sorted, int width)
     {
         var count = MathBlockPseudomedian.Count(width);
         float* samples = stackalloc float[MathBlockPseudomedian.Samples];
-        for (var index = 0; index < count; index++)
+        var smallest = MathBlockRankSet.Kth(words, counts, capacity, 0);
+        var largest = smallest;
+        var word = smallest >> 6;
+        var before = 0;
+        var members = MathBlockBitCount.Of(words[word]);
+        for (var index = 0; index <= count; index++)
         {
-            var rank = MathBlockRankSet.Kth(words, counts, capacity, MathBlockPseudomedian.Rank(index, count, width));
-            samples[index] = sorted[rank] + 0.0f;
+            var place = index < count ? MathBlockPseudomedian.Rank(index, count, width) : width - 1;
+            while (before + members <= place)
+            {
+                before += members;
+                word++;
+                if (counts != null)
+                {
+                    // A coarse block is 256 words and a block 8 (MathBlockRankSet).
+                    while ((word & 255) == 0 && before + counts[word >> 8] <= place)
+                    {
+                        before += counts[word >> 8];
+                        word += 256;
+                    }
+                    var blocks = counts + MathBlockRankSet.CoarseLength(capacity);
+                    while ((word & 7) == 0 && before + blocks[word >> 3] <= place)
+                    {
+                        before += blocks[word >> 3];
+                        word += 8;
+                    }
+                }
+                members = MathBlockBitCount.Of(words[word]);
+            }
+            var rank = (word << 6) + MathBlockRankSet.Kth(words + word, null, 0, place - before);
+            if (index < count)
+                samples[index] = sorted[rank] + 0.0f;
+            else
+                largest = rank;
         }
-        var smallest = count < width ? MathBlockRankSet.Kth(words, counts, capacity, 0) : 0;
-        var largest = count < width ? MathBlockRankSet.Kth(words, counts, capacity, width - 1) : 0;
         return MathBlockPseudomedian.Value(samples, count, width, sorted, words, smallest, largest);
     }
 
