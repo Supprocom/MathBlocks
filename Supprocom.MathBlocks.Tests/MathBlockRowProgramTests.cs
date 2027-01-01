@@ -169,7 +169,9 @@ public sealed class MathBlockRowProgramTests
         {
             var operation = MathBlockCatalog.Standard.Get(name);
             var time = Milliseconds(() => operation.Evaluate(values));
-            var bar = name.EndsWith(".divide", StringComparison.Ordinal) || name.EndsWith(".square-root", StringComparison.Ordinal)
+            // The processor divides and takes roots more slowly than it adds.
+            var bar = name.EndsWith(".divide", StringComparison.Ordinal) || name.EndsWith(".reciprocal", StringComparison.Ordinal) ||
+                name.EndsWith(".square-root", StringComparison.Ordinal)
                 ? DivisionBar
                 : BlockBar;
             if (time > bar * add)
