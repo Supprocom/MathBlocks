@@ -43,13 +43,8 @@ public static class MathBlockCudaDeviceModule
     /// older version has no such symbol, and a kernel from another version holds another value. The constant is found in a module whose kernels never use it.
     /// </remarks>
     public const string AbiVersionSymbol = "mathblocks_abi_version";
-    /// <summary>The name of the module-global table of binomial coefficients, <see cref="BinomialTableEntryCount"/> single-precision values.</summary>
-    /// <remarks>
-    /// The table holds <c>C(n, k)</c> for <c>0 &lt;= k &lt;= n &lt;= 1023</c> on the symmetric half <c>k &lt;= n / 2</c>: row <c>n</c> starts at entry
-    /// <c>(n / 2) * ((n - 1) / 2) + n</c> and has <c>n / 2 + 1</c> entries. An entry is 0 until a device thread evaluates its pair, which stores the result of the
-    /// same loop that evaluates a pair outside the table, so a lookup returns the bits the loop returns. The module zero-initializes it. A consumer's own kernel
-    /// that calls the ballot-count or binomial-coefficient operations fills the same table.
-    /// </remarks>
+    /// <summary>The name of a module-global table of <see cref="BinomialTableEntryCount"/> single-precision values.</summary>
+    /// <remarks>The module zero-initializes it. No operation reads or writes it.</remarks>
     public const string BinomialTableSymbol = "mathblocks_binomial_table";
     /// <summary>The number of values in the module-global table named by <see cref="BinomialTableSymbol"/>: the sum of <c>n / 2 + 1</c> over <c>n</c> from 0 to 1023, which is 1,050,624 bytes.</summary>
     public const int BinomialTableEntryCount = 262656;
