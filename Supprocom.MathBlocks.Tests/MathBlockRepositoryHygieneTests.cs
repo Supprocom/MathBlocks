@@ -42,7 +42,7 @@ public sealed class MathBlockRepositoryHygieneTests
     [Fact]
     public async Task TrackedTextFilesContainNoForbiddenInternalReferences()
     {
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         string[] forbidden =
         [
             string.Concat("Over", "watch"),
@@ -155,18 +155,5 @@ public sealed class MathBlockRepositoryHygieneTests
                 continue;
             EnumerateFilesSkippingIgnoredDirectories(root, directory, results);
         }
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "MathBlocks.slnx")))
-                return directory.FullName;
-            directory = directory.Parent;
-        }
-
-        throw new DirectoryNotFoundException("The repository root containing MathBlocks.slnx was not found.");
     }
 }

@@ -19,7 +19,7 @@ public sealed partial class MathBlockDocumentationCountTests
     public void DocumentOperationCountsMatchStandardCatalog(string relativePath)
     {
         ArgumentNullException.ThrowIfNull(relativePath);
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var fullPath = Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar));
         var normalized = Whitespace().Replace(File.ReadAllText(fullPath), " ");
         var expected = MathBlockCatalog.Standard.Operations.Count;
@@ -51,20 +51,6 @@ public sealed partial class MathBlockDocumentationCountTests
 
         Assert.True(matchedCount > 0, $"No standard-catalog operation count matched in '{relativePath}'.");
         Assert.Empty(failures);
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "MathBlocks.slnx")))
-                return directory.FullName;
-
-            directory = directory.Parent;
-        }
-
-        throw new DirectoryNotFoundException("The repository root containing MathBlocks.slnx was not found.");
     }
 
     [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, 1000)]

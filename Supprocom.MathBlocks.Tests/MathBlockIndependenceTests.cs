@@ -1,7 +1,6 @@
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Markdig;
@@ -21,7 +20,7 @@ public sealed partial class MathBlockIndependenceTests
     [Fact]
     public void ProductionProjectHasNoProjectReferenceOrUnapprovedManagedDependencies()
     {
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var projectPath = Path.Combine(root, "Supprocom.MathBlocks", "Supprocom.MathBlocks.csproj");
         var document = XDocument.Load(projectPath);
 
@@ -44,7 +43,7 @@ public sealed partial class MathBlockIndependenceTests
     [Fact]
     public void CUDASourceGeneratorUsesExactPublicCSharp2CUDADependency()
     {
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var projectPath = Path.Combine(
             root,
             "MathBlocks.CudaSourceGenerator",
@@ -130,7 +129,7 @@ public sealed partial class MathBlockIndependenceTests
     [Fact]
     public void RepositoryCIBuildsTheDirectCUDASourceContract()
     {
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var workflowPath = Path.Combine(root, ".github", "workflows", "ci.yml");
 
         Assert.True(File.Exists(workflowPath), "The repository CI workflow is missing.");
@@ -167,7 +166,7 @@ public sealed partial class MathBlockIndependenceTests
     [Fact]
     public void PublicReleaseMetadataDeclaresThe060Contract()
     {
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var projectPath = Path.Combine(root, "Supprocom.MathBlocks", "Supprocom.MathBlocks.csproj");
         var document = XDocument.Load(projectPath);
         var readme = File.ReadAllText(Path.Combine(root, "README.md"));
@@ -317,7 +316,7 @@ string.Equals(item.Attribute("PackagePath")?.Value, "docs/development.md", Strin
                 if (name.Contains(token, StringComparison.Ordinal))
                     failures.Add(name);
 
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var sourceRoot = Path.Combine(root, "Supprocom.MathBlocks");
         foreach (var file in Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
         {
@@ -339,7 +338,7 @@ string.Equals(item.Attribute("PackagePath")?.Value, "docs/development.md", Strin
     [Fact]
     public void ExternalConsumerUsesOnlyThePackedPublicPackage()
     {
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var projectPath = Path.Combine(
             root,
             "Supprocom.MathBlocks.ExternalConsumer",
@@ -362,7 +361,7 @@ string.Equals(item.Attribute("PackagePath")?.Value, "docs/development.md", Strin
     [Fact]
     public void PublicTreeUsesOnlyCUDAAcceleratorIdentity()
     {
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var legacyToken = string.Concat('g', 'p', 'u');
         var requiredVendorOption = $"--{legacyToken}-architecture";
         var failures = new List<string>();
@@ -418,7 +417,7 @@ string.Equals(item.Attribute("PackagePath")?.Value, "docs/development.md", Strin
     [Fact]
     public void ProductionSourceContainsNoInputOrFactorSemantics()
     {
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var sourceRoot = Path.Combine(root, "Supprocom.MathBlocks");
         var failures = new List<string>();
         foreach (var file in Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
@@ -472,7 +471,7 @@ string.Equals(match.Value, "Task", StringComparison.Ordinal))
     [Fact]
     public void ProductionMathCallsResolveToOwnedLowLevelPrimitives()
     {
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var sourceRoot = Path.Combine(root, "Supprocom.MathBlocks");
         var aliasPath = Path.Combine(sourceRoot, "GlobalUsings.cs");
         var alias = File.ReadAllText(aliasPath);
@@ -557,7 +556,7 @@ string.Equals(metadata.GetString(type.Name), "Enumerable", StringComparison.Ordi
     [Fact]
     public void ProductionSourceHasNoLibraryCollectionAlgorithms()
     {
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var sourceRoot = Path.Combine(root, "Supprocom.MathBlocks");
         var forbidden = new[]
         {
@@ -713,22 +712,6 @@ string.Equals(metadata.GetString(type.Name), "Enumerable", StringComparison.Ordi
         var relative = Path.GetRelativePath(sourceRoot, file);
         return relative.StartsWith($"bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal) ||
                relative.StartsWith($"obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
-    }
-
-    private static string FindRepositoryRoot([CallerFilePath] string sourceFile = "")
-    {
-        foreach (var start in new[] { Path.GetDirectoryName(sourceFile)!, Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
-        {
-            var directory = new DirectoryInfo(start);
-            while (directory is not null)
-            {
-                if (Path.Exists(Path.Combine(directory.FullName, ".git")) &&
-                    Directory.Exists(Path.Combine(directory.FullName, "Supprocom.MathBlocks")))
-                    return directory.FullName;
-                directory = directory.Parent;
-            }
-        }
-        throw new DirectoryNotFoundException("The repository root was not found.");
     }
 
     [GeneratedRegex(@"\b(?:Factor|Market|Price|Volume|Volatility|Trade|Trading|Bet|Betting|Candle|Timestamp|Binance|Polymarket)\b", RegexOptions.IgnoreCase, 1000)]
