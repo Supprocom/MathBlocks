@@ -1199,6 +1199,7 @@ internal static unsafe class WindowModule
 
     // sequence.rolling-median (sequence opcode 5) and rolling-quantile (7) on one block: the rows of window.vector.quantile
     // from the first whole window on. The scratch is planned for 128 threads (MathBlockCudaPlanner), so no more take a share.
+    // A slot that holds less than these threads need for the width is left invalid with the needed units of eight bytes.
     [CudaDevice(Name = "mathblocks_window_rolling_dispatch")]
     private static void mathblocks_window_rolling(
         int opcode,
@@ -1228,10 +1229,21 @@ internal static unsafe class WindowModule
         int width = 0;
         float probability = opcode == 5 ? 0.5f : third->scalar_value;
         if (!mathblocks_sequence_positive_integer(second->scalar_value, &width) || width > first->count ||
-            !(probability >= 0.0f && probability <= 1.0f) || output->scratch_pointer == 0)
+            !(probability >= 0.0f && probability <= 1.0f))
         {
             if (thread == 0)
                 output->valid = 0;
+            return;
+        }
+        int lanes = (int)Cuda.BlockDim.X < 128 ? (int)Cuda.BlockDim.X : 128;
+        long units = (Supprocom.MathBlocks.MathBlockOrderStatistic.PoolBytes(first->count, width, lanes) + 7L) / 8L;
+        if (units > output->scratch_bytes / 8)
+        {
+            if (thread == 0)
+            {
+                output->valid = 0;
+                output->needed_scratch_units = units > 2147483647L ? 2147483647 : (int)units;
+            }
             return;
         }
         int rows = first->count - width + 1;
@@ -1246,7 +1258,6 @@ internal static unsafe class WindowModule
         if (!fits)
             return;
         Cuda.SyncThreads();
-        int lanes = (int)Cuda.BlockDim.X < 128 ? (int)Cuda.BlockDim.X : 128;
         mathblocks_window_order_rows(
             Source.Quantile,
             (float*)first->data_pointer,
