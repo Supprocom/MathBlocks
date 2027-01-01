@@ -266,6 +266,7 @@ public static class MathBlockCudaValueCodec
     }
 
     /// <summary>Reads a formula or typed MathBlocks program from the supplied document.</summary>
+    /// <exception cref="InvalidOperationException">The result needs more elements than the slot was planned with.</exception>
     public static MathBlockValue ReadValue(
         IntPtr arena,
         int slotOffset,
@@ -372,8 +373,8 @@ public static class MathBlockCudaValueCodec
         }
     }
 
-    // A shape helper of the device writes the size a result needs into count and clears valid when that size is above the capacity; every launch
-    // writes the planned headers again, so an invalid slot with a count above its capacity is a result that did not fit. A complex result is one
+    // A shape helper of the device writes the size a result needs into count and clears valid when that size is above the capacity; every operation
+    // sets count to 0 before anything else, so an invalid slot with a count above its capacity is a result that did not fit. A complex result is one
     // element, which every dispatched complex operation has room for, while the header of a complex slot says count 1 also where no element is
     // planned (an operation that is always invalid), so the count of a complex slot says nothing.
     internal static bool DidNotFit(in MathBlockCudaSlotDescriptor slot, MathBlockValueKind kind) =>
@@ -384,7 +385,7 @@ public static class MathBlockCudaValueCodec
         var operation = operationIdentity is null ? string.Empty : $" of operation '{operationIdentity}'";
         return new InvalidOperationException(
             $"The CUDA result{operation} does not fit its planned capacity: it needs at least {slot.Count} elements and {slot.Capacity} were planned. " +
-            "Compile with a prototype that covers the largest shapes you will execute.");
+            "Plan with prototype inputs that cover the largest shapes you launch, and give the slot the planned capacity.");
     }
 
     private static unsafe double[] ReadDoublePayload(IntPtr arena, int payloadOffset, int count)

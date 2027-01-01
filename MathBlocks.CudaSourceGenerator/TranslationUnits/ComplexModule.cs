@@ -247,6 +247,7 @@ internal static unsafe class ComplexModule
         {
             output->scalar_value = 0.0f;
             output->boolean_value = 0;
+            output->count = 0;
             output->valid = 1;
             for (int index = 0; index < input_count; index++)
                 if (inputs[index] == null || !inputs[index]->valid) output->valid = 0;
