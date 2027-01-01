@@ -8,7 +8,8 @@ using Source = Supprocom.MathBlocks.MathBlockWindowSource;
 // sources, then the window-accurate ones. Every thread checks the inputs itself and then evaluates its rows: the
 // window kernel passes the grid-wide thread index and count, the device dispatch path the thread index in the
 // block. Most sources take the rows end = thread, thread + threads, ..., and row end >= width - 1 calls the
-// source's per-thread function on rows end - width + 1 .. end of each series. The order-statistic sources share a
+// source's per-thread function on rows end - width + 1 .. end of each series. The term sources and the masked forms take
+// the rows in tiles, a block at a time (mathblocks_window_tile_rows). The order-statistic sources share a
 // block's rows (mathblocks_window_order_rows). Distance and Spearman correlation give each warp, and the Theil-Sen slope
 // and the window-accurate sources each thread, one block of consecutive rows, and slides the state through it.
 // Warm-up rows and rows whose result is invalid hold the fill (form) or false (sibling).
@@ -611,10 +612,10 @@ internal static unsafe class WindowModule
         return present == null || present[row] != 0;
     }
 
-    // The present values of each series packed in order, and before[row], the number of present rows before row, for every
-    // row and one more entry at the end. Every thread of the block takes part: each counts the present rows of its share,
+    // The present values of each series of a tile's count rows packed in order, and before[row], the number of present rows
+    // before row, for every row and one more entry at the end. Every thread of the block takes part: each counts the present rows of its share,
     // the counts are added up between two barriers, and each writes its share. packed holds count values for each series,
-    // then the count + 1 entries of before and the counts of up to 128 threads. path.longest-true-run packs its flags.
+    // and before is followed by the counts of up to MathBlockWindowTile.Packers threads. path.longest-true-run packs its flags.
     [CudaDevice]
     private static void mathblocks_window_pack(
         int source,
@@ -628,7 +629,9 @@ internal static unsafe class WindowModule
         int lanes)
     {
         int* counts = before + count + 1;
-        int packers = lanes < 128 ? lanes : 128;
+        int packers = lanes < Supprocom.MathBlocks.MathBlockWindowTile.Packers
+            ? lanes
+            : Supprocom.MathBlocks.MathBlockWindowTile.Packers;
         int share = (int)(((long)count + packers - 1) / packers);
         long begin = (long)lane * share;
         int first = begin < count ? (int)begin : count;
@@ -780,7 +783,7 @@ internal static unsafe class WindowModule
     // Evaluates the source on one window of count rows: a and b are the series windows (b is null for a single
     // series), flags is the Boolean series window of path.longest-true-run, and the parameters are the source's
     // scalar inputs. The validity rules are those of the source's dispatcher case. Returns whether the result is
-    // valid; value holds the result.
+    // valid; value holds the result. scratch is kept for the kernels that call this function and is no longer read.
     [CudaDevice]
     private static bool mathblocks_window_value(
         int source,
@@ -1393,21 +1396,25 @@ internal static unsafe class WindowModule
         return mathblocks_power(current, order);
     }
 
-    // The rows of the block's share of a term source, in tiles that fit the block's scratch: all threads of the block
-    // write the terms of the tile's rows and of the width - 1 rows before them, then take the tile's rows.
+    // The rows of a term source or of a masked form, in tiles of MathBlockWindowTile.Rows rows: block b takes the tiles b,
+    // b + blocks, ... until the series is done. All threads of the block write the tile's rows and the width - 1 rows before
+    // them to the block's scratch, the term of each row or the present values with their counts, and then take the tile's
+    // rows.
     [CudaDevice]
-    private static void mathblocks_window_term_rows(
+    private static void mathblocks_window_tile_rows(
         int source,
         [CudaReadOnly] float* a,
+        [CudaReadOnly] float* b,
         int* present,
         int count,
         int width,
         int missing,
-        float order,
+        [CudaReadOnly] MathBlockSlot* first_parameter,
+        [CudaReadOnly] MathBlockSlot* second_parameter,
         int thread,
         int threads,
         float* block_scratch,
-        int capacity,
+        long capacity,
         float fill,
         bool sibling,
         float* result,
@@ -1418,13 +1425,13 @@ internal static unsafe class WindowModule
         int lane = thread % lanes;
         int block = thread / lanes;
         int blocks = threads / lanes;
-        long chunk = ((long)count + blocks - 1) / blocks;
-        long first_row = block * chunk;
-        if (first_row >= count)
-            return;
-        long last_row = count - first_row < chunk ? count : first_row + chunk;
-        long tile = (long)lanes * capacity - (width - 1);
-        float* terms = block_scratch + block * lanes * capacity;
+        bool term_source = mathblocks_window_has_terms(source);
+        float* scratch = block_scratch + block * lanes * capacity;
+        // The scratch holds the terms, or the packed values of each series and then the counts.
+        float* terms = scratch;
+        int span = Supprocom.MathBlocks.MathBlockWindowTile.Rows - 1 + width;
+        int* before = term_source ? null : (int*)(scratch + (long)span * (b == null ? 1 : 2));
+        float order = term_source && first_parameter != null ? first_parameter->scalar_value : 0.0f;
         bool order_valid = true;
         if (source == Source.RawMoment)
         {
@@ -1437,12 +1444,27 @@ internal static unsafe class WindowModule
             order_valid = order > 0.0f;
         }
         bool finite = true;
-        for (long start_row = first_row; start_row < last_row; start_row += tile)
+        for (long tile = block; tile * Supprocom.MathBlocks.MathBlockWindowTile.Rows < count; tile += blocks)
         {
-            int tile_first = (int)start_row;
-            int tile_end = (int)(last_row - start_row < tile ? last_row : start_row + tile);
+            int tile_first = (int)(tile * Supprocom.MathBlocks.MathBlockWindowTile.Rows);
+            int tile_end = count - tile_first < Supprocom.MathBlocks.MathBlockWindowTile.Rows
+                ? count
+                : tile_first + Supprocom.MathBlocks.MathBlockWindowTile.Rows;
             int low = tile_first - width + 1 < 0 ? 0 : tile_first - width + 1;
-            if (order_valid)
+            int size = tile_end - low;
+            if (!term_source)
+                mathblocks_window_pack(
+                    source,
+                    // Flags are 32-bit integers whatever the element of a series.
+                    source == Source.LongestTrueRun ? (float*)((CudaInt32*)a + low) : a + low,
+                    b == null ? null : b + low,
+                    present + low,
+                    size,
+                    scratch,
+                    before,
+                    lane,
+                    lanes);
+            else if (order_valid)
                 for (int row = low + lane; row < tile_end; row += lanes)
                     terms[row - low] = mathblocks_window_term(source, a, present, width, row, order);
             Cuda.SyncThreads();
@@ -1450,9 +1472,9 @@ internal static unsafe class WindowModule
             {
                 bool row_valid = false;
                 float value = 0.0f;
-                if (end >= width - 1 && order_valid)
+                int start = end - width + 1;
+                if (end >= width - 1 && term_source && order_valid)
                 {
-                    int start = end - width + 1;
                     float* window = terms + (start - low);
                     int* held = present == null ? null : present + start;
                     int rows = width;
@@ -1540,7 +1562,46 @@ internal static unsafe class WindowModule
                         }
                     }
                 }
-                finite = finite && float.IsFinite(a[end]);
+                else if (end >= width - 1 && !term_source)
+                {
+                    // A masked window is the present values of its slots, packed from before[start - low] on.
+                    int from = before[start - low];
+                    int rows = before[end - low + 1] - from;
+                    if (present[end] != 0 && width - rows <= missing)
+                    {
+                        float* window_a = scratch + from;
+                        row_valid = mathblocks_window_value(
+                            source,
+                            window_a,
+                            b == null ? window_a : scratch + size + from,
+                            (CudaInt32*)scratch + from,
+                            rows,
+                            first_parameter,
+                            second_parameter,
+                            scratch,
+                            &value);
+                        // A position (vector.arg-maximum and arg-minimum) is a slot of the window: that of the present value
+                        // found, the last slot with at most from + value present rows before it.
+                        if (row_valid && (source == Source.ArgMaximum || source == Source.ArgMinimum))
+                        {
+                            int found = from + (int)value;
+                            int first_slot = start - low;
+                            int lower = first_slot;
+                            int high = end - low;
+                            while (lower < high)
+                            {
+                                int middle = lower + (high - lower) / 2;
+                                if (before[middle + 1] > found)
+                                    high = middle;
+                                else
+                                    lower = middle + 1;
+                            }
+                            value = (float)(lower - first_slot);
+                        }
+                    }
+                }
+                // path.longest-true-run reads Boolean flags, which have no finiteness.
+                finite = finite && (source == Source.LongestTrueRun || float.IsFinite(a[end])) && (b == null || float.IsFinite(b[end]));
                 if (sibling)
                     boolean_result[end] = row_valid;
                 else
@@ -1835,15 +1896,14 @@ internal static unsafe class WindowModule
             valid = false;
         bool order = mathblocks_window_is_order(source);
         bool terms = mathblocks_window_has_terms(source);
-        // The other masked sources run on the present values, packed once for the launch in one scratch shared by all rows.
-        bool packs = masked && !order && !terms;
         long required = 0;
         if (valid)
             required = order
                 ? Supprocom.MathBlocks.MathBlockOrderStatistic.ScratchValues(count, width, (int)Cuda.BlockDim.X)
-                : (terms
-                    ? width
-                    : (packs ? (long)count * (1 + series) + 129 : mathblocks_window_scratch_count(source, width)));
+                : (terms || masked
+                    ? Supprocom.MathBlocks.MathBlockWindowTile.ScratchValues(
+                        width, terms ? 1 : series, !terms, (int)Cuda.BlockDim.X)
+                    : mathblocks_window_scratch_count(source, width));
         long capacity = scratch_capacity < 0 ? required : scratch_capacity;
         if (required > capacity || (required > 0 && output->scratch_pointer == 0))
             valid = false;
@@ -1854,11 +1914,6 @@ internal static unsafe class WindowModule
         float* a = (float*)first->data_pointer;
         float* b = second == null ? null : (float*)second->data_pointer;
         int* present = presence == null ? null : (int*)presence->data_pointer;
-        float* packed = (float*)output->scratch_pointer;
-        int* before = packs ? (int*)(packed + (long)count * series) : null;
-        // The block of the header packs (phase 0 and 1); the rows of a launch in two nodes read what the head wrote.
-        if (packs && phase != 2)
-            mathblocks_window_pack(source, a, b, present, count, packed, before, thread, threads);
         if (phase == 1)
             return;
         // Every thread reaches this barrier (valid and phase are the same for all of them): the write of valid by
@@ -1897,6 +1952,29 @@ internal static unsafe class WindowModule
                 output);
             return;
         }
+        if (terms || masked)
+        {
+            mathblocks_window_tile_rows(
+                source,
+                a,
+                b,
+                present,
+                count,
+                width,
+                missing,
+                first_parameter,
+                second_parameter,
+                thread,
+                threads,
+                (float*)output->scratch_pointer,
+                capacity,
+                fill,
+                sibling,
+                result,
+                boolean_result,
+                output);
+            return;
+        }
         if (!masked && (source == Source.KendallTauB || source == Source.RecurrenceRate))
         {
             mathblocks_window_pair_count_rows(
@@ -1913,27 +1991,6 @@ internal static unsafe class WindowModule
                 (float*)output->scratch_pointer + (thread - thread % (int)Cuda.BlockDim.X) * (int)capacity,
                 thread,
                 threads,
-                output);
-            return;
-        }
-        if (terms)
-        {
-            mathblocks_window_term_rows(
-                source,
-                a,
-                present,
-                count,
-                width,
-                missing,
-                first_parameter == null ? 0.0f : first_parameter->scalar_value,
-                thread,
-                threads,
-                (float*)output->scratch_pointer,
-                (int)capacity,
-                fill,
-                sibling,
-                result,
-                boolean_result,
                 output);
             return;
         }
@@ -2003,42 +2060,17 @@ internal static unsafe class WindowModule
             if (end >= width - 1)
             {
                 int start = end - width + 1;
-                // A masked window is the present values of its slots, packed from before[start] on.
-                int from = masked ? before[start] : start;
-                int rows = masked ? before[end + 1] - from : width;
-                if (!masked || (present[end] != 0 && width - rows <= missing))
-                {
-                    float* window_a = (packs ? packed : a) + from;
-                    float* window_b = b == null ? window_a : (packs ? packed + count : b) + from;
-                    CudaInt32* window_flags = (packs ? (CudaInt32*)packed : flags) + from;
-                    row_valid = mathblocks_window_value(
-                        source,
-                        window_a,
-                        window_b,
-                        window_flags,
-                        rows,
-                        first_parameter,
-                        second_parameter,
-                        scratch,
-                        &value);
-                    // A position (vector.arg-maximum and arg-minimum) is a slot of the window: that of the present value
-                    // found, the last slot with at most from + value present rows before it.
-                    if (row_valid && masked && (source == Source.ArgMaximum || source == Source.ArgMinimum))
-                    {
-                        int found = from + (int)value;
-                        int low = start;
-                        int high = end;
-                        while (low < high)
-                        {
-                            int middle = low + (high - low) / 2;
-                            if (before[middle + 1] > found)
-                                high = middle;
-                            else
-                                low = middle + 1;
-                        }
-                        value = (float)(low - start);
-                    }
-                }
+                float* window_a = a + start;
+                row_valid = mathblocks_window_value(
+                    source,
+                    window_a,
+                    b == null ? window_a : b + start,
+                    flags + start,
+                    width,
+                    first_parameter,
+                    second_parameter,
+                    scratch,
+                    &value);
             }
             // path.longest-true-run reads Boolean flags, which have no finiteness.
             finite = finite && (source == Source.LongestTrueRun || float.IsFinite(a[end])) && (b == null || float.IsFinite(b[end]));

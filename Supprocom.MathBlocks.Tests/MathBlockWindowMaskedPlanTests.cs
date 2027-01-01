@@ -41,11 +41,12 @@ public sealed class MathBlockWindowMaskedPlanTests
     }
 
     /// <summary>
-    /// Verifies the masked scratch: the unmasked form's share of the sorted group for the order statistics, a term per row for the term sources
-    /// and nothing for every other source, whose rows walk their window.
+    /// Verifies the masked scratch: the unmasked form's share of the sorted group for the order statistics, and for every other source a
+    /// thread's share of a block of 128 threads' tile: 127 + width terms for the term sources, and for the others the packed values of each
+    /// series with their counts.
     /// </summary>
     [Fact]
-    public void MaskedScratchHoldsTheTermsOnly()
+    public void MaskedScratchHoldsOneTile()
     {
         var scratch = Catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
         for (var index = 0; index < Sources.Length; index++)
@@ -54,10 +55,14 @@ public sealed class MathBlockWindowMaskedPlanTests
             foreach (var width in new long[] { 1, 3, 13, 89, 1_000 })
             {
                 var actual = (long)scratch.Invoke(null, [59 + source, width])!;
+                var span = 127 + width;
+                var series = source is 5 or 6 or 7 or 9 or 10 or 18 or 23 or 24 ? 2 : 1;
                 if (IsOrderStatistic(source))
                     Assert.Equal((long)scratch.Invoke(null, [source, width])!, actual);
+                else if (IsTermSource(source))
+                    Assert.Equal((span + 127) / 128, actual);
                 else
-                    Assert.Equal(source is 16 or 28 or 35 or 36 or 37 or 38 or 39 or 44 ? width : 0L, actual);
+                    Assert.Equal(((series * span) + span + 129 + 127) / 128, actual);
             }
         }
     }
@@ -114,10 +119,15 @@ public sealed class MathBlockWindowMaskedPlanTests
     // The window sources of the interquartile range, the median absolute deviation, the median, the quantile, the pseudomedian and the rank.
     private static bool IsOrderStatistic(int source) => source is 3 or 8 or 15 or 47 or 48 or 51;
 
-    // The scratch and rows per thread rules of the sources 0 to 58 as they were before the masked forms.
+    // The sources whose rows add stored per-value terms.
+    private static bool IsTermSource(int source) => source is 16 or 28 or 35 or 36 or 37 or 38 or 39 or 44;
+
+    // The scratch and rows per thread rules of the sources 0 to 58.
     private static long EarlierScratch(int source, long width) => source switch
     {
-        16 or 28 or 35 or 36 or 37 or 38 or 39 or 44 or 47 or 48 => width,
+        // A thread's share of the terms of a block of 128 threads' tile.
+        16 or 28 or 35 or 36 or 37 or 38 or 39 or 44 => (127 + width + 127) / 128,
+        47 or 48 => width,
         2 or 3 or 8 or 21 => width * 2,
         // The pair counts of Kendall tau-b and the recurrence rate: a block's scan over 64-bit count changes, whatever the width.
         4 => 12,

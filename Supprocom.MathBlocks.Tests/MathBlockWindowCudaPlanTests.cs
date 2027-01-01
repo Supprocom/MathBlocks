@@ -86,6 +86,9 @@ public sealed class MathBlockWindowCudaPlanTests
     /// w 256: 16 rows, 32 blocks of 60,416 bytes = 1,933,312 bytes.
     /// </para>
     /// <para>
+    /// The geometric mean takes tiles of 128 rows. n 1,000, w 17: 144 terms, 2 a thread, 8 blocks of 128 x 8 bytes = 8,192 bytes.
+    /// </para>
+    /// <para>
     /// Spearman shares its runs as distance correlation does. n 1,000, w 17: 32 rows, 1 a thread, 8 blocks of 128 x 8 bytes
     /// = 8,192 bytes. n 5,000, w 1,984: 992 rows, 31 a thread, 2 blocks of 128 x 496 bytes = 126,976 bytes. n 5,000,
     /// w 2,500: 1,280 rows, 40 a thread, 1 block of 128 x 632 bytes = 80,896 bytes.
@@ -106,7 +109,7 @@ public sealed class MathBlockWindowCudaPlanTests
     [InlineData("vector.median", 65_536, 256, 1_933_312)]
     [InlineData("vector.median", 1_000_000, 256, 29_543_424)]
     [InlineData("vector.median", 1_000_000, 1_024, 32_112_640)]
-    [InlineData("vector.geometric-mean", 1_000, 17, 69_632)]
+    [InlineData("vector.geometric-mean", 1_000, 17, 8_192)]
     [InlineData("statistics.theil-sen-slope", 6, 3, 1_536)]
     [InlineData("statistics.theil-sen-slope", 6, 1, 0)]
     [InlineData("statistics.pseudomedian", 6, 1, 5_120)]
