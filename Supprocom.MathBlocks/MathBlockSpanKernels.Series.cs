@@ -75,15 +75,15 @@ internal static partial class MathBlockSpanKernels
         "vector.append@1" => VectorAppend(prepend: false),
         "vector.prepend@1" => VectorAppend(prepend: true),
         "vector.concatenate@1" => VectorConcatenate(),
-        "vector.cumulative-product@1" => VectorCumulativeProduct(),
-        "vector.cumulative-sum@1" => VectorCumulativeSum(),
+        "vector.cumulative-product@1" => UnaryBlock(MathBlockVectorMath.CumulativeProductSpan, alwaysFinite: false),
+        "vector.cumulative-sum@1" => UnaryBlock(MathBlockVectorMath.CumulativeSumSpan, alwaysFinite: false),
         "vector.gather@1" => VectorGather(),
         "vector.linspace@1" => VectorLinspace(),
-        "vector.normalize-l1@1" => VectorNormalizeL1(),
-        "vector.normalize-l2@1" => VectorNormalizeL2(),
+        "vector.normalize-l1@1" => UnaryBlock(MathBlockVectorMath.NormalizeL1Span, alwaysFinite: false),
+        "vector.normalize-l2@1" => UnaryBlock(MathBlockVectorMath.NormalizeL2Span, alwaysFinite: false),
         "vector.pair@1" => VectorPair(),
-        "vector.rank@1" => VectorRank(),
-        "vector.reverse@1" => VectorReverse(),
+        "vector.rank@1" => UnaryBlock(MathBlockVectorMath.RankSpan, alwaysFinite: true),
+        "vector.reverse@1" => UnaryBlock(Reverse, alwaysFinite: true),
         "vector.slice@1" => VectorSlice(),
         "vector.sort@1" => VectorSort(),
         "vector.unique@1" => VectorUnique(),
@@ -102,14 +102,14 @@ internal static partial class MathBlockSpanKernels
         "sequence.lead-valid@1" => SequenceShift(lead: true, validity: true),
         "sequence.prefix-difference-over-offsets@1" => SequencePrefixDifference(validity: false),
         "sequence.prefix-difference-over-offsets-valid@1" => SequencePrefixDifference(validity: true),
-        "sequence.rolling-maximum@1" => SequenceRollingExtreme(minimum: false),
-        "sequence.rolling-minimum@1" => SequenceRollingExtreme(minimum: true),
-        "sequence.rolling-sum@1" => SequenceRollingSum(mean: false),
-        "sequence.rolling-mean@1" => SequenceRollingSum(mean: true),
+        "sequence.rolling-maximum@1" => Rolling(RollingMaximum, alwaysFinite: true),
+        "sequence.rolling-minimum@1" => Rolling(RollingMinimum, alwaysFinite: true),
+        "sequence.rolling-sum@1" => Rolling(RollingSum, alwaysFinite: false),
+        "sequence.rolling-mean@1" => Rolling(RollingMean, alwaysFinite: false),
         "sequence.rolling-median@1" => SequenceRollingQuantile(median: true),
         "sequence.rolling-quantile@1" => SequenceRollingQuantile(median: false),
-        "sequence.rolling-standard-deviation@1" => SequenceRollingDeviation(variance: false),
-        "sequence.rolling-variance@1" => SequenceRollingDeviation(variance: true),
+        "sequence.rolling-standard-deviation@1" => Rolling(MathBlockVectorMath.RollingStandardDeviationSpan, alwaysFinite: false),
+        "sequence.rolling-variance@1" => Rolling(RollingVariance, alwaysFinite: false),
         "matrix.column@1" => MatrixSliceIndex(row: false),
         "matrix.row@1" => MatrixSliceIndex(row: true),
         "matrix.column-sums@1" => MatrixSums(rows: false),
@@ -185,6 +185,27 @@ internal static partial class MathBlockSpanKernels
 
     private static bool IsPowerOfTwoLength(int value) => value > 0 && (value & (value - 1)) == 0;
 
+    // One series and a window width in, one value per full window out.
+    private static SpanEvaluator Rolling(Action<ReadOnlySpan<float>, int, Span<float>> block, bool alwaysFinite) =>
+        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
+        {
+            var width = VectorMathBlocks.RequirePositiveInteger(inputs[1].AsScalar());
+            var values = inputs[0].AsVector().Span;
+            if (width > values.Length)
+                return Invalid(context);
+            var rows = values.Length - width + 1;
+            RequireLength(output, rows);
+            var slice = output[..rows];
+            block(values, width, slice);
+            return Result(alwaysFinite || MathBlockSimd.AllFinite(slice), rows, context);
+        };
+
+    private static void Reverse(ReadOnlySpan<float> values, Span<float> output)
+    {
+        values.CopyTo(output);
+        output.Reverse();
+    }
+
     private static SpanEvaluator BooleanTrueIndices() =>
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
@@ -240,38 +261,6 @@ internal static partial class MathBlockSpanKernels
             return Result(true, rows, context);
         };
 
-    private static SpanEvaluator VectorCumulativeProduct() =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
-        {
-            var values = inputs[0].AsVector().Span;
-            var rows = values.Length;
-            var slice = context.Output(output, rows);
-            var product = 1f;
-            for (var index = 0; index < rows; index++)
-            {
-                product *= values[index];
-                slice[index] = product;
-            }
-
-            return Result(MathBlockSimd.AllFinite(slice), rows, context);
-        };
-
-    private static SpanEvaluator VectorCumulativeSum() =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
-        {
-            var values = inputs[0].AsVector().Span;
-            var rows = values.Length;
-            var slice = context.Output(output, rows);
-            var sum = 0f;
-            for (var index = 0; index < rows; index++)
-            {
-                sum += values[index];
-                slice[index] = sum;
-            }
-
-            return Result(MathBlockSimd.AllFinite(slice), rows, context);
-        };
-
     private static SpanEvaluator VectorGather() =>
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
@@ -297,40 +286,8 @@ internal static partial class MathBlockSpanKernels
             if (count > domainOptions.MaximumGeneratedVectorLength)
                 return Invalid(context, "The output length exceeds the operation limit.");
             var slice = context.Output(output, count);
-            var start = inputs[0].AsScalar();
-            var end = inputs[1].AsScalar();
-            if (count == MathBlockSampleSizes.Single)
-            {
-                slice[0] = start;
-                return Result(true, 1, context);
-            }
-
-            var step = (end - start) / (count - 1);
-            for (var index = 0; index < count; index++)
-                slice[index] = index == count - 1 ? end : start + step * index;
-            return Result(MathBlockSimd.AllFinite(slice), count, context);
-        };
-
-    private static SpanEvaluator VectorNormalizeL1() =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
-        {
-            var values = inputs[0].AsVector().Span;
-            var rows = values.Length;
-            var slice = context.Output(output, rows);
-            var norm = MathBlockVectorMath.L1NormSpan(values);
-            MathBlockSimd.Scale(values, 1f / norm, slice);
-            return Result(MathBlockSimd.AllFinite(slice), rows, context);
-        };
-
-    private static SpanEvaluator VectorNormalizeL2() =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
-        {
-            var values = inputs[0].AsVector().Span;
-            var rows = values.Length;
-            var slice = context.Output(output, rows);
-            var norm = MathBlockVectorMath.L2NormSpan(values, MathBlockWindowScratch.Products(rows));
-            MathBlockSimd.Scale(values, 1f / norm, slice);
-            return Result(MathBlockSimd.AllFinite(slice), rows, context);
+            MathBlockVectorMath.LinspaceSpan(inputs[0].AsScalar(), inputs[1].AsScalar(), slice);
+            return Result(count == MathBlockSampleSizes.Single || MathBlockSimd.AllFinite(slice), count, context);
         };
 
     private static SpanEvaluator VectorPair() =>
@@ -342,27 +299,6 @@ internal static partial class MathBlockSpanKernels
             slice[0] = inputs[0].AsScalar();
             slice[1] = inputs[1].AsScalar();
             return Result(true, 2, context);
-        };
-
-    private static SpanEvaluator VectorRank() =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
-        {
-            var values = inputs[0].AsVector().Span;
-            var rows = values.Length;
-            var slice = context.Output(output, rows);
-            MathBlockVectorMath.RankSpan(values, slice);
-            return Result(true, rows, context);
-        };
-
-    private static SpanEvaluator VectorReverse() =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
-        {
-            var values = inputs[0].AsVector().Span;
-            var rows = values.Length;
-            var slice = context.Output(output, rows);
-            for (var index = 0; index < rows; index++)
-                slice[index] = values[rows - index - 1];
-            return Result(true, rows, context);
         };
 
     private static SpanEvaluator VectorSlice() =>
@@ -395,21 +331,7 @@ internal static partial class MathBlockSpanKernels
         {
             var values = inputs[0].AsVector().Span;
             var scratch = FloatScratchA(values.Length);
-            var count = 0;
-            for (var index = 0; index < values.Length; index++)
-            {
-                var found = false;
-                for (var prior = 0; prior < count; prior++)
-                {
-                    if (scratch[prior] != values[index])
-                        continue;
-                    found = true;
-                    break;
-                }
-
-                if (!found)
-                    scratch[count++] = values[index];
-            }
+            var count = MathBlockStructure.UniqueSpan(values, scratch);
 
             var slice = context.Output(output, count);
             scratch[..count].CopyTo(slice);
@@ -426,13 +348,7 @@ internal static partial class MathBlockSpanKernels
             var rows = checked(left.Length + right.Length - 1);
             var slice = context.Output(output, rows);
             slice.Clear();
-            for (var leftIndex = 0; leftIndex < left.Length; leftIndex++)
-            {
-                var leftValue = left[leftIndex];
-                for (var rightIndex = 0; rightIndex < right.Length; rightIndex++)
-                    slice[leftIndex + rightIndex] += leftValue * right[rightIndex];
-            }
-
+            MathBlockVectorMath.ConvolutionSpan(left, right, slice);
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
 
@@ -458,10 +374,7 @@ internal static partial class MathBlockSpanKernels
                 return Invalid(context, "The smoothing input is outside the operation domain.");
             var rows = values.Length;
             var slice = context.Output(output, rows);
-            slice[0] = values[0];
-            var complement = 1f - alpha;
-            for (var index = 1; index < rows; index++)
-                slice[index] = alpha * values[index] + complement * slice[index - 1];
+            MathBlockVectorMath.ExponentialMovingAverageSpan(values, alpha, slice);
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
 
@@ -573,90 +486,36 @@ internal static partial class MathBlockSpanKernels
             return Result(MathBlockSimd.AllFinite(slice), count, context);
         };
 
-    private static SpanEvaluator SequenceRollingExtreme(bool minimum) =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
+    private static void RollingMaximum(ReadOnlySpan<float> values, int width, Span<float> output) =>
+        MathBlockVectorMath.RollingExtremeSpan(values, width, minimum: false, IntScratchA(values.Length), output);
+
+    private static void RollingMinimum(ReadOnlySpan<float> values, int width, Span<float> output) =>
+        MathBlockVectorMath.RollingExtremeSpan(values, width, minimum: true, IntScratchA(values.Length), output);
+
+    private static void RollingSum(ReadOnlySpan<float> values, int width, Span<float> output)
+    {
+        var sum = 0f;
+        for (var index = 0; index < width; index++)
+            sum += values[index];
+        output[0] = sum;
+        for (var index = width; index < values.Length; index++)
         {
-            var width = VectorMathBlocks.RequirePositiveInteger(inputs[1].AsScalar());
-            var values = inputs[0].AsVector().Span;
-            if (width > values.Length)
-                return Invalid(context);
-            var rows = values.Length - width + 1;
-            RequireLength(output, rows);
-            var deque = IntScratchA(values.Length);
-            var head = 0;
-            var tail = 0;
-            for (var index = 0; index < values.Length; index++)
-            {
-                while (head < tail && deque[head] <= index - width)
-                    head++;
-                while (head < tail && (minimum ? values[deque[tail - 1]] >= values[index] : values[deque[tail - 1]] <= values[index]))
-                    tail--;
-                deque[tail++] = index;
-                if (index >= width - 1)
-                    output[index - width + 1] = values[deque[head]];
-            }
+            sum += values[index] - values[index - width];
+            output[index - width + 1] = sum;
+        }
+    }
 
-            return Result(true, rows, context);
-        };
+    private static void RollingMean(ReadOnlySpan<float> values, int width, Span<float> output)
+    {
+        RollingSum(values, width, output);
+        MathBlockSimd.Scale(output, 1f / width, output);
+    }
 
-    private static SpanEvaluator SequenceRollingSum(bool mean) =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
-        {
-            var width = VectorMathBlocks.RequirePositiveInteger(inputs[1].AsScalar());
-            var values = inputs[0].AsVector().Span;
-            if (width > values.Length)
-                return Invalid(context);
-            var rows = values.Length - width + 1;
-            RequireLength(output, rows);
-            var slice = output[..rows];
-            var sum = 0f;
-            for (var index = 0; index < width; index++)
-                sum += values[index];
-            slice[0] = sum;
-            for (var index = width; index < values.Length; index++)
-            {
-                sum += values[index] - values[index - width];
-                slice[index - width + 1] = sum;
-            }
-
-            if (mean)
-                MathBlockSimd.Scale(slice, 1f / width, slice);
-            return Result(MathBlockSimd.AllFinite(slice), rows, context);
-        };
-
-    private static SpanEvaluator SequenceRollingDeviation(bool variance) =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
-        {
-            var width = VectorMathBlocks.RequirePositiveInteger(inputs[1].AsScalar());
-            var values = inputs[0].AsVector().Span;
-            if (width > values.Length)
-                return Invalid(context);
-            var rows = values.Length - width + 1;
-            RequireLength(output, rows);
-            var slice = output[..rows];
-            for (var start = 0; start < rows; start++)
-            {
-                var largest = 0f;
-                for (var index = 0; index < width; index++)
-                    largest = MathBlockSquareScale.Larger(largest, values[start + index]);
-                var scale = MathBlockSquareScale.Of(largest);
-                var mean = 0f;
-                for (var index = 0; index < width; index++)
-                    mean += values[start + index] * scale;
-                mean /= width;
-                var sumSquares = 0f;
-                for (var index = 0; index < width; index++)
-                {
-                    var difference = values[start + index] * scale - mean;
-                    sumSquares += difference * difference;
-                }
-
-                var deviation = Math.Sqrt(sumSquares / width) / scale;
-                slice[start] = variance ? deviation * deviation : deviation;
-            }
-
-            return Result(MathBlockSimd.AllFinite(slice), rows, context);
-        };
+    private static void RollingVariance(ReadOnlySpan<float> values, int width, Span<float> output)
+    {
+        MathBlockVectorMath.RollingStandardDeviationSpan(values, width, output);
+        MathBlockSimd.Square(output, output);
+    }
 
     private static SpanEvaluator SequenceRollingQuantile(bool median) =>
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>

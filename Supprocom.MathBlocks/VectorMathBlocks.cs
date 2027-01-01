@@ -73,10 +73,16 @@ public static partial class MathBlockVectorMath
     private static float[] RollingExtreme(IReadOnlyList<float> values, int width, bool minimum)
     {
         var result = new float[values.Count - width + 1];
-        var deque = new int[values.Count];
+        RollingExtremeSpan(MathBlockSpans.AsSpan(values), width, minimum, new int[values.Count], result);
+        return result;
+    }
+
+    // The extreme of each window, from a deque of the indices that can still be one; deque is at least as long as values.
+    internal static void RollingExtremeSpan(ReadOnlySpan<float> values, int width, bool minimum, Span<int> deque, Span<float> output)
+    {
         var head = 0;
         var tail = 0;
-        for (var index = 0; index < values.Count; index++)
+        for (var index = 0; index < values.Length; index++)
         {
             while (head < tail && deque[head] <= index - width)
                 head++;
@@ -88,9 +94,8 @@ public static partial class MathBlockVectorMath
             }
             deque[tail++] = index;
             if (index >= width - 1)
-                result[index - width + 1] = values[deque[head]];
+                output[index - width + 1] = values[deque[head]];
         }
-        return result;
     }
 }
 
