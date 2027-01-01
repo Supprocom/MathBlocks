@@ -70,7 +70,7 @@ internal sealed unsafe class MathBlockWindowTheilSenSetsKernel : MathBlockWindow
         var spareBuffer = MathBlockOrderRows.Grown(ref spare, largest);
         var rankBuffer = MathBlockOrderRows.Grown(ref rankOf, largest);
         var sortedBuffer = MathBlockOrderRows.Grown(ref sortedValues, largest);
-        var wordBuffer = MathBlockOrderRows.Grown(ref words, MathBlockRankSet.WordCount(largest));
+        var wordBuffer = MathBlockOrderRows.Grown(ref words, (int)MathBlockRankSet.WordCount(largest));
         var histogramBuffer = MathBlockOrderRows.Grown(ref histogram, MathBlockOrderRows.HistogramLength);
 
         var cursor = stackalloc int[MathBlockOrderStatistic.Cursors];
