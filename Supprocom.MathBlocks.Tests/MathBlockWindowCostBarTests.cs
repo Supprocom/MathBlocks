@@ -558,7 +558,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         var validity = operation.Identifier[..operation.Identifier.IndexOf('.', StringComparison.Ordinal)].EndsWith("-valid", StringComparison.Ordinal);
         // The trailing inputs are the width, the masked forms' maximum missing count and, except for validity, the fill.
         var widthIndex = sample.Count - (masked ? 2 : 1) - (validity ? 0 : 1);
-        var distribution = operation.Identifier.Contains(".information.", StringComparison.Ordinal);
+        var distribution = TakesDistributions(operation);
         var random = new Random(20_261_223);
         var result = new MathBlockValue[sample.Count];
         var last = sample.Count - 1;
@@ -590,6 +590,12 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
             result[widthIndex + 1] = MathBlockValue.Scalar(width - 1);
         return result;
     }
+
+    // The operations whose lists add up to 1: the information operations. Their elementwise forms take one probability a
+    // row.
+    internal static bool TakesDistributions(MathBlockOperation operation) =>
+        operation.Identifier.Contains("information.", StringComparison.Ordinal) &&
+        !operation.Identifier.StartsWith("elementwise", StringComparison.Ordinal);
 
     private static float Draw(string label, int row, Random random) => label switch
     {
@@ -652,7 +658,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
     private static bool IsAbsentCell(int cell) => cell % 3 == 2;
 
     // A series with the period of the width whose every window is a distribution; for a masked form the absent cells are 0.
-    private static float[] Distribution(string label, int width, int count, bool masked, Random random)
+    internal static float[] Distribution(string label, int width, int count, bool masked, Random random)
     {
         var cell = new float[width];
         var total = 0.0;

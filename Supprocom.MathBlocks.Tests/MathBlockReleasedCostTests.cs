@@ -10,7 +10,8 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>
 /// No operation is slower on CoreCLR than in the released version, beyond the spread of the measurement. The released
 /// assembly is loaded beside the one built here, and every operation that both catalogs have is measured in both on the
-/// same inputs: on its first regression case and, for an operation over rows, on long series of several input classes.
+/// same inputs: on its first regression case and, for an operation over rows or lists, on long series of several input
+/// classes. An operation whose lists cannot be made long is named in the table.
 /// Operations are matched by identifier, the newest version of each side; one that only one side has is named in the
 /// table. Costs are processor time of the measuring thread, as for the window cost bar. The
 /// two are measured in turns (released, built, built, released) and compared by their fastest runs; what is slower is
@@ -32,7 +33,7 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
     private const long SampleNanoseconds = 2_000_000;
 
     // A long series is cut where one call would take longer: a wide window of some operations takes microseconds per row.
-    // With it a case takes about 0.13 s (7 rounds of 4 samples, the calibration included), so that the about 5,000 long
+    // With it a case takes about 0.13 s (7 rounds of 4 samples, the calibration included), so that the about 5,300 long
     // cases and the short ones of all operations stay under 15 minutes on one thread.
     private const long CallNanoseconds = 4_000_000;
 
@@ -90,7 +91,7 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
 
         foreach (var batch in operations.Chunk(Batch))
         {
-            var cases = batch.SelectMany(Cases).ToArray();
+            var cases = batch.SelectMany(operation => Cases(operation, run.Table)).ToArray();
             run.WarmUp(cases);
             run.Measure(cases, Rounds, "first");
         }
@@ -220,8 +221,16 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
             ]));
     }
 
-    // The first regression case, and for an operation over rows the long series.
-    private static IEnumerable<Case> Cases(MathBlockOperation operation)
+    // Whether the operation computes these inputs; one that refuses their length or their values does not.
+    private static bool Fits(MathBlockOperation operation, Func<int, MathBlockValue[]> inputs, int rows)
+    {
+        var fits = false;
+        Guarded(operation.Identifier, [], () => fits = operation.Evaluate(inputs(rows)).IsValid);
+        return fits;
+    }
+
+    // The first regression case, and for an operation over rows or lists the long series.
+    private static IEnumerable<Case> Cases(MathBlockOperation operation, string table)
     {
         var identifier = operation.Identifier;
         yield return new Case(operation, "short", _ => [.. operation.RegressionCases[0].Inputs], 0, Warm: true);
@@ -235,13 +244,36 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
                         WindowRows, Warm: width == WindowWidths[0]);
             }
         }
-        else if ((identifier.StartsWith("elementwise", StringComparison.Ordinal) ||
-                  identifier.StartsWith("vector.", StringComparison.Ordinal) ||
-                  identifier.StartsWith("sequence.", StringComparison.Ordinal)) &&
-                 operation.RegressionCases[0].Inputs.Any(value => Length(value) > 0))
+        else if (operation.RegressionCases[0].Inputs.Any(value => Length(value) > 0))
         {
+            // The first filling that the operation computes: some refuse a plain series, and some any list but their own.
+            Filling[] fillings = MathBlockWindowCostBarTests.TakesDistributions(operation)
+                ? [Filling.Distribution, Filling.FirstCase]
+                : [Filling.Series, Filling.Distribution, Filling.FirstCase];
+            var fitted = false;
+            var repeated = false;
             foreach (var label in Classes)
-                yield return new Case(operation, label, rows => RowInputs(operation, rows, label), ElementRows, Warm: true);
+            {
+                foreach (var filling in fillings)
+                {
+                    Func<int, MathBlockValue[]> inputs = rows => RowInputs(operation, rows, label, filling);
+                    if (!Fits(operation, inputs, WarmRows))
+                        continue;
+                    fitted = true;
+                    // The first case's list is the same for every input class, so it is measured once.
+                    if (filling != Filling.FirstCase || !repeated)
+                    {
+                        var name = filling == Filling.Series ? label : $"{label} {filling}";
+                        yield return new Case(operation, name, inputs, ElementRows, Warm: true);
+                    }
+
+                    repeated |= filling == Filling.FirstCase;
+                    break;
+                }
+            }
+
+            if (!fitted)
+                File.AppendAllLines(table, [$"{identifier}\tskipped: computes no list of {WarmRows} rows"]);
         }
     }
 
@@ -253,9 +285,23 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
         _ => 0
     };
 
+    // The list of the regression case, again and again.
+    private static MathBlockValue Repeated(MathBlockValue value, int rows)
+    {
+        var cells = Enumerable.Range(0, rows).Select(row => row % Length(value));
+        return value.Type.Kind switch
+        {
+            MathBlockValueKind.Vector => MathBlockValue.Vector(
+                cells.Select(cell => value.AsVector()[cell]), value.Type.Unit),
+            MathBlockValueKind.BooleanVector => MathBlockValue.BooleanVector(
+                cells.Select(cell => value.AsBooleanVector()[cell]).ToArray()),
+            _ => MathBlockValue.ComplexVector(cells.Select(cell => value.AsComplexVector()[cell]), value.Type.Unit)
+        };
+    }
+
     // The regression case with every series as long as the first one made long. The other inputs stay, a convolution's
-    // short kernel among them; indices and contiguity counts become the row numbers.
-    private static MathBlockValue[] RowInputs(MathBlockOperation operation, int rows, string label)
+    // short kernel among them; in plain series, indices and contiguity counts become the row numbers.
+    private static MathBlockValue[] RowInputs(MathBlockOperation operation, int rows, string label, Filling filling)
     {
         var result = operation.RegressionCases[0].Inputs.ToArray();
         var first = Array.FindIndex(result, value => Length(value) > 0);
@@ -265,7 +311,7 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
         {
             var value = result[index];
             var count = Length(value);
-            if (index > first && value.Type.Kind == MathBlockValueKind.Vector &&
+            if (filling == Filling.Series && index > first && value.Type.Kind == MathBlockValueKind.Vector &&
                 (string.Equals(operation.Identifier, "vector.gather", StringComparison.Ordinal) ||
                  value.AsVector().SequenceEqual(Enumerable.Range(0, count).Select(row => (float)row))))
             {
@@ -276,6 +322,9 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
             {
                 result[index] = value.Type.Kind switch
                 {
+                    _ when filling == Filling.FirstCase => Repeated(value, rows),
+                    MathBlockValueKind.Vector when filling == Filling.Distribution => MathBlockValue.Vector(
+                        MathBlockWindowCostBarTests.Distribution(label, rows, rows, false, random), value.Type.Unit),
                     MathBlockValueKind.Vector => MathBlockValue.Vector(
                         MathBlockWindowCostBarTests.Series(label, rows, random), value.Type.Unit),
                     MathBlockValueKind.BooleanVector => MathBlockValue.BooleanVector(
@@ -290,6 +339,15 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
         }
 
         return result;
+    }
+
+    // What the long lists hold: plain series of the input class, lists that add up to 1, or the regression case's list
+    // repeated.
+    private enum Filling
+    {
+        Series,
+        Distribution,
+        FirstCase
     }
 
     // Rows is 0 for the regression case; Warm says whether the case's methods are compiled before it is measured.
@@ -377,7 +435,19 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
                     Time(current.Prepare(item.Identifier, inputs), 1));
                 if (rows == item.Rows || time >= CallNanoseconds / 2)
                     return rows;
-                rows = (int)Math.Min(item.Rows, rows * Math.Clamp(CallNanoseconds / Math.Max(1L, time), 2L, 16L));
+                var next = (int)Math.Min(item.Rows, rows * Math.Clamp(CallNanoseconds / Math.Max(1L, time), 2L, 16L));
+                // A list that is refused at this length, as one that is no power of two or above a size limit, is tried
+                // at the powers of two below it.
+                if (item.Rows == ElementRows && !Fits(item.Operation, item.Inputs, next))
+                {
+                    next = (int)System.Numerics.BitOperations.RoundDownToPowerOf2((uint)next);
+                    while (next > rows && !Fits(item.Operation, item.Inputs, next))
+                        next /= 2;
+                    if (next <= rows)
+                        return rows;
+                }
+
+                rows = next;
             }
         }
 
