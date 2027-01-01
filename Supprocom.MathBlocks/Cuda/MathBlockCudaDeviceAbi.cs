@@ -34,6 +34,9 @@ public readonly record struct MathBlockCudaDeviceAbi(
     /// <summary>Gets the signatures of the per-row functions; they are part of <see cref="Fingerprint"/>.</summary>
     public string RowFunctionSignatures { get; init; } = MathBlockCudaDeviceModule.RowFunctionSignatures;
 
+    /// <summary>Gets the signature of the window function; it is part of <see cref="Fingerprint"/>.</summary>
+    public string WindowRunSignature { get; init; } = MathBlockCudaDeviceModule.WindowRunSignature;
+
     /// <summary>Gets the fingerprint of the CUDA device ABI contract.</summary>
     public string Fingerprint => MathBlockCudaContractHash.Create(CreateFingerprintMaterial());
 
@@ -69,6 +72,7 @@ public readonly record struct MathBlockCudaDeviceAbi(
         Append(builder, OperationTableFingerprint);
         Append(builder, ElementwiseRowSignature);
         Append(builder, RowFunctionSignatures);
+        Append(builder, WindowRunSignature);
         return builder.ToString();
     }
 

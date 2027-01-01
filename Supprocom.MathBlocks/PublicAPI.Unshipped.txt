@@ -145,3 +145,6 @@ static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.WriteHeader(nint arena,
 static Supprocom.MathBlocks.MathBlockFormulaInterchange.Profile3.get -> Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor!
 static Supprocom.MathBlocks.MathBlockLimits.For(string! operationIdentity, Supprocom.MathBlocks.MathBlockDomainOptions? domain = null) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockLimit!>!
 static Supprocom.MathBlocks.MathBlockLimits.Resolve(Supprocom.MathBlocks.MathBlockDomainOptions? domain = null) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockLimit!>!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.WindowRunSignature = "__device__ void mathblocks_window_run(int opcode, const MathBlockSlot* const* inputs, int input_count, MathBlockSlot* output, int block, int blocks, int phase)" -> string!
+Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.WindowRunSignature.get -> string!
+Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.WindowRunSignature.init -> void

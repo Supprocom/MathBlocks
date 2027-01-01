@@ -88,6 +88,56 @@ Generate family and opcode constants from
 `MathBlockCudaDeviceModule.GetOperation`; do not hardcode their numeric
 values in production code.
 
+## One window over several blocks
+
+`MathBlockCudaDeviceModule.WindowRunSignature` is the function that evaluates a window operation (family 11) on one block
+or on several, with the bits and validity of the dispatcher and of CoreCLR. Its arguments are those of the dispatcher
+without `family`, then this block's number, the number of blocks and the phase. The blocks have 128 threads, and every
+thread of a block calls it.
+
+Your program provides the slots, as for the dispatcher. The output slot's scratch holds `ScratchBytes` of `PlanCUDA` times
+the number of blocks, at most 2,147,483,647 bytes, and its scratch size says so; with less the result is refused. Phase 2
+starts once phase 1 has ended, has `blocks` blocks, and gets the same number of blocks as phase 1. In both kernels below
+`slots[0..input_count - 1]` are the inputs and `slots[input_count]` is the output.
+
+Phase 0 writes the header and all rows in one block, as the dispatcher does:
+
+```cuda
+extern "C" __global__ void window_one_block(MathBlockSlot* slots, int opcode, int input_count)
+{
+    const MathBlockSlot* inputs[8];
+    for (int index = 0; index < input_count; ++index)
+        inputs[index] = &slots[index];
+    mathblocks_window_run(opcode, inputs, input_count, &slots[input_count], 0, 1, 0);
+}
+```
+
+Phase 1 runs in one block and writes the header only:
+
+```cuda
+extern "C" __global__ void window_header(MathBlockSlot* slots, int opcode, int input_count, int blocks)
+{
+    const MathBlockSlot* inputs[8];
+    for (int index = 0; index < input_count; ++index)
+        inputs[index] = &slots[index];
+    mathblocks_window_run(opcode, inputs, input_count, &slots[input_count], 0, blocks, 1);
+}
+```
+
+Phase 2 evaluates the rows in `blocks` blocks:
+
+```cuda
+extern "C" __global__ void window_rows(MathBlockSlot* slots, int opcode, int input_count, int blocks)
+{
+    const MathBlockSlot* inputs[8];
+    for (int index = 0; index < input_count; ++index)
+        inputs[index] = &slots[index];
+    mathblocks_window_run(opcode, inputs, input_count, &slots[input_count], blockIdx.x, blocks, 2);
+}
+```
+
+`block` and `blocks` need not be those of the grid: a grid of four blocks can hold two windows with two blocks each.
+
 ## Consumer transaction ownership
 
 MathBlocks supplies operation contracts and device code. Your program controls uploads, launches and downloads.

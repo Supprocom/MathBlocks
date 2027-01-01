@@ -150,6 +150,28 @@ public static class MathBlockCudaDeviceModule
     /// </remarks>
     public const string ElementwiseRowSignature =
         "__device__ bool mathblocks_elementwise_row(int opcode, float a, float b, float c, float fill, float* result)";
+    /// <summary>Gets the signature of the function <c>mathblocks_window_run</c>, which evaluates one window operation on one block or on several, as declared in <see cref="Source"/>.</summary>
+    /// <remarks>
+    /// The bits and validity of the result are those of <c>mathblocks_operation_dispatch</c> for a window operation, which calls this function, and of CoreCLR, whatever the number of blocks.
+    /// <list type="bullet">
+    /// <item><c>opcode</c> is the <see cref="MathBlockCudaOperationContract.Opcode"/> of a window operation; <c>inputs</c>, <c>input_count</c> and <c>output</c> are those of the dispatcher.</item>
+    /// <item><c>block</c> is this block's number from 0 among the <c>blocks</c> blocks that evaluate the rows. Both are arguments and are not read from the grid, so one grid can hold several windows with some blocks each.</item>
+    /// <item><c>phase</c> 0 writes the header of the output and evaluates the rows in one block: block 0 of 1.</item>
+    /// <item><c>phase</c> 1, one block, writes the header only: whether the call is valid, the count, and what was missing. <c>blocks</c> is the number phase 2 gets.</item>
+    /// <item><c>phase</c> 2, <c>blocks</c> blocks, evaluates the rows and never writes the header. What it refuses clears <c>valid</c>.</item>
+    /// <item>Every thread of a block calls the function with the same arguments. It ends without a barrier.</item>
+    /// </list>
+    /// The caller provides:
+    /// <list type="bullet">
+    /// <item>The slots, as for the dispatcher, and blocks of <see cref="DispatcherBlockSize"/> threads.</item>
+    /// <item>The scratch: <see cref="MathBlockCudaOperationPlan.ScratchBytes"/> times the number of blocks, at most <see cref="int.MaxValue"/> bytes in all, as the scratch size of the output slot. Too little gives a refused result.</item>
+    /// <item>The wait between phase 1 and phase 2: phase 2 starts once phase 1 has ended.</item>
+    /// <item>The same number of blocks in phase 1 and phase 2, and that many blocks in phase 2.</item>
+    /// </list>
+    /// </remarks>
+    public const string WindowRunSignature =
+        "__device__ void mathblocks_window_run(int opcode, const MathBlockSlot* const* inputs, " +
+        "int input_count, MathBlockSlot* output, int block, int blocks, int phase)";
 
     // CA1721: GetSource(MathBlockDomainOptions) and GetSourceFingerprint(MathBlockDomainOptions) are the names the 0.7.0 interface fixes, and Source and
     // SourceFingerprint are the shipped properties of the default options.
