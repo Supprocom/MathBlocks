@@ -166,13 +166,8 @@ internal static unsafe class VectorModule
             return field - 127;
         if (bits == 0u)
             return -2147483647 - 1;
-        int shift = 0;
-        while ((bits & 0x00800000u) == 0u)
-        {
-            bits <<= 1;
-            shift++;
-        }
-        return 1 - 127 - shift;
+        // A subnormal value times 2^24 is exact and normal.
+        return (BitConverter.SingleToInt32Bits(MathF.Abs(value) * 16777216.0f) >> 23) - 127 - 24;
     }
 
     // MathBlockSquareScale.PairProductShift.
