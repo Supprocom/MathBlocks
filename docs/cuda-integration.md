@@ -82,6 +82,37 @@ Generate family and opcode constants from
 `MathBlockCudaDeviceModule.GetOperation`; do not hardcode their numeric
 values in production code.
 
+A kernel with its own loop over rows can evaluate one row of an operation at a
+time, without slots (`MathBlockCudaDeviceModule.OperationRowSignature`):
+
+```cuda
+__device__ bool mathblocks_operation_row(
+    int family, int opcode, float a, float b, float c, float fill, float* result)
+```
+
+It takes the elementwise operations and `vector.equal`, `vector.greater-than`,
+`vector.less-than`, `vector.select`, `boolean-vector.and`, `boolean-vector.not`,
+`boolean-vector.or` and `boolean-vector.xor`. A Boolean argument is false for 0
+and true for any other value, and a Boolean result is 1 or 0. The function
+returns whether the row is valid and writes the row's value, or `fill` when the
+row is invalid. Any other operation writes `fill` and returns false. Every
+thread can call it, for a row of its own.
+
+```cuda
+extern "C" __global__ void larger_of_two(
+    const float* a, const float* b, float* values, int count)
+{
+    int row = blockIdx.x * blockDim.x + threadIdx.x;
+    if (row >= count)
+        return;
+    float is_greater;
+    mathblocks_operation_row(
+        GREATER_THAN_FAMILY, GREATER_THAN_OPCODE, a[row], b[row], 0.0f, 0.0f, &is_greater);
+    mathblocks_operation_row(
+        SELECT_FAMILY, SELECT_OPCODE, is_greater, a[row], b[row], 0.0f, &values[row]);
+}
+```
+
 ## Consumer transaction ownership
 
 MathBlocks supplies operation contracts and device code. Your program controls uploads, launches and downloads.

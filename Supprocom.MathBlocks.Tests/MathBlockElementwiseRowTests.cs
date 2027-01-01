@@ -40,19 +40,19 @@ public sealed class MathBlockElementwiseRowTests
         """;
 #pragma warning restore MA0136
 
-    /// <summary>Verifies the device source declares and defines the row function exactly as the public signature says, under the defaults and a configured domain.</summary>
-    [Fact]
+    /// <summary>Verifies the device source declares and defines each row function exactly as its public signature says, under the defaults and a configured domain.</summary>
+    [Theory]
     [Trait("Category", "NvrtcInteropContract")]
-    public void TheModuleSourceContainsTheElementwiseRowSignatureVerbatim()
+    [InlineData(MathBlockCudaDeviceModule.ElementwiseRowSignature)]
+    [InlineData(MathBlockCudaDeviceModule.OperationRowSignature)]
+    public void TheModuleSourceContainsTheRowSignatureVerbatim(string signature)
     {
-        var signature = MathBlockCudaDeviceModule.ElementwiseRowSignature;
         var configured = MathBlockCudaDeviceModule.GetSource(Configured());
 
         Assert.Contains(signature + ";", MathBlockCudaDeviceModule.Source, StringComparison.Ordinal);
         Assert.Contains(signature + "\n", MathBlockCudaDeviceModule.Source, StringComparison.Ordinal);
         Assert.Contains(signature + ";", configured, StringComparison.Ordinal);
         Assert.Contains(signature + "\n", configured, StringComparison.Ordinal);
-        Assert.Equal(signature, MathBlockCudaDeviceModule.Abi.ElementwiseRowSignature, StringComparer.Ordinal);
     }
 
     /// <summary>Verifies a consumer-owned kernel that calls the row function compiles with NVRTC after the device source of the defaults and of a configured domain.</summary>

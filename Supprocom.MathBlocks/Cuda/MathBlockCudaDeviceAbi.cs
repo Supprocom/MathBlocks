@@ -31,6 +31,9 @@ public readonly record struct MathBlockCudaDeviceAbi(
     /// <summary>Gets the signature of the single-row elementwise function; it is part of <see cref="Fingerprint"/>.</summary>
     public string ElementwiseRowSignature { get; init; } = MathBlockCudaDeviceModule.ElementwiseRowSignature;
 
+    /// <summary>Gets the signature of the function that evaluates one row of an operation; it is part of <see cref="Fingerprint"/>.</summary>
+    public string OperationRowSignature { get; init; } = MathBlockCudaDeviceModule.OperationRowSignature;
+
     /// <summary>Gets the signatures of the per-row functions; they are part of <see cref="Fingerprint"/>.</summary>
     public string RowFunctionSignatures { get; init; } = MathBlockCudaDeviceModule.RowFunctionSignatures;
 
@@ -68,6 +71,7 @@ public readonly record struct MathBlockCudaDeviceAbi(
         Append(builder, SourceFingerprint);
         Append(builder, OperationTableFingerprint);
         Append(builder, ElementwiseRowSignature);
+        Append(builder, OperationRowSignature);
         Append(builder, RowFunctionSignatures);
         return builder.ToString();
     }

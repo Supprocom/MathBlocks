@@ -1,3 +1,6 @@
 #nullable enable
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.OperationRowSignature = "__device__ bool mathblocks_operation_row(int family, int opcode, float a, float b, float c, float fill, float* result)" -> string!
+Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.OperationRowSignature.get -> string!
+Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.OperationRowSignature.init -> void
 static Supprocom.MathBlocks.MathBlockFormulaInterchange.Profile3.get -> Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor!
 Supprocom.MathBlocks.MathBlockTypeRuleKind.MaskedWindowForm = 4 -> Supprocom.MathBlocks.MathBlockTypeRuleKind

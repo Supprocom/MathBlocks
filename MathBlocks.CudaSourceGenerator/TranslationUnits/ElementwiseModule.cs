@@ -376,7 +376,7 @@ internal static unsafe class ElementwiseModule
         return row_valid;
     }
 
-    // The public entry point of one row of an operation, named as mathblocks_operation_dispatch names it: by the family and the opcode of
+    // The public entry point of one row of an operation (MathBlockCudaDeviceModule.OperationRowSignature), named as mathblocks_operation_dispatch names it: by the family and the opcode of
     // the operation's contract. Family 12 is an elementwise source, and the row is the one mathblocks_elementwise_row gives for the
     // opcode. Family 10 is the Vector family, whose comparisons, selection and logic operations mathblocks_vector_row computes. Another
     // family, or an opcode that has no row, writes the fill and returns false. a, b and c are the row's arguments in the order of the

@@ -143,6 +143,19 @@ public static class MathBlockCudaDeviceModule
     /// </remarks>
     public const string ElementwiseRowSignature =
         "__device__ bool mathblocks_elementwise_row(int opcode, float a, float b, float c, float fill, float* result)";
+    /// <summary>Gets the signature of <c>mathblocks_operation_row</c>, which evaluates one row of an operation, as declared in <see cref="Source"/>.</summary>
+    /// <remarks>
+    /// <c>family</c> and <c>opcode</c> are those of the operation's contract, as <c>mathblocks_operation_dispatch</c> takes them:
+    /// <list type="bullet">
+    /// <item>Family 12, the elementwise sources: the row that <c>mathblocks_elementwise_row</c> gives for <c>opcode</c> (<see cref="ElementwiseRowSignature"/>).</item>
+    /// <item>Family 10: one row of <c>vector.equal</c> (opcode 11), <c>vector.greater-than</c> (15), <c>vector.less-than</c> (20), <c>vector.select</c> (40), <c>boolean-vector.and</c> (51), <c>boolean-vector.not</c> (53), <c>boolean-vector.or</c> (54) and <c>boolean-vector.xor</c> (57).</item>
+    /// <item><c>a</c>, <c>b</c> and <c>c</c> are the row's arguments in the order of the operation's inputs; those it doesn't take aren't read. A Boolean argument is false for 0 and true for any other value, and a Boolean result is 1 or 0.</item>
+    /// <item>The return value is whether the row is valid. <c>*result</c> receives the row's value, or <c>fill</c> when the row is invalid. A comparison or a logic operation is always valid, and a selection is valid when the value it chooses is finite.</item>
+    /// <item>Any other family, or an opcode without a row, writes <c>fill</c> and returns false.</item>
+    /// </list>
+    /// </remarks>
+    public const string OperationRowSignature =
+        "__device__ bool mathblocks_operation_row(int family, int opcode, float a, float b, float c, float fill, float* result)";
 
     // CA1721: GetSource(MathBlockDomainOptions) and GetSourceFingerprint(MathBlockDomainOptions) are the names the 0.7.0 interface fixes, and Source and
     // SourceFingerprint are the shipped properties of the default options.
