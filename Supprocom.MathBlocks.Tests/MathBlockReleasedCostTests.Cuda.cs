@@ -70,7 +70,7 @@ public sealed partial class MathBlockReleasedCostTests
     private static CardCase[] CardCases(MathBlockOperation operation) =>
         [
             .. CardShapes.SelectMany(shape => CardClasses.Select(label => new CardCase(operation, shape.Width, shape.Rows, label))),
-            .. Jumps(operation.Identifier) ? [new CardCase(operation, JumpWidth, LeastRows, JumpClass)] : Array.Empty<CardCase>()
+            .. Jumps(operation.Identifier) ? [new CardCase(operation, JumpWidth, CardShapes[^1].Rows, JumpClass)] : Array.Empty<CardCase>()
         ];
 
     private sealed record CardCase(MathBlockOperation Operation, int Width, int Rows, string Label);

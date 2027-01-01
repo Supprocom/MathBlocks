@@ -56,7 +56,8 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
     private static readonly int[] WindowWidths = [12, 89, 2_016];
 
     // The case in which a median jumps across a whole group of equal values from row to row: a wide window on two levels.
-    // Few rows after the first window show it, so it is measured on the least.
+    // It is measured on many rows: on few, sorting the first window takes nearly all the time and hides a slow step from row
+    // to row.
     private const int JumpWidth = 16_385;
 
     private const string JumpClass = "two-levels";
@@ -264,7 +265,7 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
             {
                 yield return new Case(operation, $"w={JumpWidth} {JumpClass}",
                     rows => MathBlockWindowCostBarTests.Inputs(operation, JumpWidth, rows + JumpWidth - 1, JumpClass),
-                    LeastRows, Warm: false);
+                    WindowRows, Warm: false);
             }
         }
         else if (operation.RegressionCases[0].Inputs.Any(value => Length(value) > 0))
