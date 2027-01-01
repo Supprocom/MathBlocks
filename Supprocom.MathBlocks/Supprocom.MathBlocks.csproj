@@ -6,8 +6,8 @@
     <RootNamespace>Supprocom.MathBlocks</RootNamespace>
     <IsPackable>true</IsPackable>
     <PackageId>Supprocom.MathBlocks</PackageId>
-    <Version>0.7.4</Version>
-    <AssemblyVersion>0.7.4.0</AssemblyVersion>
+    <Version>0.7.5</Version>
+    <AssemblyVersion>0.7.5.0</AssemblyVersion>
     <Authors>Supprocom</Authors>
     <Company>Supprocom</Company>
     <Copyright>Copyright (C) 2026 mkn8rn</Copyright>
@@ -19,37 +19,37 @@
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>mathematics;openmath;mathml;content-mathml;operation-contract;computation-graph;coreclr;cuda;deterministic;numerics</PackageTags>
-    <PackageReleaseNotes>Security update. This version fixes faults that certain input could trigger in earlier versions. We recommend that you update.
+    <PackageReleaseNotes>Two new functions for your own CUDA kernels. Everything else is as in 0.7.4.
 
-Rebuild your app and compile your CUDA kernels again.
-The data slots that your app and a kernel share have a new layout (MathBlockCudaDeviceModule.AbiVersion is now 3). This concerns you if your own kernels use these slots. MathBlocksCUDAWorker, row functions and fused expressions need no change from you.
-Results from a kernel compiled with an older version read as invalid. If your own code marks a result slot as valid before the launch, old data in it can read as a result. So check the kernel before the first launch: its symbol mathblocks_abi_version (MathBlockCudaDeviceModule.AbiVersionSymbol) must equal AbiVersion. Older kernels don't have that symbol.
-If you fill vector slots yourself, set columns to 1, also for an empty vector.
-Stored data that is tied to the ABI fingerprint of an older version is rejected.
+Both are device functions in the CUDA source (MathBlockCudaDeviceModule.Source):
+int mathblocks_window_pair_series(const float* values, int count, float* kept, int capacity)
+void mathblocks_window_pair_values(const float* a, const float* b, int count, const float* a_kept, const float* b_kept, int capacity, float* values)
 
-Now the same on CUDA as on CoreCLR:
-- The 106 elementwise operations with empty vectors, in kernels that call the dispatcher. If every vector argument was empty, the result was invalid instead of empty. If only one was empty, the result was valid although CoreCLR says invalid.
-- matrix.maximal-minors with at least 2 rows and at least 2 more columns than rows: CUDA returned the right values in a different order.
-- Square roots in kernels compiled with --prec-sqrt=false: the last bit could differ.
+mathblocks_window_pair_values gives twelve statistics of one window of count rows of the two series a and b, in two passes over the rows. It writes them to values in this order:
+0: window.statistics.pearson-correlation(a, b)
+1: window.statistics.linear-r-squared(a, b)
+2: window.statistics.population-covariance(a, b)
+3: window.statistics.sample-covariance(a, b)
+4: window.statistics.linear-slope(a, b)
+5: window.statistics.linear-intercept(a, b)
+6: window.statistics.weighted-mean(a, b), with b the weights
+7: window.statistics.weighted-population-variance(a, b), with b the weights
+8 to 11: the operations of 4 to 7 with the series exchanged, (b, a)
+Each value has the same bits as that operation gives for the window. Where the operation has no valid result, the value is NaN.
 
-Now imported correctly:
-- Numbers with a base: 10 in base 16 is 16, not 10. A base that isn't supported is refused.
-- An operator element whose definitionURL doesn't name that operator is refused. Until now, the definitionURL was ignored.
-- The integer -0 is 0. A real -0.0 keeps its sign.
+mathblocks_window_pair_series prepares a series for it: it writes to kept the numbers that mathblocks_window_pair_values needs of one window of one series, and returns how many they are. A kernel that pairs one series with many others calls it once for each window and keeps the numbers.
+Ask first how many numbers that is: called with a capacity of 0, mathblocks_window_pair_series writes nothing and returns the number. Make your memory from the returned number and don't put the number into your code, because a later version may keep more.
+Both functions take the room you made for one window of one series, in numbers, as capacity. If it is smaller than the number needed, mathblocks_window_pair_series writes nothing and returns the number it needs, and mathblocks_window_pair_values gives twelve NaN without reading the kept numbers. It gives twelve NaN for a count below 1 as well.
 
-MathBlockCudaValueCodec.SchemaDefinition described the data as 64-bit values. It has been 32-bit since 0.7.0, and the text now says so.
+No operation changed. The CUDA source differs from 0.7.4 only by the lines of the two new functions, and no .NET member was added or changed.
 
-Still different between CoreCLR and CUDA, planned for 0.7.5:
-- path.turning-point-count and path.zero-crossing-count with an empty path: CUDA returns 0, but CoreCLR says the result is invalid. Don't use that 0.
-- Many operations with a matrix that has 0 rows or 0 columns, as an input or as the result: CoreCLR gives a result, CUDA doesn't.
-- Empty inputs for which CoreCLR gives a result and CUDA doesn't: vector.arg-maximum, vector.arg-minimum, vector.dot, vector.standardize, statistics.weighted-mean, statistics.weighted-population-variance, matrix.outer-product, matrix.stack-rows, order.majorizes, shape.is-completely-monotone, graph.hodge-residual-norm.
-- Empty inputs that MathBlocks refuses to plan for CUDA: vector.concatenate, vector.slice, and with an empty graph graph.algebraic-connectivity, graph.connected-component-count, graph.degree, graph.is-connected, graph.minimum-spanning-forest, graph.page-rank, graph.to-directed-adjacency, graph.triangle-count, graph.undirected-adjacency-matrix, graph.undirected-laplacian and graph.weighted-degree.
-- graph.hodge-potential for a graph with one vertex: can be invalid on CUDA.
-- matrix.smallest-symmetric-eigenvalue and matrix.largest-symmetric-eigenvalue for matrices with entries near the largest 32-bit number: can be invalid on CUDA where CoreCLR returns a number.
+The source, operation-table and ABI fingerprints and the fingerprint of every operation differ from 0.7.4, because the CUDA source has new lines. If you have cached PTX or stored state from 0.7.4 that is tied to them, rebuild them against this version. The layout of the data slots and MathBlockCudaDeviceModule.AbiVersion (3) are unchanged.
 
-This version comes with version 4.0 of the Supprocom Commercial License.
-Dual-licensed: Commercial or AGPL-3.0. The Supprocom Commercial License 4.0 comes with a subscription (https://supprocom.mkn8rn.com/); see the COMMERCIAL-LICENSE file.
-Security support until December 2031</PackageReleaseNotes>
+The differences between CoreCLR and CUDA that the notes of 0.7.4 list are still there. They are now planned for 0.7.6.
+
+This version comes with version 4.1 of the Supprocom Commercial License.
+Dual-licensed: Commercial or AGPL-3.0. The Supprocom Commercial License 4.1 comes with a subscription (https://supprocom.mkn8rn.com/); see the COMMERCIAL-LICENSE file.
+Security support until January 2032</PackageReleaseNotes>
     <EnablePackageValidation>true</EnablePackageValidation>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
@@ -157,7 +157,7 @@ Security support until December 2031</PackageReleaseNotes>
       <_SupprocomPackageLicenseText>Commercial or AGPL-3.0
 
 This package is available under your choice of two licenses:
-- the Supprocom Commercial License 4.0, for businesses with a subscription (https://supprocom.mkn8rn.com/)%3B or
+- the Supprocom Commercial License 4.1, for businesses with a subscription (https://supprocom.mkn8rn.com/)%3B or
 - the GNU Affero General Public License, version 3 (AGPL-3.0).
 
 Both texts follow. For each version, the COMMERCIAL-LICENSE file in the project's GitHub repository at the commit this package was built from prevails over this copy.

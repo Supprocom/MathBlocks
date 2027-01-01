@@ -135,7 +135,7 @@ public sealed partial class MathBlockIndependenceTests
 
         Assert.True(File.Exists(workflowPath), "The repository CI workflow is missing.");
         var workflow = File.ReadAllText(workflowPath);
-        // GitHub CI runs only on pushes to main (806d75d, owner 5 Dec): no pull_request or manual trigger, and no other branch.
+        // GitHub CI runs only on pushes to main: no pull_request or manual trigger, and no other branch.
         Assert.Contains("push:", workflow, StringComparison.Ordinal);
         Assert.Contains("branches: [main]", workflow, StringComparison.Ordinal);
         Assert.DoesNotContain("pull_request:", workflow, StringComparison.Ordinal);
@@ -163,7 +163,7 @@ public sealed partial class MathBlockIndependenceTests
         Assert.Contains("formula/v1/* text eol=lf", attributes, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies public release metadata declares the 0.7.4 contract.</summary>
+    /// <summary>Verifies public release metadata declares the 0.7.5 contract.</summary>
     [Fact]
     public void PublicReleaseMetadataDeclaresThe060Contract()
     {
@@ -181,7 +181,7 @@ public sealed partial class MathBlockIndependenceTests
         var developmentGuide = File.ReadAllText(
             Path.Combine(root, "docs", "development.md"));
 
-        Assert.Equal("0.7.4", document.Descendants("Version").Single().Value);
+        Assert.Equal("0.7.5", document.Descendants("Version").Single().Value);
         Assert.Equal("PACKAGE-LICENSE.txt", document.Descendants("PackageLicenseFile").Single().Value);
         Assert.Equal("true", document.Descendants("PublishRepositoryUrl").Single().Value);
         Assert.Contains(
@@ -192,14 +192,18 @@ public sealed partial class MathBlockIndependenceTests
             "Dual-licensed: Commercial or AGPL-3.0.",
             document.Descendants("PackageReleaseNotes").Single().Value,
             StringComparison.Ordinal);
-        Assert.Equal(new Version(0, 7, 4, 0), typeof(MathBlockCatalog).Assembly.GetName().Version);
+        Assert.Equal(new Version(0, 7, 5, 0), typeof(MathBlockCatalog).Assembly.GetName().Version);
         Assert.Contains("## Build a program", readme, StringComparison.Ordinal);
         Assert.Contains("## Exchange formulas", readme, StringComparison.Ordinal);
         Assert.Contains("## Choose an API", readme, StringComparison.Ordinal);
         Assert.Contains("## Documentation", readme, StringComparison.Ordinal);
         Assert.Contains("## Build from source", readme, StringComparison.Ordinal);
         Assert.Contains(
-            "dotnet add package Supprocom.MathBlocks --version 0.7.4",
+            "dotnet add package Supprocom.MathBlocks",
+            readme,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "dotnet add package Supprocom.MathBlocks --version",
             readme,
             StringComparison.Ordinal);
         AssertReadmeUsesOneParagraphAndOneSupplementPerSection(readme);
