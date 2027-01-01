@@ -67,10 +67,15 @@ internal static unsafe class MathBlockScale
         return sum + correction;
     }
 
-    // The population variance of the values times scale, the loop of the variances and the standard deviations.
+    // The population variance of the values times scale.
     public static float ScaledVariance([CudaReadOnly] float* values, int count, float scale)
     {
-        float mean = ScaledSum(values, count, scale) / count;
+        return ScaledVariance(values, count, scale, ScaledSum(values, count, scale) / count);
+    }
+
+    // The same from the mean of the scaled values, the loop of the variances and the standard deviations.
+    public static float ScaledVariance([CudaReadOnly] float* values, int count, float scale, float mean)
+    {
         float sum = 0.0f;
         for (int index = 0; index < count; index++)
         {
