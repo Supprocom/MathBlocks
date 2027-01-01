@@ -275,8 +275,35 @@ public sealed class MathBlockWindowPairValuesDeviceTests
             AddZeroWeightCases(windows, random, width, a, b);
         }
 
+        AddCancellingWeightCases(windows);
+
         // The covariance of these four pairs, 5e-31, is lost when each series takes one power of two.
         windows.AddCase("large pairs with a zero, small pairs without", 4, [1e20f, -1e20f, 1e-30f, -1e-30f], [0f, 0f, 1f, -1f]);
+    }
+
+    // Weights that nearly cancel, so that the weighted mean is far beyond the values and the squares of the deviations from it overflow in the
+    // scale of the single operation: with the smallest values, and with values above 2^31 whose largest has a weight of 0.
+    private static void AddCancellingWeightCases(Windows windows)
+    {
+        const int half = 600;
+        var small = new float[(2 * half) + 2];
+        var weights = new float[small.Length];
+        for (var row = 0; row < small.Length; row++)
+        {
+            small[row] = (row < half ? 1.5f : 1f) * MathF.ScaleB(1f, -26);
+            weights[row] = row < half ? 16_000_000f : row < 2 * half ? -16_000_000f : 1e-5f;
+        }
+
+        windows.AddCase("small numbers, weights that nearly cancel", small.Length, small, weights);
+        windows.AddCase("small numbers, weights that nearly cancel", small.Length, weights, small);
+
+        for (var power = -20; power <= 20; power++)
+        {
+            float[] large = [MathF.ScaleB(1f, 34), MathF.ScaleB(1.5f, 33), MathF.ScaleB(1f, 70), MathF.ScaleB(1f, 30)];
+            float[] cancelling = [MathF.ScaleB(1f, 10), -MathF.ScaleB(1f, 10), 0f, MathF.ScaleB(1f, power)];
+            windows.AddCase("no weight on a huge number, weights that nearly cancel", large.Length, large, cancelling);
+            windows.AddCase("no weight on a huge number, weights that nearly cancel", large.Length, cancelling, large);
+        }
     }
 
     // A weight of 0 leaves its value out: also one that is not finite, and the largest one, by which the others are scaled.
