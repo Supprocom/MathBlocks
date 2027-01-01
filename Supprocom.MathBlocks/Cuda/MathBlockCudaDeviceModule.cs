@@ -14,12 +14,15 @@ public static class MathBlockCudaDeviceModule
     /// <summary>Gets the abi version value.</summary>
     // UGG override: UGG7001
     // Why: the number of the device module's binary interface, a version and no bound.
-    public const int AbiVersion = 3;
+    public const int AbiVersion = 4;
     /// <summary>Gets the default threads per block of the dispatcher, the value the ABI fingerprint and <see cref="MathBlockCudaOperationContract.PlanCUDA(IReadOnlyList{MathBlockValue})"/> use.</summary>
     /// <remarks>The dispatcher accepts any block size from 1 up to the CUDA device maximum with the same results; plan the scratch with <see cref="MathBlockCudaOperationContract.PlanCUDA(IReadOnlyList{MathBlockValue}, MathBlockDomainOptions, int)"/> when launching another size.</remarks>
     // UGG override: UGG7001
     // Why: the block size the public contract plans launches with.
     public const int DispatcherBlockSize = 128;
+
+    /// <summary>Gets the NVRTC options that the equality of CUDA and CoreCLR bits depends on; compile the device source with every one of them.</summary>
+    public static IReadOnlyList<string> CompileOptions { get; } = Array.AsReadOnly(["--fmad=false", "--prec-div=true", "--prec-sqrt=true"]);
     /// <summary>Gets the number of virtual lanes of the cooperative kernels whose result or scratch layout would otherwise depend on the block size.</summary>
     /// <remarks>
     /// The rank radix sort of <c>sequence.rolling-median@1</c> and <c>sequence.rolling-quantile@1</c> splits its keys into this many
@@ -120,13 +123,17 @@ public static class MathBlockCudaDeviceModule
     /// <c>__device__</c> variable, and it declares <c>mathblocks_square_root</c>, which the module's unit defines, so a relocatable consumer unit links to the
     /// module's definition. It is the same text the module source carries, and it does not depend on the domain options.
     /// </remarks>
-    public static string ConsumerRowFunctionSource { get; } = MathBlockCudaDevicePrelude.RowFunctions.ReplaceLineEndings("\n");
+    public static string ConsumerRowFunctionSource { get; } = (MathBlockCudaFlushToZeroGuard.Text + MathBlockCudaDevicePrelude.RowFunctions).ReplaceLineEndings("\n");
 
     /// <summary>Gets the SHA-256 fingerprint, in upper-case hexadecimal, of the UTF-8 bytes of <see cref="ConsumerRowFunctionSource"/>.</summary>
     public static string ConsumerRowFunctionSourceFingerprint { get; } = MathBlockCudaContractHash.Create(ConsumerRowFunctionSource);
     /// <summary>Gets the dispatch function name value.</summary>
     public const string DispatchFunctionName = "mathblocks_operation_dispatch";
     /// <summary>Gets the dispatch signature value.</summary>
+    /// <remarks>
+    /// The output slot holds the size of its scratch (<see cref="MathBlockCudaSlotLayout.ScratchBytesOffset"/>). Inputs larger than those of the plan need a
+    /// new plan: when the operation needs more scratch than the slot holds, the result is invalid.
+    /// </remarks>
     public const string DispatchSignature =
         "__device__ void mathblocks_operation_dispatch(int family, int opcode, " +
         "const MathBlockSlot* const* inputs, int input_count, MathBlockSlot* output)";
@@ -202,23 +209,6 @@ public static class MathBlockCudaDeviceModule
         return GetSource(domainOptions) + "\n" + consumerSource;
     }
 
-    /// <summary>Compiles the composed CUDA source to PTX with NVRTC.</summary>
-    // RS0027: the shipped overload has an optional parameter and fewer parameters than the domain-options overload, whose signature the 0.7.0 interface fixes.
-#pragma warning disable RS0027
-    public static byte[] CompilePtx(string consumerSource, string sourceName = "mathblocks-consumer.cu")
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
-        return MathBlocksCudaNative.CompilePtx(ComposeSource(consumerSource), sourceName);
-    }
-#pragma warning restore RS0027
-
-    /// <summary>Compiles a consumer's source after the device source for the given domain options.</summary>
-    public static byte[] CompilePtx(string consumerSource, string sourceName, MathBlockDomainOptions domainOptions)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
-        return MathBlocksCudaNative.CompilePtx(ComposeSource(consumerSource, domainOptions), sourceName);
-    }
-
     private static ModuleState CreateState()
     {
         var registryOperations = MathBlockCatalog.Standard.Operations;
@@ -276,7 +266,8 @@ public static class MathBlockCudaDeviceModule
                 OffsetOf<MathBlockCudaSlotDescriptor>(nameof(MathBlockCudaSlotDescriptor.Rows)),
                 OffsetOf<MathBlockCudaSlotDescriptor>(nameof(MathBlockCudaSlotDescriptor.Columns)),
                 OffsetOf<MathBlockCudaSlotDescriptor>(nameof(MathBlockCudaSlotDescriptor.Count)),
-                OffsetOf<MathBlockCudaSlotDescriptor>(nameof(MathBlockCudaSlotDescriptor.Capacity))),
+                OffsetOf<MathBlockCudaSlotDescriptor>(nameof(MathBlockCudaSlotDescriptor.Capacity)),
+                OffsetOf<MathBlockCudaSlotDescriptor>(nameof(MathBlockCudaSlotDescriptor.ScratchBytes))),
             new MathBlockCudaGraphEdgeAbi(
                 Marshal.SizeOf<MathBlockCudaGraphEdgeDescriptor>(),
                 OffsetOf<MathBlockCudaGraphEdgeDescriptor>(nameof(MathBlockCudaGraphEdgeDescriptor.From)),

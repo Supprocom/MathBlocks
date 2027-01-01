@@ -11,10 +11,7 @@ namespace Supprocom.MathBlocks.Cuda;
 // 58 is unchanged.
 internal static class WindowCudaBlockCatalog
 {
-    // Each thread's scratch slice is planned so that every slice of the grid fits this budget.
-    internal const long ScratchBudgetBytes = 256L * 1024 * 1024;
-    internal const int MaximumGridX = 65_535;
-
+    // The source number of the first window-masked form (opcode 118); the masked index is the source number minus this.
     // UGG override: UGG7001
     // Why: the source number of the first window-masked form (opcode 118) in the generated device table; the masked index is the source number minus this.
     internal const int FirstMaskedSource = 59;
@@ -59,8 +56,6 @@ internal static class WindowCudaBlockCatalog
     private const int AccuratePopulationStandardDeviation = 57;
     private const int AccurateSampleStandardDeviation = 58;
 
-    public static string KernelEntryPoint => "mathblocks_window";
-    public static string HeadKernelEntryPoint => "mathblocks_window_head";
     public static uint BlockSize => 128;
 
     internal static readonly MathBlockCudaFeature[] Features =
@@ -339,100 +334,6 @@ internal static class WindowCudaBlockCatalog
         return low;
     }
 
-    // Rows each thread evaluates. The order-statistic sources: a block's group over its threads. The window-accurate
-    // sources: at most a segment of width rows (256 without a plan-time width). Distance correlation: the longest run of rows
-    // of one window, over the threads that share it (Spearman correlation likewise). The Theil-Sen slope: a run of twice the width (at least 32 rows), which
-    // keeps building its first window below half of the work. The other sources evaluate one row per thread. The
-    // block size changes only the speed: every row's bits are those of the sequential pass.
-    internal static long RowsPerThread(int source, long? width, int blockSize)
-    {
-        if (IsOrderStatistic(UnmaskedSource(source)))
-        {
-            if (width is not { } orderWidth)
-                return MathBlockOrderStatistic.WideRowsPerLane;
-            return (MathBlockOrderStatistic.GroupRows(orderWidth, BlockSize) + BlockSize - 1L) / BlockSize;
-        }
-        if (source >= FirstMaskedSource)
-            return 1;
-        // The pair counts run in blocks of one run of rows each, which first goes over the width - 1 rows before it.
-        if (source is KendallTauB or RecurrenceRate)
-        {
-            // UGG override: UGG7001
-            // Why: the 128-row threshold only sets how many consecutive rows one thread takes for speed and changes no result bit.
-            return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
-        }
-        if (source is >= AccurateSum)
-        {
-            if (width is not { } accurateWidth)
-                return 256;
-            return accurateWidth;
-        }
-        if (source is TheilSenSlope)
-            return width is { } slopeWidth ? Math.Max(ShortestRun, 2 * slopeWidth) : UnplannedRun;
-        if (source is not (DistanceCorrelation or SpearmanCorrelation))
-            return 1;
-        var run = width is { } planned ? LongestRunWidths * Math.Max(ShortestRun, planned) : UnplannedRun;
-        return RunRowsPerThread(run, blockSize);
-    }
-
-    // UGG override: UGG7001
-    // Why: the run of rows of one window of distance correlation or the Theil-Sen slope without a plan-time width; it changes speed and no result bit.
-    private const long UnplannedRun = 256;
-
-    // UGG override: UGG7001
-    // Why: a series is shared over this many runs, so that many windows work at once; it changes speed and no result bit.
-    private const long RunsPerSeries = 512;
-
-    // UGG override: UGG7001
-    // Why: a run shorter than this leaves most of a batch of 32 rows empty; it changes speed and no result bit.
-    private const long ShortestRun = 32;
-
-    // UGG override: UGG7001
-    // Why: a run of at least width / 2 rows keeps building its first window from all pairs a bounded part of the work; it
-    // changes speed and no result bit.
-    private const long ShortestRunDivisor = 2;
-
-    // UGG override: UGG7001
-    // Why: beyond four widths the first window is a small part of the work and longer runs only leave fewer windows at work;
-    // it changes speed and no result bit.
-    private const long LongestRunWidths = 4;
-
-    // UGG override: UGG7001
-    // Why: 32 blocks of 128 threads, chosen from measured kernel times (RTX 3060 Ti, 23 Dec 2026, widths 89 and 256); it only sets how many consecutive rows one thread takes for speed and changes no result bit.
-    private const long SharedThreads = 4096;
-
-    // The series shared over SharedThreads, held between lower and upper rows per thread.
-    internal static long SharedRows(long rows, long lower, long upper) =>
-        Math.Max(lower, rows / SharedThreads < upper ? rows / SharedThreads : upper);
-
-    // A run rounded up to a multiple of 32, over the threads that share its window (MathBlockDistanceWindow.ScratchValues).
-    private static long RunRowsPerThread(long run, int blockSize) =>
-        (run + 31L) / 32L * 32L / MathBlockDistanceWindow.Lanes(blockSize);
-
-    // The rows per thread of a launch over rows rows. A short series takes short runs, so that more windows work at once; a
-    // long one takes long runs, up to RowsPerThread, because a run of distance correlation or of the Theil-Sen slope first
-    // builds its window from all pairs. The window-accurate sources share a segment among several threads in whole chunks,
-    // from about an eighth of the width up to the whole segment.
-    internal static long PlannedRowsPerThread(int source, long? width, long rows, int blockSize)
-    {
-        if (width is not { } planned || planned <= 0)
-            return RowsPerThread(source, width, blockSize);
-        if (source is >= AccurateSum and < FirstMaskedSource)
-        {
-            var chunk = MathBlockWindowAccurateSegment.Chunk((int)planned);
-            // UGG override: UGG7001
-            // Why: an eighth of the width as the fewest rows only sets how many threads share a segment, so it changes speed and no result bit.
-            var shared = SharedRows(rows, Math.Max(1L, planned / 8), planned);
-            return Math.Min(planned, (shared + chunk - 1) / chunk * chunk);
-        }
-        if (source is TheilSenSlope)
-            return SharedRows(rows, Math.Min(planned, Math.Max(ShortestRun, planned / 4)), 2 * planned);
-        if (source is not (DistanceCorrelation or SpearmanCorrelation))
-            return RowsPerThread(source, width, blockSize);
-        var shortest = Math.Max(ShortestRun, planned / ShortestRunDivisor);
-        var longest = LongestRunWidths * Math.Max(ShortestRun, planned);
-        return RunRowsPerThread(Math.Clamp(rows / RunsPerSeries, shortest, longest), blockSize);
-    }
 
     private static Dictionary<string, MathBlockCudaFeature> CreateIndex()
     {

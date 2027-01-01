@@ -66,7 +66,7 @@ notation, managed execution, or low-level CUDA composition independently.
 | Build and evaluate a typed graph | `MathBlockProgramBuilder`, `MathBlockProgram` | [Programming model](https://github.com/Supprocom/MathBlocks/blob/main/docs/programming-model.md) |
 | Preserve a complete typed program | `MathBlockOpenMath` | [OpenMath API](https://github.com/Supprocom/MathBlocks/blob/main/docs/openmath-api.md) |
 | Exchange one standard formula | `MathBlockFormulaInterchange` | [Formula interchange API](https://github.com/Supprocom/MathBlocks/blob/main/docs/formula-interchange-api.md) |
-| Compose or run CUDA work | `MathBlockCudaDeviceModule`, `MathBlocksCUDAWorker` | [CUDA integration](https://github.com/Supprocom/MathBlocks/blob/main/docs/cuda-integration.md) |
+| Compose CUDA work | `MathBlockCudaDeviceModule` | [CUDA integration](https://github.com/Supprocom/MathBlocks/blob/main/docs/cuda-integration.md) |
 
 ## Documentation
 
@@ -79,7 +79,7 @@ guides below.
 | Operations, values, programs, and CoreCLR execution | [Programming model](https://github.com/Supprocom/MathBlocks/blob/main/docs/programming-model.md) |
 | Canonical full-program OpenMath | [OpenMath API](https://github.com/Supprocom/MathBlocks/blob/main/docs/openmath-api.md) |
 | OpenMath and Content MathML formula exchange | [Formula interchange API](https://github.com/Supprocom/MathBlocks/blob/main/docs/formula-interchange-api.md) |
-| Device dispatch, managed CUDA, ABI, and performance | [CUDA integration](https://github.com/Supprocom/MathBlocks/blob/main/docs/cuda-integration.md) |
+| Device dispatch, ABI, and performance | [CUDA integration](https://github.com/Supprocom/MathBlocks/blob/main/docs/cuda-integration.md) |
 | Prerequisites, dependencies, build, test, and packaging | [Development guide](https://github.com/Supprocom/MathBlocks/blob/main/docs/development.md) |
 
 ## Build from source

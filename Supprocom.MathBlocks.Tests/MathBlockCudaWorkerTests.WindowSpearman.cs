@@ -1,4 +1,3 @@
-using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -28,7 +27,6 @@ public sealed partial class MathBlockCudaWorkerTests
         const string source = "statistics.spearman-correlation";
         var formOperation = Form(source);
         var validityOperation = Validity(source);
-        var worker = new MathBlocksCUDAWorker();
         var random = new Random(4_100 + width);
         var failures = new List<string>();
         foreach (var (name, value) in new (string, Func<int, float>)[]
@@ -56,7 +54,7 @@ public sealed partial class MathBlockCudaWorkerTests
             MathBlockValue actualForm = default;
             Parallel.Invoke(
                 () => expectedForm = formOperation.Evaluate(form),
-                () => actualForm = ExecuteWindowCase(worker, formOperation, form, form));
+                () => actualForm = ExecuteWindowCase(formOperation, form, form));
             if (DescribeWindowDifference(expectedForm, actualForm) is { } difference)
                 failures.Add($"{name}: {difference}");
             var validity = ValidityInputs(series, width);
@@ -64,7 +62,7 @@ public sealed partial class MathBlockCudaWorkerTests
             MathBlockValue actualValidity = default;
             Parallel.Invoke(
                 () => expectedValidity = validityOperation.Evaluate(validity),
-                () => actualValidity = ExecuteWindowCase(worker, validityOperation, validity, validity));
+                () => actualValidity = ExecuteWindowCase(validityOperation, validity, validity));
             if (DescribeWindowDifference(expectedValidity, actualValidity) is { } sibling)
                 failures.Add($"{name}, valid: {sibling}");
         }

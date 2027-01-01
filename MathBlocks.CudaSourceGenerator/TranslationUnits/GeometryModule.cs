@@ -22,6 +22,8 @@ internal static unsafe class GeometryModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int reserved_after_scratch;
     }
 
     [CudaExternal(IsPure = true)]
@@ -456,22 +458,27 @@ internal static unsafe class GeometryModule
             switch (opcode)
             {
                 case 0:
-                    if (!mathblocks_sequence_set_vector_shape(output, 3))
-                        break;
                     if (first->count != 1 || second->count != 3)
                     {
                         output->valid = 0;
                         break;
                     }
+                    if (!mathblocks_sequence_set_vector_shape(output, 3))
+                        break;
                     mathblocks_geometry_barycentric(
                         a[0], a[1], b[0], b[1], b[2], b[3], b[4], b[5], result);
                     for (int index = 0; index < 3; index++)
                         if (!float.IsFinite(result[index])) output->valid = 0;
                     break;
                 case 1:
+                    if (first->count <= 0)
+                    {
+                        output->valid = 0;
+                        break;
+                    }
                     output->rows = 1;
                     output->count = 1;
-                    if (first->count <= 0 || !mathblocks_result_fits(output, 1))
+                    if (!mathblocks_result_fits(output, 1))
                     {
                         output->valid = 0;
                         break;
@@ -557,7 +564,7 @@ internal static unsafe class GeometryModule
                     break;
                 }
                 case 4:
-                    if (first->count <= 0 || scratch == null)
+                    if (first->count <= 0)
                     {
                         output->valid = 0;
                         break;
@@ -637,7 +644,7 @@ internal static unsafe class GeometryModule
                     break;
                 }
                 case 5:
-                    if (first->count < 2 || scratch == null)
+                    if (first->count < 2)
                     {
                         output->valid = 0;
                         break;
@@ -749,7 +756,7 @@ internal static unsafe class GeometryModule
                     break;
                 }
                 case 7:
-                    if (first->count <= 0 || second->count <= 0 || scratch == null)
+                    if (first->count <= 0 || second->count <= 0)
                     {
                         output->valid = 0;
                         break;
@@ -1030,9 +1037,14 @@ internal static unsafe class GeometryModule
                     break;
                 }
                 case 19:
+                    if (first->columns != 2)
+                    {
+                        output->valid = 0;
+                        break;
+                    }
                     output->rows = first->rows;
                     output->count = first->rows;
-                    if (first->columns != 2 || !mathblocks_result_fits(output, first->rows))
+                    if (!mathblocks_result_fits(output, first->rows))
                     {
                         output->valid = 0;
                         break;
@@ -1041,18 +1053,18 @@ internal static unsafe class GeometryModule
                         result[index] = a[index];
                     break;
                 case 20:
-                    if (!mathblocks_sequence_set_matrix_shape(output, first->count, 2))
-                        break;
                     if (first->count <= 0)
                     {
                         output->valid = 0;
                         break;
                     }
+                    if (!mathblocks_sequence_set_matrix_shape(output, first->count, 2))
+                        break;
                     for (int index = 0; index < first->count * 2; index++)
                         result[index] = a[index];
                     break;
                 case 21:
-                    if (first->count <= 0 || scratch == null)
+                    if (first->count <= 0)
                     {
                         output->valid = 0;
                         break;

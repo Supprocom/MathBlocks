@@ -8,11 +8,10 @@ namespace Supprocom.MathBlocks.Tests;
 /// The composed source holds one device constant, mathblocks_abi_version, whose value is the ABI version. An application looks the symbol up in its loaded
 /// module with the driver before the first launch and compares the value with <see cref="MathBlockCudaDeviceModule.AbiVersion"/>.
 /// </summary>
-[Collection("CudaCard")]
 public sealed class MathBlockAbiVersionSymbolTests
 {
     // The consumer kernel never touches the symbol: the constant is in the module because the composed source defines it.
-    internal const string Kernel = """
+    private const string Kernel = """
         extern "C" __global__ void unrelated_kernel(float* output) { output[0] = 1.0f; }
         """;
 
@@ -25,7 +24,7 @@ public sealed class MathBlockAbiVersionSymbolTests
         var source = MathBlockCudaDeviceModule.ComposeSource(Kernel);
         Assert.Equal(1, CountOf(source, definition));
         Assert.Equal(1, CountOf(source, MathBlockCudaDeviceModule.AbiVersionSymbol + " ="));
-        Assert.Equal(3, MathBlockCudaDeviceModule.AbiVersion);
+        Assert.Equal(4, MathBlockCudaDeviceModule.AbiVersion);
     }
 
     /// <summary>Verifies the driver finds the symbol in a module whose kernels never use it, with the ABI version as its value, and no other name.</summary>
@@ -34,11 +33,12 @@ public sealed class MathBlockAbiVersionSymbolTests
     public void TheDriverFindsTheSymbolInAModuleThatNeverUsesIt()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var module = IntPtr.Zero;
         var staging = Marshal.AllocHGlobal(sizeof(int));
         try
         {
             Driver.Initialize();
-            var module = MathBlockCudaSharedTestModule.AbiModule;
+            Driver.Require(Driver.cuModuleLoadData(out module, MathBlockCudaTestPtx.Compile(Kernel, "abi-version.cu", MathBlockDomainOptions.Default)), "cuModuleLoadData");
             Driver.Require(Driver.cuModuleGetGlobal(out var pointer, out var bytes, module, MathBlockCudaDeviceModule.AbiVersionSymbol), "cuModuleGetGlobal");
             Assert.Equal(sizeof(int), (int)bytes);
             Driver.Require(Driver.cuMemcpyDtoH(staging, pointer, new UIntPtr(sizeof(int))), "cuMemcpyDtoH");
@@ -48,6 +48,8 @@ public sealed class MathBlockAbiVersionSymbolTests
         finally
         {
             Marshal.FreeHGlobal(staging);
+            if (module != IntPtr.Zero)
+                _ = Driver.cuModuleUnload(module);
         }
     }
 

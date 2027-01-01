@@ -1,4 +1,3 @@
-using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockElementwiseTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -31,25 +30,28 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAElementwiseFormsMatchTheCoreCLRLiftOnSamplesAndEdgeCases()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         var caseCount = 0;
         var invalidCount = 0;
         var filledRows = 0;
-        var cases = SourceIdentifiers.SelectMany(CreateElementwiseCases).ToArray();
-        var results = ExecuteElementwiseCases(worker, cases);
-        for (var index = 0; index < cases.Length; index++)
+        foreach (var source in SourceIdentifiers)
         {
-            var elementwiseCase = cases[index];
-            caseCount++;
-            var coreclr = elementwiseCase.Operation.Evaluate(elementwiseCase.Inputs);
-            if (!coreclr.IsValid)
-                invalidCount++;
-            else if (coreclr.Type.Kind == MathBlockValueKind.BooleanVector)
-                filledRows += coreclr.AsBooleanVector().Count(value => !value);
-            var cuda = results[index];
-            if (DescribeWindowDifference(coreclr, cuda) is { } difference)
-                failures.Add($"{elementwiseCase.Operation.Identity}/{elementwiseCase.Name}: {difference}");
+            foreach (var elementwiseCase in CreateElementwiseCases(source))
+            {
+                caseCount++;
+                var coreclr = elementwiseCase.Operation.Evaluate(elementwiseCase.Inputs);
+                if (!coreclr.IsValid)
+                    invalidCount++;
+                else if (coreclr.Type.Kind == MathBlockValueKind.BooleanVector)
+                    filledRows += coreclr.AsBooleanVector().Count(value => !value);
+                var cuda = ExecuteElementwiseCase(
+                    worker,
+                    elementwiseCase.Operation,
+                    elementwiseCase.Prototype ?? elementwiseCase.Inputs,
+                    elementwiseCase.Inputs);
+                if (DescribeWindowDifference(coreclr, cuda) is { } difference)
+                    failures.Add($"{elementwiseCase.Operation.Identity}/{elementwiseCase.Name}: {difference}");
+            }
         }
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(60)));
@@ -70,7 +72,6 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAElementwiseFormsMatchTheCoreCLRLiftAtFullLength(string source)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         var computedRows = 0;
         foreach (var mask in BroadcastMasks(source))
@@ -82,8 +83,8 @@ public sealed partial class MathBlockCudaWorkerTests
             Parallel.Invoke(
                 () => coreclrForm = Form(source).Evaluate(formInputs),
                 () => coreclrValidity = Validity(source).Evaluate(arguments));
-            var cudaForm = ExecuteElementwiseCase(worker, Form(source), formInputs, formInputs);
-            var cudaValidity = ExecuteElementwiseCase(worker, Validity(source), arguments, arguments);
+            var cudaForm = ExecuteElementwiseCase(Form(source), formInputs, formInputs);
+            var cudaValidity = ExecuteElementwiseCase(Validity(source), arguments, arguments);
             var label = DescribeMask(source, mask);
             if (DescribeWindowDifference(coreclrForm, cudaForm) is { } formDifference)
                 failures.Add($"elementwise.{source} [{label}]: {formDifference}");
@@ -119,16 +120,13 @@ public sealed partial class MathBlockCudaWorkerTests
         var nodes = Enumerable.Range(0, 3).Select(index => builder.Input($"input-{index}", MathBlockType.Scalar())).ToArray();
         var program = builder.Output("result", builder.Apply("scalar.clamp", 1, nodes)).Build();
         MathBlockValue[] prototype = [MathBlockValue.Scalar(5f), MathBlockValue.Scalar(0f), MathBlockValue.Scalar(3f)];
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, NameWindowInputs(prototype));
         var failures = new List<string>();
         var invalid = 0;
         foreach (var item in cases)
         {
             var inputs = item.Select(value => MathBlockValue.Scalar(value)).ToArray();
             var coreclr = clamp.Evaluate(inputs);
-            compiled.UploadInputs(NameWindowInputs(inputs));
-            compiled.ExecuteResident();
-            var cuda = compiled.ReadOutputs()["result"];
+            var cuda = MathBlockCudaHarness.Execute(program, NameWindowInputs(inputs))["result"];
             if (!coreclr.IsValid)
                 invalid++;
             if (!IsExact(coreclr, cuda))
@@ -183,14 +181,16 @@ public sealed partial class MathBlockCudaWorkerTests
                             cases.Add([Scalar((x + 0.5f) / 40f), Scalar((left + 0.3f) / 2f), Scalar(tiny)]);
                 break;
         }
-        var results = ExecuteBatched(new MathBlocksCUDAWorker(), operation, cases[0], [.. cases]);
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var nodes = cases[0].Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
+        var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
         var failures = new List<string>();
         var valid = 0;
         for (var index = 0; index < cases.Count; index++)
         {
             var inputs = cases[index];
             var coreclr = operation.Evaluate(inputs);
-            var cuda = results[index];
+            var cuda = MathBlockCudaHarness.Execute(program, NameWindowInputs(inputs))["result"];
             if (coreclr.IsValid)
                 valid++;
             if (!IsExact(coreclr, cuda))
@@ -229,14 +229,16 @@ public sealed partial class MathBlockCudaWorkerTests
                 _ => [MathBlockValue.Scalar(-103.9f + 16.6f * fraction)]
             });
         }
-        var results = ExecuteBatched(new MathBlocksCUDAWorker(), operation, cases[0], [.. cases]);
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var nodes = cases[0].Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
+        var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
         var failures = new List<string>();
         var subnormal = 0;
         for (var index = 0; index < cases.Count; index++)
         {
             var inputs = cases[index];
             var coreclr = operation.Evaluate(inputs);
-            var cuda = results[index];
+            var cuda = MathBlockCudaHarness.Execute(program, NameWindowInputs(inputs))["result"];
             if (coreclr.IsValid && coreclr.AsScalar() != 0f && Math.Abs(coreclr.AsScalar()) < 1.1754943e-38f)
                 subnormal++;
             if (!IsExact(coreclr, cuda))
@@ -355,7 +357,6 @@ public sealed partial class MathBlockCudaWorkerTests
 
     // Compiles the operation with the prototype inputs (which set the capacities) and runs it on the inputs.
     private static MathBlockValue ExecuteElementwiseCase(
-        MathBlocksCUDAWorker worker,
         MathBlockOperation operation,
         MathBlockValue[] prototype,
         MathBlockValue[] inputs)
@@ -363,17 +364,8 @@ public sealed partial class MathBlockCudaWorkerTests
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var nodes = prototype.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
         var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        using var compiled = worker.Compile(program, NameWindowInputs(prototype));
-        return compiled.Execute(NameWindowInputs(inputs))["result"];
+        return MathBlockCudaHarness.Execute(program, NameWindowInputs(inputs))["result"];
     }
-
-    // The CUDA result of each case; cases that plan alike share a program.
-    private static MathBlockValue[] ExecuteElementwiseCases(MathBlocksCUDAWorker worker, ElementwiseCase[] cases) =>
-        ExecuteSharingPrograms(
-            cases.Select(item => (item.Operation, item.Prototype ?? item.Inputs, item.Inputs)).ToArray(),
-            (operation, prototype) => worker.Compile(
-                BuildSingleOperationProgram(MathBlockCatalog.Standard, operation, prototype),
-                NameWindowInputs(prototype)));
 
     private sealed record ElementwiseCase(
         string Name,

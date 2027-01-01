@@ -3,11 +3,11 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockAdvanced
 {
-    /// <summary>Computes the <c>matrix.principal-minors@1</c> mathematical operation. A matrix with fewer columns than rows is an <see cref="ArgumentException"/>.</summary>
+    /// <summary>Computes the <c>matrix.principal-minors@1</c> mathematical operation. A matrix that is not square is an <see cref="ArgumentException"/>.</summary>
     public static float[] PrincipalMinors(MathBlockMatrix matrix)
     {
         ArgumentNullException.ThrowIfNull(matrix);
-        MathBlockGuard.RequireNotTall(matrix, nameof(matrix));
+        MathBlockGuard.RequireSquare(matrix, nameof(matrix));
         var result = new float[(1 << matrix.Rows) - 1];
         PrincipalMinorsSpan(matrix, new float[matrix.Rows * matrix.Rows], new int[matrix.Rows], result);
         return result;

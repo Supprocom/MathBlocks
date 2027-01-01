@@ -8,7 +8,7 @@ public static partial class MathBlockAdvanced
     {
         ArgumentNullException.ThrowIfNull(atRisk);
         ArgumentNullException.ThrowIfNull(occurrences);
-        MathBlockGuard.RequireAtLeast(atRisk.Count, occurrences.Count, nameof(atRisk));
+        MathBlockGuard.RequireCount(atRisk.Count, occurrences.Count, nameof(atRisk));
         var result = new float[occurrences.Count];
         ProductLimitSurvivalSpan(MathBlockSpans.AsSpan(occurrences), MathBlockSpans.AsSpanSecond(atRisk), result);
         return result;

@@ -54,7 +54,7 @@ internal static class MathBlockCudaContractHash
         try
         {
             new Span<byte>((void*)arena, MathBlockCudaSlotLayout.Size).Clear();
-            MathBlockCudaValueCodec.WriteHeader(arena, 0, dataPointer, scratchPointer, capacity, type, valid);
+            MathBlockCudaValueCodec.WriteHeader(arena, 0, dataPointer, scratchPointer, 0, capacity, type, valid);
             return Copy(arena, MathBlockCudaSlotLayout.Size);
         }
         finally

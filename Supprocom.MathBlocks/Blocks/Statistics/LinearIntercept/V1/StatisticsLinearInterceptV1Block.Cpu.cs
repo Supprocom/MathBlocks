@@ -7,10 +7,8 @@ public static partial class MathBlockStatistics
     {
         ArgumentNullException.ThrowIfNull(y);
         ArgumentNullException.ThrowIfNull(x);
-        MathBlockGuard.RequireAtLeast(y.Count, x.Count, nameof(y));
-        var xSpan = MathBlockSpans.AsSpan(x);
-        var ySpan = MathBlockSpans.AsSpanSecond(y);
-        return PairwiseLinearIntercept(xSpan, ySpan);
+        MathBlockGuard.RequireCount(y.Count, x.Count, nameof(y));
+        return LinearInterceptSpan(MathBlockSpans.AsSpan(x), MathBlockSpans.AsSpanSecond(y));
     }
 
     // The span form of LinearIntercept, shared with the window kernels.

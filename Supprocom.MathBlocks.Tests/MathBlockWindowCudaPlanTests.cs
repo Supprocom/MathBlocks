@@ -1,4 +1,3 @@
-using System.Reflection;
 using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 
@@ -46,7 +45,7 @@ public sealed class MathBlockWindowCudaPlanTests
         Assert.Equal(
             210,
             MathBlockCudaDeviceModule.Operations.Count(contract => contract.Family == MathBlockCudaOperationFamily.Window));
-        Assert.Equal(675, MathBlocksCUDAWorker.SupportedBlockIdentities.Count);
+        Assert.Equal(675, MathBlockCudaDeviceModule.Operations.Count);
         Assert.Equal(
             210,
             MathBlockCatalog.Standard.Operations.Count(operation =>
@@ -54,65 +53,49 @@ public sealed class MathBlockWindowCudaPlanTests
     }
 
     /// <summary>
-    /// Verifies the plan gives each thread the scratch of the planned width and fits all slices of the grid in the
-    /// 256 MiB budget: Theil-Sen w(w - 1)/2 up to width 9 and 5w above it, distance correlation 4 ceil(w / 32) + 26, Spearman
-    /// 2 ceil(w / 32), geometric mean w, Kendall tau-b a constant 12, every other source none (except the order statistics,
-    /// which share a block's group). Distance and Spearman correlation, the order statistics and Kendall
-    /// threads take more than one row, so their grid is smaller.
+    /// Verifies the plan is one block of 128 threads, each with the scratch of the planned width: distance correlation
+    /// 4 ceil(w / 32) + 26, Spearman 2 ceil(w / 32), geometric mean w, Kendall tau-b 12, recurrence rate 4, the order
+    /// statistics a share of the block's sorted group, every other source none.
     /// <para>
     /// The order statistics (IQR, MAD, median, pseudomedian, quantile), for n rows at width w and blocks of 128 threads. A block sorts a
     /// group of max(8 x 128, 4w) rows up to width 32 or max(16 x 128, 4w) above it, and the w - 1 before them, at most n:
     /// the capacity c. Its scratch is the larger of two arrays of 64-bit sort keys, 16c bytes, and the ranks and sorted
     /// values, 8c bytes, with one state per thread: ceil(c/64) words of 8 bytes, then ceil(c/16384) coarse counts,
     /// ceil(c/512) block counts and 4 cursors of 4 bytes, rounded up to 8 bytes. A thread's share is that divided by 4 x 128,
-    /// rounded up to an even number of floats. Without a device's multiprocessor count, a thread takes GroupRows(w, 128) / 128
-    /// rows and a block 128 threads.
+    /// rounded up to an even number of floats, and the block takes 128 shares.
     /// </para>
     /// <para>
     /// n 1,000, w 17: c = 1,000; state 16 words and 1 + 2 + 4 counts, 156, so 160 bytes; max(16,000, 8,000 + 128 x 160 =
-    /// 28,480); 56 floats; 125 threads, 1 block: 56 x 4 x 128 = 28,672 bytes.
+    /// 28,480); 56 floats: 56 x 4 x 128 = 28,672 bytes.
     /// n 302,893, w 96: c = 2,048 + 95 = 2,143; state 34 words and 1 + 5 + 4 counts, 312 bytes; max(34,288, 17,144 +
-    /// 39,936 = 57,080); 112 floats; 18,931 threads, 148 blocks: 57,344 x 148 = 8,486,912 bytes.
-    /// n 1,000,000, w 256: c = 2,303; state 36 words and 10 counts, 328 bytes; max(36,848, 60,408); 118 floats;
-    /// 62,500 threads, 489 blocks: 60,416 x 489 = 29,543,424 bytes.
+    /// 39,936 = 57,080); 112 floats: 57,344 bytes.
+    /// n 1,000,000, w 256: c = 2,303; state 36 words and 10 counts, 328 bytes; max(36,848, 60,408); 118 floats: 60,416 bytes.
     /// n 1,000,000, w 1,024: c = 5,119; state 80 words and 1 + 11 + 4 counts, 704 bytes; max(81,904,
-    /// 131,064); 256 floats; 245 blocks: 131,072 x 245 = 32,112,640 bytes.
-    /// </para>
-    /// <para>
-    /// Distance correlation: the 32 threads of a warp share a run of n / 512 rows, at least max(32, w/2) and at most
-    /// 4 max(32, w), rounded up to a multiple of 32. n 302,893, w 96: 384 rows, 12 a thread, 25,242 threads, 198 blocks of
-    /// 128 x 152 bytes = 3,852,288 bytes. n 65,536, w 256: 128 rows, 4 a thread, 16,384 threads, 128 blocks of
-    /// 128 x 232 bytes = 3,801,088 bytes. For the order statistics, n 65,536,
-    /// w 256: 16 rows, 32 blocks of 60,416 bytes = 1,933,312 bytes.
-    /// </para>
-    /// <para>
-    /// Spearman shares its runs as distance correlation does. n 1,000, w 17: 32 rows, 1 a thread, 8 blocks of 128 x 8 bytes
-    /// = 8,192 bytes. n 5,000, w 1,984: 992 rows, 31 a thread, 2 blocks of 128 x 496 bytes = 126,976 bytes. n 5,000,
-    /// w 2,500: 1,280 rows, 40 a thread, 1 block of 128 x 632 bytes = 80,896 bytes.
+    /// 131,064); 256 floats: 131,072 bytes.
     /// </para>
     /// </summary>
     [Theory]
-    [InlineData("statistics.theil-sen-slope", 302_893, 96, 268_369_920)]
-    [InlineData("statistics.pseudomedian", 302_893, 96, 8_486_912)]
-    [InlineData("statistics.distance-correlation", 302_893, 96, 3_852_288)]
-    [InlineData("statistics.distance-correlation", 65_536, 256, 3_801_088)]
+    [InlineData("statistics.theil-sen-slope", 302_893, 96, 0)]
+    [InlineData("statistics.pseudomedian", 302_893, 96, 57_344)]
+    [InlineData("statistics.distance-correlation", 302_893, 96, 19_456)]
+    [InlineData("statistics.distance-correlation", 65_536, 256, 29_696)]
     [InlineData("statistics.interquartile-range", 1_000, 17, 28_672)]
     [InlineData("statistics.median-absolute-deviation", 1_000, 17, 28_672)]
-    [InlineData("statistics.spearman-correlation", 1_000, 17, 8_192)]
-    [InlineData("statistics.spearman-correlation", 5_000, 1_984, 126_976)]
+    [InlineData("statistics.spearman-correlation", 1_000, 17, 1_024)]
+    [InlineData("statistics.spearman-correlation", 5_000, 1_984, 63_488)]
     [InlineData("statistics.spearman-correlation", 5_000, 2_500, 80_896)]
     [InlineData("vector.quantile", 1_000, 17, 28_672)]
-    [InlineData("vector.median", 302_893, 96, 8_486_912)]
-    [InlineData("vector.median", 65_536, 256, 1_933_312)]
-    [InlineData("vector.median", 1_000_000, 256, 29_543_424)]
-    [InlineData("vector.median", 1_000_000, 1_024, 32_112_640)]
-    [InlineData("vector.geometric-mean", 1_000, 17, 69_632)]
-    [InlineData("statistics.theil-sen-slope", 6, 3, 1_536)]
+    [InlineData("vector.median", 302_893, 96, 57_344)]
+    [InlineData("vector.median", 65_536, 256, 60_416)]
+    [InlineData("vector.median", 1_000_000, 256, 60_416)]
+    [InlineData("vector.median", 1_000_000, 1_024, 131_072)]
+    [InlineData("vector.geometric-mean", 1_000, 17, 8_704)]
+    [InlineData("statistics.theil-sen-slope", 6, 3, 0)]
     [InlineData("statistics.theil-sen-slope", 6, 1, 0)]
     [InlineData("statistics.pseudomedian", 6, 1, 5_120)]
     [InlineData("vector.sum", 302_893, 96, 0)]
-    [InlineData("statistics.kendall-tau-b", 302_893, 96, 3_637_248)]
-    [InlineData("path.recurrence-rate", 302_893, 96, 1_212_416)]
+    [InlineData("statistics.kendall-tau-b", 302_893, 96, 6_144)]
+    [InlineData("path.recurrence-rate", 302_893, 96, 2_048)]
     public void WindowCUDAPlanSizesEachThreadsScratchFromThePlannedWidth(
         string source,
         int count,
@@ -162,15 +145,14 @@ public sealed class MathBlockWindowCudaPlanTests
     /// <summary>
     /// Verifies the plan and the kernel give the order statistics the same scratch per thread: both call
     /// MathBlockOrderStatistic.ScratchValues, the kernel with the series length, the width and its block size, and the plan's
-    /// bytes are its value for every thread of the planned blocks of 128. At 8,192 rows and width 89 a thread has 16 rows,
-    /// which is four blocks; the other cases are one block.
+    /// bytes are its value for every thread of the block of 128.
     /// </summary>
     [Theory]
-    [InlineData(1, 1, 1)]
-    [InlineData(1_000, 17, 1)]
-    [InlineData(8_192, 89, 4)]
-    [InlineData(5_000, 5_000, 1)]
-    public void TheOrderStatisticPlanAndKernelUseOneScratchFormula(int count, int width, int blocks)
+    [InlineData(1, 1)]
+    [InlineData(1_000, 17)]
+    [InlineData(8_192, 89)]
+    [InlineData(5_000, 5_000)]
+    public void TheOrderStatisticPlanAndKernelUseOneScratchFormula(int count, int width)
     {
         var core = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.MathBlockOrderStatistic", throwOnError: true)!;
         var values = (long)core.GetMethod("ScratchValues", BindingFlags.Static | BindingFlags.NonPublic)!
@@ -181,7 +163,7 @@ public sealed class MathBlockWindowCudaPlanTests
         var kernel = File.ReadAllText(Path.Combine(
             Path.GetDirectoryName(ThisFile())!, "..", "MathBlocks.CudaSourceGenerator", "TranslationUnits", "WindowModule.cs"));
 
-        Assert.Equal(blocks * 128 * values * sizeof(float), plan.ScratchBytes);
+        Assert.Equal(128 * values * sizeof(float), plan.ScratchBytes);
         Assert.Contains("MathBlockOrderStatistic.ScratchValues(count, width, (int)Cuda.BlockDim.X)", kernel, StringComparison.Ordinal);
     }
 
@@ -190,13 +172,13 @@ public sealed class MathBlockWindowCudaPlanTests
     /// <summary>
     /// Verifies the window-accurate plans give each thread the held suffix states of one segment, 2 ceil(sqrt(n))
     /// states of 11 words for the sum and mean and of 7 floats for the variances and deviations (n the series length, so any
-    /// width fits), with one or more threads per segment of w rows, blocks of 128 threads and the 256 MiB scratch budget.
+    /// width fits), for the one block of 128 threads.
     /// </summary>
     [Theory]
-    [InlineData("sum", 302_893, 96, 30 * 128 * 12_122 * 4)]
-    [InlineData("mean", 302_893, 2, 43 * 128 * 12_122 * 4)]
-    [InlineData("population-variance", 302_893, 96, 30 * 128 * 7_714 * 4)]
-    [InlineData("sample-standard-deviation", 302_893, 17, 67 * 128 * 7_714 * 4)]
+    [InlineData("sum", 302_893, 96, 128 * 12_122 * 4)]
+    [InlineData("mean", 302_893, 2, 128 * 12_122 * 4)]
+    [InlineData("population-variance", 302_893, 96, 128 * 7_714 * 4)]
+    [InlineData("sample-standard-deviation", 302_893, 17, 128 * 7_714 * 4)]
     [InlineData("sample-variance", 6, 3, 128 * 42 * 4)]
     public void WindowAccurateCUDAPlanGivesEachThreadItsSuffixStates(
         string name,

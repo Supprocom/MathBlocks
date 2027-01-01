@@ -91,7 +91,7 @@ public sealed class MathBlocksCoreCLRWorker
             }
         }
 
-        return new MathBlockExecutionResult(program.CreateOutputs(values), counts, domainOptions.Precision, null);
+        return new MathBlockExecutionResult(program.CreateOutputs(values), counts, domainOptions.Precision);
     }
 
     private void ExecuteNode(

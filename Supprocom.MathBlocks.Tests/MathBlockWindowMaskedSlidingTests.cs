@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using Supprocom.MathBlocks.Cuda;
 using Xunit.Abstractions;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowMaskedTestSupport;
 using static Supprocom.MathBlocks.Tests.ValueBits;
@@ -250,10 +249,7 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
         builder.Output(sibling, builder.Apply(sibling, 1, nodes[..^1]));
         var program = builder.Build();
         var coreclr = program.Evaluate(named);
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, named);
-        compiled.UploadInputs(named);
-        compiled.ExecuteResident();
-        var cuda = compiled.ReadOutputs();
+        var cuda = MathBlockCudaHarness.Execute(program, named);
         foreach (var identifier in new[] { form, sibling })
         {
             if (!IsExact(coreclr[identifier], cuda[identifier]))

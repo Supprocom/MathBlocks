@@ -1,4 +1,3 @@
-using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -39,11 +38,10 @@ public sealed partial class MathBlockCudaWorkerTests
             .ToDictionary(item => item.Name, item => item.Input, StringComparer.Ordinal);
         var coreclr = program.Evaluate(named)["result"];
         // Not disposed when the deadline passes: disposing would wait for the kernel.
-        var compiled = new MathBlocksCUDAWorker().Compile(program, named);
         MathBlockValue cuda;
         try
         {
-            cuda = await Task.Run(() => compiled.Execute(named)["result"]).WaitAsync(StableSortDeadline);
+            cuda = await Task.Run(() => MathBlockCudaHarness.Execute(program, named)["result"]).WaitAsync(StableSortDeadline);
         }
         catch (TimeoutException)
         {
@@ -51,7 +49,6 @@ public sealed partial class MathBlockCudaWorkerTests
             return;
         }
 
-        compiled.Dispose();
         Assert.True(IsExact(coreclr, cuda), $"{source}: CoreCLR={DescribeBits(coreclr)}, CUDA={DescribeBits(cuda)}");
     }
 

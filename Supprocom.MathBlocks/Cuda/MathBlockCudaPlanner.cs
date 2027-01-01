@@ -1,211 +1,16 @@
 namespace Supprocom.MathBlocks.Cuda;
 
-// Planning: program validation, payload capacity and shape resolution, and the arena plan.
-public sealed partial class MathBlocksCUDAProgram
+// The planner behind MathBlockCudaOperationContract.PlanCUDA: the program of one operation over its prototype inputs, the capacity and shape
+// of every node, and the scratch of the operation.
+internal static partial class MathBlockCudaPlanner
 {
-    // The planning of Create up to (not including) its first device call: it validates the program, resolves every node's payload
-    // layout from the prototype inputs, and lays out the arena (payloads, input pointers, scratch). It throws what Create throws
-    // before it touches the device, so a caller without a device can run it for any program.
-#pragma warning disable MA0051
-    internal static ArenaPlan PlanArena(
-        MathBlockProgram program,
-        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs) =>
-        PlanArenaFor(program, prototypeInputs, MathBlocksCudaOptions.Default, MathBlockDomainOptions.Default, enforceWindowBudget: false);
-
-    // The same planning for the given launch options. With enforceWindowBudget (CompileWithOptions) a window scratch budget below
-    // one block of a window form is an error; without it (Compile) such a form runs on one block over the budget, as before.
-    internal static ArenaPlan PlanArenaFor(
-        MathBlockProgram program,
-        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
-        MathBlocksCudaOptions options,
-        MathBlockDomainOptions domainOptions,
-        bool enforceWindowBudget,
-        byte[]? reads = null) =>
-        PlanArenaForDeviceCore(program, prototypeInputs, options, domainOptions, enforceWindowBudget, multiprocessorCount: 0, reads);
-
-    internal static ArenaPlan PlanArenaForDevice(
-        MathBlockProgram program,
-        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
-        MathBlocksCudaOptions options,
-        MathBlockDomainOptions domainOptions,
-        bool enforceWindowBudget,
-        int multiprocessorCount) =>
-        PlanArenaForDeviceCore(program, prototypeInputs, options, domainOptions, enforceWindowBudget, multiprocessorCount, reads: null);
-
-    private static ArenaPlan PlanArenaForDeviceCore(
-        MathBlockProgram program,
-        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
-        MathBlocksCudaOptions options,
-        MathBlockDomainOptions domainOptions,
-        bool enforceWindowBudget,
-        int multiprocessorCount,
-        byte[]? reads)
-    {
-        ValidateProgram(program);
-        reads ??= new byte[program.PlanNodes.Count];
-        // A precision that an operation of the program does not support, or a value of another precision, fails here, before anything is planned.
-        var precision = domainOptions.Precision;
-        MathBlockPrecisionSupport.Require(program, precision);
-        if (prototypeInputs is not null)
-            MathBlockPrecisionSupport.RequireValues(prototypeInputs.Values, precision);
-
-        var plannedSlotOffsets = new int[program.PlanNodes.Count];
-        var plannedPayloadOffsets = CreateFilledIntArray(program.PlanNodes.Count, -1);
-        var payloadLayout = ResolvePayloadLayout(program.PlanNodes, prototypeInputs, domainOptions: domainOptions, sizeReads: reads);
-        var plannedPayloadCapacities = payloadLayout.Capacities;
-        var plannedInputPointerOffsets = CreateFilledIntArray(program.PlanNodes.Count, -1);
-        var scratchOffsets = CreateFilledIntArray(program.PlanNodes.Count, -1);
-        var scratchSizes = new int[program.PlanNodes.Count];
-
-        var outputNodeIndexes = new bool[program.PlanNodes.Count];
-        foreach (var outputNodeIndex in program.OutputNodeIndexes.Values)
-            outputNodeIndexes[outputNodeIndex] = true;
-        var plannedArenaSize = 0L;
-        void AllocateHeader(MathBlockProgramNode node)
-        {
-            var offset = AlignArenaOffset(plannedArenaSize);
-            if (offset <= int.MaxValue)
-                plannedSlotOffsets[node.Index] = (int)offset;
-            plannedArenaSize = checked(offset + SlotSize);
-        }
-        void AllocatePayload(MathBlockProgramNode node)
-        {
-            var payloadBytes = ResolvePayloadBytesLong(
-                payloadLayout.ResolvedTypes[node.Index].Kind,
-                plannedPayloadCapacities[node.Index],
-                precision);
-            if (payloadBytes == 0)
-                return;
-            var offset = AlignArenaOffset(plannedArenaSize);
-            if (offset <= int.MaxValue)
-                plannedPayloadOffsets[node.Index] = (int)offset;
-            plannedArenaSize = checked(offset + payloadBytes);
-        }
-
-        // The arena has three regions. The first is uploaded: what the host writes, which is every slot header, the input
-        // pointer tables and the payloads of the input and constant nodes. The second holds the payloads of the operations and
-        // is cleared on the device. The third is the scratch, neither uploaded nor cleared. The download is one range over the
-        // end of the first region (the output headers and the output payloads the host wrote) and the start of the second (the
-        // output payloads of the operations).
-        foreach (var node in program.PlanNodes)
-        {
-            if (outputNodeIndexes[node.Index])
-                continue;
-            AllocateHeader(node);
-            if (node.Kind != MathBlockProgramNodeKind.Operation)
-                AllocatePayload(node);
-        }
-        foreach (var node in program.PlanNodes)
-        {
-            if (node.Kind != MathBlockProgramNodeKind.Operation)
-                continue;
-            var offset = AlignArenaOffset(plannedArenaSize);
-            if (offset <= int.MaxValue)
-                plannedInputPointerOffsets[node.Index] = (int)offset;
-            // The input table holds one 64-bit device pointer per input, whatever the precision.
-            plannedArenaSize = checked(offset + (long)node.Inputs.Count * sizeof(ulong));
-        }
-        var plannedDownloadArenaOffset = AlignArenaOffset(plannedArenaSize);
-        plannedArenaSize = plannedDownloadArenaOffset;
-        foreach (var node in program.PlanNodes)
-            if (outputNodeIndexes[node.Index])
-                AllocateHeader(node);
-        foreach (var node in program.PlanNodes)
-            if (outputNodeIndexes[node.Index] && node.Kind != MathBlockProgramNodeKind.Operation)
-                AllocatePayload(node);
-        var plannedUploadSize = AlignArenaOffset(plannedArenaSize);
-        plannedArenaSize = plannedUploadSize;
-        foreach (var node in program.PlanNodes)
-            if (outputNodeIndexes[node.Index] && node.Kind == MathBlockProgramNodeKind.Operation)
-                AllocatePayload(node);
-        plannedArenaSize = AlignArenaOffset(plannedArenaSize);
-        var plannedDownloadArenaSize = checked(plannedArenaSize - plannedDownloadArenaOffset);
-        foreach (var node in program.PlanNodes)
-            if (!outputNodeIndexes[node.Index] && node.Kind == MathBlockProgramNodeKind.Operation)
-                AllocatePayload(node);
-        plannedArenaSize = AlignArenaOffset(plannedArenaSize);
-        var plannedClearedSize = checked(plannedArenaSize - plannedUploadSize);
-        // The scratch: its content before a launch is not defined.
-        foreach (var node in program.PlanNodes)
-        {
-            if (node.Kind != MathBlockProgramNodeKind.Operation || payloadLayout.AlwaysInvalid[node.Index])
-                continue;
-            RecordScratchReads(program.PlanNodes, node, reads);
-            var scratchBytes = ResolveScratchBytesOrMarkInvalid(
-                node, program.PlanNodes, payloadLayout, options, domainOptions, enforceWindowBudget, multiprocessorCount);
-            scratchSizes[node.Index] = scratchBytes;
-            if (scratchBytes == 0)
-                continue;
-            var offset = AlignArenaOffset(plannedArenaSize);
-            if (offset <= int.MaxValue)
-                scratchOffsets[node.Index] = (int)offset;
-            plannedArenaSize = checked(offset + scratchBytes);
-        }
-        if (plannedArenaSize > int.MaxValue)
-        {
-            throw new InvalidOperationException(string.Create(
-                System.Globalization.CultureInfo.InvariantCulture,
-                $"The planned CUDA arena of {plannedArenaSize:N0} bytes exceeds the supported {int.MaxValue:N0}-byte limit."));
-        }
-        var plannedLaunches = ResolveLaunches(program, payloadLayout, scratchSizes, options, enforceWindowBudget, precision, multiprocessorCount);
-        return new ArenaPlan(
-            plannedSlotOffsets,
-            plannedPayloadOffsets,
-            payloadLayout,
-            plannedInputPointerOffsets,
-            scratchOffsets,
-            scratchSizes,
-            (int)plannedArenaSize,
-            (int)plannedUploadSize,
-            (int)plannedClearedSize,
-            (int)plannedDownloadArenaOffset,
-            (int)plannedDownloadArenaSize,
-            plannedLaunches,
-            reads);
-    }
-#pragma warning restore MA0051
-
-    internal sealed record ArenaPlan(
-        int[] SlotOffsets,
-        int[] PayloadOffsets,
-        MathBlockCudaPayloadLayout Layout,
-        int[] InputPointerOffsets,
-        int[] ScratchOffsets,
-        int[] ScratchSizes,
-        int ArenaSize,
-        int UploadSize,
-        int ClearedSize,
-        int DownloadArenaOffset,
-        int DownloadArenaSize,
-        IReadOnlyList<MathBlockCudaLaunch> Launches,
-        byte[] SizeReads);
-
-    // The scalar inputs the scratch rules of this node read: the width of a window or rolling order statistic, and the ends of a rolling probability.
-    private static void RecordScratchReads(IReadOnlyList<MathBlockProgramNode> nodes, MathBlockProgramNode node, byte[] reads)
-    {
-        var identity = node.RequiredOperationIdentity;
-        if (WindowCudaBlockCatalog.IsWindowIdentity(identity))
-            RecordSizeRead(nodes, node.Inputs[ResolveWindowWidthInput(node)], reads, ReadsValue);
-        var rollingQuantile = string.Equals(identity, "sequence.rolling-quantile@1", StringComparison.Ordinal);
-        if (rollingQuantile || string.Equals(identity, "sequence.rolling-median@1", StringComparison.Ordinal))
-            RecordSizeRead(nodes, node.Inputs[1], reads, ReadsValue);
-        if (rollingQuantile)
-            RecordSizeRead(nodes, node.Inputs[2], reads, ReadsEndpoint);
-    }
-
     // Resolve every node against one shared shape authority and publication pass.
 #pragma warning disable MA0051
     internal static MathBlockCudaPayloadLayout ResolvePayloadLayout(
         IReadOnlyList<MathBlockProgramNode> nodes,
-        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
-        IReadOnlyDictionary<string, int>? inputCapacityOverrides = null,
-        IReadOnlyDictionary<string, MathBlockCudaShapeAuthority>? inputShapeOverrides = null,
-        IReadOnlyList<bool>? activeNodes = null,
-        MathBlockDomainOptions? domainOptions = null,
-        byte[]? sizeReads = null,
-        bool refuseThrowingNodes = false)
+        IReadOnlyDictionary<string, MathBlockValue> prototypeInputs,
+        MathBlockDomainOptions domainOptions)
     {
-        domainOptions ??= MathBlockDomainOptions.Default;
         var capacities = new int[nodes.Count];
         var shapeRows = new int[nodes.Count];
         var shapeColumns = new int[nodes.Count];
@@ -214,19 +19,10 @@ public sealed partial class MathBlocksCUDAProgram
         var candidateTypes = new MathBlockType[nodes.Count];
         var alwaysInvalid = new bool[nodes.Count];
         var published = new bool[nodes.Count];
-        if (activeNodes is not null && activeNodes.Count != nodes.Count)
-            throw new ArgumentException("The CUDA active-node count is inconsistent.", nameof(activeNodes));
         foreach (var node in nodes)
         {
             if ((uint)node.Index >= (uint)nodes.Count || published[node.Index])
                 throw new InvalidOperationException($"CUDA payload node index {node.Index} is invalid.");
-
-            if (activeNodes is not null && !activeNodes[node.Index])
-            {
-                candidateTypes[node.Index] = node.Type;
-                published[node.Index] = true;
-                continue;
-            }
 
             var inputCapacities = new int[node.Inputs.Count];
             var inputShapeRows = new int[node.Inputs.Count];
@@ -248,7 +44,6 @@ public sealed partial class MathBlocksCUDAProgram
                 inputTypes[inputIndex] = candidateTypes[producerIndex];
             }
 
-            var sizeValues = new SizeValues(nodes, node, inputExactValues, sizeReads);
             MathBlockType resolvedType;
             int capacity;
             MathBlockCudaShapeAuthority shape;
@@ -257,17 +52,13 @@ public sealed partial class MathBlocksCUDAProgram
             {
                 if (node.Kind == MathBlockProgramNodeKind.Operation)
                 {
-                    // An operation with an always-invalid input is always invalid.
-                    for (var inputIndex = 0; inputIndex < node.Inputs.Count; inputIndex++)
-                        if (alwaysInvalid[node.Inputs[inputIndex]])
-                            throw new StaticDomainException($"CUDA node {node.Index} has an always-invalid input.");
                     var operation = ResolveOperation(node.RequiredOperationIdentity);
                     resolvedType = operation.ResolveOutputType(inputTypes);
                     ValidateStaticOperation(
                         node,
                         inputCapacities,
                         inputShapeRows,
-                        sizeValues,
+                        inputExactValues,
                         domainOptions);
                 }
                 else
@@ -282,8 +73,7 @@ public sealed partial class MathBlocksCUDAProgram
                     inputShapeRows,
                     inputShapeColumns,
                     prototypeInputs,
-                    inputCapacityOverrides,
-                    sizeValues,
+                    inputExactValues,
                     domainOptions);
                 if (capacity < 0)
                     throw new InvalidOperationException($"CUDA payload capacity for node {node.Index} is negative.");
@@ -294,45 +84,38 @@ public sealed partial class MathBlocksCUDAProgram
                     inputShapeRows,
                     inputShapeColumns,
                     prototypeInputs,
-                    inputShapeOverrides,
-                    sizeValues,
+                    inputExactValues,
                     inputTypes);
                 exactValue = ResolveExactValue(node, prototypeInputs, inputExactValues);
-                if (node.Kind == MathBlockProgramNodeKind.Operation &&
-                    ((WindowCudaBlockCatalog.IsWindowIdentity(node.OperationIdentity) &&
-                        WindowSeriesLengthsDiffer(inputTypes, KnownOrZero(inputShapeRows))) ||
-                     (ElementwiseCudaBlockCatalog.IsElementwiseIdentity(node.OperationIdentity) &&
-                        ElementwiseCudaBlockCatalog.VectorLengthsDiffer(inputTypes, KnownOrZero(inputShapeRows)))))
-                {
-                    shape = default;
-                }
-                resolvedType = new MathBlockType(
-                    resolvedType.Kind,
-                    resolvedType.Unit,
-                    shape.Rows,
-                    shape.Columns);
-                if (!node.Type.Accepts(resolvedType) &&
-                    !(HasRuntimeShape(node.OperationIdentity) &&
-                        node.Type.Kind == resolvedType.Kind &&
-                        node.Type.Unit == resolvedType.Unit))
-                {
-                    throw new InvalidOperationException(
-                        $"CUDA resolved type authority for node {node.Index} is incompatible with its declared type.");
-                }
             }
-            catch (Exception exception) when ((node.Kind == MathBlockProgramNodeKind.Operation &&
-                (exception is StaticDomainException || (refuseThrowingNodes && IsSizeRuleException(exception)))) ||
-                (node.Kind == MathBlockProgramNodeKind.Input && refuseThrowingNodes && IsSizeRuleException(exception)))
+            catch (StaticDomainException) when (node.Kind == MathBlockProgramNodeKind.Operation)
             {
-                // No payload and no kernel: the slot header stays invalid on every execution, and the result has
-                // the planned type.
-                // The values that made the node refuse are read again when they change.
-                for (var inputIndex = 0; inputIndex < node.Inputs.Count; inputIndex++)
-                    RecordSizeRead(nodes, node.Inputs[inputIndex], sizeReads, ReadsValue);
+                // No payload and no scratch: the output slot stays invalid, and the result has the planned type.
                 alwaysInvalid[node.Index] = true;
                 candidateTypes[node.Index] = node.Type;
                 published[node.Index] = true;
                 continue;
+            }
+            if (node.Kind == MathBlockProgramNodeKind.Operation &&
+                ((WindowCudaBlockCatalog.IsWindowIdentity(node.OperationIdentity) &&
+                    WindowSeriesLengthsDiffer(inputTypes, KnownOrZero(inputShapeRows))) ||
+                 (ElementwiseCudaBlockCatalog.IsElementwiseIdentity(node.OperationIdentity) &&
+                    ElementwiseCudaBlockCatalog.VectorLengthsDiffer(inputTypes, KnownOrZero(inputShapeRows)))))
+            {
+                shape = default;
+            }
+            resolvedType = new MathBlockType(
+                resolvedType.Kind,
+                resolvedType.Unit,
+                shape.Rows,
+                shape.Columns);
+            if (!node.Type.Accepts(resolvedType) &&
+                !(HasRuntimeShape(node.OperationIdentity) &&
+                    node.Type.Kind == resolvedType.Kind &&
+                    node.Type.Unit == resolvedType.Unit))
+            {
+                throw new InvalidOperationException(
+                    $"CUDA resolved type authority for node {node.Index} is incompatible with its declared type.");
             }
             capacities[node.Index] = capacity;
             shapeRows[node.Index] = shape.Rows;
@@ -383,7 +166,7 @@ public sealed partial class MathBlocksCUDAProgram
             if (node.Kind != MathBlockProgramNodeKind.Operation)
                 continue;
             var identity = node.RequiredOperationIdentity;
-            if (!ContainsIdentity(MathBlocksCudaKernelModule.SupportedBlockIdentities, identity) &&
+            if (!ContainsIdentity(MathBlockCudaFeatureIndex.SupportedIdentities, identity) &&
                 !ContainsIdentity(missingList, identity))
             {
                 missingList.Add(identity);
@@ -414,30 +197,6 @@ public sealed partial class MathBlocksCUDAProgram
             if (string.Equals(candidate, value, StringComparison.Ordinal))
                 return true;
         return false;
-    }
-
-    private static int CalculateMaximumParallelWidth(IReadOnlyList<MathBlockProgramNode> nodes)
-    {
-        var depths = new int[nodes.Count];
-        var widths = new int[nodes.Count + 1];
-        var maximumWidth = 0;
-        foreach (var node in nodes)
-        {
-            if (node.Kind != MathBlockProgramNodeKind.Operation)
-                continue;
-            var depth = 1;
-            for (var inputIndex = 0; inputIndex < node.Inputs.Count; inputIndex++)
-            {
-                var candidateDepth = depths[node.Inputs[inputIndex]] + 1;
-                if (candidateDepth > depth)
-                    depth = candidateDepth;
-            }
-            depths[node.Index] = depth;
-            widths[depth]++;
-            if (widths[depth] > maximumWidth)
-                maximumWidth = widths[depth];
-        }
-        return maximumWidth;
     }
 
     private static MathBlockOperation ResolveOperation(string identity)
@@ -505,19 +264,11 @@ public sealed partial class MathBlocksCUDAProgram
         if ((string.Equals(identity, "vector.repeat@1", StringComparison.Ordinal) || string.Equals(identity, "vector.linspace@1", StringComparison.Ordinal)))
         {
             var countInput = string.Equals(identity, "vector.repeat@1", StringComparison.Ordinal) ? 1 : 2;
-            if (TryGetExactScalar(inputExactValues, countInput, out _))
+            if (TryGetExactInteger(inputExactValues, countInput, out var count))
             {
-                // A count that is not a whole number sizes no output: the node is always invalid, as on CoreCLR.
-                var whole = TryGetExactNonnegativeInteger(inputExactValues, countInput, out var count);
                 var minimum = string.Equals(identity, "vector.repeat@1", StringComparison.Ordinal) ? 0 : 1;
-                RequireDomain(whole && count >= minimum && count <= domainOptions.MaximumGeneratedVectorLength, node, "output length");
+                RequireDomain(count >= minimum && count <= domainOptions.MaximumGeneratedVectorLength, node, "output length");
             }
-        }
-        // A slice length that is not a whole number sizes no output: the node is always invalid, as on CoreCLR.
-        if (string.Equals(identity, "vector.slice@1", StringComparison.Ordinal) &&
-            TryGetExactScalar(inputExactValues, 2, out _))
-        {
-            RequireDomain(TryGetExactNonnegativeInteger(inputExactValues, 2, out _), node, "slice length");
         }
         if (string.Equals(identity, "vector.slice@1", StringComparison.Ordinal) &&
             TryGetExactInteger(inputExactValues, 1, out var start) &&
@@ -626,13 +377,10 @@ public sealed partial class MathBlocksCUDAProgram
 #pragma warning restore MA0051
     private static MathBlockValue? ResolveExactValue(
         MathBlockProgramNode node,
-        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
+        IReadOnlyDictionary<string, MathBlockValue> prototypeInputs,
         Supprocom.MathBlocks.MathBlockValue?[] inputExactValues)
     {
-        if (node.Kind == MathBlockProgramNodeKind.Constant)
-            return IsCompileTimeValue(node.Value) ? node.Value : null;
         if (node.Kind == MathBlockProgramNodeKind.Input &&
-            prototypeInputs is not null &&
             prototypeInputs.TryGetValue(node.RequiredName, out var prototype))
         {
             return IsCompileTimeValue(prototype) ? prototype : null;
@@ -718,7 +466,7 @@ public sealed partial class MathBlocksCUDAProgram
         int inputIndex,
         IReadOnlyList<MathBlockValue?> inputExactValues,
         IReadOnlyList<MathBlockProgramNode> nodes,
-        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs)
+        IReadOnlyDictionary<string, MathBlockValue> prototypeInputs)
     {
         if (TryGetExactNonnegativeInteger(inputExactValues, inputIndex, out var count))
             return count;
@@ -731,8 +479,7 @@ public sealed partial class MathBlocksCUDAProgram
             throw new StaticDomainException($"CUDA static {domain} authority rejected node {node.Index}.");
     }
 
-    // A node whose inputs are outside the operation domain for every execution of the compiled program. It compiles
-    // to an always-invalid node, as CoreCLR returns an invalid value for those inputs at run time.
+    // A node whose inputs are outside the operation domain. It is planned as always invalid, as CoreCLR returns an invalid value for those inputs.
     private sealed class StaticDomainException : InvalidOperationException
     {
         public StaticDomainException()
@@ -758,8 +505,7 @@ public sealed partial class MathBlocksCUDAProgram
         int[] inputCapacities,
         IReadOnlyList<int> inputShapeRows,
         IReadOnlyList<int> inputShapeColumns,
-        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
-        IReadOnlyDictionary<string, int>? inputCapacityOverrides,
+        IReadOnlyDictionary<string, MathBlockValue> prototypeInputs,
         IReadOnlyList<MathBlockValue?> inputExactValues,
         MathBlockDomainOptions domainOptions)
     {
@@ -767,18 +513,7 @@ public sealed partial class MathBlocksCUDAProgram
             return 0;
         if (node.Type.Kind == MathBlockValueKind.Complex)
             return 1;
-        if (node.Kind == MathBlockProgramNodeKind.Constant)
-            return MathBlockCudaValueCodec.GetElementCount(node.Value);
         if (node.Kind == MathBlockProgramNodeKind.Input &&
-            inputCapacityOverrides is not null &&
-            inputCapacityOverrides.TryGetValue(node.RequiredName, out var overrideCapacity))
-        {
-            if (overrideCapacity < 0)
-                throw new InvalidOperationException($"CUDA payload capacity override for node {node.Index} is negative.");
-            return overrideCapacity;
-        }
-        if (node.Kind == MathBlockProgramNodeKind.Input &&
-            prototypeInputs is not null &&
             prototypeInputs.TryGetValue(node.RequiredName, out var prototype))
         {
             return MathBlockCudaValueCodec.GetElementCount(prototype);
@@ -796,8 +531,6 @@ public sealed partial class MathBlocksCUDAProgram
             var identity = node.RequiredOperationIdentity;
             if (string.Equals(identity, "matrix.identity@1", StringComparison.Ordinal))
             {
-                // Reading the exact value records where the size comes from.
-                _ = inputExactValues[0];
                 var size = ResolvePrototypeCount(nodes[node.Inputs[0]], prototypeInputs);
                 return checked(size * size);
             }
@@ -856,8 +589,6 @@ public sealed partial class MathBlocksCUDAProgram
             }
             if (string.Equals(identity, "matrix.schur-complement@1", StringComparison.Ordinal))
             {
-                // Reading the exact value records where the size comes from.
-                _ = inputExactValues[1];
                 var retained = ResolvePrototypeCount(nodes[node.Inputs[1]], prototypeInputs);
                 return checked(retained * retained);
             }
@@ -906,8 +637,6 @@ public sealed partial class MathBlocksCUDAProgram
             }
             if (string.Equals(identity, "state.transition-counts@1", StringComparison.Ordinal))
             {
-                // Reading the exact value records where the size comes from.
-                _ = inputExactValues[1];
                 var count = ResolvePrototypeCount(nodes[node.Inputs[1]], prototypeInputs);
                 return checked(count * count);
             }
@@ -1037,27 +766,11 @@ public sealed partial class MathBlocksCUDAProgram
         IReadOnlyList<int> inputCapacities,
         IReadOnlyList<int> inputShapeRows,
         IReadOnlyList<int> inputShapeColumns,
-        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
-        IReadOnlyDictionary<string, MathBlockCudaShapeAuthority>? inputShapeOverrides,
+        IReadOnlyDictionary<string, MathBlockValue> prototypeInputs,
         IReadOnlyList<MathBlockValue?> inputExactValues,
         IReadOnlyList<MathBlockType> inputTypes)
     {
-        if (node.Kind == MathBlockProgramNodeKind.Constant)
-        {
-            return CompleteShapeAuthority(
-                node,
-                capacity,
-                ValueShapeRows(node.Value),
-                ValueShapeColumns(node.Value));
-        }
         if (node.Kind == MathBlockProgramNodeKind.Input &&
-            inputShapeOverrides is not null &&
-            inputShapeOverrides.TryGetValue(node.RequiredName, out var inputShape))
-        {
-            return CompleteShapeAuthority(node, capacity, inputShape.Rows, inputShape.Columns);
-        }
-        if (node.Kind == MathBlockProgramNodeKind.Input &&
-            prototypeInputs is not null &&
             prototypeInputs.TryGetValue(node.RequiredName, out var prototype))
         {
             return CompleteShapeAuthority(
@@ -1084,7 +797,7 @@ public sealed partial class MathBlocksCUDAProgram
         }
         var authority = CompleteShapeAuthority(node, capacity, rows, columns);
         // A size that no value gave is known only through an operation whose inputs are known and whose result does not take its size at run time;
-        // an input without a prototype or an override is known only when its type fixes the size.
+        // an input without a prototype is known only when its type fixes the size.
         return node.Kind switch
         {
             MathBlockProgramNodeKind.Operation => authority with
@@ -1110,10 +823,7 @@ public sealed partial class MathBlocksCUDAProgram
             return TryGetExactNonnegativeInteger(inputExactValues, 1, out _);
         if (HasRuntimeShape(identity) && !string.Equals(identity, "vector.concatenate@1", StringComparison.Ordinal))
             return false;
-        for (var index = 0; index < inputTypes.Count; index++)
-            if (HasSize(inputTypes[index].Kind) && inputShapeRows[index] < 0)
-                return false;
-        return true;
+        return inputTypes.Select((type, index) => !HasSize(type.Kind) || inputShapeRows[index] >= 0).All(known => known);
     }
 
     // The size of an input as the planner reads it: a size above 0 is used as it always was, wherever it comes from; a size of 0 is a size only
@@ -1127,13 +837,7 @@ public sealed partial class MathBlocksCUDAProgram
     private static int ViewColumns(MathBlockValueKind kind, int columns, bool known) =>
         columns > 0 || (known && kind is MathBlockValueKind.Matrix or MathBlockValueKind.ComplexMatrix) ? columns : UnknownShape;
 
-    private static int[] KnownOrZero(int[] shape)
-    {
-        var known = new int[shape.Length];
-        for (var index = 0; index < shape.Length; index++)
-            known[index] = Math.Max(shape[index], 0);
-        return known;
-    }
+    private static int[] KnownOrZero(int[] shape) => [.. shape.Select(size => Math.Max(size, 0))];
 
     private static MathBlockCudaShapeAuthority ResolveOperationShapeAuthority(
         MathBlockProgramNode node,
@@ -1319,16 +1023,9 @@ public sealed partial class MathBlocksCUDAProgram
 
     private static int ResolvePrototypeCount(
         MathBlockProgramNode node,
-        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs)
+        IReadOnlyDictionary<string, MathBlockValue> prototypeInputs)
     {
-        MathBlockValue value;
-        if (node.Kind == MathBlockProgramNodeKind.Constant)
-            value = node.Value;
-        else if (node.Kind == MathBlockProgramNodeKind.Input &&
-                 prototypeInputs is not null &&
-                 prototypeInputs.TryGetValue(node.RequiredName, out var prototype))
-            value = prototype;
-        else
+        if (node.Kind != MathBlockProgramNodeKind.Input || !prototypeInputs.TryGetValue(node.RequiredName, out var value))
             throw new InvalidOperationException($"CUDA shape input for node {node.Index} is unavailable.");
 
         var scalar = value.AsScalar();
@@ -1336,7 +1033,4 @@ public sealed partial class MathBlocksCUDAProgram
             throw new InvalidOperationException($"CUDA shape input for node {node.Index} is not a nonnegative integer.");
         return (int)scalar;
     }
-
-    private static long ResolvePayloadBytesLong(MathBlockValueKind kind, int capacity, MathBlockPrecision precision) =>
-        MathBlockCudaValueCodec.GetPayloadByteCountLong(kind, capacity, precision);
 }

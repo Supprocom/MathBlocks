@@ -7,7 +7,7 @@ public static partial class MathBlockTransport
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        MathBlockGuard.RequireAtLeast(right.Count, left.Count, nameof(right));
+        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         var leftSorted = MathBlockCollectionPrimitives.SortedCopy(
             left,
             MathBlockCollectionPrimitives.CompareDoubleAscending);

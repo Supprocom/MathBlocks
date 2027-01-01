@@ -85,39 +85,23 @@ public sealed class MathBlockWindowMaskedPlanTests
         }
     }
 
-    /// <summary>
-    /// Verifies one row per thread for every masked form other than the order statistics, which run as their unmasked forms do, and the rows per
-    /// thread and scratch of the sources 0 to 58 other than the order statistics.
-    /// </summary>
+    /// <summary>Verifies the scratch rules of the sources 0 to 58 other than the order statistics are the earlier rules.</summary>
     [Fact]
-    public void LaunchRulesOfTheUnmaskedFormsAreUnchanged()
+    public void ScratchRulesOfTheUnmaskedFormsAreUnchanged()
     {
-        var rows = Catalog.GetMethod("RowsPerThread", BindingFlags.Static | BindingFlags.NonPublic)!;
         var scratch = Catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
         for (var source = 0; source < 59; source++)
         {
             // The order-statistic sources share a block's group of rows, and distance and Spearman correlation and the Theil-Sen
-            // slope give a thread a run of rows (MathBlockWindowOrderStatisticCudaTests, MathBlockWindowCudaPlanTests).
+            // slope have scratch rules of their own (MathBlockWindowOrderStatisticCudaTests, MathBlockWindowCudaPlanTests).
             if (source == 2 || source == 21 || source == 22 || IsOrderStatistic(source))
                 continue;
-            Assert.Equal(EarlierRowsPerThread(source, null), (long)rows.Invoke(null, [source, null, 128])!);
-            Assert.Equal(EarlierRowsPerThread(source, 13L), (long)rows.Invoke(null, [source, 13L, 128])!);
-            Assert.Equal(EarlierRowsPerThread(source, 40L), (long)rows.Invoke(null, [source, 40L, 128])!);
             foreach (var width in new long[] { 1, 5, 34, 89 })
                 Assert.Equal(EarlierScratch(source, width), (long)scratch.Invoke(null, [source, width])!);
         }
-
-        for (var index = 0; index < Sources.Length; index++)
-        {
-            foreach (var width in new long?[] { null, 13L, 10_000L })
-            {
-                var expected = IsOrderStatistic(FrozenSourceMap[index]) ? (long)rows.Invoke(null, [FrozenSourceMap[index], width, 128])! : 1L;
-                Assert.Equal(expected, (long)rows.Invoke(null, [59 + index, width, 128])!);
-            }
-        }
     }
 
-    /// <summary>Verifies the largest masked width follows the scratch rule: the plan (ResolveWindowLaunch) takes the same limit and throws the window scratch error above it, so the device never overruns its slice.</summary>
+    /// <summary>Verifies the largest masked width follows the scratch rule: the planner takes the same limit and throws the window scratch error above it, so the device never overruns its slice.</summary>
     [Fact]
     public void AMaskedWidthBeyondTheScratchLimitHasALimit()
     {
@@ -133,9 +117,6 @@ public sealed class MathBlockWindowMaskedPlanTests
                 Assert.True((long)scratch.Invoke(null, [59 + index, width + 1])! > limit, Sources[index]);
         }
     }
-
-    // The window sources of the interquartile range, the median absolute deviation, the median, the quantile, the pseudomedian and the rank.
-    private static bool IsOrderStatistic(int source) => source is 3 or 8 or 15 or 47 or 48 or 51;
 
     // The (case, return) pairs of the switch in text, ordered by case.
     private static (int Index, int Source)[] ParseTable(string text)
@@ -155,7 +136,10 @@ public sealed class MathBlockWindowMaskedPlanTests
         return [.. pairs.OrderBy(pair => pair.Index)];
     }
 
-    // The scratch and rows per thread rules of the sources 0 to 58 as they were before the masked forms.
+    // The window sources of the interquartile range, the median absolute deviation, the median, the quantile, the pseudomedian and the rank.
+    private static bool IsOrderStatistic(int source) => source is 3 or 8 or 15 or 47 or 48 or 51;
+
+    // The scratch rules of the sources 0 to 58 as they were before the masked forms.
     private static long EarlierScratch(int source, long width) => source switch
     {
         16 or 28 or 35 or 36 or 37 or 38 or 39 or 44 or 47 or 48 => width,
@@ -169,14 +153,19 @@ public sealed class MathBlockWindowMaskedPlanTests
         _ => 0
     };
 
-    private static long EarlierRowsPerThread(int source, long? width)
+    private static string FindRepositoryRoot([CallerFilePath] string sourceFile = "")
     {
-        // The pair counts take one run of rows per block.
-        if (source is 4 or 30)
-            return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
-        // The accurate sources take at most one segment of the width per thread.
-        if (source >= 53)
-            return width ?? 256;
-        return 1;
+        foreach (var start in new[] { Path.GetDirectoryName(sourceFile)!, Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+        {
+            var directory = new DirectoryInfo(start);
+            while (directory is not null)
+            {
+                if (Path.Exists(Path.Combine(directory.FullName, ".git")) &&
+                    Directory.Exists(Path.Combine(directory.FullName, "MathBlocks.CudaSourceGenerator")))
+                    return directory.FullName;
+                directory = directory.Parent;
+            }
+        }
+        throw new DirectoryNotFoundException("The repository root was not found.");
     }
 }

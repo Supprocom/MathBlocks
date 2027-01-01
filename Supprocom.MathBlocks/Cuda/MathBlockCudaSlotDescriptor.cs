@@ -41,4 +41,8 @@ public struct MathBlockCudaSlotDescriptor
     /// <summary>Gets the capacity value.</summary>
     [FieldOffset(MathBlockCudaSlotLayout.CapacityOffset)]
     public int Capacity;
+
+    /// <summary>Gets the size of the scratch in bytes.</summary>
+    [FieldOffset(MathBlockCudaSlotLayout.ScratchBytesOffset)]
+    public int ScratchBytes;
 }

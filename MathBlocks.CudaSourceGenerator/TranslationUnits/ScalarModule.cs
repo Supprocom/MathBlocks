@@ -41,6 +41,8 @@ internal static unsafe class ScalarModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int reserved_after_scratch;
     }
 
     [CudaDevice]

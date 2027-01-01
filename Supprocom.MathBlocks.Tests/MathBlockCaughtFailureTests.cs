@@ -1,7 +1,4 @@
-using System.Collections;
-using System.Diagnostics;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -9,8 +6,6 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Contains one test per caught failure and per early answer, with an input that causes it.</summary>
 public sealed class MathBlockCaughtFailureTests
 {
-    private const string ChildVariable = "MATHBLOCKS_NO_DEVICE_CHILD";
-
     private static MathBlockProgram Constant(float value)
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
@@ -200,125 +195,5 @@ public sealed class MathBlockCaughtFailureTests
 
         Assert.Throws<InvalidOperationException>(() => scalar.AsScalar());
         Assert.Equal(1.5f, MathBlockValue.Scalar(1.5f).AsScalar());
-    }
-
-    /// <summary>Verifies the input pointers are written as 8-byte addresses at the offset, and nowhere else.</summary>
-    [Fact]
-    public void TheInputPointersAreWrittenAtTheirOffset()
-    {
-        const int size = 64, offset = 16;
-        const ulong deviceArena = 0x1_0000_0000UL;
-        var program = typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram", throwOnError: true)!;
-        var write = program.GetMethod("WriteInputPointers", BindingFlags.Static | BindingFlags.NonPublic)!;
-        var arena = Marshal.AllocHGlobal(size);
-        try
-        {
-            Marshal.Copy(new byte[size], 0, arena, size);
-
-            _ = write.Invoke(null, [arena, offset, deviceArena, new[] { 0, 128, 256 }, new[] { 2, 1 }]);
-
-            var written = new long[size / sizeof(long)];
-            Marshal.Copy(arena, written, 0, written.Length);
-            Assert.Equal([0L, 0L, (long)deviceArena + 256, (long)deviceArena + 128, 0L, 0L, 0L, 0L], written);
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(arena);
-        }
-    }
-
-    /// <summary>Verifies the availability probe answers no where no device is visible, in a process of its own.</summary>
-    [Fact]
-    public async Task WithNoVisibleDeviceCudaIsNotAvailable()
-    {
-        var marker = Environment.GetEnvironmentVariable(ChildVariable);
-        if (marker is not null)
-        {
-            await ExpectUnavailableAsync(marker);
-            return;
-        }
-
-        await RunInChildAsync(nameof(WithNoVisibleDeviceCudaIsNotAvailable), "CUDA_VISIBLE_DEVICES", string.Empty);
-    }
-
-    /// <summary>Verifies the probe answers no where the driver library lacks the functions: a system library stands in for it.</summary>
-    [Fact]
-    public async Task WithADriverLibraryWithoutTheFunctionsCudaIsNotAvailable()
-    {
-        var marker = Environment.GetEnvironmentVariable(ChildVariable);
-        if (marker is not null)
-        {
-            await ExpectUnavailableAsync(marker);
-            return;
-        }
-
-        // The driver library has this name on Linux only.
-        if (!OperatingSystem.IsLinux())
-            return;
-        var mathematics = File.ReadLines("/proc/self/maps")
-            .Select(line => line[(line.LastIndexOf(' ') + 1)..])
-            .First(path => path.EndsWith("/libm.so.6", StringComparison.Ordinal));
-        var folder = Directory.CreateTempSubdirectory();
-        try
-        {
-            File.Copy(mathematics, Path.Combine(folder.FullName, "libcuda.so.1"));
-            await RunInChildAsync(nameof(WithADriverLibraryWithoutTheFunctionsCudaIsNotAvailable), "LD_LIBRARY_PATH", folder.FullName);
-        }
-        finally
-        {
-            folder.Delete(recursive: true);
-        }
-    }
-
-    /// <summary>Verifies the probe's filter takes each way a system or driver fails it, and nothing else.</summary>
-    [Theory]
-    [InlineData(typeof(DllNotFoundException), true)]
-    [InlineData(typeof(EntryPointNotFoundException), true)]
-    [InlineData(typeof(BadImageFormatException), true)]
-    [InlineData(typeof(InvalidOperationException), true)]
-    [InlineData(typeof(ArgumentOutOfRangeException), true)]
-    [InlineData(typeof(NullReferenceException), false)]
-    public void TheProbeFilterTakesTheFailuresOfSystemAndDriver(Type failure, bool taken)
-    {
-        var native = typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!;
-        var filter = native.GetMethod("MeansUnavailable", BindingFlags.Static | BindingFlags.NonPublic)!;
-
-        Assert.Equal(taken, (bool)filter.Invoke(null, [Activator.CreateInstance(failure)])!);
-    }
-
-    private static async Task ExpectUnavailableAsync(string marker)
-    {
-        Assert.False(MathBlocksCUDAWorker.IsAvailable);
-        await File.WriteAllTextAsync(marker, "done");
-    }
-
-    // Runs one test of this class again in a new process with one environment variable set; the test writes the marker file.
-    private static async Task RunInChildAsync(string test, string variable, string value)
-    {
-        var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
-        {
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
-        };
-        start.ArgumentList.Add("vstest");
-        start.ArgumentList.Add(typeof(MathBlockCaughtFailureTests).Assembly.Location);
-        start.ArgumentList.Add($"--TestCaseFilter:FullyQualifiedName={typeof(MathBlockCaughtFailureTests).FullName}.{test}");
-        start.Environment[ChildVariable] = path;
-        start.Environment[variable] = value;
-        try
-        {
-            using var child = Process.Start(start)!;
-            var output = child.StandardOutput.ReadToEndAsync();
-            var error = child.StandardError.ReadToEndAsync();
-            await child.WaitForExitAsync();
-            var text = await output + await error;
-            Assert.True(child.ExitCode == 0 && File.Exists(path), text[^Math.Min(text.Length, 4000)..]);
-        }
-        finally
-        {
-            File.Delete(path);
-        }
     }
 }

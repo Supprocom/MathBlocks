@@ -1,4 +1,3 @@
-using System.Reflection;
 using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -6,10 +5,6 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Verifies the CUDA plan where a size is zero, without a CUDA device: CoreCLR gives a valid result, so planning succeeds.</summary>
 public sealed class MathBlockCudaEmptySizePlanTests
 {
-    private static readonly MethodInfo PlanArena = typeof(MathBlockCudaDeviceModule).Assembly
-        .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram", throwOnError: true)!
-        .GetMethod("PlanArena", BindingFlags.Static | BindingFlags.NonPublic)!;
-
     /// <summary>Verifies a slice and a concatenation of empty vectors, and an operation that takes an empty slice, are planned.</summary>
     [Fact]
     public void CUDAPlanAcceptsEmptyVectorsThroughSliceAndConcatenate()
@@ -31,7 +26,7 @@ public sealed class MathBlockCudaEmptySizePlanTests
         };
 
         Assert.All(program.Evaluate(inputs).Values, value => Assert.True(value.IsValid));
-        PlanArena.Invoke(null, [program, inputs]);
+        _ = MathBlockCudaHarness.Plan(program, inputs, MathBlockDomainOptions.Default, MathBlockCudaDeviceModule.DispatcherBlockSize);
     }
 
     /// <summary>Verifies an operation that needs working memory by rows is planned for an empty matrix.</summary>
@@ -47,6 +42,6 @@ public sealed class MathBlockCudaEmptySizePlanTests
         var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["matrix"] = empty };
 
         Assert.All(program.Evaluate(inputs).Values, value => Assert.True(value.IsValid));
-        PlanArena.Invoke(null, [program, inputs]);
+        _ = MathBlockCudaHarness.Plan(program, inputs, MathBlockDomainOptions.Default, MathBlockCudaDeviceModule.DispatcherBlockSize);
     }
 }

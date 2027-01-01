@@ -140,7 +140,6 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var failures = new List<string>();
-        var worker = new MathBlocksCUDAWorker();
         foreach (var source in new[] { "statistics.spearman-correlation", "statistics.kendall-tau-b" })
         {
             var operation = MathBlockCatalog.Standard.Get(source, 1);
@@ -152,9 +151,8 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
                     var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
                     var nodes = inputs.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
                     var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-                    using var compiled = worker.CompileWithOptions(program, new MathBlocksCudaOptions(), Named(inputs));
                     var expected = operation.Evaluate(inputs);
-                    var actual = compiled.Execute(Named(inputs))["result"];
+                    var actual = MathBlockCudaHarness.Execute(program, Named(inputs))["result"];
                     if (expected.IsValid != actual.IsValid ||
                         (expected.IsValid && BitConverter.SingleToInt32Bits(expected.AsScalar()) != BitConverter.SingleToInt32Bits(actual.AsScalar())))
                         failures.Add($"{source} {className} rows={rows}: valid={actual.IsValid}, expected valid={expected.IsValid}");
@@ -172,7 +170,6 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var failures = new List<string>();
-        var worker = new MathBlocksCUDAWorker();
         foreach (var source in Sources)
         {
             foreach (var width in new[] { 1, 2, 12, 89, 256, 700 })
@@ -185,7 +182,7 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
                         foreach (var (identifier, withFill) in new[] { ($"window.{source}", true), ($"window-valid.{source}", false) })
                         {
                             var expected = Run(identifier, inputs, width, withFill);
-                            var actual = RunOnDevice(worker, identifier, inputs, width, withFill);
+                            var actual = RunOnDevice(identifier, inputs, width, withFill);
                             var difference = Difference(expected, actual);
                             if (difference is not null)
                                 failures.Add($"{identifier} w={width} {className} rows={rows}: {difference}");
@@ -212,8 +209,6 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var failures = new List<string>();
-        var worker = new MathBlocksCUDAWorker();
-        var options = new MathBlocksCudaOptions { BlockSize = blockSize };
         const string source = "statistics.spearman-correlation";
         foreach (var width in new[] { 3, 33, 89 })
         {
@@ -222,7 +217,7 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
                 var inputs = Inputs(source, className, 3_000);
                 foreach (var (identifier, withFill) in new[] { ($"window.{source}", true), ($"window-valid.{source}", false) })
                 {
-                    var actual = RunOnDevice(worker, identifier, inputs, width, withFill, options);
+                    var actual = RunOnDevice(identifier, inputs, width, withFill, blockSize);
                     var difference = Difference(Run(identifier, inputs, width, withFill), actual);
                     if (difference is not null)
                         failures.Add($"{identifier} block {blockSize} w={width} {className}: {difference}");
@@ -248,23 +243,19 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
     private static Dictionary<string, MathBlockValue> Named(MathBlockValue[] inputs) =>
         inputs.Select((input, index) => (Name: $"input-{index}", input)).ToDictionary(item => item.Name, item => item.input, StringComparer.Ordinal);
 
-    private static MathBlocksCUDAProgram Compile(
-        MathBlocksCUDAWorker worker, string identifier, MathBlockValue[] inputs, MathBlocksCudaOptions options)
+    private static MathBlockProgram Build(string identifier, MathBlockValue[] inputs)
     {
         var operation = MathBlockWindowTestSupport.Windowed.Get(identifier);
         var builder = new MathBlockProgramBuilder(MathBlockWindowTestSupport.Windowed);
         var nodes = inputs.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
-        var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        return worker.CompileWithOptions(program, options, Named(inputs));
+        return builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
     }
 
     private static MathBlockValue RunOnDevice(
-        MathBlocksCUDAWorker worker, string identifier, MathBlockValue[] inputs, int width, bool withFill,
-        MathBlocksCudaOptions? options = null)
+        string identifier, MathBlockValue[] inputs, int width, bool withFill, int blockSize = MathBlockCudaDeviceModule.DispatcherBlockSize)
     {
         var all = FormInputs(identifier, inputs, width, withFill);
-        using var compiled = Compile(worker, identifier, all, options ?? MathBlocksCudaOptions.Default);
-        return compiled.Execute(Named(all))["result"];
+        return MathBlockCudaHarness.Run(Build(identifier, all), Named(all), blockSize: blockSize).Outputs["result"];
     }
 
     private static MathBlockValue[] Inputs(string source, string className, int rows)

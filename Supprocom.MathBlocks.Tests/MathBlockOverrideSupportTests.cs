@@ -30,9 +30,6 @@ public sealed class MathBlockOverrideSupportTests
         AssertDefault(typeof(MathBlockPerformanceCase), ".ctor", "maximumWarmLatencyMicroseconds", 1000f);
         AssertDefault(typeof(MathBlockRegressionCase), ".ctor", "tolerance", 1e-5f);
         AssertDefault(Internal("MathBlockOperationFactory"), null, "performanceIterations", 64);
-        var binding = Internal("Cuda.MathBlocksCudaKernelModule").GetNestedType("KernelBinding", All)!;
-        AssertDefault(binding, ".ctor", "SplitFunction", null);
-        AssertDefault(binding, ".ctor", "HeadFunction", null);
     }
 
     // A null member means every method of the type; a null expected value means that only the presence of a default is checked.

@@ -1,7 +1,7 @@
 # MathBlocks CUDA Integration
 
 This guide describes the public device module, consumer-owned kernel
-composition, managed resident programs, fingerprints, parity rules, and
+composition, fingerprints, parity rules, and
 performance contracts.
 
 ## Device module
@@ -86,20 +86,8 @@ values in production code.
 
 MathBlocks supplies operation contracts and device code. Your program controls uploads, launches and downloads.
 
-## Managed CUDA programs
-
-`MathBlocksCUDAWorker` compiles a typed `MathBlockProgram` into one resident
-CUDA graph while remaining a stateless operation utility.
-
-The first input update performs one upload. A resident execution performs one
-graph launch, one synchronization, and one output download. Callers may queue
-resident executions before synchronization, and the compiled program
-serializes state changes for safe concurrent calls.
-
 The parity policy requires CUDA results to match CoreCLR results, including data
 bits, shape, type, unit, and invalid state.
-
-A compiled CUDA program sizes its outputs from its prototype inputs; an execution whose result needs more than that planned capacity returns an invalid value, where CoreCLR computes it. Compile with a prototype that covers the largest shapes you'll execute.
 
 On CUDA, a slot says whether it holds a vector: a vector, empty or not, has `columns` = 1, and a scalar has `columns` = 0 and `count` = 0. An elementwise form takes the kinds of its arguments from the `columns` of the input slots, so an empty vector gives the result CoreCLR gives (an empty vector, or an invalid result when the other vector is not empty). `MathBlockCudaValueCodec` writes `columns` = 1 for every vector. A slot you fill yourself for a vector must set `columns` = 1; an empty vector without it describes a scalar and is read as one, and a vector with elements and `columns` = 0 gives an invalid result.
 
@@ -128,4 +116,4 @@ an unrepresentable resource requirement before launch.
 
 ## Runtime prerequisites
 
-MathBlocks composes and fingerprints the CUDA device module without any CUDA installation. Compiling and running it needs an NVIDIA device, its driver, and the NVRTC of an installed CUDA Toolkit 12.0 or later; the [development guide](development.md) lists the file names and the search order. MathBlocks does not ship NVIDIA binaries. `MathBlockCudaNvrtcLibrary.Current` reports the NVRTC version and file that compile the module, so a parity run can record them.
+MathBlocks composes and fingerprints the CUDA device module without any CUDA installation. Compiling and running it needs an NVIDIA device, its driver, and the NVRTC of an installed CUDA Toolkit 12.0 or later; your program loads and calls them. MathBlocks does not ship NVIDIA binaries.

@@ -30,6 +30,8 @@ internal static unsafe class WindowModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int reserved_after_scratch;
     }
 
     [CudaExternal(IsPure = true)]
@@ -1273,7 +1275,7 @@ internal static unsafe class WindowModule
     }
 
     // sequence.rolling-median (sequence opcode 5) and rolling-quantile (7) on one block: the rows of window.vector.quantile
-    // from the first whole window on. The scratch is planned for 128 threads (MathBlocksCUDAProgram), so no more take a share.
+    // from the first whole window on. The scratch is planned for 128 threads (MathBlockCudaPlanner), so no more take a share.
     [CudaDevice(Name = "mathblocks_window_rolling_dispatch")]
     private static void mathblocks_window_rolling(
         int opcode,

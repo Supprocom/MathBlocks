@@ -25,13 +25,6 @@ public sealed class MathBlockOptionLimitTests
         "Domain.MatrixExponentialTaylorTerms",
         "Domain.CubeRootNewtonSteps",
         "Domain.JacobiRotationMultiplier",
-        "Cuda.BlockSize",
-        "Cuda.MaximumGridX",
-        "Cuda.WindowScratchBudgetBytes",
-        "Cuda.FusedMaximumBlocks",
-        "Cuda.FusedBlockSize",
-        "Cuda.FusedRowBlock",
-        "Cuda.DeviceOrdinal",
         "Interchange.MaximumDocumentCharacters",
         "Interchange.MaximumDocumentUtf8Bytes",
         "Interchange.MaximumExpressionElements",
@@ -56,7 +49,6 @@ public sealed class MathBlockOptionLimitTests
         var numeric = new[]
             {
                 ("Domain", typeof(MathBlockDomainOptions)),
-                ("Cuda", typeof(MathBlocksCudaOptions)),
                 ("Interchange", typeof(MathBlockFormulaInterchangeOptions)),
                 ("OpenMath", typeof(MathBlockOpenMathImportOptions))
             }
@@ -130,28 +122,6 @@ public sealed class MathBlockOptionLimitTests
                 Assert.NotEqual(MathBlockCudaDeviceModule.GetSourceFingerprint(MathBlockDomainOptions.Default),
                     MathBlockCudaDeviceModule.GetSourceFingerprint(new MathBlockDomainOptions { JacobiRotationMultiplier = 128 }),
                     StringComparer.Ordinal);
-                break;
-            case "Cuda.BlockSize":
-                BlockSize();
-                break;
-            case "Cuda.MaximumGridX":
-                GridX();
-                break;
-            case "Cuda.WindowScratchBudgetBytes":
-                ScratchBudget();
-                break;
-            // The next options act at a launch, which needs a device: here they pass the range checks and reach the limit catalog.
-            case "Cuda.FusedMaximumBlocks":
-                InLimits(new() { FusedMaximumBlocks = 8_192 }, "cuda.fused.maximum-blocks", 8_192);
-                break;
-            case "Cuda.FusedBlockSize":
-                InLimits(new() { FusedBlockSize = 512 }, "cuda.fused.block-size", 512);
-                break;
-            case "Cuda.FusedRowBlock":
-                InLimits(new() { FusedRowBlock = 16_384 }, "fused.row-block", 16_384);
-                break;
-            case "Cuda.DeviceOrdinal":
-                InLimits(new() { DeviceOrdinal = 1 }, "cuda.device-ordinal", 1);
                 break;
             case "Interchange.MaximumDocumentCharacters":
                 InterchangeCharacters();
@@ -228,46 +198,6 @@ public sealed class MathBlockOptionLimitTests
     {
         Assert.Contains(text, MathBlockCudaDeviceModule.GetSource(raised), StringComparison.Ordinal);
         Assert.True(Evaluate(raised).IsValid);
-    }
-
-    private static void InLimits(MathBlocksCudaOptions raised, string limit, long value)
-    {
-        MathBlockCudaOptionsTests.Validate(raised);
-
-        Assert.Equal(value, MathBlockLimits.Resolve(raised).Single(item => string.Equals(item.Name, limit, StringComparison.Ordinal)).Value);
-    }
-
-    private static void BlockSize()
-    {
-        var (program, inputs) = MathBlockCudaOptionsTests.WindowProgram(MathBlockCudaOptionsTests.SlidingSource, 1_000, 96);
-
-        var launch = Assert.Single(MathBlockCudaOptionsTests.Plan(program, inputs, new MathBlocksCudaOptions { BlockSize = 256 }, enforce: true).Launches);
-
-        Assert.Equal(256, launch.ThreadsPerBlock);
-    }
-
-    // One thread a block, so the rows ask for more blocks than the default grid has.
-    private static void GridX()
-    {
-        var rows = MathBlocksCudaOptions.Default.MaximumGridX + 2;
-        var (program, inputs) = MathBlockCudaOptionsTests.ElementwiseProgram(rows);
-
-        var cut = Assert.Single(MathBlockCudaOptionsTests.Plan(program, inputs, new MathBlocksCudaOptions { BlockSize = 1 }, enforce: true).Launches);
-        var raised = Assert.Single(MathBlockCudaOptionsTests.Plan(program, inputs, new MathBlocksCudaOptions { BlockSize = 1, MaximumGridX = rows }, enforce: true).Launches);
-
-        Assert.Equal(MathBlocksCudaOptions.Default.MaximumGridX, cut.Blocks);
-        Assert.Equal(rows, raised.Blocks);
-    }
-
-    private static void ScratchBudget()
-    {
-        var (program, inputs) = MathBlockCudaOptionsTests.WindowProgram(MathBlockCudaOptionsTests.SlidingSource, 1_000_000, 96);
-
-        var cut = Assert.Single(MathBlockCudaOptionsTests.Plan(program, inputs, MathBlocksCudaOptions.Default, enforce: true).Launches);
-        var raised = Assert.Single(MathBlockCudaOptionsTests.Plan(program, inputs, new MathBlocksCudaOptions { WindowScratchBudgetBytes = int.MaxValue }, enforce: true).Launches);
-
-        Assert.Equal(nameof(MathBlocksCudaOptions.WindowScratchBudgetBytes), cut.ClampedBy);
-        Assert.True(raised.Blocks > cut.Blocks);
     }
 
     private static Dictionary<string, MathBlockType> NoInputs() => new(StringComparer.Ordinal);
