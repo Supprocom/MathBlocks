@@ -863,8 +863,8 @@ internal static unsafe class StatisticsModule
                         output->valid = 0;
                         break;
                     }
-                    // Distance correlation: the window operation's totals over one window of the column's length. A value that is
-                    // not finite makes the result NaN and it is invalid.
+                    // Distance correlation: MathBlockColumnDistance. A value that is not finite makes the result NaN and it is
+                    // invalid.
                     mathblocks_window_distance_whole(
                         (float*)first->data_pointer, (float*)second->data_pointer, count, scratch);
                     output->scalar_value = scratch[0] + mathblocks_statistics_zero(a, count) + mathblocks_statistics_zero(b, count);
