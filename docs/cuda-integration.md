@@ -116,6 +116,45 @@ extern "C" __global__ void larger_of_two(
 }
 ```
 
+Two functions give twelve statistics of a pair of series over one window:
+
+```cuda
+__device__ int mathblocks_window_pair_series(
+    const float* values, int count, float* kept, int capacity)
+
+__device__ void mathblocks_window_pair_values(
+    const float* a, const float* b, int count,
+    const float* a_kept, const float* b_kept, int capacity, float* values)
+```
+
+Call the first one once for the window of each series. `values` points to the
+first row of the window, and `count` is its width. It writes the numbers that
+the second function needs to `kept`, if `capacity`, the room there in numbers,
+is large enough, and it always returns how many it needs. Ask for that number
+with a capacity of 0, because it can change between versions.
+
+Call the second one for each pair, with the same windows, their kept numbers
+and the same capacity. It writes twelve numbers:
+
+| Index | Value |
+| --- | --- |
+| 0 | `statistics.pearson-correlation` of `a` and `b` |
+| 1 | `statistics.linear-r-squared` of `a` and `b` |
+| 2 | `statistics.population-covariance` of `a` and `b` |
+| 3 | `statistics.sample-covariance` of `a` and `b` |
+| 4 | `statistics.linear-slope` of `a` and `b` |
+| 5 | `statistics.linear-intercept` of `a` and `b` |
+| 6 | `statistics.weighted-mean` of `a`, with `b` as the weights |
+| 7 | `statistics.weighted-population-variance` of `a`, with `b` as the weights |
+| 8 | `statistics.linear-slope` of `b` and `a` |
+| 9 | `statistics.linear-intercept` of `b` and `a` |
+| 10 | `statistics.weighted-mean` of `b`, with `a` as the weights |
+| 11 | `statistics.weighted-population-variance` of `b`, with `a` as the weights |
+
+Each number has the bits of the window operation on that window, and is NaN
+where the operation gives no valid result. All twelve are NaN if the capacity is
+too small or `count` is below 1.
+
 ## Consumer transaction ownership
 
 MathBlocks supplies operation contracts and device code. Your program controls uploads, launches and downloads.
