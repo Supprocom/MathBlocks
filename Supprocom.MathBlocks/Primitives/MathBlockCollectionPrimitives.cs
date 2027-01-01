@@ -155,19 +155,6 @@ internal static class MathBlockCollectionPrimitives
         return result;
     }
 
-    public static int[] SelectedIndices(int count, Func<int, bool> predicate)
-    {
-        var selected = new int[count];
-        var selectedCount = 0;
-        for (var index = 0; index < count; index++)
-            if (predicate(index))
-                selected[selectedCount++] = index;
-        var result = new int[selectedCount];
-        for (var index = 0; index < selectedCount; index++)
-            result[index] = selected[index];
-        return result;
-    }
-
     public static void StableMergeSort<T>(T[] values, Comparison<T> comparison)
     {
         StableMergeSort(values, new T[values.Length], comparison);

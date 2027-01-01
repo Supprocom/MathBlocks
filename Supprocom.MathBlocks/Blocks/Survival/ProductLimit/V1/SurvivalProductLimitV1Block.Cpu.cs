@@ -10,13 +10,17 @@ public static partial class MathBlockAdvanced
         ArgumentNullException.ThrowIfNull(occurrences);
         MathBlockGuard.RequireAtLeast(atRisk.Count, occurrences.Count, nameof(atRisk));
         var result = new float[occurrences.Count];
+        ProductLimitSurvivalSpan(MathBlockSpans.AsSpan(occurrences), MathBlockSpans.AsSpanSecond(atRisk), result);
+        return result;
+    }
+
+    internal static void ProductLimitSurvivalSpan(ReadOnlySpan<float> occurrences, ReadOnlySpan<float> atRisk, Span<float> output)
+    {
         var survival = 1f;
-        for (var index = 0; index < result.Length; index++)
+        for (var index = 0; index < output.Length; index++)
         {
             survival *= 1f - occurrences[index] / atRisk[index];
-            result[index] = survival;
+            output[index] = survival;
         }
-
-        return result;
     }
 }

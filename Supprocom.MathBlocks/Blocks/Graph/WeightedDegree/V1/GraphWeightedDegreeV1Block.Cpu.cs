@@ -7,12 +7,17 @@ public static partial class MathBlockGraphMath
     {
         ArgumentNullException.ThrowIfNull(graph);
         var result = new float[graph.VertexCount];
+        WeightedDegreeSpan(graph, result);
+        return result;
+    }
+
+    internal static void WeightedDegreeSpan(MathBlockGraph graph, Span<float> output)
+    {
+        output.Clear();
         foreach (var edge in graph)
         {
-            result[edge.From] += edge.Weight;
-            result[edge.To] += edge.Weight;
+            output[edge.From] += edge.Weight;
+            output[edge.To] += edge.Weight;
         }
-
-        return result;
     }
 }

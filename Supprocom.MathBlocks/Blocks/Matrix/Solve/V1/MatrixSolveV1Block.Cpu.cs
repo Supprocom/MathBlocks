@@ -19,36 +19,48 @@ public static partial class MathBlockLinearAlgebra
             augmented[row * (size + 1) + size] = right[row];
         }
 
-        for (var pivot = 0; pivot < size; pivot++)
+        if (!TryEliminate(augmented, size))
         {
-            var pivotRow = pivot;
-            for (var row = pivot + 1; row < size; row++)
-                if (Math.Abs(augmented[row * (size + 1) + pivot]) > Math.Abs(augmented[pivotRow * (size + 1) + pivot]))
-                    pivotRow = row;
-            if (augmented[pivotRow * (size + 1) + pivot] == 0f)
-            {
-                solution = [];
-                return false;
-            }
-
-            if (pivotRow != pivot)
-                SwapRows(augmented, size + 1, pivot, pivotRow);
-            var diagonal = augmented[pivot * (size + 1) + pivot];
-            for (var column = pivot; column <= size; column++)
-                augmented[pivot * (size + 1) + column] /= diagonal;
-            for (var row = 0; row < size; row++)
-            {
-                if (row == pivot)
-                    continue;
-                var scale = augmented[row * (size + 1) + pivot];
-                for (var column = pivot; column <= size; column++)
-                    augmented[row * (size + 1) + column] -= scale * augmented[pivot * (size + 1) + column];
-            }
+            solution = [];
+            return false;
         }
 
         solution = new float[size];
         for (var row = 0; row < size; row++)
             solution[row] = augmented[row * (size + 1) + size];
         return MathBlockCollectionPrimitives.All(solution, Math.IsFinite);
+    }
+
+    // Gauss-Jordan elimination of a size by size + 1 augmented matrix; false when a pivot column holds only zeros.
+    internal static bool TryEliminate(Span<float> augmented, int size)
+    {
+        var stride = size + 1;
+        for (var pivot = 0; pivot < size; pivot++)
+        {
+            var pivotRow = pivot;
+            for (var row = pivot + 1; row < size; row++)
+            {
+                if (Math.Abs(augmented[row * stride + pivot]) > Math.Abs(augmented[pivotRow * stride + pivot]))
+                    pivotRow = row;
+            }
+
+            if (augmented[pivotRow * stride + pivot] == 0f)
+                return false;
+            if (pivotRow != pivot)
+                SwapRows(augmented, stride, pivot, pivotRow);
+            var diagonal = augmented[pivot * stride + pivot];
+            for (var column = pivot; column <= size; column++)
+                augmented[pivot * stride + column] /= diagonal;
+            for (var row = 0; row < size; row++)
+            {
+                if (row == pivot)
+                    continue;
+                var scale = augmented[row * stride + pivot];
+                for (var column = pivot; column <= size; column++)
+                    augmented[row * stride + column] -= scale * augmented[pivot * stride + column];
+            }
+        }
+
+        return true;
     }
 }

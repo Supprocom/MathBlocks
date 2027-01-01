@@ -8,13 +8,17 @@ public static partial class MathBlockAdvanced
     {
         ArgumentNullException.ThrowIfNull(probabilities);
         var result = new float[probabilities.Count];
+        DiscreteHazardSpan(MathBlockSpans.AsSpan(probabilities), result);
+        return result;
+    }
+
+    internal static void DiscreteHazardSpan(ReadOnlySpan<float> probabilities, Span<float> output)
+    {
         var survival = 1f;
-        for (var index = 0; index < probabilities.Count; index++)
+        for (var index = 0; index < probabilities.Length; index++)
         {
-            result[index] = probabilities[index] / survival;
+            output[index] = probabilities[index] / survival;
             survival -= probabilities[index];
         }
-
-        return result;
     }
 }

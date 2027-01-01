@@ -7,11 +7,18 @@ public static partial class MathBlockStatistics
     {
         ArgumentNullException.ThrowIfNull(boundaries);
         ArgumentNullException.ThrowIfNull(values);
-        var counts = new float[boundaries.Count + 1];
-        for (var valueIndex = 0; valueIndex < values.Count; valueIndex++)
+        var result = new float[boundaries.Count + 1];
+        HistogramSpan(MathBlockSpans.AsSpan(values), MathBlockSpans.AsSpanSecond(boundaries), result);
+        return result;
+    }
+
+    internal static void HistogramSpan(ReadOnlySpan<float> values, ReadOnlySpan<float> boundaries, Span<float> counts)
+    {
+        counts.Clear();
+        for (var valueIndex = 0; valueIndex < values.Length; valueIndex++)
         {
             var lower = 0;
-            var upper = boundaries.Count;
+            var upper = boundaries.Length;
             while (lower < upper)
             {
                 var middle = lower + (upper - lower) / 2;
@@ -23,7 +30,5 @@ public static partial class MathBlockStatistics
 
             counts[lower]++;
         }
-
-        return counts;
     }
 }

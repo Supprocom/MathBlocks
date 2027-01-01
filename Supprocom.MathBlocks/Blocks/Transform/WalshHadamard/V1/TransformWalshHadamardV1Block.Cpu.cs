@@ -7,24 +7,30 @@ public static partial class MathBlockAdvanced
     public static float[] WalshHadamard(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        var result = MathBlockCollectionPrimitives.Copy(values);
-        for (var width = 1; width < result.Length; width *= MathBlockSampleSizes.Pair)
+        var result = new float[values.Count];
+        WalshHadamardSpan(MathBlockSpans.AsSpan(values), result);
+        return result;
+    }
+
+    internal static void WalshHadamardSpan(ReadOnlySpan<float> values, Span<float> output)
+    {
+        values.CopyTo(output);
+        for (var width = 1; width < output.Length; width *= MathBlockSampleSizes.Pair)
         {
-            for (var start = 0; start < result.Length; start += MathBlockSampleSizes.Pair * width)
+            for (var start = 0; start < output.Length; start += MathBlockSampleSizes.Pair * width)
             {
                 for (var offset = 0; offset < width; offset++)
                 {
-                    var left = result[start + offset];
-                    var right = result[start + width + offset];
-                    result[start + offset] = left + right;
-                    result[start + width + offset] = left - right;
+                    var left = output[start + offset];
+                    var right = output[start + width + offset];
+                    output[start + offset] = left + right;
+                    output[start + width + offset] = left - right;
                 }
             }
         }
 
-        var scale = 1f / Math.Sqrt(result.Length);
-        for (var index = 0; index < result.Length; index++)
-            result[index] *= scale;
-        return result;
+        var scale = 1f / Math.Sqrt(output.Length);
+        for (var index = 0; index < output.Length; index++)
+            output[index] *= scale;
     }
 }

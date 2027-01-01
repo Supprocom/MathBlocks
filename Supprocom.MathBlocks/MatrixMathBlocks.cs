@@ -94,7 +94,7 @@ public static partial class MathBlockLinearAlgebra
     }
 
     // The rotation budget is rotationMultiplier * n * n, counted in 64-bit integers. converged is false when the budget ended
-    // the sweep with a nonzero off-diagonal entry; the scan that finds the pivot is also the convergence test.
+    // the sweep with a nonzero off-diagonal entry.
     internal static float[] SymmetricEigenvalues(MathBlockMatrix matrix, int rotationMultiplier, out bool converged)
     {
         ArgumentNullException.ThrowIfNull(matrix);
@@ -112,8 +112,25 @@ public static partial class MathBlockLinearAlgebra
             for (var index = 0; index < values.Length; index++)
                 values[index] *= scale;
         }
-        var budget = (long)rotationMultiplier * size * size;
-        converged = false;
+        converged = RunJacobi(values, size, (long)rotationMultiplier * size * size);
+        var result = new float[size];
+        for (var index = 0; index < size; index++)
+            result[index] = values[index * size + index];
+        MathBlockCollectionPrimitives.StableMergeSort(
+            result,
+            MathBlockCollectionPrimitives.CompareDoubleAscending);
+        if (scale != 1f)
+        {
+            for (var index = 0; index < size; index++)
+                result[index] /= scale;
+        }
+        return result;
+    }
+
+    // Rotates away the largest off-diagonal entry until none is left; the scan that finds the pivot is also the convergence
+    // test. False when the budget of rotations ends first.
+    internal static bool RunJacobi(Span<float> values, int size, long budget)
+    {
         for (var iteration = 0L; ; iteration++)
         {
             var pivotRow = 0;
@@ -131,13 +148,11 @@ public static partial class MathBlockLinearAlgebra
                     pivotColumn = column;
                 }
             }
+
             if (largest == 0f)
-            {
-                converged = true;
-                break;
-            }
+                return true;
             if (iteration >= budget)
-                break;
+                return false;
             var angle = 0.5f * MathBlockScalar.ArcTangent2(
                 2f * values[pivotRow * size + pivotColumn],
                 values[pivotColumn * size + pivotColumn] - values[pivotRow * size + pivotRow]);
@@ -160,18 +175,6 @@ public static partial class MathBlockLinearAlgebra
                 values[other * size + pivotColumn] = values[pivotColumn * size + other] = sine * first + cosine * second;
             }
         }
-        var result = new float[size];
-        for (var index = 0; index < size; index++)
-            result[index] = values[index * size + index];
-        MathBlockCollectionPrimitives.StableMergeSort(
-            result,
-            MathBlockCollectionPrimitives.CompareDoubleAscending);
-        if (scale != 1f)
-        {
-            for (var index = 0; index < size; index++)
-                result[index] /= scale;
-        }
-        return result;
     }
 
     private static MathBlockMatrix Elementwise(
@@ -187,7 +190,7 @@ public static partial class MathBlockLinearAlgebra
         return new MathBlockMatrix(left.Rows, left.Columns, leftValues, true);
     }
 
-    private static void SwapRows(float[] values, int columns, int left, int right)
+    internal static void SwapRows(Span<float> values, int columns, int left, int right)
     {
         if (left == right)
             return;

@@ -6,17 +6,23 @@ public static partial class MathBlockProbability
     public static float[] NonemptySubsetSums(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        var count = (1 << values.Count) - 1;
-        var result = new float[count];
-        for (var mask = 1; mask <= count; mask++)
+        var result = new float[(1 << values.Count) - 1];
+        NonemptySubsetSumsSpan(MathBlockSpans.AsSpan(values), result);
+        return result;
+    }
+
+    internal static void NonemptySubsetSumsSpan(ReadOnlySpan<float> values, Span<float> output)
+    {
+        for (var mask = 1; mask <= output.Length; mask++)
         {
             var sum = 0f;
-            for (var index = 0; index < values.Count; index++)
+            for (var index = 0; index < values.Length; index++)
+            {
                 if ((mask & (1 << index)) != 0)
                     sum += values[index];
-            result[mask - 1] = sum;
-        }
+            }
 
-        return result;
+            output[mask - 1] = sum;
+        }
     }
 }

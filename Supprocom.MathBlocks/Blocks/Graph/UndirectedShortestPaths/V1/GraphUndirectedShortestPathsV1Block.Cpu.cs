@@ -6,8 +6,15 @@ public static partial class MathBlockGraphMath
     public static float[] UndirectedShortestPaths(MathBlockGraph graph, int source)
     {
         ArgumentNullException.ThrowIfNull(graph);
-        var distances = MathBlockCollectionPrimitives.Repeat(Math.PositiveInfinity, graph.VertexCount);
-        var visited = new bool[graph.VertexCount];
+        var distances = new float[graph.VertexCount];
+        UndirectedShortestPathsSpan(graph, source, distances, new bool[graph.VertexCount]);
+        return distances;
+    }
+
+    internal static void UndirectedShortestPathsSpan(MathBlockGraph graph, int source, Span<float> distances, Span<bool> visited)
+    {
+        distances.Fill(Math.PositiveInfinity);
+        visited.Clear();
         distances[source] = 0f;
         for (var iteration = 0; iteration < graph.VertexCount; iteration++)
         {
@@ -33,7 +40,5 @@ public static partial class MathBlockGraphMath
                 distances[neighbor] = Math.Min(distances[neighbor], distances[vertex] + edge.Weight);
             }
         }
-
-        return distances;
     }
 }
