@@ -1855,7 +1855,7 @@ internal static unsafe class WindowModule
         int arity = mathblocks_window_source_arity(source);
         int series = mathblocks_window_series_count(source);
         bool valid = masked
-            ? (source < Source.AccurateSum && input_count == arity + (sibling ? 3 : 4))
+            ? (Supprocom.MathBlocks.MathBlockWindowSource.HasMaskedForm(source) && input_count == arity + (sibling ? 3 : 4))
             : (opcode >= 0 && source < Source.FirstMasked && input_count == arity + (sibling ? 1 : 2));
         for (int index = 0; valid && index < input_count; index++)
             if (inputs[index] == null || !inputs[index]->valid)

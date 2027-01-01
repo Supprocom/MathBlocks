@@ -1,5 +1,7 @@
 using System.Buffers;
+using System.Reflection;
 using System.Text;
+using System.Xml;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -237,6 +239,26 @@ public sealed class MathBlockOpenMathInputTests
             () => MathBlockOpenMath.ReadUtf8Async(
                 new ChunkedReadStream(bytes, 1, true),
                 cancellationToken: cancellation.Token));
+    }
+
+    /// <summary>Verifies a token cancelled after the last XML node stops the reading of the program nodes.</summary>
+    [Fact]
+    public void ATokenCancelledAfterTheLastXmlNodeStopsTheImport()
+    {
+        // No public input runs code between the last XML node and the program nodes, so the tree reader is driven here.
+        var snapshot = typeof(MathBlockOpenMath)
+            .GetMethod("CreateOptionsSnapshot", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, [null]);
+        var type = typeof(MathBlockOpenMath).GetNestedType("OpenMathTreeReader", BindingFlags.NonPublic)!;
+        var parser = Activator.CreateInstance(type, snapshot, false);
+        using var reader = XmlReader.Create(new StringReader(MathBlockOpenMath.Export(CreateSampleProgram("left"))));
+        var accept = type.GetMethod("Accept")!;
+        while (reader.Read())
+            accept.Invoke(parser, [reader, null]);
+
+        var failure = Assert.Throws<TargetInvocationException>(
+            () => type.GetMethod("Complete")!.Invoke(parser, [null, new CancellationToken(canceled: true)]));
+        Assert.IsType<OperationCanceledException>(failure.InnerException);
     }
 
     /// <summary>Verifies nonthrowing inputs return one stable diagnostic async.</summary>

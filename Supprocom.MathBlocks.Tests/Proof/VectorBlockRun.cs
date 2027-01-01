@@ -191,6 +191,13 @@ internal sealed class VectorBlockRun : IDisposable
         VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyHtoD(deviceArena, hostArena, new UIntPtr((ulong)nonScratchBytes)), "cuMemcpyHtoD");
     }
 
+    /// <summary>Overwrites the opcode of one dispatch and uploads the arena again, so the card takes an opcode that no contract has.</summary>
+    internal void SetOpcode(int step, int opcode)
+    {
+        Marshal.WriteInt32(hostArena, step * StepBytes + sizeof(int), opcode);
+        VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyHtoD(deviceArena, hostArena, new UIntPtr((ulong)nonScratchBytes)), "cuMemcpyHtoD");
+    }
+
     /// <summary>Overwrites a scalar operand's value in its (valid) slot header with a raw value and uploads the arena again, as a consumer's own slot can hold.</summary>
     internal void SetInputScalar(int step, int input, float value)
     {

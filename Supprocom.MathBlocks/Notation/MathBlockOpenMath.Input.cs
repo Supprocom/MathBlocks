@@ -354,7 +354,7 @@ public static partial class MathBlockOpenMath
                 throw InvalidFormat(Code.UnsupportedDocumentContent, "The OpenMath document contains unsupported content.");
             throw InvalidFormat(Code.InvalidXml, "The OpenMath source is not valid XML.", exception);
         }
-        return parser.Complete(readingFailure);
+        return parser.Complete(readingFailure, cancellationToken);
     }
 
     // XmlReader gives the position of a DTD's name inside the root element, and no position outside it.
@@ -1155,9 +1155,9 @@ public static partial class MathBlockOpenMath
 
         // A failure met while reading stands outside the root element: before it, when there is no tree,
         // or after it, where a failure inside the root element goes first.
-        public MathBlockOpenMathImportResult Complete(FormatException? failure)
+        public MathBlockOpenMathImportResult Complete(FormatException? failure, CancellationToken cancellationToken)
         {
-            var result = root is { } tree ? Walk(tree.Element, tree.Profile) : null;
+            var result = root is { } tree ? Walk(tree.Element, tree.Profile, cancellationToken) : null;
             if (failure is not null)
                 throw failure;
             return result ?? throw InvalidFormat(Code.InvalidXml, "The OpenMath source is not valid XML.");
@@ -1206,7 +1206,8 @@ public static partial class MathBlockOpenMath
 
         private MathBlockOpenMathImportResult Walk(
             BufferedElement element,
-            MathBlockOpenMathProfileDescriptor selected)
+            MathBlockOpenMathProfileDescriptor selected,
+            CancellationToken cancellationToken)
         {
             var rootChildren = ReadBufferedChildren(element);
             if (rootChildren.Length != RootChildren.Length)
@@ -1225,7 +1226,7 @@ public static partial class MathBlockOpenMath
             var sourceLocations = options.CaptureSourceLocations
                 ? new Dictionary<string, MathBlockOpenMathSourceLocation>(StringComparer.Ordinal)
                 : null;
-            var nodeCount = WalkNodes(parts[ProgramNodesPosition], selected, builder, operations, occurrences, sourceLocations);
+            var nodeCount = WalkNodes(parts[ProgramNodesPosition], selected, builder, operations, occurrences, sourceLocations, cancellationToken);
             WalkOutputs(parts[ProgramOutputsPosition], selected, builder, nodeCount, sourceLocations);
 
             try
@@ -1249,7 +1250,8 @@ public static partial class MathBlockOpenMath
             MathBlockProgramBuilder builder,
             List<MathBlockOperation> operations,
             List<MathBlockOpenMathOperationOccurrence> occurrences,
-            Dictionary<string, MathBlockOpenMathSourceLocation>? sourceLocations)
+            Dictionary<string, MathBlockOpenMathSourceLocation>? sourceLocations,
+            CancellationToken cancellationToken)
         {
             RequireOnlyBufferedAttributes(collection);
             var children = ReadBufferedApplication(collection);
@@ -1257,6 +1259,7 @@ public static partial class MathBlockOpenMath
             var valueElementCount = 0;
             for (var index = 0; index < children.Length - 1; index++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (index >= options.MaximumNodes)
                     throw InvalidFormat(Code.NodeLimitExceeded, "The OpenMath source exceeds the node limit.");
                 var node = children[index + 1];
