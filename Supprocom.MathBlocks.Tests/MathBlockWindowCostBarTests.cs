@@ -11,7 +11,7 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// The window cost bar: no window operation costs more than 10 times window.vector.mean of the same width, at 12, 89 and
-/// 256, on every input class, and at 16,385 on the class "alternating", whose median jumps between two levels from row to row
+/// 256, on every input class, and at 16,385 on the class "two-levels", whose median jumps over a long empty stretch from row to row
 /// (the operations on the lists of slow ones only at the three narrow widths),
 /// in processor time on CoreCLR and in kernel time on the device, there on a short and a long
 /// series, since they keep different numbers of threads busy. Each ratio is measured in
@@ -217,12 +217,12 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
 
     // The last three are pairs: the row number with a random walk and with exponential growth, and noise with a sawtooth. An
     // operation on one series gets the second of the pair.
-    private static readonly string[] Classes = ["noise", "trend", "ties", "constant", "heavy-tailed", "mixed", "subnormal", "extreme", "alternating", "money",
+    private static readonly string[] Classes = ["noise", "trend", "ties", "constant", "heavy-tailed", "mixed", "subnormal", "extreme", "alternating", "two-levels", "money",
         "time-walk", "time-growth", "noise-sawtooth"];
 
     // Each width with the input classes measured at it.
     private static readonly (int Width, string[] Classes)[] Widths =
-        [(12, Classes), (89, Classes), (256, Classes), (16_385, ["alternating"])];
+        [(12, Classes), (89, Classes), (256, Classes), (16_385, ["two-levels"])];
 
     /// <summary>Measures the processor time per row of every window operation against the window mean.</summary>
     [Fact]
@@ -569,6 +569,8 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         "trend" => 1f + (row * 0.001f) + (random.NextSingle() * 0.01f),
         "ties" => 0.5f * (1 + random.Next(4)),
         "constant" => 1.25f,
+        // Two values by turns: the sorted group is two blocks, and the median of an odd window jumps from one to the other.
+        "two-levels" => row % 2 == 0 ? 101.25f : 101.5f,
         // Signs alternate, so the median of an odd window jumps between two levels from row to row.
         "alternating" => (row % 2 == 0 ? 1f : -1f) * (1f + (random.NextSingle() * 0.01f)),
         "heavy-tailed" => MathF.Pow(1f - random.NextSingle(), -1.5f),
@@ -630,7 +632,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
                 "trend" => index + 1f,
                 "ties" => 1 + random.Next(4),
                 "constant" => 1f,
-                "alternating" => index % 2 == 0 ? 2f : 1f,
+                "alternating" or "two-levels" => index % 2 == 0 ? 2f : 1f,
                 "heavy-tailed" => MathF.Pow(1f - random.NextSingle(), -1.5f),
                 "mixed" => random.Next(4) == 0 ? 0f : MathF.Pow(10f, (random.NextSingle() * 6f) - 3f),
                 "subnormal" => index % 2 == 0 ? 1f : 0f,

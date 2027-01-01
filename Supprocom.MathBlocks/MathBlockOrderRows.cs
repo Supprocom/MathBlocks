@@ -92,8 +92,8 @@ internal static unsafe class MathBlockOrderRows
         var spareBuffer = Grown(ref spare, largest);
         var rankBuffer = Grown(ref rankOf, largest);
         var sortedBuffer = Grown(ref sortedValues, largest);
-        var wordBuffer = Grown(ref words, MathBlockRankSet.WordCount(largest));
-        var countBuffer = Grown(ref counts, MathBlockRankSet.CountLength(largest));
+        var wordBuffer = Grown(ref words, (int)MathBlockRankSet.WordCount(largest));
+        var countBuffer = Grown(ref counts, (int)MathBlockRankSet.CountLength(largest));
         var histogramBuffer = Grown(ref histogram, HistogramLength);
         var firstMaximum = rolling && probability == 1.0f;
 
