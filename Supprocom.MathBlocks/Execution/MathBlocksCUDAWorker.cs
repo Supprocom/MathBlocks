@@ -41,7 +41,10 @@ public sealed class MathBlocksCUDAWorker
         return MathBlocksCUDAProgram.CreateWithOptions(program, prototypeInputs, options, domain);
     }
 
-    /// <summary>Plans scratch work for a rolling order-statistic operation.</summary>
+    /// <summary>
+    /// Counts the steps of a rolling order statistic that sorts in radix passes and keeps two heaps. The kernels use another
+    /// method since 0.7.6, so the counts don't say how long they take.
+    /// </summary>
     public MathBlockRollingOrderStatisticWorkPlan PlanRollingOrderStatisticWork(
         int inputCount,
         int windowWidth,

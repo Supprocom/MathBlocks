@@ -119,12 +119,9 @@ fingerprint validation.
 Every standard operation has a sub-millisecond target on its contract shape, measured warm: the 95th percentile on CoreCLR, the median on CUDA. Your times depend on hardware, input shape and operating system.
 
 Rolling median and rolling quantile use exact order statistics without a
-semantic window limit. General probabilities use linear radix preparation and
-indexed sliding heaps, with a general work bound of `O(N log W)`.
-
-Quantile probabilities zero and one use a linear monotonic deque and do not
-sort. A width of one uses a parallel copy. Checked scratch arithmetic rejects
-an unrepresentable resource requirement before launch.
+semantic window limit. Each group of rows is sorted once, and a set of ranks
+follows the window over it, for every probability and width. Checked scratch
+arithmetic rejects an unrepresentable resource requirement before launch.
 
 ## Runtime prerequisites
 
