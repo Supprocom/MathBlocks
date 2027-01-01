@@ -153,15 +153,27 @@ internal static unsafe class MathBlockDistanceWindow
         return true;
     }
 
-    // The 4-byte values of scratch one thread of a block needs. The 32 threads of a warp share one window when the block size
-    // is a multiple of 32, and a thread has a window of its own otherwise. Per thread: q, r, a and b of its slots, the
+    // The threads that share one window: the 32 of a warp when the block size is a multiple of 32, and one otherwise.
+    public static int Lanes(int blockSize)
+    {
+        return blockSize % 32 == 0 ? 32 : 1;
+    }
+
+    // The most slots of a window of width members that one of those threads does. The window Spearman correlation shares
+    // its window in the same way and keeps two 4-byte values per slot.
+    public static long Slots(long width, int blockSize)
+    {
+        int lanes = Lanes(blockSize);
+        return (width + lanes - 1L) / lanes;
+    }
+
+    // The 4-byte values of scratch one thread of a block needs: q, r, a and b of its slots, the
     // 11 totals (22 values) of one row of a batch, and the units (3 values), rounded to an even number.
     public static long ScratchValues(long width, int blockSize)
     {
-        int lanes = blockSize % 32 == 0 ? 32 : 1;
         // UGG override: UGG7001
         // Why: 4 values per slot of the thread, 22 for the totals, 3 for the units and 1 that keeps 64-bit values aligned.
-        return (4L * ((width + lanes - 1L) / lanes)) + 26L;
+        return (4L * Slots(width, blockSize)) + 26L;
     }
 
     // Before the pass of a slide: the entering value takes the slot of the leaving one, whose row sums start again.

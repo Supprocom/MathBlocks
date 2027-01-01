@@ -8,8 +8,8 @@ using Supprocom.CSharp2CUDA;
 // window kernel passes the grid-wide thread index and count, the device dispatch path the thread index in the
 // block. Most sources take the rows end = thread, thread + threads, ..., and row end >= width - 1 calls the
 // source's per-thread function on rows end - width + 1 .. end of each series. The order-statistic sources share a
-// block's rows (mathblocks_window_order_rows). Distance correlation gives each warp, and the Theil-Sen slope and the
-// window-accurate sources each thread, one block of consecutive rows, and slides the state through it.
+// block's rows (mathblocks_window_order_rows). Distance and Spearman correlation give each warp, and the Theil-Sen slope
+// and the window-accurate sources each thread, one block of consecutive rows, and slides the state through it.
 // Warm-up rows and rows whose result is invalid hold the fill (form) or false (sibling).
 [TranspileToCUDA]
 internal static unsafe class WindowModule
@@ -205,7 +205,7 @@ internal static unsafe class WindowModule
             case 2:
                 return Supprocom.MathBlocks.MathBlockDistanceWindow.ScratchValues(count, (int)Cuda.BlockDim.X);
             case 21:
-                return count * 2;
+                return 2L * Supprocom.MathBlocks.MathBlockDistanceWindow.Slots(count, (int)Cuda.BlockDim.X);
             case 4:
                 return 12;
             case 30:
@@ -416,6 +416,131 @@ internal static unsafe class WindowModule
             if (lanes > 1)
                 Cuda.SyncWarp(0xFFFFFFFFu);
             n = 0;
+        }
+    }
+
+    // 2 where value is below member, 1 where they are equal and 0 otherwise. Twice the average rank of a member among the
+    // members of a window is 1 plus the sum of this over all of them, itself included.
+    [CudaDevice]
+    private static int mathblocks_window_rank_count(float value, float member)
+    {
+        return value < member ? 2 : (value == member ? 1 : 0);
+    }
+
+    // The Spearman rows first_row .. last_row - 1 of lanes threads that share one window, laid out as in distance
+    // correlation: lane l does the slots l, l + lanes, ... of slot = row % width. state holds a and b (stride slots each),
+    // twice the average rank of the slot's member in x and in y; the members are read from the series. A row that replaces
+    // the oldest one changes every member's doubled rank by the count of the entering value less that of the leaving one and
+    // counts its own rank in the same pass, which also sums the products of the centred ranks, rank - (width + 1), in whole
+    // numbers. The first window of the run is built from all pairs. SyncWarp separates every write from another lane's read.
+    [CudaDevice]
+    private static void mathblocks_window_spearman_rows(
+        float* x,
+        float* y,
+        int width,
+        int first_row,
+        int last_row,
+        float fill,
+        bool sibling,
+        float* result,
+        CudaInt32* boolean_result,
+        int* state,
+        int lane,
+        int lanes)
+    {
+        int* a = state;
+        int* b = state + (width + lanes - 1) / lanes * lanes;
+        int center = width + 1;
+        long* sums = stackalloc long[4];
+        bool held = false;
+        for (int end = first_row; end < last_row; end++)
+        {
+            int first = end - width + 1;
+            if (first < 0)
+            {
+                if (lane == 0)
+                {
+                    if (sibling)
+                        boolean_result[end] = false;
+                    else
+                        result[end] = fill;
+                }
+                continue;
+            }
+            int slot = end % width;
+            float new_x = x[end];
+            float new_y = y[end];
+            float old_x = held ? x[first - 1] : 0.0f;
+            float old_y = held ? y[first - 1] : 0.0f;
+            // The sums of the products ab, aa and bb, then the counts of the entering row: x in the low half, y in the high.
+            for (int index = 0; index < 4; index++)
+                sums[index] = 0L;
+            for (int place = lane; place < width; place += lanes)
+            {
+                int back = slot - place;
+                if (back < 0)
+                    back += width;
+                float member_x = x[end - back];
+                float member_y = y[end - back];
+                int rank_x = 1;
+                int rank_y = 1;
+                if (held)
+                {
+                    rank_x = a[place] + mathblocks_window_rank_count(new_x, member_x) - mathblocks_window_rank_count(old_x, member_x);
+                    rank_y = b[place] + mathblocks_window_rank_count(new_y, member_y) - mathblocks_window_rank_count(old_y, member_y);
+                    sums[3] += mathblocks_window_rank_count(member_x, new_x)
+                        + ((long)mathblocks_window_rank_count(member_y, new_y) << 32);
+                }
+                else
+                {
+                    for (int other = first; other <= end; other++)
+                    {
+                        rank_x += mathblocks_window_rank_count(x[other], member_x);
+                        rank_y += mathblocks_window_rank_count(y[other], member_y);
+                    }
+                }
+                a[place] = rank_x;
+                b[place] = rank_y;
+                long centred_x = rank_x - center;
+                long centred_y = rank_y - center;
+                sums[0] += centred_x * centred_y;
+                sums[1] += centred_x * centred_x;
+                sums[2] += centred_y * centred_y;
+            }
+            for (int index = 0; index < 4; index++)
+                sums[index] = mathblocks_window_warp_sum(sums[index], lanes);
+            if (lanes > 1)
+                Cuda.SyncWarp(0xFFFFFFFFu);
+            if (lane == 0)
+            {
+                if (held)
+                {
+                    // The entering member's slot went through the pass with the rank of the member it replaced: its own,
+                    // one more than its counts, goes in its place.
+                    long stale_x = a[slot] - center;
+                    long stale_y = b[slot] - center;
+                    a[slot] = (int)sums[3] + 1;
+                    b[slot] = (int)(sums[3] >> 32) + 1;
+                    long fresh_x = a[slot] - center;
+                    long fresh_y = b[slot] - center;
+                    sums[0] += (fresh_x * fresh_y) - (stale_x * stale_y);
+                    sums[1] += (fresh_x * fresh_x) - (stale_x * stale_x);
+                    sums[2] += (fresh_y * fresh_y) - (stale_y * stale_y);
+                }
+                float covariance = (float)sums[0] * 0.25f / width;
+                float left_variance = (float)sums[1] * 0.25f / width;
+                float right_variance = (float)sums[2] * 0.25f / width;
+                float value = covariance / (mathblocks_square_root(left_variance) * mathblocks_square_root(right_variance));
+                bool computed = float.IsFinite(value);
+                if (sibling)
+                    boolean_result[end] = computed;
+                else
+                    result[end] = computed ? value : fill;
+            }
+            // The next pass reads what lane 0 wrote.
+            if (lanes > 1)
+                Cuda.SyncWarp(0xFFFFFFFFu);
+            held = true;
         }
     }
 
@@ -1680,130 +1805,6 @@ internal static unsafe class WindowModule
             Cuda.AtomicExchange(ref output->valid, 0);
     }
 
-    // All rows of window.statistics.spearman-correlation (source 21); every thread of the block takes part, one window end each.
-    // A block takes a group of lanes window ends at a time, sorts the group of each series and builds the bit rows of its members
-    // (MathBlockRankCounts), as many at a time as the scratch holds. Every thread then walks the members of those that lie in
-    // its window, reads their two doubled ranks and sums the products of the centred ranks, rank - (width + 1), in whole numbers.
-    [CudaDevice]
-    private static void mathblocks_window_spearman_block(
-        [CudaReadOnly] float* x,
-        [CudaReadOnly] float* y,
-        int count,
-        int width,
-        float fill,
-        bool sibling,
-        float* result,
-        CudaInt32* boolean_result,
-        uint* pool,
-        long pool_words,
-        int lane,
-        int lanes,
-        int block,
-        int blocks,
-        MathBlockSlot* output)
-    {
-        for (int row = block * lanes + lane; row < width - 1; row += blocks * lanes)
-        {
-            if (sibling)
-                boolean_result[row] = false;
-            else
-                result[row] = fill;
-        }
-        // The rows before the first window end are no thread's row below.
-        if (block == 0 && lane == 0)
-        {
-            mathblocks_window_clear_owned(x, 0, width - 1, output);
-            mathblocks_window_clear_owned(y, 0, width - 1, output);
-        }
-        long ends = (long)count - width + 1;
-        int center = width + 1;
-        for (long first = (long)block * lanes; first < ends; first += (long)blocks * lanes)
-        {
-            int rows = (int)(ends - first < lanes ? ends - first : lanes);
-            int size = rows + width - 1;
-            int* x_rank = (int*)pool;
-            float* x_sorted = (float*)(pool + size);
-            // The sort of the second series runs behind the ranks and sorted values of the first.
-            int* y_rank = (int*)(pool + 2 * size);
-            float* y_sorted = (float*)(pool + 3 * size);
-            int* x_order = (int*)(pool + 6 * size);
-            int* y_order = x_order + size;
-            int stored_words = (int)Supprocom.MathBlocks.MathBlockRankCounts.StoredWords(size);
-            int fixed_words = (int)Supprocom.MathBlocks.MathBlockRankCounts.FixedWords(size);
-            uint* x_stored = pool + 8 * size;
-            uint* y_stored = x_stored + stored_words;
-            uint* tables = pool + fixed_words;
-            // No thread may still read the previous group when its arrays are written again.
-            Cuda.SyncThreads();
-            mathblocks_window_group_ranks(x + (int)first, size, (byte*)pool, x_rank, x_sorted, lane, lanes);
-            mathblocks_window_group_ranks(y + (int)first, size, (byte*)(pool + 2 * size), y_rank, y_sorted, lane, lanes);
-            for (int position = lane; position < size; position += lanes)
-            {
-                x_order[x_rank[position]] = position;
-                y_order[y_rank[position]] = position;
-            }
-            int words = Supprocom.MathBlocks.MathBlockRankCounts.Words(size);
-            int stride = Supprocom.MathBlocks.MathBlockRankCounts.Stride(size);
-            for (int at = lane; at < stored_words; at += lanes)
-            {
-                int word = at % words;
-                int bound = at / words * stride;
-                x_stored[at] = Supprocom.MathBlocks.MathBlockRankCounts.Below(x_rank, size, word, bound);
-                y_stored[at] = Supprocom.MathBlocks.MathBlockRankCounts.Below(y_rank, size, word, bound);
-            }
-            Cuda.SyncThreads();
-            int member_words = (int)Supprocom.MathBlocks.MathBlockRankCounts.MemberWords(size);
-            int half_member_words = member_words / 2;
-            long held = (pool_words - fixed_words) / member_words;
-            int members = held < size ? (int)held : size;
-            long xy = 0;
-            long xx = 0;
-            long yy = 0;
-            for (int from = 0; from < size; from += members)
-            {
-                int stop = size - from < members ? size : from + members;
-                for (int member = from + lane; member < stop; member += lanes)
-                {
-                    uint* table = tables + (member - from) * member_words;
-                    Supprocom.MathBlocks.MathBlockRankCounts.Member(x_sorted, x_order, x_stored, size, x_rank[member], table);
-                    Supprocom.MathBlocks.MathBlockRankCounts.Member(
-                        y_sorted, y_order, y_stored, size, y_rank[member], table + half_member_words);
-                }
-                Cuda.SyncThreads();
-                if (lane < rows)
-                {
-                    int begin = from > lane ? from : lane;
-                    int end = stop < lane + width ? stop : lane + width;
-                    for (int member = begin; member < end; member++)
-                    {
-                        uint* table = tables + (member - from) * member_words;
-                        long x_centred = Supprocom.MathBlocks.MathBlockRankCounts.DoubledRank(table, lane, width) - center;
-                        long y_centred = Supprocom.MathBlocks.MathBlockRankCounts.DoubledRank(
-                            table + half_member_words, lane, width) - center;
-                        xy += x_centred * y_centred;
-                        xx += x_centred * x_centred;
-                        yy += y_centred * y_centred;
-                    }
-                }
-                Cuda.SyncThreads();
-            }
-            if (lane >= rows)
-                continue;
-            int row_end = (int)first + width - 1 + lane;
-            float covariance = (float)xy * 0.25f / width;
-            float left_variance = (float)xx * 0.25f / width;
-            float right_variance = (float)yy * 0.25f / width;
-            float value = covariance / (mathblocks_square_root(left_variance) * mathblocks_square_root(right_variance));
-            bool computed = float.IsFinite(value);
-            if (sibling)
-                boolean_result[row_end] = computed;
-            else
-                result[row_end] = computed ? value : fill;
-            mathblocks_window_clear_owned(x, row_end, row_end + 1, output);
-            mathblocks_window_clear_owned(y, row_end, row_end + 1, output);
-        }
-    }
-
     // statistics.pseudomedian of count values in ascending order with zeros held as +0, called from the Statistics unit; the
     // generator declares it ahead of the units.
     [CudaDevice]
@@ -2023,11 +2024,9 @@ internal static unsafe class WindowModule
         if (valid)
             required = order
                 ? Supprocom.MathBlocks.MathBlockOrderStatistic.ScratchValues(count, width, (int)Cuda.BlockDim.X)
-                : (source == 21 && !masked
-                    ? Supprocom.MathBlocks.MathBlockRankCounts.ScratchValues(count, width, (int)Cuda.BlockDim.X)
-                    : (terms
-                        ? width
-                        : (packs ? (long)count * (1 + series) + 129 : mathblocks_window_scratch_count(source, width))));
+                : (terms
+                    ? width
+                    : (packs ? (long)count * (1 + series) + 129 : mathblocks_window_scratch_count(source, width)));
         long capacity = scratch_capacity < 0 ? required : scratch_capacity;
         if (required > capacity || (required > 0 && output->scratch_pointer == 0))
             valid = false;
@@ -2078,28 +2077,6 @@ internal static unsafe class WindowModule
                 false,
                 present,
                 missing,
-                output);
-            return;
-        }
-        if (!masked && source == 21)
-        {
-            int lanes = (int)Cuda.BlockDim.X;
-            int block = thread / lanes;
-            mathblocks_window_spearman_block(
-                a,
-                b,
-                count,
-                width,
-                fill,
-                sibling,
-                result,
-                boolean_result,
-                (uint*)output->scratch_pointer + (int)((long)block * lanes * capacity),
-                (long)lanes * capacity,
-                thread % lanes,
-                lanes,
-                block,
-                threads / lanes,
                 output);
             return;
         }
@@ -2157,11 +2134,11 @@ internal static unsafe class WindowModule
             mathblocks_window_clear_owned(b, (int)begin, (int)stop, output);
             return;
         }
-        if (!masked && source == 2)
+        if (!masked && (source == 2 || source == 21))
         {
-            // Distance correlation slides a state over consecutive rows too: one block of rows per warp, whose threads share
-            // the window, or per thread when the block size leaves a warp incomplete.
-            int lanes = (int)Cuda.BlockDim.X % 32 == 0 ? 32 : 1;
+            // Distance and Spearman correlation slide a state over consecutive rows too: one block of rows per warp, whose
+            // threads share the window, or per thread when the block size leaves a warp incomplete.
+            int lanes = Supprocom.MathBlocks.MathBlockDistanceWindow.Lanes((int)Cuda.BlockDim.X);
             int lane = thread % lanes;
             int windows = threads / lanes;
             long share = ((long)count + windows - 1) / windows;
@@ -2169,9 +2146,13 @@ internal static unsafe class WindowModule
             if (begin >= count)
                 return;
             long stop = count - begin < share ? count : begin + share;
-            mathblocks_window_distance_rows(
-                a, b, width, (int)begin, (int)stop, fill, sibling, result, boolean_result,
-                (uint*)(scratch - (long)lane * capacity), lane, lanes);
+            float* state = scratch - (long)lane * capacity;
+            if (source == 2)
+                mathblocks_window_distance_rows(
+                    a, b, width, (int)begin, (int)stop, fill, sibling, result, boolean_result, (uint*)state, lane, lanes);
+            else
+                mathblocks_window_spearman_rows(
+                    a, b, width, (int)begin, (int)stop, fill, sibling, result, boolean_result, (int*)state, lane, lanes);
             if (lane == 0)
             {
                 mathblocks_window_clear_owned(a, (int)begin, (int)stop, output);

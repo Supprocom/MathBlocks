@@ -207,8 +207,8 @@ internal static class WindowCudaBlockCatalog
     // median, pseudomedian, quantile): a share of its block's sorted group (MathBlockOrderStatistic.ScratchValues). The sources over the block's terms (raw moment,
     // power variation, entropies): a value per thread and width, shared by the block (mathblocks_window_term_rows).
     // Otherwise for one window: the logarithms
-    // (geometric mean), the shared window of a warp (distance correlation, MathBlockDistanceWindow.ScratchValues) or two rank
-    // vectors (Spearman). The window-accurate sources (53 .. 58): the held suffix states of one segment, 2 ceil(sqrt(n)) of
+    // (geometric mean), the shared window of a warp (distance correlation, MathBlockDistanceWindow.ScratchValues, and
+    // Spearman, two doubled ranks a member). The window-accurate sources (53 .. 58): the held suffix states of one segment, 2 ceil(sqrt(n)) of
     // them for a series of n rows (MathBlockWindowAccurateSegment.ScratchValues).
     internal static long ScratchDoubles(int source, long width) => BlockScratchDoubles(source, width, (int)BlockSize);
 
@@ -219,7 +219,7 @@ internal static class WindowCudaBlockCatalog
         _ when IsOrderStatistic(UnmaskedSource(source)) => MathBlockOrderStatistic.ScratchValues(rows, width, blockSize),
         >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
         DistanceCorrelation => MathBlockDistanceWindow.ScratchValues(width, blockSize),
-        SpearmanCorrelation => MathBlockRankCounts.ScratchValues(rows, width, blockSize),
+        SpearmanCorrelation => 2L * MathBlockDistanceWindow.Slots(width, blockSize),
         RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or TsallisEntropy or GiniImpurity or BinaryShannonEntropy => width,
         // The planned width may come from a prototype; sized for the series, the scratch holds every width that fits it.
         >= AccurateSum => SourceScratch(source, rows == long.MaxValue ? width : rows),
@@ -256,7 +256,6 @@ internal static class WindowCudaBlockCatalog
         return source switch
         {
             GeometricMean => width,
-            SpearmanCorrelation => width * 2,
             KendallTauB => 12,
             RecurrenceRate => 4,
             AccurateSum or AccurateMean =>
@@ -342,7 +341,7 @@ internal static class WindowCudaBlockCatalog
 
     // Rows each thread evaluates. The order-statistic sources: a block's group over its threads. The window-accurate
     // sources: at most a segment of width rows (256 without a plan-time width). Distance correlation: the longest run of rows
-    // of one window, over the threads that share it. The Theil-Sen slope: a run of twice the width (at least 32 rows), which
+    // of one window, over the threads that share it (Spearman correlation likewise). The Theil-Sen slope: a run of twice the width (at least 32 rows), which
     // keeps building its first window below half of the work. The other sources evaluate one row per thread. The
     // block size changes only the speed: every row's bits are those of the sequential pass.
     internal static long RowsPerThread(int source, long? width, int blockSize)
@@ -370,7 +369,7 @@ internal static class WindowCudaBlockCatalog
         }
         if (source is TheilSenSlope)
             return width is { } slopeWidth ? Math.Max(ShortestRun, 2 * slopeWidth) : UnplannedRun;
-        if (source is not DistanceCorrelation)
+        if (source is not (DistanceCorrelation or SpearmanCorrelation))
             return 1;
         var run = width is { } planned ? LongestRunWidths * Math.Max(ShortestRun, planned) : UnplannedRun;
         return RunRowsPerThread(run, blockSize);
@@ -408,7 +407,7 @@ internal static class WindowCudaBlockCatalog
 
     // A run rounded up to a multiple of 32, over the threads that share its window (MathBlockDistanceWindow.ScratchValues).
     private static long RunRowsPerThread(long run, int blockSize) =>
-        (run + 31L) / 32L * 32L / (blockSize % 32 == 0 ? 32 : 1);
+        (run + 31L) / 32L * 32L / MathBlockDistanceWindow.Lanes(blockSize);
 
     // The rows per thread of a launch over rows rows. A short series takes short runs, so that more windows work at once; a
     // long one takes long runs, up to RowsPerThread, because a run of distance correlation or of the Theil-Sen slope first
@@ -428,7 +427,7 @@ internal static class WindowCudaBlockCatalog
         }
         if (source is TheilSenSlope)
             return SharedRows(rows, Math.Min(planned, Math.Max(ShortestRun, planned / 4)), 2 * planned);
-        if (source is not DistanceCorrelation)
+        if (source is not (DistanceCorrelation or SpearmanCorrelation))
             return RowsPerThread(source, width, blockSize);
         var shortest = Math.Max(ShortestRun, planned / ShortestRunDivisor);
         var longest = LongestRunWidths * Math.Max(ShortestRun, planned);

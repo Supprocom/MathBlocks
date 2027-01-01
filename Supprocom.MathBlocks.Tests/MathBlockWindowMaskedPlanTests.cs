@@ -96,7 +96,7 @@ public sealed class MathBlockWindowMaskedPlanTests
         var scratch = Catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
         for (var source = 0; source < 59; source++)
         {
-            // The order-statistic sources and Spearman share a block's group of rows, and distance correlation and the Theil-Sen
+            // The order-statistic sources share a block's group of rows, and distance and Spearman correlation and the Theil-Sen
             // slope give a thread a run of rows (MathBlockWindowOrderStatisticCudaTests, MathBlockWindowCudaPlanTests).
             if (source == 2 || source == 21 || source == 22 || IsOrderStatistic(source))
                 continue;

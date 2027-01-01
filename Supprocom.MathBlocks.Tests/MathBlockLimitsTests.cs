@@ -123,8 +123,8 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Equal(16, byValue[4_194_303]);
         // Distance correlation: the threads of a warp share one window.
         Assert.Equal(2, byValue[33_554_208]);
-        // Spearman: a thread's share of its block's shared bit rows.
-        Assert.Equal(2, byValue[14_861_342]);
+        // Spearman: the threads of a warp share one window, two values a slot.
+        Assert.Equal(2, byValue[67_108_832]);
         // The order statistics: a thread's share of its block's sorted group.
         Assert.Equal(12, byValue[17_158_387]);
         // Forms with constant or sub-limit scratch (including window-accurate segments).

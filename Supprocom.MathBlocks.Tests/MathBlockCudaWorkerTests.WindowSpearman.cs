@@ -6,9 +6,9 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed partial class MathBlockCudaWorkerTests
 {
     /// <summary>
-    /// Verifies the Spearman window forms keep the bits of CoreCLR where the block's shared ranks change their shape: widths
-    /// around the words of a set, groups longer than one stored set, the peak of stored sets at group size 2,111, tables that
-    /// hold only part of a group, ties of many lengths, both zeros, and more rows than one block takes.
+    /// Verifies the Spearman window forms keep the bits of CoreCLR where the shared window changes its shape: widths around
+    /// the threads of a warp, runs longer and shorter than the width, ties of many lengths, both zeros, and more rows than one
+    /// block takes.
     /// </summary>
     [Theory]
     [Trait("Category", "CudaDevice")]

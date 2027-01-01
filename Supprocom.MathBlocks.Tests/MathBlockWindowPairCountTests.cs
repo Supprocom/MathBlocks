@@ -14,7 +14,7 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
 
     private static readonly string[] Sources = ["statistics.kendall-tau-b", "path.recurrence-rate", "statistics.spearman-correlation"];
 
-    private static readonly string[] Classes = ["ordinary", "tied", "constant", "zeros", "subnormal", "extreme", "mixed"];
+    private static readonly string[] Classes = ["ordinary", "tied", "constant", "zeros", "subnormal", "extreme", "mixed", "trend"];
 
     // Spearman's 32-bit accumulation, which the reference uses, is exact up to this width.
     private const int WidestExactWidth = 369;
@@ -26,7 +26,7 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
         var failures = new List<string>();
         foreach (var source in Sources)
         {
-            foreach (var width in new[] { 1, 2, 3, 7, 8, 9, 12, 33, 89, 256, WidestExactWidth, 700 })
+            foreach (var width in new[] { 1, 2, 3, 7, 8, 9, 12, 31, 32, 33, 89, 256, WidestExactWidth, 700 })
             {
                 foreach (var className in Classes)
                 {
@@ -198,6 +198,41 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(20)));
     }
 
+    /// <summary>
+    /// Verifies the Spearman device rows under block sizes whose warps share a window (a multiple of 32) and whose threads
+    /// have one each.
+    /// </summary>
+    [Theory]
+    [Trait("Category", "CudaDevice")]
+    [InlineData(1)]
+    [InlineData(7)]
+    [InlineData(32)]
+    [InlineData(256)]
+    public void DeviceSpearmanRowsMatchCoreClrAtEveryBlockSize(int blockSize)
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var failures = new List<string>();
+        var worker = new MathBlocksCUDAWorker();
+        var options = new MathBlocksCudaOptions { BlockSize = blockSize };
+        const string source = "statistics.spearman-correlation";
+        foreach (var width in new[] { 3, 33, 89 })
+        {
+            foreach (var className in Classes)
+            {
+                var inputs = Inputs(source, className, 3_000);
+                foreach (var (identifier, withFill) in new[] { ($"window.{source}", true), ($"window-valid.{source}", false) })
+                {
+                    var actual = RunOnDevice(worker, identifier, inputs, width, withFill, options);
+                    var difference = Difference(Run(identifier, inputs, width, withFill), actual);
+                    if (difference is not null)
+                        failures.Add($"{identifier} block {blockSize} w={width} {className}: {difference}");
+                }
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(20)));
+    }
+
     private static MathBlockValue[] FormInputs(string identifier, MathBlockValue[] inputs, int width, bool withFill)
     {
         // The recurrence radius is the only scalar parameter.
@@ -213,19 +248,22 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
     private static Dictionary<string, MathBlockValue> Named(MathBlockValue[] inputs) =>
         inputs.Select((input, index) => (Name: $"input-{index}", input)).ToDictionary(item => item.Name, item => item.input, StringComparer.Ordinal);
 
-    private static MathBlocksCUDAProgram Compile(MathBlocksCUDAWorker worker, string identifier, MathBlockValue[] inputs)
+    private static MathBlocksCUDAProgram Compile(
+        MathBlocksCUDAWorker worker, string identifier, MathBlockValue[] inputs, MathBlocksCudaOptions options)
     {
         var operation = MathBlockWindowTestSupport.Windowed.Get(identifier);
         var builder = new MathBlockProgramBuilder(MathBlockWindowTestSupport.Windowed);
         var nodes = inputs.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
         var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        return worker.CompileWithOptions(program, new MathBlocksCudaOptions(), Named(inputs));
+        return worker.CompileWithOptions(program, options, Named(inputs));
     }
 
-    private static MathBlockValue RunOnDevice(MathBlocksCUDAWorker worker, string identifier, MathBlockValue[] inputs, int width, bool withFill)
+    private static MathBlockValue RunOnDevice(
+        MathBlocksCUDAWorker worker, string identifier, MathBlockValue[] inputs, int width, bool withFill,
+        MathBlocksCudaOptions? options = null)
     {
         var all = FormInputs(identifier, inputs, width, withFill);
-        using var compiled = Compile(worker, identifier, all);
+        using var compiled = Compile(worker, identifier, all, options ?? MathBlocksCudaOptions.Default);
         return compiled.Execute(Named(all))["result"];
     }
 
@@ -246,6 +284,7 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
                     "constant" => 5.5f,
                     "zeros" => random.Next(2) == 0 ? -0f : 0f,
                     "subnormal" => BitConverter.Int32BitsToSingle(random.Next(1, 0x007F_FFFF)) * (random.Next(2) == 0 ? -1f : 1f),
+                    "trend" => (row * 0.01f) + (float)random.NextDouble(),
                     "extreme" => (float)(random.NextDouble() * 2 - 1) * 3.0e38f,
                     _ => random.Next(4) switch { 0 => -0f, 1 => random.Next(-2, 3), 2 => 3.0e38f, _ => (float)random.NextDouble() }
                 };
