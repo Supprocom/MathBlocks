@@ -1043,7 +1043,7 @@ internal static unsafe class VectorModule
                 if (thread == 0)
                 {
                     float probability = opcode == 24 ? 0.5f : second->scalar_value;
-                    if (first->count <= 0 || output->scratch_pointer == 0 ||
+                    if (first->count <= 0 ||
                         probability < 0.0f || probability > 1.0f)
                         output->valid = 0;
                     else

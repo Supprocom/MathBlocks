@@ -678,7 +678,7 @@ internal static unsafe class SequencePathModule
                 {
                     int width = 0;
                     if (!mathblocks_sequence_positive_integer(second->scalar_value, &width) ||
-                        width > first->count || scratch == null)
+                        width > first->count)
                     {
                         output->valid = 0;
                     }

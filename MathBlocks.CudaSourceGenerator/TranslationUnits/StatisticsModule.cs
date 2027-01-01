@@ -829,7 +829,7 @@ internal static unsafe class StatisticsModule
         // the three moments is one serial sum over the matrix in index order by a single thread. The totals and the
         // moments are handed between threads through output->scalar_value and the scratch, between barriers.
         // The condition is the one of the case below.
-        bool distance_parallel = opcode == 3 && first->count > 0 && first->count == second->count && scratch != null;
+        bool distance_parallel = opcode == 3 && first->count > 0 && first->count == second->count;
         if (distance_parallel)
         {
             int distance_count = first->count;
@@ -1002,7 +1002,7 @@ internal static unsafe class StatisticsModule
                 case 3:
                 {
                     int count = first->count;
-                    if (count <= 0 || count != second->count || scratch == null)
+                    if (count <= 0 || count != second->count)
                     {
                         output->valid = 0;
                         break;
@@ -1051,7 +1051,7 @@ internal static unsafe class StatisticsModule
                 }
                 case 5:
                 {
-                    if (first->count <= 0 || scratch == null)
+                    if (first->count <= 0)
                     {
                         output->valid = 0;
                         break;
@@ -1064,7 +1064,7 @@ internal static unsafe class StatisticsModule
                 }
                 case 6:
                 {
-                    if (first->count != second->count || (first->count > 24 && scratch == null))
+                    if (first->count != second->count)
                     {
                         output->valid = 0;
                         break;
@@ -1113,7 +1113,7 @@ internal static unsafe class StatisticsModule
                 }
                 case 10:
                 {
-                    if (first->count <= 0 || scratch == null)
+                    if (first->count <= 0)
                     {
                         output->valid = 0;
                         break;
@@ -1157,7 +1157,7 @@ internal static unsafe class StatisticsModule
                 }
                 case 17:
                 {
-                    if (first->count <= 0 || scratch == null)
+                    if (first->count <= 0)
                     {
                         output->valid = 0;
                         break;
@@ -1170,7 +1170,7 @@ internal static unsafe class StatisticsModule
                     break;
                 case 23:
                 {
-                    if (first->count <= 0 || first->count != second->count || scratch == null)
+                    if (first->count <= 0 || first->count != second->count)
                     {
                         output->valid = 0;
                         break;
@@ -1189,7 +1189,7 @@ internal static unsafe class StatisticsModule
                 }
                 case 24:
                 {
-                    if (first->count != second->count || scratch == null)
+                    if (first->count != second->count)
                     {
                         output->valid = 0;
                         break;

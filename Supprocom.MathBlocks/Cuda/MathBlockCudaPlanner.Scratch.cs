@@ -95,57 +95,78 @@ internal static partial class MathBlockCudaPlanner
         }
         if (inputTypes.Length == 0)
             return 0;
+        var operation = MathBlockCudaDeviceModule.GetOperation(identity);
         long firstCount = inputCapacities[0];
+        long secondCount = inputCapacities.Length > MathBlockSampleSizes.Single ? inputCapacities[1] : 0;
+        long thirdCount = inputCapacities.Length > MathBlockSampleSizes.Pair ? inputCapacities[2] : 0;
         long rows = inputShapeRows[0];
         long columns = inputShapeColumns[0];
-        if (RequiresScratchRows(identity) && rows < 0)
+        if (rows < 0 && UnitsDependOn(operation, ScratchArgument.Rows))
             throw new InvalidOperationException($"CUDA scratch row authority is unavailable for '{identity}'.");
-        if (RequiresScratchColumns(identity) && columns < 0)
+        if (columns < 0 && UnitsDependOn(operation, ScratchArgument.Columns))
             throw new InvalidOperationException($"CUDA scratch column authority is unavailable for '{identity}'.");
         // The assignment's size is part of the operation domain.
         if (string.Equals(identity, "transport.minimum-assignment@1", StringComparison.Ordinal) && rows > domainOptions.MaximumExplicitSubsetSize)
             throw new StaticDomainException("CUDA assignment shape is outside the operation domain.");
-        var unitCount = OwnScratchUnits(identity, firstCount) ?? SharedScratchUnits(
-            identity,
+        var unitCount = MathBlockScratchRequirement.Units(
+            (int)operation.Family,
+            operation.Opcode,
             firstCount,
-            inputCapacities.Length > 1 ? inputCapacities[1] : 0,
-            inputCapacities.Length > 2 ? inputCapacities[2] : 0,
+            secondCount,
+            thirdCount,
             Math.Max(rows, 0L),
             Math.Max(columns, 0L));
-        return unitCount == 0 ? 0 : ToScratchBytes(identity, unitCount, firstCount);
+        return unitCount == 0 ? 0 : ToScratchBytes(operation, unitCount, inputTypes[0].Kind, firstCount, rows);
     }
 
-    private static long SharedScratchUnits(string identity, long firstCount, long secondCount, long thirdCount, long rows, long columns)
+    // The arguments of MathBlockScratchRequirement.Units that are sizes, in its order.
+    private enum ScratchArgument
     {
-        var operation = MathBlockCudaDeviceModule.GetOperation(identity);
-        return MathBlockScratchRequirement.Units((int)operation.Family, operation.Opcode, firstCount, secondCount, thirdCount, rows, columns);
+        FirstCount,
+        SecondCount,
+        ThirdCount,
+        Rows,
+        Columns
     }
 
-    // The operations whose kernels check the scratch pointer themselves.
-    private static long? OwnScratchUnits(string identity, long n) => identity switch
+    // Whether the units of the operation change with one of the sizes: their values at 1 and at 2 of it differ, with 2 of every other.
+    private static bool UnitsDependOn(MathBlockCudaOperationContract operation, ScratchArgument argument)
     {
-        "statistics.theil-sen-slope@1" => checked(n * (n - 1)),
-        "statistics.interquartile-range@1" or "statistics.median-absolute-deviation@1" or "vector.median@1" or
-            "vector.quantile@1" or "statistics.pseudomedian@2" => checked(n * 2),
-        // Two rank vectors and the two index arrays of their sort, in units that hold a Double rank.
-        "statistics.spearman-correlation@1" => checked(n * 3),
-        "statistics.kendall-tau-b@1" or "sequence.rolling-maximum@1" or "sequence.rolling-minimum@1" => n,
-        "statistics.distance-correlation@1" => checked(n * n * 2 + n),
-        _ => null
-    };
+        long At(long value)
+        {
+            long Size(ScratchArgument of) => of == argument ? value : MathBlockSampleSizes.Pair;
+            return MathBlockScratchRequirement.Units(
+                (int)operation.Family,
+                operation.Opcode,
+                Size(ScratchArgument.FirstCount),
+                Size(ScratchArgument.SecondCount),
+                Size(ScratchArgument.ThirdCount),
+                Size(ScratchArgument.Rows),
+                Size(ScratchArgument.Columns));
+        }
 
-    // The largest row count whose scratch fits the int byte count of the plan, or null when the rule is not a function of the rows.
-    private static long? MaximumScratchRows(string identity)
+        return At(MathBlockSampleSizes.Single) != At(MathBlockSampleSizes.Pair);
+    }
+
+    // The largest row count whose scratch fits the int byte count of the plan, or null when the units are not a function of the rows alone:
+    // of the first count of a first input that is a list, whose elements are its rows, or of the rows of a matrix.
+    private static long? MaximumScratchRows(MathBlockCudaOperationContract operation, MathBlockValueKind firstKind)
     {
-        if (identity is not ("statistics.pseudomedian@2" or "statistics.theil-sen-slope@1" or "statistics.interquartile-range@1" or
-            "statistics.median-absolute-deviation@1" or "vector.median@1" or "vector.quantile@1" or "vector.sort@1" or
-            "inequality.lorenz-curve@1" or "statistics.kendall-tau-b@1" or "order.majorizes@1" or "transport.uniform-wasserstein@1" or
-            "geometry.convex-hull@1" or "topology.zero-dimensional-persistence@1"))
+        var byCount = UnitsDependOn(operation, ScratchArgument.FirstCount);
+        var byRows = UnitsDependOn(operation, ScratchArgument.Rows);
+        var isList = firstKind is MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector or MathBlockValueKind.ComplexVector or
+            MathBlockValueKind.PointSet;
+        var isMatrix = firstKind is MathBlockValueKind.Matrix or MathBlockValueKind.ComplexMatrix;
+        if (byCount == byRows || (byCount && !isList) || (byRows && !isMatrix) ||
+            UnitsDependOn(operation, ScratchArgument.SecondCount) ||
+            UnitsDependOn(operation, ScratchArgument.ThirdCount) ||
+            UnitsDependOn(operation, ScratchArgument.Columns))
         {
             return null;
         }
 
-        long Units(long rows) => OwnScratchUnits(identity, rows) ?? SharedScratchUnits(identity, rows, 0L, 0L, 0L, 0L);
+        long Units(long rows) => MathBlockScratchRequirement.Units(
+            (int)operation.Family, operation.Opcode, byCount ? rows : 0L, 0L, 0L, byRows ? rows : 0L, 0L);
         long low = 1;
         long high = int.MaxValue;
         while (low < high)
@@ -163,23 +184,21 @@ internal static partial class MathBlockCudaPlanner
     // The scratch of a family kernel is counted in units of eight bytes, whatever the size of a value (MathBlockScratchRequirement).
     private const int ScratchUnitBytes = 8;
 
-    private static int ToScratchBytes(string identity, long unitCount, long rows)
+    private static int ToScratchBytes(MathBlockCudaOperationContract operation, long unitCount, MathBlockValueKind firstKind, long firstCount, long rows)
     {
         var bytes = checked(unitCount * ScratchUnitBytes);
         if (bytes <= int.MaxValue)
             return (int)bytes;
-        throw MaximumScratchRows(identity) is { } maximum
+        var identity = operation.Identity;
+        var got = firstKind is MathBlockValueKind.Matrix or MathBlockValueKind.ComplexMatrix ? rows : firstCount;
+        throw MaximumScratchRows(operation, firstKind) is { } maximum
             ? new InvalidOperationException(string.Create(
                 System.Globalization.CultureInfo.InvariantCulture,
-                $"{identity}: CUDA supports at most {maximum:N0} rows (scratch byte count); got {rows:N0}."))
+                $"{identity}: CUDA supports at most {maximum:N0} rows (scratch byte count); got {got:N0}."))
             : new InvalidOperationException(string.Create(
                 System.Globalization.CultureInfo.InvariantCulture,
                 $"{identity}: the CUDA scratch of {bytes:N0} bytes for this shape exceeds the supported {int.MaxValue:N0} bytes."));
     }
-
-    private static bool RequiresScratchRows(string identity) => (string.Equals(identity, "matrix.solve@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.inverse@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.symmetric-eigenvalues@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.smallest-symmetric-eigenvalue@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.largest-symmetric-eigenvalue@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.perron-vector@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.perron-value@1", StringComparison.Ordinal) || string.Equals(identity, "information.mutual-information@1", StringComparison.Ordinal) || string.Equals(identity, "graph.algebraic-connectivity@1", StringComparison.Ordinal) || string.Equals(identity, "graph.connected-component-count@1", StringComparison.Ordinal) || string.Equals(identity, "graph.is-connected@1", StringComparison.Ordinal) || string.Equals(identity, "graph.hodge-potential@1", StringComparison.Ordinal) || string.Equals(identity, "graph.minimum-spanning-forest@1", StringComparison.Ordinal) || string.Equals(identity, "graph.page-rank@1", StringComparison.Ordinal) || string.Equals(identity, "graph.undirected-shortest-paths@1", StringComparison.Ordinal) || string.Equals(identity, "markov.stationary-distribution@1", StringComparison.Ordinal) || string.Equals(identity, "transport.minimum-assignment@1", StringComparison.Ordinal) || string.Equals(identity, "transport.sinkhorn-coupling@1", StringComparison.Ordinal));
-
-    private static bool RequiresScratchColumns(string identity) => (string.Equals(identity, "matrix.spectral-norm@1", StringComparison.Ordinal) || string.Equals(identity, "information.mutual-information@1", StringComparison.Ordinal) || string.Equals(identity, "path.signature-level-two@1", StringComparison.Ordinal) || string.Equals(identity, "path.signature-level-three@1", StringComparison.Ordinal) || string.Equals(identity, "statistics.covariance-matrix@1", StringComparison.Ordinal) || string.Equals(identity, "transport.sinkhorn-coupling@1", StringComparison.Ordinal));
 
     private static int BinomialCoefficient(int count, int selected)
     {

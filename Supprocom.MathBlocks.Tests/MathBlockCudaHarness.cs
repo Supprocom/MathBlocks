@@ -322,10 +322,20 @@ internal static class MathBlockCudaHarness
             // The units the dispatcher needed lie in the 4 bytes after the scratch size.
             for (var index = 0; readRefusalsAsInvalid && index < layout.Types.Length; index++)
                 Marshal.WriteInt32(host, (index * MathBlockCudaSlotLayout.Size) + MathBlockCudaSlotLayout.ScratchBytesOffset + sizeof(int), 0);
-            return new MathBlockCudaHarnessResult(
-                Read(program, precision, layout, host),
-                ReadCounts(counts, checked((int)countBytes)),
-                DamagedGuards(layout, scratchGuardBytes, arena))
+            var damaged = DamagedGuards(layout, scratchGuardBytes, arena);
+            IReadOnlyDictionary<string, MathBlockValue> outputs;
+            try
+            {
+                outputs = Read(program, precision, layout, host);
+            }
+            catch (InvalidOperationException exception)
+            {
+                // A caller that expects the exception still sees whether a guard changed.
+                exception.Data[nameof(MathBlockCudaHarnessResult.NodesThatWrotePastTheirScratch)] = damaged;
+                throw;
+            }
+
+            return new MathBlockCudaHarnessResult(outputs, ReadCounts(counts, checked((int)countBytes)), damaged)
             {
                 KernelTime = fastest
             };
