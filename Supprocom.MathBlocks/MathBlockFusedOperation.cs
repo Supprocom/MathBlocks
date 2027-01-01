@@ -4,11 +4,13 @@ internal sealed class MathBlockFusedOperation
 {
     public MathBlockFusedOperation(
         string identity,
+        string? scalarIdentity,
         MathBlockFusedOpcode opcode,
         MathBlockFusedKind result,
         params MathBlockFusedKind[] arguments)
     {
         Identity = identity;
+        this.scalarIdentity = scalarIdentity;
         Opcode = opcode;
         Result = result;
         Arguments = arguments;
@@ -20,13 +22,22 @@ internal sealed class MathBlockFusedOperation
     public MathBlockFusedOperation(string identity, int elementwiseSource, bool sibling)
     {
         Identity = identity;
+        scalarIdentity = identity[(identity.IndexOf('.', StringComparison.Ordinal) + 1)..];
         Opcode = sibling ? MathBlockFusedOpcode.ElementwiseValidity : MathBlockFusedOpcode.ElementwiseForm;
         Result = sibling ? MathBlockFusedKind.Flag : MathBlockFusedKind.Number;
         Arguments = [];
         ElementwiseSource = elementwiseSource;
     }
 
+    // The identity under which the row kernel is looked up; null for an operation that computes no row.
+    private readonly string? scalarIdentity;
+    private MathBlockRowKernel? kernel;
+
     public string Identity { get; }
+
+    // Looked up when first asked for: the catalog is not complete while the operation table is built.
+    public MathBlockRowKernel? Kernel => scalarIdentity is null ? null : kernel ??= MathBlockRowKernels.For(scalarIdentity);
+
     public MathBlockFusedOpcode Opcode { get; }
     public MathBlockFusedKind Result { get; }
     public MathBlockFusedKind[] Arguments { get; }
