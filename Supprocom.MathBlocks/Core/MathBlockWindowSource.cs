@@ -84,4 +84,41 @@ internal static class MathBlockWindowSource
                 return source < AccurateSum;
         }
     }
+
+    // The sources that sort a group of rows once per block and slide each thread's set of ranks over it.
+    public static bool IsOrderStatistic(int source)
+    {
+        return source == InterquartileRange || source == MedianAbsoluteDeviation || source == Median || source == Pseudomedian ||
+            source == Quantile || source == Rank;
+    }
+
+    // The sources whose rows add stored per-value terms: a logarithm or a power that depends only on the value.
+    public static bool HasTerms(int source)
+    {
+        return source == RawMoment || source == PowerVariation || (source >= ShannonEntropy && source <= BinaryShannonEntropy) ||
+            source == GeometricMean;
+    }
+
+    // The number of series the source reads.
+    public static int SeriesCount(int source)
+    {
+        switch (source)
+        {
+            case DistanceCorrelation:
+            case KendallTauB:
+            case LinearIntercept:
+            case LinearRSquared:
+            case LinearSlope:
+            case PearsonCorrelation:
+            case PopulationCovariance:
+            case SampleCovariance:
+            case SpearmanCorrelation:
+            case TheilSenSlope:
+            case WeightedMean:
+            case WeightedPopulationVariance:
+                return 2;
+            default:
+                return 1;
+        }
+    }
 }

@@ -123,21 +123,18 @@ public sealed class MathBlockWindowCudaPlanTests
     /// counts for Kendall tau-b (48 bytes) and one for the recurrence rate (16 bytes).
     /// </summary>
     [Theory]
-    [InlineData("statistics.kendall-tau-b", "KendallTauB", 48)]
-    [InlineData("path.recurrence-rate", "RecurrenceRate", 16)]
-    public void ThePairCountPlanAndKernelGiveEachThreadTheSameScratch(string source, string name, int bytesPerThread)
+    [InlineData("statistics.kendall-tau-b", 48)]
+    [InlineData("path.recurrence-rate", 16)]
+    public void ThePairCountPlanAndKernelGiveEachThreadTheSameScratch(string source, int bytesPerThread)
     {
         // 128 rows at width 17 are one block of 128 threads.
         var series = CreateSourceInputs(source, 128, 17, 11);
         var plan = MathBlockCudaDeviceModule.GetOperation($"window.{source}@1")
             .PlanCUDA(FormInputs(series, 17, FillFor(source, series)));
-        var kernel = File.ReadAllText(Path.Combine(
-            Path.GetDirectoryName(ThisFile())!, "..", "MathBlocks.CudaSourceGenerator", "TranslationUnits", "WindowModule.cs"))
-            .ReplaceLineEndings("\n");
-        var rule = kernel.IndexOf("static long mathblocks_window_scratch_count(", StringComparison.Ordinal);
-        var label = $"case Source.{name}:\n                return ";
-        var start = kernel.IndexOf(label, rule, StringComparison.Ordinal) + label.Length;
-        var values = int.Parse(kernel[start..kernel.IndexOf(';', start)], System.Globalization.CultureInfo.InvariantCulture);
+        var rule = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.MathBlockWindowScratch", throwOnError: true)!;
+        var number = MathBlockCudaDeviceModule.GetOperation($"window.{source}@1").Opcode / 2;
+        var values = (long)rule.GetMethod("Values", BindingFlags.Static | BindingFlags.NonPublic)!
+            .Invoke(null, [number, 17L, 128L, 128])!;
 
         Assert.Equal(128 * bytesPerThread, plan.ScratchBytes);
         Assert.Equal(bytesPerThread, values * sizeof(float));
@@ -145,8 +142,8 @@ public sealed class MathBlockWindowCudaPlanTests
 
     /// <summary>
     /// Verifies the plan and the kernel give the order statistics the same scratch per thread: both call
-    /// MathBlockOrderStatistic.ScratchValues, the kernel with the series length, the width and its block size, and the plan's
-    /// bytes are its value for every thread of the block of 128.
+    /// MathBlockWindowScratch.Values, which for them is MathBlockOrderStatistic.ScratchValues, the kernel with the series
+    /// length, the width and its block size, and the plan's bytes are its value for every thread of the block of 128.
     /// </summary>
     [Theory]
     [InlineData(1, 1)]
@@ -165,7 +162,7 @@ public sealed class MathBlockWindowCudaPlanTests
             Path.GetDirectoryName(ThisFile())!, "..", "MathBlocks.CudaSourceGenerator", "TranslationUnits", "WindowModule.cs"));
 
         Assert.Equal(128 * values * sizeof(float), plan.ScratchBytes);
-        Assert.Contains("MathBlockOrderStatistic.ScratchValues(count, width, (int)Cuda.BlockDim.X)", kernel, StringComparison.Ordinal);
+        Assert.Contains("MathBlockWindowScratch.Values(opcode / 2, width, count, (int)Cuda.BlockDim.X)", kernel, StringComparison.Ordinal);
     }
 
     private static string ThisFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;

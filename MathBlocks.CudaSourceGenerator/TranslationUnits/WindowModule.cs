@@ -169,50 +169,6 @@ internal static unsafe class WindowModule
         }
     }
 
-    [CudaDevice]
-    private static int mathblocks_window_series_count(int source)
-    {
-        switch (source)
-        {
-            case Source.DistanceCorrelation:
-            case Source.KendallTauB:
-            case Source.LinearIntercept:
-            case Source.LinearRSquared:
-            case Source.LinearSlope:
-            case Source.PearsonCorrelation:
-            case Source.PopulationCovariance:
-            case Source.SampleCovariance:
-            case Source.SpearmanCorrelation:
-            case Source.TheilSenSlope:
-            case Source.WeightedMean:
-            case Source.WeightedPopulationVariance:
-                return 2;
-            default:
-                return 1;
-        }
-    }
-
-    // Scratch doubles one thread needs for one window of the given width. The host plan sizes each thread's
-    // slice with the same table.
-    [CudaDevice]
-    private static long mathblocks_window_scratch_count(int source, int width)
-    {
-        long count = width;
-        switch (source)
-        {
-            case Source.DistanceCorrelation:
-                return Supprocom.MathBlocks.MathBlockDistanceWindow.ScratchValues(count, (int)Cuda.BlockDim.X);
-            case Source.SpearmanCorrelation:
-                return 2L * Supprocom.MathBlocks.MathBlockDistanceWindow.Slots(count, (int)Cuda.BlockDim.X);
-            case Source.KendallTauB:
-                return 12;
-            case Source.RecurrenceRate:
-                return 4;
-            default:
-                return 0;
-        }
-    }
-
     // The sum of value modulo 2^64 over the threads of a warp in lane 0, in two halves added with their carry; a thread alone
     // keeps its own.
     [CudaDevice]
@@ -964,12 +920,6 @@ internal static unsafe class WindowModule
     // threads, and each thread slides the window over its run of the group's rows as a set of ranks (MathBlockRankSet,
     // MathBlockOrderStatistic, the core CoreCLR runs too). Their masked forms are the same rows: only present
     // values enter the set.
-    [CudaDevice]
-    private static bool mathblocks_window_is_order(int source)
-    {
-        return source == Source.InterquartileRange || source == Source.MedianAbsoluteDeviation || source == Source.Pseudomedian || source == Source.Median || source == Source.Quantile || source == Source.Rank;
-    }
-
     // Sorts the keys of one chunk in place (heap sort; the keys differ, so the order is defined).
     [CudaDevice]
     private static void mathblocks_window_key_sort(ulong* keys, int count)
@@ -1322,12 +1272,6 @@ internal static unsafe class WindowModule
     // variation (28), the Shannon (35), Renyi (36), Tsallis (37) and binary Shannon (39) entropies and the geometric
     // mean (44). The block computes each value's term once into its scratch and the rows add the stored terms in the
     // order of the source. A value outside the source's domain gets a NaN term, which makes its rows invalid.
-    [CudaDevice]
-    private static bool mathblocks_window_has_terms(int source)
-    {
-        return source == Source.RawMoment || source == Source.PowerVariation || (source >= Source.ShannonEntropy && source <= Source.BinaryShannonEntropy) || source == Source.GeometricMean;
-    }
-
     // An absent row's term is 0. The term of power variation is the change from the previous present row, looked for in
     // the width - 1 rows before: a row with none there is the first present row of every window that holds it.
     [CudaDevice]
@@ -1396,7 +1340,7 @@ internal static unsafe class WindowModule
         int lane = thread % lanes;
         int block = thread / lanes;
         int blocks = threads / lanes;
-        bool term_source = mathblocks_window_has_terms(source);
+        bool term_source = Supprocom.MathBlocks.MathBlockWindowSource.HasTerms(source);
         float* scratch = block_scratch + block * lanes * capacity;
         // The scratch holds the terms, or the packed values of each series and then the counts.
         float* terms = scratch;
@@ -1810,7 +1754,7 @@ internal static unsafe class WindowModule
         bool sibling = opcode % 2 != 0;
         int source = masked ? opcode / 2 - Source.FirstMasked : opcode / 2;
         int arity = mathblocks_window_source_arity(source);
-        int series = mathblocks_window_series_count(source);
+        int series = Supprocom.MathBlocks.MathBlockWindowSource.SeriesCount(source);
         bool valid = masked
             ? (Supprocom.MathBlocks.MathBlockWindowSource.HasMaskedForm(source) && input_count == arity + (sibling ? 3 : 4))
             : (opcode >= 0 && source < Source.FirstMasked && input_count == arity + (sibling ? 1 : 2));
@@ -1849,16 +1793,9 @@ internal static unsafe class WindowModule
         float missing_value = masked ? missing_input->scalar_value : 0.0f;
         if (masked && (!(missing_value >= 0.0f) || !(missing_value < (float)width) || missing_value != MathF.Truncate(missing_value)))
             valid = false;
-        bool order = mathblocks_window_is_order(source);
-        bool terms = mathblocks_window_has_terms(source);
-        long required = 0;
-        if (valid)
-            required = order
-                ? Supprocom.MathBlocks.MathBlockOrderStatistic.ScratchValues(count, width, (int)Cuda.BlockDim.X)
-                : (terms || masked
-                    ? Supprocom.MathBlocks.MathBlockWindowTile.ScratchValues(
-                        count, width, terms ? 1 : series, !terms, (int)Cuda.BlockDim.X)
-                    : mathblocks_window_scratch_count(source, width));
+        bool order = Supprocom.MathBlocks.MathBlockWindowSource.IsOrderStatistic(source);
+        bool terms = Supprocom.MathBlocks.MathBlockWindowSource.HasTerms(source);
+        long required = valid ? Supprocom.MathBlocks.MathBlockWindowScratch.Values(opcode / 2, width, count, (int)Cuda.BlockDim.X) : 0;
         bool held = required <= scratch_capacity;
         if (!held)
             valid = false;

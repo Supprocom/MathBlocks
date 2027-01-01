@@ -1,15 +1,13 @@
-using static Supprocom.MathBlocks.MathBlockWindowSource;
-
 namespace Supprocom.MathBlocks.Cuda;
 
 // The window.* forms and window-valid.* siblings run in one kernel that spreads rows across the grid. Opcode
 // 2 * source + sibling, with source the index in the window source list (WindowMathBlocks), or 53 .. 58 for
 // the window-accurate.* forms and window-accurate-valid.* siblings (sum, mean, population variance, sample variance,
 // population and sample standard deviation); the source index selects the per-thread function and the scratch
-// rule below, which mirrors mathblocks_window_scratch_count. The window-masked.* forms and window-masked-valid.* siblings
+// rule (MathBlockWindowScratch). The window-masked.* forms and window-masked-valid.* siblings
 // (WindowMaskedMathBlocks.Sources) take the opcodes 2 * (FirstMasked + source) + sibling, so their source number opcode / 2
 // is FirstMasked plus that of the source they evaluate; they are the only entries with a source number of FirstMasked or
-// more. Apart from the order statistics they run in tiles (IsTiled), as the term sources do.
+// more. Apart from the order statistics they run in tiles, as the term sources do.
 internal static class WindowCudaBlockCatalog
 {
     // The source number of the first window-masked form (opcode 118); the masked index is the source number minus this.
@@ -159,68 +157,9 @@ internal static class WindowCudaBlockCatalog
             ? feature
             : throw new NotSupportedException($"MathBlock '{identity}' has no CUDA implementation.");
 
-    // Scratch doubles one thread needs. The order-statistic sources (interquartile range, median absolute deviation,
-    // median, pseudomedian, quantile): a share of its block's sorted group (MathBlockOrderStatistic.ScratchValues). The tiled
-    // sources (IsTiled): a share of its block's tile (MathBlockWindowTile.ScratchValues).
-    // Otherwise for one window: the shared window of a warp (distance correlation, MathBlockDistanceWindow.ScratchValues, and
-    // Spearman, two doubled ranks a member). The window-accurate sources (53 .. 58) need none.
-    internal static long ScratchDoubles(int source, long width) => BlockScratchDoubles(source, width, (int)BlockSize);
-
-    // The same for blocks of blockSize threads and a series of at most rows values, which the order-statistic sources'
-    // shares depend on.
-    internal static long BlockScratchDoubles(int source, long width, int blockSize, long rows = long.MaxValue) => source switch
-    {
-        _ when IsOrderStatistic(UnmaskedSource(source)) => MathBlockOrderStatistic.ScratchValues(rows, width, blockSize),
-        _ when IsTiled(source) => TileScratch(source, width, blockSize, rows),
-        DistanceCorrelation => MathBlockDistanceWindow.ScratchValues(width, blockSize),
-        SpearmanCorrelation => 2L * MathBlockDistanceWindow.Slots(width, blockSize),
-        _ => SourceScratch(source, width)
-    };
-
-    // The window source a masked form evaluates; an unmasked source itself.
-    private static int UnmaskedSource(int source) => source >= FirstMaskedSource ? source - FirstMaskedSource : source;
-
-    // The sources whose rows add stored per-value terms (mathblocks_window_has_terms).
-    private static bool HasTerms(int source) => source is RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or
-        TsallisEntropy or GiniImpurity or BinaryShannonEntropy or GeometricMean;
-
-    // The sources a block takes in tiles of rows (mathblocks_window_tile_rows): the term sources and the masked forms other
-    // than the order statistics.
-    internal static bool IsTiled(int source) => !IsOrderStatisticSource(source) && (source >= FirstMaskedSource || HasTerms(source));
-
-    // A term source writes one value a row; another masked form writes its present values of each series and their counts. A
-    // width below 1 is invalid on the device, which then reads no scratch.
-    private static long TileScratch(int source, long width, int blockSize, long rows)
-    {
-        if (width <= 0)
-            return 0;
-        var plain = UnmaskedSource(source);
-        var terms = HasTerms(plain);
-        return MathBlockWindowTile.ScratchValues(rows, width, terms ? 1 : SeriesCount(plain), !terms, blockSize);
-    }
-
-    // The order-statistic sources sort a group of rows once per block and slide each thread's set of ranks over it.
-    private static bool IsOrderStatistic(int source) => source is InterquartileRange or MedianAbsoluteDeviation or Median or Pseudomedian or Quantile or Rank;
-
-    internal static bool IsOrderStatisticSource(int source) => IsOrderStatistic(UnmaskedSource(source));
-
-    // The scratch of the per-window function of a source, which the other masked forms run on their gathered values.
-    private static long SourceScratch(int source, long width)
-    {
-        // UGG override: UGG7001
-        // Why: fixed per-thread scratch counts in 4-byte values required by the device kernels: KendallTauB uses 12 (two buffers of 64-bit scan sums: three counts and one) and RecurrenceRate uses 4.
-        return source switch
-        {
-            KendallTauB => 12,
-            RecurrenceRate => 4,
-            _ => 0
-        };
-    }
-
-    // The sources whose input is two series (the others read one).
-    internal static int SeriesCount(int source) => source is DistanceCorrelation or KendallTauB or LinearIntercept or LinearRSquared
-        or LinearSlope or PearsonCorrelation or PopulationCovariance or SampleCovariance or SpearmanCorrelation or TheilSenSlope
-        or WeightedMean or WeightedPopulationVariance ? 2 : 1;
+    // The values of scratch one thread of the planner's block needs (MathBlockWindowScratch).
+    internal static long ScratchDoubles(int source, long width) =>
+        MathBlockWindowScratch.Values(source, width, long.MaxValue, (int)BlockSize);
 
     private static MathBlockCudaFeature[] CreateMaskedFeatures()
     {
@@ -259,14 +198,14 @@ internal static class WindowCudaBlockCatalog
         long limit = int.MaxValue / (MathBlockElementLayout.For(precision).ElementBytes * (long)blockSize);
         // A source has no limit only when even the widest width fits: the scratch at width 1 can be 0 while it grows with the width
         // (a source's scratch can grow with the width from a value that fits at width 1), so that is not the test.
-        if (BlockScratchDoubles(source, int.MaxValue, blockSize) <= limit)
+        if (MathBlockWindowScratch.Values(source, int.MaxValue, long.MaxValue, blockSize) <= limit)
             return int.MaxValue;
         long low = 1;
         long high = int.MaxValue;
         while (low < high)
         {
             var middle = low + ((high - low + 1) / 2);
-            if (BlockScratchDoubles(source, middle, blockSize) <= limit)
+            if (MathBlockWindowScratch.Values(source, middle, long.MaxValue, blockSize) <= limit)
                 low = middle;
             else
                 high = middle - 1;

@@ -225,7 +225,7 @@ internal static partial class MathBlockCudaPlanner
         {
             width = rows;
         }
-        var perThread = WindowCudaBlockCatalog.BlockScratchDoubles(source, width, blockSize, rows);
+        var perThread = MathBlockWindowScratch.Values(source, width, rows, blockSize);
         // A width known to the plan that is past the source's arithmetic is refused here; one known only when the program
         // runs leaves every row invalid in the kernel.
         var arithmetic = MathBlockWindowWidth.Largest(source);
