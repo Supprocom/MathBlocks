@@ -148,22 +148,22 @@ public sealed partial class MathBlockCudaWorkerTests
     }
 
     /// <summary>
-    /// Verifies the twelve window-accurate operations at width 256 and row counts whose plans give a segment one, two
-    /// and eight threads.
+    /// Verifies the twelve window-accurate operations at row counts whose plans give a thread a stretch of rows longer
+    /// than the width, shorter than it and equal to it.
     /// </summary>
     [Theory]
     [Trait("Category", "CudaDevice")]
     [Trait("Category", "WindowCuda")]
-    [InlineData(1_048_576)]
-    [InlineData(524_288)]
-    [InlineData(65_536)]
-    public void CUDAWindowAccurateSegmentsSharedByThreadsMatchCoreCLR(int count)
+    [InlineData(65_536, 12)]
+    [InlineData(65_536, 256)]
+    [InlineData(1_048_576, 256)]
+    public void CUDAWindowAccurateStretchesMatchCoreCLR(int count, int windowWidth)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         var x = MathBlockValue.Vector(CreateAccurateFamily("random-walk", count, 29));
-        var width = MathBlockValue.Scalar(256);
+        var width = MathBlockValue.Scalar(windowWidth);
         foreach (var accurate in AccurateNames)
         {
             var form = AccurateForm(accurate);
@@ -176,7 +176,7 @@ public sealed partial class MathBlockCudaWorkerTests
             {
                 var cuda = ExecuteWindowCase(worker, operation, inputs, inputs);
                 if (DescribeWindowDifference(operation.Evaluate(inputs), cuda) is { } difference)
-                    failures.Add($"{operation.Identity} n={count}: {difference}");
+                    failures.Add($"{operation.Identity} n={count} w={windowWidth}: {difference}");
             }
         }
 
@@ -184,8 +184,7 @@ public sealed partial class MathBlockCudaWorkerTests
     }
 
     // The families of MathBlockWindowAccurateTests, runs of 60 equal full-significand values (and of signed zeros)
-    // between varied rows, and segments outside the double-double range (tiny, large, huge, overflowing values
-    // between normal ones).
+    // between varied rows, and stretches of tiny, large, huge and overflowing values between normal ones.
     private static float[] CreateAccurateFamily(string family, int count, int seed)
     {
         if (family is not ("equal-runs" or "out-of-range"))
@@ -297,7 +296,7 @@ public sealed partial class MathBlockCudaWorkerTests
                 yield return item;
 
         // A fill equal to a computed value; run-time widths above n, non-integer, and wider or narrower than the
-        // planned width (the scratch is sized for the series, so every width fits).
+        // planned width.
         var series = MathBlockValue.Vector(CreateAccurateFamily("random-walk", 300, 5));
         foreach (var accurate in AccurateNames)
         {

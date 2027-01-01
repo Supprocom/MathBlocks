@@ -194,21 +194,16 @@ public sealed class MathBlockWindowCudaPlanTests
     private static string ThisFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
 
     /// <summary>
-    /// Verifies the window-accurate plans give each thread the held suffix states of one segment, 2 ceil(sqrt(n))
-    /// states of 11 words for the sum and mean and of 7 floats for the variances and deviations (n the series length, so any
-    /// width fits), with one or more threads per segment of w rows, blocks of 128 threads and the 256 MiB scratch budget.
+    /// Verifies the window-accurate plans need no scratch and give a thread a stretch of rows from an eighth of the width,
+    /// at least 32, up to the width.
     /// </summary>
     [Theory]
-    [InlineData("sum", 302_893, 96, 30 * 128 * 12_122 * 4)]
-    [InlineData("mean", 302_893, 2, 43 * 128 * 12_122 * 4)]
-    [InlineData("population-variance", 302_893, 96, 30 * 128 * 7_714 * 4)]
-    [InlineData("sample-standard-deviation", 302_893, 17, 67 * 128 * 7_714 * 4)]
-    [InlineData("sample-variance", 6, 3, 128 * 42 * 4)]
-    public void WindowAccurateCUDAPlanGivesEachThreadItsSuffixStates(
-        string name,
-        int count,
-        int width,
-        int expectedScratchBytes)
+    [InlineData("sum", 65_536, 12, 32)]
+    [InlineData("mean", 1_000_000, 89, 89)]
+    [InlineData("population-variance", 65_536, 2_016, 252)]
+    [InlineData("sample-standard-deviation", 1_000_000, 2_016, 252)]
+    [InlineData("sample-variance", 6, 3, 32)]
+    public void WindowAccurateCUDAPlanGivesEachThreadAStretchOfRows(string name, int count, int width, long expectedRows)
     {
         var x = MathBlockValue.Vector(Enumerable.Range(0, count).Select(row => (row % 7) * 0.5f).ToArray());
         var form = MathBlockWindowM2TestSupport.AccurateForm(name);
@@ -217,9 +212,12 @@ public sealed class MathBlockWindowCudaPlanTests
         MathBlockValue[] siblingInputs = [x, MathBlockValue.Scalar(width)];
         var formPlan = MathBlockCudaDeviceModule.GetOperation($"window-accurate.{name}@1").PlanCUDA(formInputs);
         var siblingPlan = MathBlockCudaDeviceModule.GetOperation($"window-accurate-valid.{name}@1").PlanCUDA(siblingInputs);
+        var catalog = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
+        var rows = catalog.GetMethod("PlannedRowsPerThread", BindingFlags.Static | BindingFlags.NonPublic)!;
 
-        Assert.Equal(expectedScratchBytes, formPlan.ScratchBytes);
-        Assert.Equal(expectedScratchBytes, siblingPlan.ScratchBytes);
+        Assert.Equal(expectedRows, (long)rows.Invoke(null, [53, (long)width, (long)count, 128])!);
+        Assert.Equal(0, formPlan.ScratchBytes);
+        Assert.Equal(0, siblingPlan.ScratchBytes);
         Assert.Equal(count, formPlan.OutputCapacity);
         Assert.Equal(MathBlockValueKind.Vector, formPlan.OutputType.Kind);
         Assert.Equal(MathBlockValueKind.BooleanVector, siblingPlan.OutputType.Kind);

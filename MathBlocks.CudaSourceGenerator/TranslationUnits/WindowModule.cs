@@ -80,7 +80,7 @@ internal static unsafe class WindowModule
     private static float mathblocks_natural_logarithm(float value) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_square_root(float value) => throw new NotSupportedException();
+    internal static float mathblocks_square_root(float value) => throw new NotSupportedException();
 
     [CudaExternal]
     private static bool mathblocks_sequence_positive_integer(float value, int* result) => throw new NotSupportedException();
@@ -203,16 +203,6 @@ internal static unsafe class WindowModule
                 return 12;
             case Source.RecurrenceRate:
                 return 4;
-            case Source.AccurateSum:
-            case Source.AccurateMean:
-                return Supprocom.MathBlocks.MathBlockWindowAccurateSegment.ScratchValues(
-                    Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Sum, width);
-            case Source.AccuratePopulationVariance:
-            case Source.AccurateSampleVariance:
-            case Source.AccuratePopulationStandardDeviation:
-            case Source.AccurateSampleStandardDeviation:
-                return Supprocom.MathBlocks.MathBlockWindowAccurateSegment.ScratchValues(
-                    Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Moment, width);
             default:
                 return 0;
         }
@@ -924,11 +914,11 @@ internal static unsafe class WindowModule
     }
 
     // The window-accurate sources (53 sum, 54 mean, 55 population variance, 56 sample variance, 57 population standard
-    // deviation, 58 sample standard deviation): the shared core MathBlockWindowAccurateSegment, which CoreCLR runs too.
-    // Each segment of width rows is cut into one range of rows for every thread the launch has for it (one when there are
-    // fewer threads than segments), at most one for every chunk of the segment; a range after the first starts at a
-    // multiple of the chunk minus 1. A thread takes the ranges thread, thread + threads, ...; the core writes their
-    // values (NaN for a row that is not computed).
+    // deviation, 58 sample standard deviation): this deals out the stretches of rows, and MathBlockWindowAccurateSum.Run,
+    // which CoreCLR runs too, computes one. Run takes the series, the stretch begin .. end - 1, the width and the statistic
+    // (source - 53), reads the stretch and the width - 1 rows before begin, and needs nothing from the launch. A thread
+    // takes one stretch of ceil(count / threads) rows, but not fewer than an eighth of the width; the plan's rows per thread
+    // set the threads.
     [CudaDevice]
     private static void mathblocks_window_accurate_rows(
         int source,
@@ -939,54 +929,29 @@ internal static unsafe class WindowModule
         bool sibling,
         float* result,
         CudaInt32* boolean_result,
-        float* scratch,
-        int stride,
         int thread,
         int threads,
         MathBlockSlot* output)
     {
-        bool sample = source == Source.AccurateSampleVariance || source == Source.AccurateSampleStandardDeviation;
-        bool deviation = source >= Source.AccuratePopulationStandardDeviation;
-        int kind = source == Source.AccurateSum
-            ? Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Sum
-            : (source == Source.AccurateMean
-                ? Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Mean
-                : Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Moment);
-        int divisor = sample ? width - 1 : width;
-        int chunk = Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Chunk(width);
-        int chunks = (width - 1) / chunk + 1;
-        long segments = ((long)count + width - 1) / width;
-        long wanted = threads / segments;
-        int parts = wanted < 1 ? 1 : (wanted < chunks ? (int)wanted : chunks);
-        // The rows of one range, in whole chunks; the last range takes the rest of the segment.
-        int step = (chunks + parts - 1) / parts * chunk;
-        for (long item = thread; item < segments * parts; item += threads)
+        int share = (int)(((long)count + threads - 1) / threads);
+        int stretch = share > width / 8 ? share : width / 8;
+        long start = (long)thread * stretch;
+        if (start >= count)
+            return;
+        int begin = (int)start;
+        int end = count - begin < stretch ? count : begin + stretch;
+        Supprocom.MathBlocks.MathBlockWindowAccurateSum.Run(
+            x, begin, end, width, source - Source.AccurateSum, result + begin, null);
+        for (int row = begin; row < end; row++)
         {
-            long segment = item / parts;
-            int part = (int)(item % parts);
-            int segment_begin = (int)(segment * width);
-            int length = count - segment_begin < width ? count - segment_begin : width;
-            int from = part == 0 ? 0 : part * step - 1;
-            int to = part == parts - 1 || (part + 1) * step - 1 > length ? length : (part + 1) * step - 1;
-            if (from >= to)
-                continue;
-            Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Run(
-                x, count, width, (int)segment, from, to, kind, divisor, scratch, stride, result + segment_begin);
-            int begin = segment_begin + from;
-            int end = segment_begin + to;
-            for (int row = begin; row < end; row++)
-            {
-                float value = result[row];
-                if (deviation)
-                    value = mathblocks_square_root(value);
-                bool computed = float.IsFinite(value);
-                if (sibling)
-                    boolean_result[row] = computed;
-                else
-                    result[row] = computed ? value : fill;
-            }
-            mathblocks_window_clear_owned(x, begin, end, output);
+            float value = result[row];
+            bool computed = float.IsFinite(value);
+            if (sibling)
+                boolean_result[row] = computed;
+            else
+                result[row] = computed ? value : fill;
         }
+        mathblocks_window_clear_owned(x, begin, end, output);
     }
 
     // The order-statistic sources (3 interquartile range, 8 median absolute deviation, 15 pseudomedian, 47 median, 48 quantile, 51 rank). A block
@@ -2045,8 +2010,6 @@ internal static unsafe class WindowModule
                 sibling,
                 result,
                 boolean_result,
-                (float*)output->scratch_pointer + thread,
-                threads,
                 thread,
                 threads,
                 output);

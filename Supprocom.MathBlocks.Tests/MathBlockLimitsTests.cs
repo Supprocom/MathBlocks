@@ -44,7 +44,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
     public void EveryAuditRowHasARecord()
     {
         var names = MathBlockLimits.Resolve().Select(limit => limit.Name).ToHashSet(StringComparer.Ordinal);
-        // MB-8 covered the fixed exact accumulator removed when the window-accurate forms moved to segment states.
+        // MB-8 covered the fixed exact accumulator removed when the window-accurate forms moved to other states.
         var expectedRows = Enumerable.Range(1, 13).Where(row => row != 8).Select(row => $"MB-{row}")
             .Concat(Enumerable.Range(1, 12).Select(row => $"N-MB-{row}"));
 
@@ -127,7 +127,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Equal(2, byValue[453_500_362]);
         // The order statistics: a thread's share of its block's sorted group.
         Assert.Equal(12, byValue[16_986_086]);
-        // Forms with constant or sub-limit scratch (including window-accurate segments).
+        // Forms with constant or sub-limit scratch (including window-accurate, which has none).
         Assert.Equal(84, byValue[int.MaxValue]);
         Assert.All(widths, limit => Assert.Equal(limit.Maximum, limit.Value));
         long[] fixedWidths = [65_536, 3_024_616, 453_500_362, int.MaxValue];

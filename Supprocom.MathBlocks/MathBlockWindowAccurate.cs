@@ -1,52 +1,46 @@
 namespace Supprocom.MathBlocks;
 
-// The CoreCLR pass of the window-accurate.* forms: the segments of MathBlockWindowAccurateSegment, one after another,
-// which states the method and the error bounds. The device runs the same segments, each in one or more ranges of rows.
-//
-// A row is computed when its result is finite. A window whose values all compare equal has variance +0 exactly. The
-// sample forms need w >= 2.
-internal static unsafe class MathBlockWindowAccurate
+// The statistics of MathBlockWindowAccurateSum, in the order of its numbers.
+internal enum MathBlockWindowAccurateStatistic
 {
-    internal static void Run(
-        ReadOnlySpan<float> x,
+    Sum,
+    Mean,
+    PopulationVariance,
+    SampleVariance,
+    PopulationStandardDeviation,
+    SampleStandardDeviation
+}
+
+// The square root that MathBlockWindowAccurateSum takes on CoreCLR, correctly rounded. The device translation takes
+// Shared/MathBlockWindowRoot.cs in its place.
+internal static class MathBlockWindowRoot
+{
+    public static float Of(float value) => Math.Sqrt(value);
+}
+
+// The kernel of one window-accurate.* form and its sibling: one run of MathBlockWindowAccurateSum over all rows. The device
+// runs the same function, each thread over a stretch of rows.
+internal sealed unsafe class MathBlockWindowAccurateKernel(MathBlockWindowAccurateStatistic statistic) : MathBlockWindowKernel
+{
+    internal override void Run(
+        object? prepared,
+        IReadOnlyList<MathBlockValue> inputs,
         int count,
         int width,
-        MathBlockWindowAccurateStatistic statistic,
         float fill,
         Span<float> values,
         Span<bool> valid)
     {
-        var kind = statistic switch
+        fixed (float* series = inputs[0].AsVector().Span)
+        fixed (float* rows = values)
+        fixed (bool* flags = valid)
+            MathBlockWindowAccurateSum.Run(series, 0, count, width, (int)statistic, rows, (byte*)flags);
+        if (values.IsEmpty)
+            return;
+        for (var row = 0; row < count; row++)
         {
-            MathBlockWindowAccurateStatistic.Sum => MathBlockWindowAccurateSegment.Sum,
-            MathBlockWindowAccurateStatistic.Mean => MathBlockWindowAccurateSegment.Mean,
-            _ => MathBlockWindowAccurateSegment.Moment
-        };
-        var sample = statistic is MathBlockWindowAccurateStatistic.SampleVariance
-            or MathBlockWindowAccurateStatistic.SampleStandardDeviation;
-        var deviation = statistic is MathBlockWindowAccurateStatistic.PopulationStandardDeviation
-            or MathBlockWindowAccurateStatistic.SampleStandardDeviation;
-        var divisor = sample ? width - 1 : width;
-        var scratch = new float[(int)MathBlockWindowAccurateSegment.ScratchValues(kind, width)];
-        var rows = new float[width];
-        fixed (float* series = x)
-        fixed (float* held = scratch)
-        fixed (float* segmentRows = rows)
-        {
-            for (var segment = 0; (long)segment * width < count; segment++)
-            {
-                MathBlockWindowAccurateSegment.Run(
-                    series, count, width, segment, 0, width, kind, divisor, held, 1, segmentRows);
-                var begin = segment * width;
-                for (var index = 0; index < width && index < count - begin; index++)
-                {
-                    var result = rows[index];
-                    if (deviation)
-                        result = Math.Sqrt(result);
-
-                    MathBlockRowStore.Store(values, valid, begin + index, fill, result, float.IsFinite(result));
-                }
-            }
+            if (float.IsNaN(values[row]))
+                values[row] = fill;
         }
     }
 }

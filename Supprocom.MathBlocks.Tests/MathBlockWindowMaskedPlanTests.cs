@@ -160,9 +160,6 @@ public sealed class MathBlockWindowMaskedPlanTests
         // The pair counts of Kendall tau-b and the recurrence rate: a block's scan over 64-bit count changes, whatever the width.
         4 => 12,
         30 => 4,
-        // The accurate forms' held suffix states: 2 ceil(sqrt(w)) of 11 words, or of 7 floats.
-        53 or 54 => 22 * (long)Math.Ceiling(Math.Sqrt(width)),
-        55 or 56 or 57 or 58 => 14 * (long)Math.Ceiling(Math.Sqrt(width)),
         _ => 0
     };
 
@@ -171,9 +168,9 @@ public sealed class MathBlockWindowMaskedPlanTests
         // The pair counts take one run of rows per block.
         if (source is 4 or 30)
             return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
-        // The accurate sources take at most one segment of the width per thread.
+        // The accurate sources take a stretch of the width, at least 32 rows, per thread.
         if (source >= 53)
-            return width ?? 256;
+            return width is { } accurateWidth ? Math.Max(32, accurateWidth) : 256;
         return 1;
     }
 }
