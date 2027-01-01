@@ -10,7 +10,8 @@ namespace Supprocom.MathBlocks;
 // The state of a window, with slot = row % width: q[slot] and r[slot], the low 32 bits of the quantised values (a
 // difference inside a window fits 32 bits, so the low halves give it exactly), a[slot] and b[slot], the row sums (each
 // fits 32 bits), and seven running numbers: P, sum a, sum b, and the sums of the quantised values and of their squares for
-// x and for y, modulo 2^64. Tx is width * (sum of squares) - sum^2, which is below 2^63 and therefore exact modulo 2^64.
+// x and for y, modulo 2^64. Those four wrap, so they are added and multiplied as ulong, the signed overflow of which is
+// undefined in CUDA C++. Tx is width * (sum of squares) - sum^2, which is below 2^63 and therefore exact modulo 2^64.
 // One row entering and one leaving updates all of it in one pass over the slots. The pass has nine accumulators: the sum
 // of dx dy, the sums of the new member's distances in x and y, and the low and the high 32 bits of the three sums of
 // products a b, a a and b b, so that these are added as 128-bit numbers. Every number kept is a whole number, so a row's
@@ -233,10 +234,11 @@ internal static unsafe class MathBlockDistanceWindow
         running[0] += pass[0];
         running[1] += 2L * ((long)sumA - goneA);
         running[2] += 2L * ((long)sumB - goneB);
-        running[3] += newX - oldX;
-        running[4] += (newX * newX) - (oldX * oldX);
-        running[5] += newY - oldY;
-        running[6] += (newY * newY) - (oldY * oldY);
+        ulong* sums = (ulong*)(running + 3);
+        sums[0] += (ulong)newX - (ulong)oldX;
+        sums[1] += ((ulong)newX * (ulong)newX) - ((ulong)oldX * (ulong)oldX);
+        sums[2] += (ulong)newY - (ulong)oldY;
+        sums[3] += ((ulong)newY * (ulong)newY) - ((ulong)oldY * (ulong)oldY);
     }
 
     // Building a window: the quantised values of one row take its slot and join the sums of the values and of their squares.
@@ -246,10 +248,11 @@ internal static unsafe class MathBlockDistanceWindow
         long valueY = Quantise(y[row], exponentY);
         q[slot] = (int)valueX;
         r[slot] = (int)valueY;
-        running[3] += valueX;
-        running[4] += valueX * valueX;
-        running[5] += valueY;
-        running[6] += valueY * valueY;
+        ulong* sums = (ulong*)(running + 3);
+        sums[0] += (ulong)valueX;
+        sums[1] += (ulong)valueX * (ulong)valueX;
+        sums[2] += (ulong)valueY;
+        sums[3] += (ulong)valueY * (ulong)valueY;
     }
 
     // Adds the distances of the member in slot to the slots from .. to - 1 to its row sums, and returns the sum of dx dy.
@@ -292,8 +295,10 @@ internal static unsafe class MathBlockDistanceWindow
     public static void Moments(int width, long* running, long* pass, long* totals)
     {
         totals[0] = running[0];
-        totals[1] = (width * running[4]) - (running[3] * running[3]);
-        totals[2] = (width * running[6]) - (running[5] * running[5]);
+        // Tx and Ty fit a signed number, so the differences of the wrapped sums are them.
+        ulong* sums = (ulong*)(running + 3);
+        totals[1] = (long)(((ulong)width * sums[1]) - (sums[0] * sums[0]));
+        totals[2] = (long)(((ulong)width * sums[3]) - (sums[2] * sums[2]));
         totals[3] = running[1];
         totals[4] = running[2];
         for (int sum = 0; sum < 3; sum++)

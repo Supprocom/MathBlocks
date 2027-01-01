@@ -218,8 +218,8 @@ internal static unsafe class WindowModule
         }
     }
 
-    // The sum of value over the threads of a warp in lane 0, in two halves added with their carry; a thread alone keeps
-    // its own.
+    // The sum of value modulo 2^64 over the threads of a warp in lane 0, in two halves added with their carry; a thread alone
+    // keeps its own.
     [CudaDevice]
     private static long mathblocks_window_warp_sum(long value, int lanes)
     {
@@ -227,7 +227,7 @@ internal static unsafe class WindowModule
         {
             int low = Cuda.ShuffleDownSync(0xFFFFFFFFu, (int)value, (uint)offset, 32);
             int high = Cuda.ShuffleDownSync(0xFFFFFFFFu, (int)(value >> 32), (uint)offset, 32);
-            value += (long)(((ulong)(uint)high << 32) | (uint)low);
+            value = (long)((ulong)value + (((ulong)(uint)high << 32) | (uint)low));
         }
         return value;
     }
@@ -444,7 +444,8 @@ internal static unsafe class WindowModule
         int* a = state;
         int* b = state + (width + lanes - 1) / lanes * lanes;
         int center = width + 1;
-        long* sums = stackalloc long[4];
+        // The sums are added modulo 2^64: before the entering member's own rank is in, they can pass a signed number.
+        ulong* sums = stackalloc ulong[4];
         bool held = false;
         for (int end = first_row; end < last_row; end++)
         {
@@ -467,7 +468,7 @@ internal static unsafe class WindowModule
             float old_y = held ? y[first - 1] : 0.0f;
             // The sums of the products ab, aa and bb, then the counts of the entering row: x in the low half, y in the high.
             for (int index = 0; index < 4; index++)
-                sums[index] = 0L;
+                sums[index] = 0UL;
             for (int place = lane; place < width; place += lanes)
             {
                 int back = slot - place;
@@ -481,8 +482,8 @@ internal static unsafe class WindowModule
                 {
                     rank_x = a[place] + mathblocks_window_rank_count(new_x, member_x) - mathblocks_window_rank_count(old_x, member_x);
                     rank_y = b[place] + mathblocks_window_rank_count(new_y, member_y) - mathblocks_window_rank_count(old_y, member_y);
-                    sums[3] += mathblocks_window_rank_count(member_x, new_x)
-                        + ((long)mathblocks_window_rank_count(member_y, new_y) << 32);
+                    sums[3] += (ulong)(mathblocks_window_rank_count(member_x, new_x)
+                        + ((long)mathblocks_window_rank_count(member_y, new_y) << 32));
                 }
                 else
                 {
@@ -496,12 +497,12 @@ internal static unsafe class WindowModule
                 b[place] = rank_y;
                 long centred_x = rank_x - center;
                 long centred_y = rank_y - center;
-                sums[0] += centred_x * centred_y;
-                sums[1] += centred_x * centred_x;
-                sums[2] += centred_y * centred_y;
+                sums[0] += (ulong)(centred_x * centred_y);
+                sums[1] += (ulong)(centred_x * centred_x);
+                sums[2] += (ulong)(centred_y * centred_y);
             }
             for (int index = 0; index < 4; index++)
-                sums[index] = mathblocks_window_warp_sum(sums[index], lanes);
+                sums[index] = (ulong)mathblocks_window_warp_sum((long)sums[index], lanes);
             if (lanes > 1)
                 Cuda.SyncWarp(0xFFFFFFFFu);
             if (lane == 0)
@@ -516,13 +517,13 @@ internal static unsafe class WindowModule
                     b[slot] = (int)(sums[3] >> 32) + 1;
                     long fresh_x = a[slot] - center;
                     long fresh_y = b[slot] - center;
-                    sums[0] += (fresh_x * fresh_y) - (stale_x * stale_y);
-                    sums[1] += (fresh_x * fresh_x) - (stale_x * stale_x);
-                    sums[2] += (fresh_y * fresh_y) - (stale_y * stale_y);
+                    sums[0] += (ulong)((fresh_x * fresh_y) - (stale_x * stale_y));
+                    sums[1] += (ulong)((fresh_x * fresh_x) - (stale_x * stale_x));
+                    sums[2] += (ulong)((fresh_y * fresh_y) - (stale_y * stale_y));
                 }
-                float covariance = (float)sums[0] * 0.25f / width;
-                float left_variance = (float)sums[1] * 0.25f / width;
-                float right_variance = (float)sums[2] * 0.25f / width;
+                float covariance = (float)(long)sums[0] * 0.25f / width;
+                float left_variance = (float)(long)sums[1] * 0.25f / width;
+                float right_variance = (float)(long)sums[2] * 0.25f / width;
                 float value = covariance / (mathblocks_square_root(left_variance) * mathblocks_square_root(right_variance));
                 bool computed = float.IsFinite(value);
                 if (sibling)
