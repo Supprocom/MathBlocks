@@ -303,6 +303,8 @@ public sealed class MathBlockReleasedCostTests(ITestOutputHelper output)
             var inputs = item.Inputs(rows);
             var old = released.Prepare(item.Identifier, inputs);
             var built = current.Prepare(item.Identifier, inputs);
+            // An invalid result may be found early, so its time says little: the table marks it.
+            var result = item.Operation.Evaluate(inputs).IsValid ? string.Empty : "\tinvalid result";
             _ = Time(old, 1);
             _ = Time(built, 1);
             var calls = 1;
@@ -325,7 +327,7 @@ public sealed class MathBlockReleasedCostTests(ITestOutputHelper output)
             var ratio = builtTimes[0] / oldTimes[0];
             var shown = item.Rows == 0 ? item.Name : $"{item.Name} rows={rows.ToString(CultureInfo.InvariantCulture)}";
             var line = string.Create(CultureInfo.InvariantCulture,
-                $"{item.Identifier}\t{shown} ({pass})\t{oldTimes[0]:F1}\t{builtTimes[0]:F1}\t{ratio:F3}");
+                $"{item.Identifier}\t{shown} ({pass})\t{oldTimes[0]:F1}\t{builtTimes[0]:F1}\t{ratio:F3}{result}");
             if (builtTimes[0] > oldTimes[0] * (1.0 + spread))
                 Slower.Add((item, ratio, string.Create(CultureInfo.InvariantCulture,
                     $"{item.Identifier} {shown}: {oldTimes[0]:F1} to {builtTimes[0]:F1} ns a call, {ratio:F2} times, spread {spread:P0}")));
