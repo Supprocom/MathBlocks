@@ -1,8 +1,8 @@
 # MathBlocks
 
 MathBlocks is a .NET 10 library for immutable, typed computation graphs with
-deterministic CoreCLR and CUDA execution. Its standard catalog contains 675
-versioned mathematical operations, and every operation can be exchanged
+deterministic CoreCLR and CUDA execution. Its standard catalog contains more than
+500 versioned mathematical operations, and every operation can be exchanged
 through both OpenMath 2.0 and Strict Content MathML 3.0.
 
 ## Install
@@ -42,8 +42,8 @@ Console.WriteLine(result["area"].AsScalar());
 
 `MathBlockOpenMath` preserves a complete typed program, while
 `MathBlockFormulaInterchange` projects one selected output as conventional
-OpenMath or Content MathML with an exact semantic annotation; all 675 standard
-operations have direct mappings.
+OpenMath or Content MathML with an exact semantic annotation; every standard
+operation has a direct mapping.
 
 ```csharp
 var mathMl = MathBlockFormulaInterchange.Export(

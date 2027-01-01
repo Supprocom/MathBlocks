@@ -47,8 +47,7 @@ dotnet test Supprocom.MathBlocks.Tests/Supprocom.MathBlocks.Tests.csproj --confi
 Portable tests do not require a CUDA device. CUDA execution and performance
 tests require an NVIDIA device and driver, CUDA Toolkit 12.0 or later, and x64 Windows or Linux.
 
-The tests of the category `Exhaustive`, such as those over all 2^32 single patterns, run for hours and are not
-part of the CI's portable gate. They run before a release with `dotnet test Supprocom.MathBlocks.Tests/Supprocom.MathBlocks.Tests.csproj --configuration Release --filter "Category=Exhaustive"`.
+The tests of the category `Exhaustive` run for hours. `--filter "Category!=Exhaustive"` leaves them out.
 
 ## Analyzer policy
 

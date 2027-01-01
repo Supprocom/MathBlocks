@@ -10,7 +10,7 @@ performance contracts.
 dispatch table, source fingerprint, and ABI fingerprint.
 
 `MathBlockCudaDeviceModule.Operations` contains one immutable public contract
-for each of the 675 standard operations. Each entry exposes its operation
+for each standard operation. Each entry exposes its operation
 identity, family, opcode, arity, rules, execution behavior, regression cases,
 and fingerprint.
 
@@ -191,10 +191,9 @@ fingerprint validation.
 
 Every standard operation has a sub-millisecond target on its contract shape, measured warm: the 95th percentile on CoreCLR, the median on CUDA. Your times depend on hardware, input shape and operating system.
 
-Rolling median and rolling quantile use exact order statistics without a
-semantic window limit. Each group of rows is sorted once, and a set of ranks
-follows the window over it, for every probability and width. Checked scratch
-arithmetic rejects an unrepresentable resource requirement before launch.
+Rolling median and rolling quantile are exact at every width. On the card,
+scratch memory limits the width: 16,986,086 at the default block size. A wider
+window is refused before launch.
 
 ## Runtime prerequisites
 

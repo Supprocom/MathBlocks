@@ -111,9 +111,6 @@ stream stands at its end, or past the limit that it exceeded.
 
 ## Import options
 
-`MathBlockOpenMathImportOptions.Default` preserves the 0.4.0 string
-acceptance boundary.
-
 `MaximumDocumentCharacters` defaults to 16,777,216
 (`MathBlockOpenMath.MaximumDocumentCharacters`). It can be raised to
 1,073,741,791, the longest .NET string.

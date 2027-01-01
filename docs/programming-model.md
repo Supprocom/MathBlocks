@@ -9,7 +9,7 @@ Each operation has a stable identifier and a positive version. The version
 binds operand rules, output rules, units, shapes, capacity, scratch
 requirements, validity behavior, and execution semantics.
 
-The standard catalog contains 675 operations. Every standard operation is tested on CoreCLR and on CUDA.
+Every standard operation is tested on CoreCLR and on CUDA.
 
 Unknown versions, unknown operation identifiers, incompatible input types, and
 invalid shapes fail before execution. A caller may combine compatible

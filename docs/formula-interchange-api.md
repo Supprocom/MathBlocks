@@ -131,7 +131,8 @@ The XML fragments below stand inside `<math>` (Content MathML) or `<OMOBJ>`
 <apply><factorial/><ci>x</ci></apply>
 ```
 
-`max` and `min` take scalar values. As `csymbol` or `OMS` symbols
+`max` and `min` take numbers, or two or more vectors of one length, which are
+compared element by element. As `csymbol` or `OMS` symbols
 (`minmax1`) they take one `set1:set` of the values, or one value. `root` is the
 square root: it takes no `degree`, or the degree 2. `log` without `logbase` is
 the logarithm to base 10; `logbase` can be 10, 2 or e. The symbol forms take
@@ -140,7 +141,7 @@ and the degree, `transc1:log` the base and the value. The remainder
 (`integer1:remainder`) has the sign of the dividend. The factorial is valid for
 the integers 0 to 34.
 
-Refused: the maximum or minimum of no values, of an empty set or of a vector;
+Refused: the maximum or minimum of no values, of an empty set or of a single vector;
 every other root degree, including the cube root; every other logarithm base,
 and a base that is not a number written in the formula or e.
 
@@ -239,12 +240,6 @@ vectors. Matrix-by-vector-on-left and division by a matrix are refused.
 - `selector` is 1-based; out-of-range indices produce an invalid result.
 - `vector`, `matrix`, and `matrixrow` construct values from constants and variables.
 - `piecewise` selects the first matching branch; without `otherwise`, no match is invalid. Standard operators in untaken branches are guarded against domain errors; mismatched vector lengths and explicitly named operations are still evaluated as written.
-
-### Vector and set extrema
-
-`max` and `min` accept scalars or two or more vectors (`minmax1` symbol form
-takes a `set1:set`). `max`/`min` of no values, an empty set, or a single vector
-are refused.
 
 ### Profile 3
 
