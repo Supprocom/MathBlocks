@@ -308,7 +308,7 @@ internal static class WindowCudaBlockCatalog
     }
 
     // Rows each thread evaluates. The order-statistic sources: a block's group over its threads. The window-accurate
-    // sources: a stretch of the width, at least ShortestRun (256 without a plan-time width). Distance correlation: the longest run of rows
+    // sources: a stretch of the width, at least ShortestStretch (256 without a plan-time width). Distance correlation: the longest run of rows
     // of one window, over the threads that share it (Spearman correlation likewise). The Theil-Sen slope: a run of twice the width (at least 32 rows), which
     // keeps building its first window below half of the work. The other sources evaluate one row per thread. The
     // block size changes only the speed: every row's bits are those of the sequential pass.
@@ -333,7 +333,7 @@ internal static class WindowCudaBlockCatalog
         {
             if (width is not { } accurateWidth)
                 return 256;
-            return Math.Max(ShortestRun, accurateWidth);
+            return Math.Max(ShortestStretch, accurateWidth);
         }
         if (source is TheilSenSlope)
             return width is { } slopeWidth ? Math.Max(ShortestRun, 2 * slopeWidth) : UnplannedRun;
@@ -354,6 +354,11 @@ internal static class WindowCudaBlockCatalog
     // UGG override: UGG7001
     // Why: a run shorter than this leaves most of a batch of 32 rows empty; it changes speed and no result bit.
     private const long ShortestRun = 32;
+
+    // UGG override: UGG7001
+    // Why: the fewest rows of a stretch of a window-accurate source, so that a short width spends a small part of the work on
+    // the first window; it changes speed and no result bit.
+    private const long ShortestStretch = 32;
 
     // UGG override: UGG7001
     // Why: a run of at least width / 2 rows keeps building its first window from all pairs a bounded part of the work; it
@@ -380,7 +385,7 @@ internal static class WindowCudaBlockCatalog
     // The rows per thread of a launch over rows rows. A short series takes short runs, so that more windows work at once; a
     // long one takes long runs, up to RowsPerThread, because a run of distance correlation or of the Theil-Sen slope first
     // builds its window from all pairs. A stretch of a window-accurate source first adds the width - 1 values before it: it
-    // has from an eighth of the width, at least ShortestRun, up to the width.
+    // has from an eighth of the width, at least ShortestStretch, up to the width.
     internal static long PlannedRowsPerThread(int source, long? width, long rows, int blockSize)
     {
         if (width is not { } planned || planned <= 0)
@@ -389,7 +394,7 @@ internal static class WindowCudaBlockCatalog
         {
             // UGG override: UGG7001
             // Why: an eighth of the width as the fewest rows bounds the work of the first window; it changes speed and no result bit.
-            var fewest = Math.Max(ShortestRun, planned / 8);
+            var fewest = Math.Max(ShortestStretch, planned / 8);
             return SharedRows(rows, fewest, Math.Max(fewest, planned));
         }
         if (source is TheilSenSlope)
