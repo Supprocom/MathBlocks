@@ -253,11 +253,11 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
             .Where(operation => operation.Identifier.StartsWith("window", StringComparison.Ordinal))
             .OrderBy(operation => operation.Identifier, StringComparer.Ordinal)
             .ToArray();
-        return Restrict(all, filter);
+        return Restrict(all, operation => operation.Identifier, filter);
     }
 
     // The part of a run that MATHBLOCKS_BAR_FILTER names.
-    internal static MathBlockOperation[] Restrict(MathBlockOperation[] all, string? filter)
+    internal static T[] Restrict<T>(T[] all, Func<T, string> identifier, string? filter)
     {
         if (string.IsNullOrEmpty(filter))
             return all;
@@ -270,7 +270,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         }
 
         return [.. all.Where(operation => filter.Split(',')
-            .Any(text => operation.Identifier.Contains(text, StringComparison.Ordinal)))];
+            .Any(text => identifier(operation).Contains(text, StringComparison.Ordinal)))];
     }
 
     private void Report(
