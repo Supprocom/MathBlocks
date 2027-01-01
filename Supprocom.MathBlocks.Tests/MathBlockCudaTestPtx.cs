@@ -18,6 +18,7 @@ internal static class MathBlockCudaTestPtx
     private const string DefaultDirectoryName = "mathblocks-test-cuda-cache";
     private const int ComputeCapabilityMajorAttribute = 75;
     private const int ComputeCapabilityMinorAttribute = 76;
+    private const string UnitSeparator = "#ifndef CSHARP2CUDA_INTEGER_SEMANTICS_0_1";
 
     private static readonly string[] RunnerEntryPoints =
     [
@@ -52,8 +53,6 @@ internal static class MathBlockCudaTestPtx
         Compile(consumerSource, sourceName, MathBlockDomainOptions.Default, fusedMultiplyAdd: false);
 
     /// <summary>Gets the compiled device binary (CUBIN when supported, otherwise PTX) for the given domain options and contraction setting. Needs a device.</summary>
-    private const string UnitSeparator = "#ifndef CSHARP2CUDA_INTEGER_SEMANTICS_0_1";
-
     internal static byte[] Compile(
         string consumerSource,
         string sourceName,

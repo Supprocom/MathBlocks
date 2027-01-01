@@ -22,7 +22,7 @@ internal static class MathBlockElementwiseTestSupport
         8388607.5f, 1e25f, -1e25f, float.MaxValue, -float.MaxValue
     ];
 
-    // The 41 sources of design section 5, in catalog order.
+    // The 41 elementwise sources, in catalog order.
     public static readonly string[] SourceIdentifiers =
     [
         "combinatorics.ballot-count", "combinatorics.binomial-coefficient", "combinatorics.factorial",

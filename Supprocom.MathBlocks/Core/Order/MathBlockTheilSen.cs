@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 // The Theil-Sen slope of trailing windows, the one route of CoreCLR and the device (window.statistics.theil-sen-slope and its
-// masked forms): the median of the pair slopes (y[j] - y[i]) / (x[j] - x[i]) with x[j] != x[i] over pairs at eight fixed
+// validity form): the median of the pair slopes (y[j] - y[i]) / (x[j] - x[i]) with x[j] != x[i] over pairs at eight fixed
 // distances across the window (all distances for widths up to nine, so those widths are exact). Zeros are held as +0, so the
 // median depends only on the numeric values.
 // A window that moves by one row gains one pair and loses one at each distance, so the slopes are not collected again: a

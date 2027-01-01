@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Verifies <c>sequence.prefix-difference-over-offsets@1</c> and its validity sibling against the contract of the design.</summary>
+/// <summary>Verifies <c>sequence.prefix-difference-over-offsets@1</c> and its validity sibling against their contract.</summary>
 public sealed class MathBlockPrefixDifferenceTests
 {
     private static (float[] Values, bool[] Valid) Run(MathBlockValue[] formInputs)

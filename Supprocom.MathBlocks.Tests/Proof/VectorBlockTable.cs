@@ -4,8 +4,8 @@ using System.Text;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// Measures the vector-block table the one way the test and the 0.6.1 baseline console share: the same calls, the same input classes and spoof columns, the same row counts and the same
-/// timing method. The file has no test-framework dependency; the console links it unchanged.
+/// Measures the vector-block table one way: the same calls, the same input classes and spoof columns, the same row counts and the same
+/// timing method. The file has no test-framework dependency.
 /// </summary>
 internal static class VectorBlockTable
 {

@@ -20,7 +20,7 @@ internal static class MathBlockWindowTestSupport
             .GetMethod("EvaluateResolvedValid", BindingFlags.NonPublic | BindingFlags.Instance, [typeof(IReadOnlyList<MathBlockValue>), typeof(MathBlockType)])!
             .CreateDelegate<Func<MathBlockOperation, IReadOnlyList<MathBlockValue>, MathBlockType, MathBlockValue>>();
 
-    // The 53 sources of design section 2 (D5), in design order.
+    // The 53 window sources, in a fixed order.
     public static readonly string[] SourceIdentifiers =
     [
         "statistics.autocorrelation", "statistics.central-moment", "statistics.distance-correlation",

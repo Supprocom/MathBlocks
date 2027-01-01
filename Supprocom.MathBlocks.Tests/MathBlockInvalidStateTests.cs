@@ -77,7 +77,7 @@ public sealed class MathBlockInvalidStateTests
                 [Vector(-3.38e38f, 0f), Vector(5f, -3f), Vector(3.38e38f), Scalar(0f)]),
 
             // The remaining overflow victims: a crossing overflow, a NaN cross product, a slope's overflowing difference, and a trace
-            // beyond ln(DBL_MAX) + ln(n) / 2 (the scaling and squaring of dense#596 collapsed to valid zeros without a non-finite value).
+            // beyond ln(DBL_MAX) + ln(n) / 2 (there the scaling and squaring can collapse to valid zeros without a non-finite value).
             ["geometry.contains-point/crossing-overflow"] = ("geometry.contains-point@1", () =>
                 [Points((-1e25f, -1e25f), (1e25f, -1e25f), (1e25f, 1e25f)), Points((8.18e24f, 7.5e24f))]),
             ["geometry.convex-hull/nan-cross-product"] = ("geometry.convex-hull@1", () =>

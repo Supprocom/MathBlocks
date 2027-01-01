@@ -3,8 +3,8 @@ using System.Numerics;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// The test-only high-precision reference (exp and log here; the circular, hyperbolic, power and special functions in the partial files): 384-bit fixed point
-/// (the brief asks for at least 200), argument reduction by ln 2 and 65-point dyadic tables, Taylor series for exp and the atanh series for ln. Results are
+/// The test-only high-precision reference (exp and log here; the circular, hyperbolic, power and special functions in the partial files): 384-bit fixed point,
+/// argument reduction by ln 2 and 65-point dyadic tables, Taylor series for exp and the atanh series for ln. Results are
 /// exact to about 2^-375 of an absolute error (and relative for the tiny-argument expm1 and log1p, which use their own series), far below any double ulp.
 /// </summary>
 internal static partial class HighPrecisionReference

@@ -6,9 +6,9 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
 /// The defects of 0.7.1's device route that the 0.7.2 correctness patch fixes, one Fact each, every one comparing the device (MathBlocksCUDAProgram, the graph route) with CoreCLR.
-/// D3: vector.linspace with count 1 gives the start value. D4: vector.normalize-l1 and vector.normalize-l2 of a 0-row vector give a valid empty vector. D5: a row that is NaN, +infinity or -infinity in a
+/// vector.linspace with count 1 gives the start value. vector.normalize-l1 and vector.normalize-l2 of a 0-row vector give a valid empty vector. A row that is NaN, +infinity or -infinity in a
 /// valid operand slot (or a scalar that is not finite in a valid scalar slot) makes the result invalid. A CoreCLR vector holds only finite rows, so the graph route cannot make that state; a consumer's
-/// own kernel can, by writing raw rows into slots before it calls mathblocks_operation_dispatch. D5 is proven on raw valid slots through the one-block device harness (VectorBlockRun), and the expected
+/// own kernel can, by writing raw rows into slots before it calls mathblocks_operation_dispatch. That case is proven on raw valid slots through the one-block device harness (VectorBlockRun), and the expected
 /// result is CoreCLR's with that operand invalid.
 /// </summary>
 [Collection("CudaCard")]
@@ -27,7 +27,7 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
     private static readonly string[] AppendAndPrepend = ["vector.append@1", "vector.prepend@1"];
     private static readonly float[] BadValues = [float.NaN, float.PositiveInfinity, float.NegativeInfinity];
 
-    /// <summary>D3: vector.linspace with count 1 returns the start value, as CoreCLR does.</summary>
+    /// <summary>vector.linspace with count 1 returns the start value, as CoreCLR does.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     public void D3LinspaceOfOneElementIsTheStartValueOnTheDevice()
@@ -50,17 +50,17 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
         ProofBar.Fail("D3 linspace of one element", failures);
     }
 
-    /// <summary>D4: vector.normalize-l1 of a 0-row vector is a valid empty vector, as on CoreCLR.</summary>
+    /// <summary>vector.normalize-l1 of a 0-row vector is a valid empty vector, as on CoreCLR.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     public void D4NormalizeL1OfAnEmptyVectorIsAValidEmptyVectorOnTheDevice() => CheckEmptyNormalize("vector.normalize-l1@1");
 
-    /// <summary>D4: vector.normalize-l2 of a 0-row vector is a valid empty vector, as on CoreCLR.</summary>
+    /// <summary>vector.normalize-l2 of a 0-row vector is a valid empty vector, as on CoreCLR.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     public void D4NormalizeL2OfAnEmptyVectorIsAValidEmptyVectorOnTheDevice() => CheckEmptyNormalize("vector.normalize-l2@1");
 
-    /// <summary>D5: a row that is NaN, +infinity or -infinity in a valid vector operand slot makes the result invalid, as the invalid operand does on CoreCLR.</summary>
+    /// <summary>A row that is NaN, +infinity or -infinity in a valid vector operand slot makes the result invalid, as the invalid operand does on CoreCLR.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     public void D5ANonFiniteRowInAValidOperandSlotMakesTheResultInvalidOnTheDevice()
@@ -75,7 +75,7 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
         FailD5("D5 non-finite row in a valid operand slot", failures);
     }
 
-    /// <summary>D5: append and prepend with a NaN, +infinity or -infinity scalar in a valid slot give an invalid result.</summary>
+    /// <summary>append and prepend with a NaN, +infinity or -infinity scalar in a valid slot give an invalid result.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     public void D5ANonFiniteScalarInAValidSlotMakesAppendAndPrependInvalidOnTheDevice()
@@ -91,7 +91,7 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// D5 edge cases of the operations whose device check is on the result only: add, subtract, multiply, add-scalar and scale. A non-finite operand always gives a non-finite result in IEEE arithmetic
+    /// Edge cases of the operations whose device check is on the result only: add, subtract, multiply, add-scalar and scale. A non-finite operand always gives a non-finite result in IEEE arithmetic
     /// (inf - inf, inf + (-inf), inf * 0 and -inf + inf are NaN; inf with anything else stays infinite), so the result check alone makes every such input invalid, as the invalid operand does on CoreCLR. Each
     /// case is run at rows 0, 64 and 128 on raw valid slots and must be invalid on both routes. vector.divide is deliberately not in the list: it keeps its operand checks, because x / inf is 0 and finite.
     /// </summary>

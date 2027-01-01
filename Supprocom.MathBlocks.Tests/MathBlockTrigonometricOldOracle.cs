@@ -1,9 +1,9 @@
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// The sine and cosine of 0.8.0-local.2, kept as a test-only oracle: the reduction by octants with the three-part quarter of pi, which is exact
+/// The sine and cosine by the earlier reduction, kept as a test-only oracle: the reduction by octants with the three-part quarter of pi, which is exact
 /// only while the octant count is below about 2^13 and loses every digit well before 1e9. Inside that range the new reduction by quarter turns
-/// is compared with it. The hyperbolic tangent of the same version is here too.
+/// is compared with it. The earlier hyperbolic tangent is here too.
 /// </summary>
 internal static class MathBlockTrigonometricOldOracle
 {

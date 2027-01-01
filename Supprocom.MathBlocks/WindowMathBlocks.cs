@@ -169,7 +169,7 @@ internal static class WindowMathBlocks
         return result;
     }
 
-    // The lifted forms the window batch accepts: the six that had a kernel in 0.7.1 (7775f2d CreateKernel). The kernels
+    // The lifted forms the window batch accepts: the six that had a kernel in 0.7.1. The kernels
     // added in 0.7.2 do not make their forms batch-eligible, so the batch's contract is unchanged. The window-accurate
     // forms are accepted by their kernel type.
     private static readonly HashSet<string> BatchLiftedSources = new(StringComparer.Ordinal)

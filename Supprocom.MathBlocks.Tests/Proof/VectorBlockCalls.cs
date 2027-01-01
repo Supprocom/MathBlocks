@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Supprocom.MathBlocks.Tests.Proof;
 
-/// <summary>The calls of the proof, their input arrays and the row counts. The file has no test-framework dependency; the 0.6.1 baseline console links it.</summary>
+/// <summary>The calls of the proof, their input arrays and the row counts. The file has no test-framework dependency.</summary>
 internal static class VectorBlockCalls
 {
     /// <summary>The window form of standardize.</summary>
@@ -36,7 +36,7 @@ internal static class VectorBlockCalls
     // The tuples of the two vector.scale grammar entries (ResearchGrammarCatalog): 0.5, 2 and 10 (positive), -1 and -2 (negative).
     internal static readonly float[] Factors = [0.5f, 2f, 10f, -1f, -2f];
 
-    /// <summary>Builds every call of the proof; the lifted routes are left out for the 0.6.1 baseline, which has no elementwise twins.</summary>
+    /// <summary>Builds every call of the proof; the lifted routes are left out unless asked for.</summary>
     internal static List<VectorBlockCall> All(bool includeLifted)
     {
         var calls = new List<VectorBlockCall>();

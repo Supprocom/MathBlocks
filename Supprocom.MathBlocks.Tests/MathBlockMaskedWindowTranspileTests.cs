@@ -8,25 +8,11 @@ public sealed class MathBlockMaskedWindowTranspileTests
 {
     private const string Architecture = "compute_86";
 
-    private static string FindCoreSource()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            var candidate = Path.Combine(directory.FullName, "Supprocom.MathBlocks", "Core", "Masked", "MathBlockMaskedWindow.cs");
-            if (File.Exists(candidate))
-                return candidate;
-            directory = directory.Parent;
-        }
-
-        throw new FileNotFoundException("MathBlockMaskedWindow.cs was not found above the test binaries.");
-    }
-
     // The production file has no transpiler attributes (the generator transpiles it next to SequencePathModule.cs, which carries
     // them); the test adds a class attribute and a device attribute on every method, so the file itself stays free of the package.
     private static string PrepareSource()
     {
-        var source = File.ReadAllText(FindCoreSource());
+        var source = File.ReadAllText(Path.Combine(RepositoryRoot.Find(), "Supprocom.MathBlocks", "Core", "Masked", "MathBlockMaskedWindow.cs"));
         source = source.Replace("namespace Supprocom.MathBlocks;", "using System;\nusing Supprocom.CSharp2CUDA;\n", StringComparison.Ordinal);
         source = source.Replace("internal static unsafe class MathBlockMaskedWindow", "[TranspileToCUDA]\ninternal static unsafe class MathBlockMaskedWindow", StringComparison.Ordinal);
         var builder = new StringBuilder();
@@ -42,6 +28,7 @@ public sealed class MathBlockMaskedWindowTranspileTests
 
     /// <summary>Verifies the core transpiles and the transpiled source compiles to PTX without a device.</summary>
     [Fact]
+    [Trait("Category", "PtxAllowList")]
     public void CoreTranspilesAndCompilesWithNvrtc()
     {
         var directory = Path.Combine(Path.GetTempPath(), "masked-window-" + Guid.NewGuid().ToString("N"));

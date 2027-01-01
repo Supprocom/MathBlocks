@@ -10,7 +10,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// <param name="parameter">The parameter label.</param>
 /// <param name="width">The size of the parameter that the cost may grow with.</param>
 /// <param name="nanosecondsPerRow">The measured median time per row.</param>
-/// <param name="referenceNanosecondsPerRow">The time per row of the reference: the main-era operation, or the inline baseline.</param>
+/// <param name="referenceNanosecondsPerRow">The time per row of the reference: the existing operation, or the inline baseline.</param>
 /// <param name="secondReferenceNanosecondsPerRow">The time per row of a second reference, or zero when there is none.</param>
 internal sealed class ProofCell(
     string operation,
