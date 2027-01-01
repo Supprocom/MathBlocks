@@ -8,9 +8,14 @@ public static partial class MathBlockPath
     {
         ArgumentNullException.ThrowIfNull(path);
         var result = new float[path.Columns];
-        // A path without points does not move: its signature is zero.
-        for (var column = 0; path.Rows > 0 && column < path.Columns; column++)
-            result[column] = path[path.Rows - 1, column] - path[0, column];
+        SignatureLevelOneSpan(path, result);
         return result;
+    }
+
+    internal static void SignatureLevelOneSpan(MathBlockMatrix path, Span<float> output)
+    {
+        // A path without points does not move: its signature is zero.
+        for (var column = 0; column < path.Columns; column++)
+            output[column] = path.Rows > 0 ? path[path.Rows - 1, column] - path[0, column] : 0f;
     }
 }

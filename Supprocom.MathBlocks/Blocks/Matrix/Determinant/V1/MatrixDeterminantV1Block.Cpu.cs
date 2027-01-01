@@ -7,15 +7,22 @@ public static partial class MathBlockLinearAlgebra
     public static float Determinant(MathBlockMatrix matrix)
     {
         ArgumentNullException.ThrowIfNull(matrix);
-        var values = matrix.ToArray();
-        var size = matrix.Rows;
+        return DeterminantInPlace(matrix.ToArray(), matrix.Rows);
+    }
+
+    // Gaussian elimination with partial pivoting; the values are overwritten.
+    internal static float DeterminantInPlace(Span<float> values, int size)
+    {
         var determinant = 1f;
         for (var pivot = 0; pivot < size; pivot++)
         {
             var pivotRow = pivot;
             for (var row = pivot + 1; row < size; row++)
+            {
                 if (Math.Abs(values[row * size + pivot]) > Math.Abs(values[pivotRow * size + pivot]))
                     pivotRow = row;
+            }
+
             if (values[pivotRow * size + pivot] == 0f)
                 return 0f;
             if (pivotRow != pivot)

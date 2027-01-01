@@ -7,11 +7,16 @@ public static partial class MathBlockAdvanced
     public static float[] IsotonicRegression(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        var means = new float[values.Count];
-        var weights = new int[values.Count];
-        var starts = new int[values.Count];
+        var count = values.Count;
+        var result = new float[count];
+        IsotonicRegressionSpan(MathBlockSpans.AsSpan(values), new float[count], new int[count], new int[count], result);
+        return result;
+    }
+
+    internal static void IsotonicRegressionSpan(ReadOnlySpan<float> values, Span<float> means, Span<int> weights, Span<int> starts, Span<float> output)
+    {
         var blockCount = 0;
-        for (var index = 0; index < values.Count; index++)
+        for (var index = 0; index < values.Length; index++)
         {
             means[blockCount] = values[index];
             weights[blockCount] = 1;
@@ -26,14 +31,11 @@ public static partial class MathBlockAdvanced
             }
         }
 
-        var result = new float[values.Count];
         for (var block = 0; block < blockCount; block++)
         {
-            var end = block < blockCount - MathBlockSampleSizes.Single ? starts[block + 1] : values.Count;
-            for (var index = starts[block]; index < end; index++)
-                result[index] = means[block];
+            // Every block before the last ends where the next block starts; the last block ends with the values.
+            var end = block < blockCount - MathBlockSampleSizes.Single ? starts[block + 1] : values.Length;
+            output[starts[block]..end].Fill(means[block]);
         }
-
-        return result;
     }
 }

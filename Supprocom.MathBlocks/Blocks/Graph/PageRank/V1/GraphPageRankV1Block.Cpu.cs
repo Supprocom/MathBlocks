@@ -6,27 +6,35 @@ public static partial class MathBlockGraphMath
     public static float[] PageRank(MathBlockGraph graph, float damping, int iterations)
     {
         ArgumentNullException.ThrowIfNull(graph);
-        var rank = MathBlockCollectionPrimitives.Repeat(1f / graph.VertexCount, graph.VertexCount);
-        var outgoing = new float[graph.VertexCount];
+        var rank = new float[graph.VertexCount];
+        PageRankSpan(graph, damping, iterations, rank, new float[graph.VertexCount], new float[graph.VertexCount]);
+        return rank;
+    }
+
+    internal static void PageRankSpan(MathBlockGraph graph, float damping, int iterations, Span<float> rank, Span<float> next, Span<float> outgoing)
+    {
+        var count = graph.VertexCount;
+        rank.Fill(1f / count);
+        outgoing.Clear();
         foreach (var edge in graph)
             outgoing[edge.From] += edge.Weight;
+        var baseShare = (1f - damping) / count;
         for (var iteration = 0; iteration < iterations; iteration++)
         {
-            var next = MathBlockCollectionPrimitives.Repeat(
-                (1f - damping) / graph.VertexCount,
-                graph.VertexCount);
+            next.Fill(baseShare);
             var dangling = 0f;
-            for (var vertex = 0; vertex < graph.VertexCount; vertex++)
+            for (var vertex = 0; vertex < count; vertex++)
+            {
                 if (outgoing[vertex] == 0f)
                     dangling += rank[vertex];
-            var danglingShare = damping * dangling / graph.VertexCount;
-            for (var vertex = 0; vertex < graph.VertexCount; vertex++)
+            }
+
+            var danglingShare = damping * dangling / count;
+            for (var vertex = 0; vertex < count; vertex++)
                 next[vertex] += danglingShare;
             foreach (var edge in graph)
                 next[edge.To] += damping * rank[edge.From] * edge.Weight / outgoing[edge.From];
-            rank = next;
+            next.CopyTo(rank);
         }
-
-        return rank;
     }
 }

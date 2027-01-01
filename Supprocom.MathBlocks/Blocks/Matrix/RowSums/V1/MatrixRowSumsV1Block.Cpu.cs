@@ -8,9 +8,18 @@ public static partial class MathBlockStructure
     {
         ArgumentNullException.ThrowIfNull(matrix);
         var result = new float[matrix.Rows];
-        for (var row = 0; row < matrix.Rows; row++)
-            for (var column = 0; column < matrix.Columns; column++)
-                result[row] += matrix[row, column];
+        RowSumsSpan(matrix, result);
         return result;
+    }
+
+    internal static void RowSumsSpan(MathBlockMatrix matrix, Span<float> output)
+    {
+        for (var row = 0; row < matrix.Rows; row++)
+        {
+            var sum = 0f;
+            for (var column = 0; column < matrix.Columns; column++)
+                sum += matrix[row, column];
+            output[row] = sum;
+        }
     }
 }

@@ -7,12 +7,17 @@ public static partial class MathBlockGraphMath
     {
         ArgumentNullException.ThrowIfNull(graph);
         var result = new float[graph.VertexCount];
+        DegreeSpan(graph, result);
+        return result;
+    }
+
+    internal static void DegreeSpan(MathBlockGraph graph, Span<float> output)
+    {
+        output.Clear();
         foreach (var edge in graph)
         {
-            result[edge.From]++;
-            result[edge.To]++;
+            output[edge.From]++;
+            output[edge.To]++;
         }
-
-        return result;
     }
 }

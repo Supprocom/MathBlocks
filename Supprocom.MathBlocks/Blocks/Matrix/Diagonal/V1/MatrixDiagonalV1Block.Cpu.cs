@@ -7,10 +7,14 @@ public static partial class MathBlockStructure
     public static float[] Diagonal(MathBlockMatrix matrix)
     {
         ArgumentNullException.ThrowIfNull(matrix);
-        var length = Math.Min(matrix.Rows, matrix.Columns);
-        var result = new float[length];
-        for (var index = 0; index < length; index++)
-            result[index] = matrix[index, index];
+        var result = new float[Math.Min(matrix.Rows, matrix.Columns)];
+        DiagonalSpan(matrix, result);
         return result;
+    }
+
+    internal static void DiagonalSpan(MathBlockMatrix matrix, Span<float> output)
+    {
+        for (var index = 0; index < output.Length; index++)
+            output[index] = matrix[index, index];
     }
 }

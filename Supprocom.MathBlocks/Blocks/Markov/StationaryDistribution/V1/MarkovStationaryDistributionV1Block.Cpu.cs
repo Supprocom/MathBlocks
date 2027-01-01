@@ -7,18 +7,25 @@ public static partial class MathBlockAdvanced
     public static float[] StationaryDistribution(MathBlockMatrix transition, int iterations)
     {
         ArgumentNullException.ThrowIfNull(transition);
-        var distribution = MathBlockCollectionPrimitives.Repeat(
-            1f / transition.Rows,
-            transition.Rows);
+        var distribution = new float[transition.Rows];
+        StationaryDistributionSpan(transition, iterations, distribution, new float[transition.Rows]);
+        return distribution;
+    }
+
+    internal static void StationaryDistributionSpan(MathBlockMatrix transition, int iterations, Span<float> distribution, Span<float> next)
+    {
+        distribution.Fill(1f / transition.Rows);
         for (var iteration = 0; iteration < iterations; iteration++)
         {
-            var next = new float[transition.Rows];
+            next.Clear();
             for (var row = 0; row < transition.Rows; row++)
+            {
+                var current = distribution[row];
                 for (var column = 0; column < transition.Columns; column++)
-                    next[column] += distribution[row] * transition[row, column];
-            distribution = next;
-        }
+                    next[column] += current * transition[row, column];
+            }
 
-        return distribution;
+            next.CopyTo(distribution);
+        }
     }
 }

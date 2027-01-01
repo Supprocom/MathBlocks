@@ -9,38 +9,43 @@ public static partial class MathBlockTransport
         MathBlockGuard.RequireNotTall(cost, nameof(cost));
         var size = cost.Rows;
         var stateCount = 1 << size;
-        var values = MathBlockCollectionPrimitives.Repeat(Math.PositiveInfinity, stateCount);
-        var previousMask = new int[stateCount];
-        var chosenColumn = new int[stateCount];
+        var result = new float[size];
+        MinimumAssignmentSpan(cost, new float[stateCount], new int[stateCount], new int[stateCount], result);
+        return result;
+    }
+
+    internal static void MinimumAssignmentSpan(MathBlockMatrix cost, Span<float> values, Span<int> previousMask, Span<int> chosenColumn, Span<float> output)
+    {
+        var size = cost.Rows;
+        var stateCount = values.Length;
+        values.Fill(Math.PositiveInfinity);
+        previousMask.Clear();
+        chosenColumn.Clear();
         values[0] = 0f;
         for (var mask = 0; mask < stateCount; mask++)
         {
             var row = Math.PopulationCount((uint)mask);
-            if (row < size && Math.IsFinite(values[mask]))
+            if (row >= size || !Math.IsFinite(values[mask]))
+                continue;
+            for (var column = 0; column < size; column++)
             {
-                for (var column = 0; column < size; column++)
-                {
-                    if ((mask & (1 << column)) != 0)
-                        continue;
-                    var next = mask | (1 << column);
-                    var candidate = values[mask] + cost[row, column];
-                    if (candidate >= values[next])
-                        continue;
-                    values[next] = candidate;
-                    previousMask[next] = mask;
-                    chosenColumn[next] = column;
-                }
+                if ((mask & (1 << column)) != 0)
+                    continue;
+                var next = mask | (1 << column);
+                var candidate = values[mask] + cost[row, column];
+                if (candidate >= values[next])
+                    continue;
+                values[next] = candidate;
+                previousMask[next] = mask;
+                chosenColumn[next] = column;
             }
         }
 
-        var result = new float[size];
         var current = stateCount - 1;
         for (var row = size - 1; row >= 0; row--)
         {
-            result[row] = chosenColumn[current];
+            output[row] = chosenColumn[current];
             current = previousMask[current];
         }
-
-        return result;
     }
 }

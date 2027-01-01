@@ -65,10 +65,6 @@ internal static partial class MathBlockSpanKernels
     // The kind tags that pick a variant of one evaluator.
     private const int SumOverOffsetsKind = 1, RealPartKind = 1;
 
-    // UGG override: UGG7001
-    // Why: the radix-2 transforms combine two halves at every level.
-    private const int MergeFactor = 2;
-
     private static SpanEvaluator? CreateSeries(string identity) => identity switch
     {
         "boolean-vector.true-indices@1" => BooleanTrueIndices(),
@@ -706,25 +702,10 @@ internal static partial class MathBlockSpanKernels
             var matrix = inputs[0].AsMatrix();
             var count = rows ? matrix.Rows : matrix.Columns;
             var slice = context.Output(output, count);
-            slice.Clear();
             if (rows)
-            {
-                for (var r = 0; r < matrix.Rows; r++)
-                {
-                    var sum = 0f;
-                    for (var c = 0; c < matrix.Columns; c++)
-                        sum += matrix[r, c];
-                    slice[r] = sum;
-                }
-            }
+                MathBlockStructure.RowSumsSpan(matrix, slice);
             else
-            {
-                for (var r = 0; r < matrix.Rows; r++)
-                {
-                    for (var c = 0; c < matrix.Columns; c++)
-                        slice[c] += matrix[r, c];
-                }
-            }
+                MathBlockStructure.ColumnSumsSpan(matrix, slice);
 
             return Result(MathBlockSimd.AllFinite(slice), count, context);
         };
@@ -735,8 +716,7 @@ internal static partial class MathBlockSpanKernels
             var matrix = inputs[0].AsMatrix();
             var rows = Math.Min(matrix.Rows, matrix.Columns);
             var slice = context.Output(output, rows);
-            for (var index = 0; index < rows; index++)
-                slice[index] = matrix[index, index];
+            MathBlockStructure.DiagonalSpan(matrix, slice);
             return Result(true, rows, context);
         };
 
@@ -797,31 +777,8 @@ internal static partial class MathBlockSpanKernels
             augmented[row * stride + size] = right[row];
         }
 
-        for (var pivot = 0; pivot < size; pivot++)
-        {
-            var pivotRow = pivot;
-            for (var row = pivot + 1; row < size; row++)
-            {
-                if (Math.Abs(augmented[row * stride + pivot]) > Math.Abs(augmented[pivotRow * stride + pivot]))
-                    pivotRow = row;
-            }
-
-            if (augmented[pivotRow * stride + pivot] == 0f)
-                return false;
-            if (pivotRow != pivot)
-                SwapRows(augmented, stride, pivot, pivotRow);
-            var diagonal = augmented[pivot * stride + pivot];
-            for (var column = pivot; column <= size; column++)
-                augmented[pivot * stride + column] /= diagonal;
-            for (var row = 0; row < size; row++)
-            {
-                if (row == pivot)
-                    continue;
-                var scale = augmented[row * stride + pivot];
-                for (var column = pivot; column <= size; column++)
-                    augmented[row * stride + column] -= scale * augmented[pivot * stride + column];
-            }
-        }
+        if (!MathBlockLinearAlgebra.TryEliminate(augmented, size))
+            return false;
 
         for (var row = 0; row < size; row++)
         {
@@ -832,50 +789,6 @@ internal static partial class MathBlockSpanKernels
         }
 
         return true;
-    }
-
-    private static void SwapRows(Span<float> values, int columns, int left, int right)
-    {
-        if (left == right)
-            return;
-        for (var column = 0; column < columns; column++)
-        {
-            (values[left * columns + column], values[right * columns + column]) =
-                (values[right * columns + column], values[left * columns + column]);
-        }
-    }
-
-    private static float DeterminantInPlace(Span<float> values, int size)
-    {
-        var determinant = 1f;
-        for (var pivot = 0; pivot < size; pivot++)
-        {
-            var pivotRow = pivot;
-            for (var row = pivot + 1; row < size; row++)
-            {
-                if (Math.Abs(values[row * size + pivot]) > Math.Abs(values[pivotRow * size + pivot]))
-                    pivotRow = row;
-            }
-
-            if (values[pivotRow * size + pivot] == 0f)
-                return 0f;
-            if (pivotRow != pivot)
-            {
-                SwapRows(values, size, pivot, pivotRow);
-                determinant = -determinant;
-            }
-
-            var diagonal = values[pivot * size + pivot];
-            determinant *= diagonal;
-            for (var row = pivot + 1; row < size; row++)
-            {
-                var scale = values[row * size + pivot] / diagonal;
-                for (var column = pivot + 1; column < size; column++)
-                    values[row * size + column] -= scale * values[pivot * size + column];
-            }
-        }
-
-        return determinant;
     }
 
     private static SpanEvaluator MatrixSymmetricEigenvalues() =>
@@ -898,7 +811,7 @@ internal static partial class MathBlockSpanKernels
             }
 
             var budget = (long)domainOptions.JacobiRotationMultiplier * size * size;
-            if (!RunJacobi(values, size, budget))
+            if (!MathBlockLinearAlgebra.RunJacobi(values, size, budget))
             {
                 context.RecordNonConvergence();
                 if (domainOptions.JacobiNonConvergence == MathBlockNonConvergencePolicy.Invalid)
@@ -921,54 +834,6 @@ internal static partial class MathBlockSpanKernels
             eigs.CopyTo(context.Output(output, size));
             return Result(true, size, context);
         };
-
-    private static bool RunJacobi(Span<float> values, int size, long budget)
-    {
-        for (var iteration = 0L; ; iteration++)
-        {
-            var pivotRow = 0;
-            var pivotColumn = 0;
-            var largest = 0f;
-            for (var row = 0; row < size; row++)
-            {
-                for (var column = row + 1; column < size; column++)
-                {
-                    var magnitude = Math.Abs(values[row * size + column]);
-                    if (magnitude <= largest)
-                        continue;
-                    largest = magnitude;
-                    pivotRow = row;
-                    pivotColumn = column;
-                }
-            }
-
-            if (largest == 0f)
-                return true;
-            if (iteration >= budget)
-                return false;
-            var angle = 0.5f * MathBlockScalar.ArcTangent2(
-                2f * values[pivotRow * size + pivotColumn],
-                values[pivotColumn * size + pivotColumn] - values[pivotRow * size + pivotRow]);
-            var cosine = MathBlockScalar.Cosine(angle);
-            var sine = MathBlockScalar.Sine(angle);
-            var aa = values[pivotRow * size + pivotRow];
-            var bb = values[pivotColumn * size + pivotColumn];
-            var ab = values[pivotRow * size + pivotColumn];
-            values[pivotRow * size + pivotRow] = cosine * cosine * aa - 2f * sine * cosine * ab + sine * sine * bb;
-            values[pivotColumn * size + pivotColumn] = sine * sine * aa + 2f * sine * cosine * ab + cosine * cosine * bb;
-            values[pivotRow * size + pivotColumn] = 0f;
-            values[pivotColumn * size + pivotRow] = 0f;
-            for (var other = 0; other < size; other++)
-            {
-                if (other == pivotRow || other == pivotColumn)
-                    continue;
-                var first = values[other * size + pivotRow];
-                var second = values[other * size + pivotColumn];
-                values[other * size + pivotRow] = values[pivotRow * size + other] = cosine * first - sine * second;
-                values[other * size + pivotColumn] = values[pivotColumn * size + other] = sine * first + cosine * second;
-            }
-        }
-    }
 
     private static SpanEvaluator MatrixPerronVector() =>
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
@@ -1031,23 +896,7 @@ internal static partial class MathBlockSpanKernels
             var submatrix = FloatScratchA(matrix.Rows * matrix.Rows);
             var indices = IntScratchA(matrix.Rows);
             var slice = context.Output(output, rows);
-            for (var mask = 1; mask <= rows; mask++)
-            {
-                var subSize = 0;
-                for (var index = 0; index < matrix.Rows; index++)
-                {
-                    if ((mask & (1 << index)) != 0)
-                        indices[subSize++] = index;
-                }
-
-                for (var r = 0; r < subSize; r++)
-                {
-                    for (var c = 0; c < subSize; c++)
-                        submatrix[r * subSize + c] = matrix[indices[r], indices[c]];
-                }
-
-                slice[mask - 1] = DeterminantInPlace(submatrix[..(subSize * subSize)], subSize);
-            }
+            MathBlockAdvanced.PrincipalMinorsSpan(matrix, submatrix, indices, slice);
 
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
@@ -1075,7 +924,7 @@ internal static partial class MathBlockSpanKernels
                         submatrix[r * order + c] = matrix[r, comb[c]];
                 }
 
-                slice[cursor++] = DeterminantInPlace(submatrix, order);
+                slice[cursor++] = MathBlockLinearAlgebra.DeterminantInPlace(submatrix, order);
                 var pos = order - 1;
                 while (pos >= 0 && comb[pos] == cols - order + pos)
                     pos--;
@@ -1095,23 +944,10 @@ internal static partial class MathBlockSpanKernels
             var graph = inputs[0].AsGraph();
             var rows = graph.VertexCount;
             var slice = context.Output(output, rows);
-            slice.Clear();
             if (weighted)
-            {
-                foreach (var edge in graph)
-                {
-                    slice[edge.From] += edge.Weight;
-                    slice[edge.To] += edge.Weight;
-                }
-            }
+                MathBlockGraphMath.WeightedDegreeSpan(graph, slice);
             else
-            {
-                foreach (var edge in graph)
-                {
-                    slice[edge.From]++;
-                    slice[edge.To]++;
-                }
-            }
+                MathBlockGraphMath.DegreeSpan(graph, slice);
 
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
@@ -1151,30 +987,7 @@ internal static partial class MathBlockSpanKernels
             var count = graph.VertexCount;
             var stepCount = (int)iterations;
             var rank = FloatScratchA(count);
-            var next = FloatScratchB(count);
-            var outgoing = FloatScratchC(count);
-            rank.Fill(1f / count);
-            outgoing.Clear();
-            foreach (var edge in graph)
-                outgoing[edge.From] += edge.Weight;
-            var baseShare = (1f - damping) / count;
-            for (var iteration = 0; iteration < stepCount; iteration++)
-            {
-                next.Fill(baseShare);
-                var dangling = 0f;
-                for (var vertex = 0; vertex < count; vertex++)
-                {
-                    if (outgoing[vertex] == 0f)
-                        dangling += rank[vertex];
-                }
-
-                var danglingShare = damping * dangling / count;
-                for (var vertex = 0; vertex < count; vertex++)
-                    next[vertex] += danglingShare;
-                foreach (var edge in graph)
-                    next[edge.To] += damping * rank[edge.From] * edge.Weight / outgoing[edge.From];
-                next.CopyTo(rank);
-            }
+            MathBlockGraphMath.PageRankSpan(graph, damping, stepCount, rank, FloatScratchB(count), FloatScratchC(count));
 
             if (!MathBlockSimd.AllFinite(rank))
                 return Invalid(context, "The vector result contains a nonfinite value.");
@@ -1197,35 +1010,7 @@ internal static partial class MathBlockSpanKernels
                 return Invalid(context, "The graph or source is outside the operation domain.");
             var count = graph.VertexCount;
             var distances = FloatScratchA(count);
-            var visited = BoolScratch(count);
-            distances.Fill(float.PositiveInfinity);
-            visited.Clear();
-            distances[(int)source] = 0f;
-            for (var iteration = 0; iteration < count; iteration++)
-            {
-                var vertex = -1;
-                var best = float.PositiveInfinity;
-                for (var candidate = 0; candidate < count; candidate++)
-                {
-                    if (!visited[candidate] && distances[candidate] < best)
-                    {
-                        best = distances[candidate];
-                        vertex = candidate;
-                    }
-                }
-
-                if (vertex < 0)
-                    break;
-                visited[vertex] = true;
-                foreach (var edge in graph)
-                {
-                    var neighbor = edge.From == vertex ? edge.To : edge.To == vertex ? edge.From : -1;
-                    if (neighbor < 0)
-                        continue;
-                    distances[neighbor] = Math.Min(distances[neighbor], distances[vertex] + edge.Weight);
-                }
-            }
-
+            MathBlockGraphMath.UndirectedShortestPathsSpan(graph, (int)source, distances, BoolScratch(count));
             if (!MathBlockSimd.AllFinite(distances))
                 return Invalid(context, "The vector result contains a nonfinite value.");
             distances.CopyTo(context.Output(output, count));
@@ -1239,12 +1024,7 @@ internal static partial class MathBlockSpanKernels
             var reference = inputs[1].AsScalar();
             var rows = values.Length;
             var slice = context.Output(output, rows);
-            var sum = 0f;
-            for (var index = 0; index < rows; index++)
-            {
-                sum += values[index] - reference;
-                slice[index] = sum;
-            }
+            MathBlockPath.CumulativeDeviationSpan(values, reference, slice);
 
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
@@ -1259,15 +1039,7 @@ internal static partial class MathBlockSpanKernels
             var values = inputs[0].AsVector().Span;
             var rows = values.Length;
             var slice = context.Output(output, rows);
-            var state = 0f;
-            for (var index = 0; index < rows; index++)
-            {
-                if (values[index] >= upper)
-                    state = 1f;
-                else if (values[index] <= lower)
-                    state = -1f;
-                slice[index] = state;
-            }
+            MathBlockPath.HysteresisSpan(values, lower, upper, slice);
 
             return Result(true, rows, context);
         };
@@ -1280,14 +1052,7 @@ internal static partial class MathBlockSpanKernels
                 return Invalid(context, "The path is empty.");
             var rows = increments.Length;
             var slice = context.Output(output, rows);
-            var cumulative = 0f;
-            var minimum = 0f;
-            for (var index = 0; index < rows; index++)
-            {
-                cumulative += increments[index];
-                minimum = Math.Min(minimum, cumulative);
-                slice[index] = cumulative - minimum;
-            }
+            MathBlockPath.ReflectedCumulativeSumSpan(increments, slice);
 
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
@@ -1298,8 +1063,7 @@ internal static partial class MathBlockSpanKernels
             var path = inputs[0].AsMatrix();
             var cols = path.Columns;
             var slice = context.Output(output, cols);
-            for (var column = 0; column < cols; column++)
-                slice[column] = path.Rows > 0 ? path[path.Rows - 1, column] - path[0, column] : 0f;
+            MathBlockPath.SignatureLevelOneSpan(path, slice);
             return Result(MathBlockSimd.AllFinite(slice), cols, context);
         };
 
@@ -1310,34 +1074,7 @@ internal static partial class MathBlockSpanKernels
             var dim = path.Columns;
             var rows = checked(dim * dim * dim);
             var third = context.Output(output, rows);
-            third.Clear();
-            var first = FloatScratchA(dim);
-            var second = FloatScratchB(dim * dim);
-            var increment = FloatScratchC(dim);
-            first.Clear();
-            second.Clear();
-            for (var row = 1; row < path.Rows; row++)
-            {
-                for (var index = 0; index < dim; index++)
-                    increment[index] = path[row, index] - path[row - 1, index];
-                for (var left = 0; left < dim; left++)
-                {
-                    for (var middle = 0; middle < dim; middle++)
-                    {
-                        for (var right = 0; right < dim; right++)
-                        {
-                            third[(left * dim + middle) * dim + right] +=
-                                second[left * dim + middle] * increment[right] +
-                                first[left] * increment[middle] * increment[right] / 2f +
-                                increment[left] * increment[middle] * increment[right] / 6f;
-                        }
-
-                        second[left * dim + middle] += first[left] * increment[middle] + increment[left] * increment[middle] / 2f;
-                    }
-
-                    first[left] += increment[left];
-                }
-            }
+            MathBlockAdvanced.SignatureLevelThreeSpan(path, FloatScratchA(dim), FloatScratchB(dim * dim), FloatScratchC(dim), third);
 
             return Result(MathBlockSimd.AllFinite(third), rows, context);
         };
@@ -1350,16 +1087,7 @@ internal static partial class MathBlockSpanKernels
                 return Invalid(context, "The set-function length is invalid.");
             var rows = values.Length;
             var slice = context.Output(output, rows);
-            values.CopyTo(slice);
-            var bits = Math.FloorLog2((uint)rows);
-            for (var bit = 0; bit < bits; bit++)
-            {
-                for (var mask = 0; mask < rows; mask++)
-                {
-                    if ((mask & (1 << bit)) != 0)
-                        slice[mask] -= slice[mask ^ (1 << bit)];
-                }
-            }
+            MathBlockAdvanced.MobiusTransformSpan(values, slice);
 
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
@@ -1372,17 +1100,7 @@ internal static partial class MathBlockSpanKernels
                 return Invalid(context, "The vector is too large for explicit subset enumeration.");
             var rows = (1 << values.Length) - 1;
             var slice = context.Output(output, rows);
-            for (var mask = 1; mask <= rows; mask++)
-            {
-                var sum = 0f;
-                for (var index = 0; index < values.Length; index++)
-                {
-                    if ((mask & (1 << index)) != 0)
-                        sum += values[index];
-                }
-
-                slice[mask - 1] = sum;
-            }
+            MathBlockProbability.NonemptySubsetSumsSpan(values, slice);
 
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
@@ -1481,25 +1199,12 @@ internal static partial class MathBlockSpanKernels
             var triangle = inputs[1].AsPointSet();
             if (points.Count != MathBlockSampleSizes.Single || triangle.Count != MathBlockSampleSizes.Triangle)
                 return Invalid(context, "The operation requires one point and one triangle.");
-            var point = points[0];
-            var first = triangle[0];
-            var second = triangle[1];
-            var third = triangle[2];
-            var denominator = MathBlockGeometry.BarycentricDenominator(first, second, third);
-            if (!Math.IsFinite(denominator))
+            Span<float> weights = stackalloc float[MathBlockSampleSizes.Triangle];
+            MathBlockGeometry.BarycentricCoordinatesSpan(points[0], triangle[0], triangle[1], triangle[2], weights);
+            if (!MathBlockSimd.AllFinite(weights))
                 return Invalid(context, "The vector result contains a nonfinite value.");
-            var firstWeight = ((second.Y - third.Y) * (point.X - third.X) + (third.X - second.X) * (point.Y - third.Y)) / denominator;
-            var secondWeight = ((third.Y - first.Y) * (point.X - third.X) + (first.X - third.X) * (point.Y - third.Y)) / denominator;
-            var thirdWeight = 1f - firstWeight - secondWeight;
-            if (!Math.IsFinite(firstWeight) || !Math.IsFinite(secondWeight) || !Math.IsFinite(thirdWeight))
-                return Invalid(context, "The vector result contains a nonfinite value.");
-            // UGG override: UGG7001
-            // Why: barycentric coordinates for a triangle always have three weights.
-            var slice = context.Output(output, 3);
-            slice[0] = firstWeight;
-            slice[1] = secondWeight;
-            slice[2] = thirdWeight;
-            return Result(true, 3, context);
+            weights.CopyTo(context.Output(output, weights.Length));
+            return Result(true, weights.Length, context);
         };
 
     private static SpanEvaluator InequalityLorenzCurve() =>
@@ -1535,20 +1240,7 @@ internal static partial class MathBlockSpanKernels
 
             var size = transition.Rows;
             var distribution = FloatScratchA(size);
-            var next = FloatScratchB(size);
-            distribution.Fill(1f / size);
-            for (var iteration = 0; iteration < iterations; iteration++)
-            {
-                next.Clear();
-                for (var row = 0; row < size; row++)
-                {
-                    var current = distribution[row];
-                    for (var column = 0; column < transition.Columns; column++)
-                        next[column] += current * transition[row, column];
-                }
-
-                next.CopyTo(distribution);
-            }
+            MathBlockAdvanced.StationaryDistributionSpan(transition, iterations, distribution, FloatScratchB(size));
 
             if (!MathBlockSimd.AllFinite(distribution))
                 return Invalid(context, "The vector result contains a nonfinite value.");
@@ -1585,33 +1277,8 @@ internal static partial class MathBlockSpanKernels
             if (values.Length == 0)
                 return Invalid(context, "The vector is empty.");
             var rows = values.Length;
-            var means = FloatScratchA(rows);
-            var weights = IntScratchA(rows);
-            var starts = IntScratchB(rows);
-            var blockCount = 0;
-            for (var index = 0; index < rows; index++)
-            {
-                means[blockCount] = values[index];
-                weights[blockCount] = 1;
-                starts[blockCount] = index;
-                blockCount++;
-                while (blockCount >= MathBlockSampleSizes.Pair && means[blockCount - MathBlockSampleSizes.Pair] > means[blockCount - 1])
-                {
-                    var combinedWeight = weights[blockCount - 2] + weights[blockCount - 1];
-                    means[blockCount - 2] = (means[blockCount - 2] * weights[blockCount - 2] + means[blockCount - 1] * weights[blockCount - 1]) / combinedWeight;
-                    weights[blockCount - 2] = combinedWeight;
-                    blockCount--;
-                }
-            }
-
             var slice = context.Output(output, rows);
-            for (var block = 0; block < blockCount; block++)
-            {
-                // UGG override: UGG7001
-                // Why: every block before the last ends where the next block starts; the last block ends at rows.
-                var end = block < blockCount - 1 ? starts[block + 1] : rows;
-                slice.Slice(starts[block], end - starts[block]).Fill(means[block]);
-            }
+            MathBlockAdvanced.IsotonicRegressionSpan(values, FloatScratchA(rows), IntScratchA(rows), IntScratchB(rows), slice);
 
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
@@ -1620,19 +1287,9 @@ internal static partial class MathBlockSpanKernels
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
             var coefficients = inputs[0].AsVector().Span;
-            if (coefficients.Length <= MathBlockSampleSizes.Single)
-            {
-                // UGG override: UGG7001
-                // Why: the derivative of a constant or empty polynomial is the single zero coefficient.
-                var single = context.Output(output, 1);
-                single[0] = 0f;
-                return Result(true, 1, context);
-            }
-
-            var rows = coefficients.Length - 1;
+            var rows = Math.Max(coefficients.Length - 1, MathBlockSampleSizes.Single);
             var slice = context.Output(output, rows);
-            for (var index = 1; index < coefficients.Length; index++)
-                slice[index - 1] = index * coefficients[index];
+            MathBlockPolynomial.DerivativeSpan(coefficients, slice);
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
 
@@ -1686,41 +1343,7 @@ internal static partial class MathBlockSpanKernels
                 return Invalid(context, "The vector is empty.");
             var rows = values.Length;
             var slice = context.Output(output, rows);
-            if (rows == MathBlockSampleSizes.Single)
-            {
-                slice[0] = 0f;
-                return Result(true, 1, context);
-            }
-
-            var hull = IntScratchA(rows);
-            var hullCount = 0;
-            for (var index = 0; index < rows; index++)
-            {
-                hull[hullCount++] = index;
-                while (hullCount >= MathBlockSampleSizes.Triangle)
-                {
-                    var first = hull[hullCount - 3];
-                    var middle = hull[hullCount - 2];
-                    var last = hull[hullCount - 1];
-                    var firstSlope = (values[middle] - values[first]) / (middle - first);
-                    var secondSlope = (values[last] - values[middle]) / (last - middle);
-                    if (concave ? firstSlope >= secondSlope : firstSlope <= secondSlope)
-                        break;
-                    hull[hullCount - 2] = last;
-                    hullCount--;
-                }
-            }
-
-            for (var segment = 1; segment < hullCount; segment++)
-            {
-                var start = hull[segment - 1];
-                var end = hull[segment];
-                for (var index = start; index <= end; index++)
-                {
-                    var weight = (float)(index - start) / (end - start);
-                    slice[index] = values[start] * (1f - weight) + values[end] * weight;
-                }
-            }
+            MathBlockAdvanced.ShapeEnvelopeSpan(values, IntScratchA(rows), slice, concave);
 
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
@@ -1738,22 +1361,7 @@ internal static partial class MathBlockSpanKernels
 
             var rows = checked(boundaries.Length + 1);
             var slice = context.Output(output, rows);
-            slice.Clear();
-            for (var valueIndex = 0; valueIndex < values.Length; valueIndex++)
-            {
-                var lower = 0;
-                var upper = boundaries.Length;
-                while (lower < upper)
-                {
-                    var middle = lower + (upper - lower) / 2;
-                    if (values[valueIndex] <= boundaries[middle])
-                        upper = middle;
-                    else
-                        lower = middle + 1;
-                }
-
-                slice[lower]++;
-            }
+            MathBlockStatistics.HistogramSpan(values, boundaries, slice);
 
             return Result(true, rows, context);
         };
@@ -1766,12 +1374,7 @@ internal static partial class MathBlockSpanKernels
                 return Invalid(context, "The vector is not a distribution.");
             var rows = probabilities.Length;
             var slice = context.Output(output, rows);
-            var survival = 1f;
-            for (var index = 0; index < rows; index++)
-            {
-                slice[index] = probabilities[index] / survival;
-                survival -= probabilities[index];
-            }
+            MathBlockAdvanced.DiscreteHazardSpan(probabilities, slice);
 
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
@@ -1791,12 +1394,7 @@ internal static partial class MathBlockSpanKernels
 
             var rows = events.Length;
             var slice = context.Output(output, rows);
-            var survival = 1f;
-            for (var index = 0; index < rows; index++)
-            {
-                survival *= 1f - events[index] / atRisk[index];
-                slice[index] = survival;
-            }
+            MathBlockAdvanced.ProductLimitSurvivalSpan(events, atRisk, slice);
 
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
@@ -1822,22 +1420,7 @@ internal static partial class MathBlockSpanKernels
             if (!IsPowerOfTwoLength(count))
                 return Invalid(context, "The length is not a power of two.");
             var slice = context.Output(output, count);
-            values.CopyTo(slice);
-            var work = FloatScratchA(count);
-            var length = count;
-            var scale = 1f / Math.Sqrt(2f);
-            while (length > 1)
-            {
-                var half = length / 2;
-                for (var index = 0; index < half; index++)
-                {
-                    work[index] = (slice[2 * index] + slice[2 * index + 1]) * scale;
-                    work[half + index] = (slice[2 * index] - slice[2 * index + 1]) * scale;
-                }
-
-                work[..length].CopyTo(slice[..length]);
-                length = half;
-            }
+            MathBlockPath.HaarTransformSpan(values, FloatScratchA(count), slice);
 
             return Result(MathBlockSimd.AllFinite(slice), count, context);
         };
@@ -1850,24 +1433,8 @@ internal static partial class MathBlockSpanKernels
             if (!IsPowerOfTwoLength(count))
                 return Invalid(context, count == 0 ? "The vector is empty." : "The length is not a power of two.");
             var slice = context.Output(output, count);
-            values.CopyTo(slice);
-            for (var width = 1; width < count; width *= MergeFactor)
-            {
-                for (var start = 0; start < count; start += MergeFactor * width)
-                {
-                    for (var offset = 0; offset < width; offset++)
-                    {
-                        var left = slice[start + offset];
-                        var right = slice[start + width + offset];
-                        slice[start + offset] = left + right;
-                        slice[start + width + offset] = left - right;
-                    }
-                }
-            }
+            MathBlockAdvanced.WalshHadamardSpan(values, slice);
 
-            var scale = 1f / Math.Sqrt(count);
-            for (var index = 0; index < count; index++)
-                slice[index] *= scale;
             return Result(MathBlockSimd.AllFinite(slice), count, context);
         };
 
@@ -1884,36 +1451,8 @@ internal static partial class MathBlockSpanKernels
             var dpValues = FloatScratchA(stateCount);
             var previousMask = IntScratchA(stateCount);
             var chosenColumn = IntScratchB(stateCount);
-            dpValues.Fill(float.PositiveInfinity);
-            previousMask.Clear();
-            chosenColumn.Clear();
-            dpValues[0] = 0f;
-            for (var mask = 0; mask < stateCount; mask++)
-            {
-                var row = Math.PopulationCount((uint)mask);
-                if (row >= size || !Math.IsFinite(dpValues[mask]))
-                    continue;
-                for (var column = 0; column < size; column++)
-                {
-                    if ((mask & (1 << column)) != 0)
-                        continue;
-                    var next = mask | (1 << column);
-                    var candidate = dpValues[mask] + cost[row, column];
-                    if (candidate >= dpValues[next])
-                        continue;
-                    dpValues[next] = candidate;
-                    previousMask[next] = mask;
-                    chosenColumn[next] = column;
-                }
-            }
-
             var slice = context.Output(output, size);
-            var current = stateCount - 1;
-            for (var row = size - 1; row >= 0; row--)
-            {
-                slice[row] = chosenColumn[current];
-                current = previousMask[current];
-            }
+            MathBlockTransport.MinimumAssignmentSpan(cost, dpValues, previousMask, chosenColumn, slice);
 
             return Result(MathBlockSimd.AllFinite(slice), size, context);
         };

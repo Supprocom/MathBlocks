@@ -9,13 +9,17 @@ public static partial class MathBlockPath
     {
         ArgumentNullException.ThrowIfNull(values);
         var result = new float[values.Count];
+        CumulativeDeviationSpan(MathBlockSpans.AsSpan(values), reference, result);
+        return result;
+    }
+
+    internal static void CumulativeDeviationSpan(ReadOnlySpan<float> values, float reference, Span<float> output)
+    {
         var sum = 0f;
-        for (var index = 0; index < values.Count; index++)
+        for (var index = 0; index < values.Length; index++)
         {
             sum += values[index] - reference;
-            result[index] = sum;
+            output[index] = sum;
         }
-
-        return result;
     }
 }

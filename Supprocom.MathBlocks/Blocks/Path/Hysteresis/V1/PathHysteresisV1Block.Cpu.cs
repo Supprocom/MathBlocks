@@ -8,16 +8,20 @@ public static partial class MathBlockPath
     {
         ArgumentNullException.ThrowIfNull(values);
         var result = new float[values.Count];
+        HysteresisSpan(MathBlockSpans.AsSpan(values), lower, upper, result);
+        return result;
+    }
+
+    internal static void HysteresisSpan(ReadOnlySpan<float> values, float lower, float upper, Span<float> output)
+    {
         var state = 0f;
-        for (var index = 0; index < values.Count; index++)
+        for (var index = 0; index < values.Length; index++)
         {
             if (values[index] >= upper)
                 state = 1f;
             else if (values[index] <= lower)
                 state = -1f;
-            result[index] = state;
+            output[index] = state;
         }
-
-        return result;
     }
 }

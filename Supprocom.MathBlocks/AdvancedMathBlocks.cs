@@ -7,34 +7,49 @@ public static partial class MathBlockAdvanced
 
     private static float[] ShapeEnvelope(IReadOnlyList<float> values, bool concave)
     {
-        var hull = new List<int>();
-        for (var index = 0; index < values.Count; index++)
+        var count = values.Count;
+        var result = new float[count];
+        ShapeEnvelopeSpan(MathBlockSpans.AsSpan(values), new int[count], result, concave);
+        return result;
+    }
+
+    // The hull holds the indices of the envelope's corners; a single value gives zero.
+    internal static void ShapeEnvelopeSpan(ReadOnlySpan<float> values, Span<int> hull, Span<float> output, bool concave)
+    {
+        if (values.Length == MathBlockSampleSizes.Single)
         {
-            hull.Add(index);
-            while (hull.Count >= MathBlockSampleSizes.Triangle)
+            output[0] = 0f;
+            return;
+        }
+
+        var hullCount = 0;
+        for (var index = 0; index < values.Length; index++)
+        {
+            hull[hullCount++] = index;
+            while (hullCount >= MathBlockSampleSizes.Triangle)
             {
-                var first = hull[^3];
-                var middle = hull[^2];
-                var last = hull[^1];
+                var first = hull[hullCount - 3];
+                var middle = hull[hullCount - 2];
+                var last = hull[hullCount - 1];
                 var firstSlope = (values[middle] - values[first]) / (middle - first);
                 var secondSlope = (values[last] - values[middle]) / (last - middle);
                 if (concave ? firstSlope >= secondSlope : firstSlope <= secondSlope)
                     break;
-                hull.RemoveAt(hull.Count - 2);
+                hull[hullCount - 2] = last;
+                hullCount--;
             }
         }
-        var result = new float[values.Count];
-        for (var segment = 1; segment < hull.Count; segment++)
+
+        for (var segment = 1; segment < hullCount; segment++)
         {
             var start = hull[segment - 1];
             var end = hull[segment];
             for (var index = start; index <= end; index++)
             {
                 var weight = (float)(index - start) / (end - start);
-                result[index] = values[start] * (1f - weight) + values[end] * weight;
+                output[index] = values[start] * (1f - weight) + values[end] * weight;
             }
         }
-        return result;
     }
 
     private static IEnumerable<int[]> Combinations(int count, int size)
