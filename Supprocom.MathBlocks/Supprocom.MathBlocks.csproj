@@ -26,7 +26,7 @@ Changed: window.statistics.theil-sen-slope is version 2. From a width of 10, it'
 Changed: statistics.pseudomedian and window.statistics.pseudomedian are version 2. From 17 values on, the result is an estimate from 16 of them, corrected by a count over all pairs. Version 1 is gone.
 Changed: matrix and vector functions throw an ArgumentException for shapes that don't fit, and their operations give an invalid result.
 Changed: a CUDA plan of more than 2,147,483,647 bytes throws an InvalidOperationException that names the planned size and the limit.
-Changed: an OpenMath document with several errors reports the one that stands first, also when the document is longer than a limit.
+Changed: an OpenMath document with several errors reports an XML error or an exceeded document size limit before an error in its content, and the content is checked from the outside in: the root, the program, its nodes, its outputs.
 Changed: an integer power of a vector gives the same NaN bits as the power of a single value.
 Faster: windows of median, quantile, interquartile range, median absolute deviation, pseudomedian, rank, Spearman correlation, distance correlation and Theil-Sen slope.
 More accurate: sin, cos, tan, sinh, cosh, tanh, asinh, acosh, atanh, logistic, logit, softplus, log1p, pow, the operations that use them, and window-accurate.*. Results can differ from 0.7.5.
