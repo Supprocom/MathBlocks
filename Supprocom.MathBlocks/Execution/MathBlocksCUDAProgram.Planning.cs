@@ -1168,6 +1168,13 @@ public sealed partial class MathBlocksCUDAProgram
         }
         if (string.Equals(identity, "matrix.diagonal-from-vector@1", StringComparison.Ordinal))
             return new MathBlockCudaShapeAuthority(inputCapacities[0], inputCapacities[0]);
+        if (string.Equals(identity, "matrix.reshape@1", StringComparison.Ordinal))
+        {
+            // A count that no value gives stays 0 and is derived from the capacity and the other count.
+            return new MathBlockCudaShapeAuthority(
+                TryGetExactNonnegativeInteger(inputExactValues, 1, out var rowCount) ? rowCount : 0,
+                TryGetExactNonnegativeInteger(inputExactValues, 2, out var columnCount) ? columnCount : 0);
+        }
         if ((string.Equals(identity, "matrix.hankel@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.toeplitz@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.outer-product@1", StringComparison.Ordinal)))
             return new MathBlockCudaShapeAuthority(inputCapacities[0], inputCapacities[1]);
         if (string.Equals(identity, "matrix.stack-rows@1", StringComparison.Ordinal))
