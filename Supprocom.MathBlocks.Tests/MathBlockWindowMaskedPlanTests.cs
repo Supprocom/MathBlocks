@@ -4,11 +4,11 @@ using static Supprocom.MathBlocks.Tests.MathBlockWindowMaskedTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Verifies without a device the masked window forms' opcodes, source map, scratch and launch rules, and that those of the unmasked forms are unchanged.</summary>
+/// <summary>Verifies without a device the masked window forms' opcodes, scratch and launch rules, and that those of the unmasked forms are unchanged.</summary>
 public sealed class MathBlockWindowMaskedPlanTests
 {
-    // The window source (0 .. 52) that each masked index evaluates, frozen here: a reorder of WindowMaskedMathBlocks.Sources, or of the
-    // window sources, changes the opcodes of the masked forms and fails this pin.
+    // The window source (0 .. 52) that each masked form evaluates, frozen here: a reorder of the
+    // window sources changes the opcodes of the masked forms and fails this pin.
     private static readonly int[] FrozenSourceMap =
     [
         42, 41, 17, 50, 52, 19, 13, 31, 26, 43, 40, 27, 45, 11, 38, 32, 35, 39, 12, 46, 49, 33, 47, 48, 44, 0, 1, 16, 3, 8, 7, 5, 6, 9, 10,
@@ -18,7 +18,7 @@ public sealed class MathBlockWindowMaskedPlanTests
     private static readonly Type Catalog = typeof(MathBlockCudaDeviceModule).Assembly
         .GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
 
-    /// <summary>Verifies the masked source order is the frozen one, and each masked form and sibling has opcode 118 + 2 * index + sibling in the window family.</summary>
+    /// <summary>Verifies the masked source order is the frozen one, and each masked form and sibling has opcode 118 + 2 * source + sibling in the window family.</summary>
     [Fact]
     public void MaskedOpcodesFollowTheFrozenSourceOrder()
     {
@@ -32,34 +32,11 @@ public sealed class MathBlockWindowMaskedPlanTests
             var sibling = MathBlockCudaDeviceModule.GetOperation($"window-masked-valid.{sources[index]}@1");
             Assert.Equal(MathBlockCudaOperationFamily.Window, form.Family);
             Assert.Equal(MathBlockCudaOperationFamily.Window, sibling.Family);
-            Assert.Equal(118 + (2 * index), form.Opcode);
-            Assert.Equal(119 + (2 * index), sibling.Opcode);
+            Assert.Equal(118 + (2 * FrozenSourceMap[index]), form.Opcode);
+            Assert.Equal(119 + (2 * FrozenSourceMap[index]), sibling.Opcode);
             Assert.Equal(MaskedForm(sources[index]).Arity, form.Arity);
             Assert.Equal(MaskedValidity(sources[index]).Arity, sibling.Arity);
             Assert.Equal(128u, form.NativeBlockSize);
-        }
-    }
-
-    /// <summary>Verifies the opcode to window source map is the frozen one in the library, in the device table and in the unmasked forms' opcodes.</summary>
-    [Fact]
-    public void MaskedSourceMapMatchesTheLibraryAndTheDeviceTable()
-    {
-        var library = (int[])Catalog.GetField("MaskedSources", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
-        Assert.Equal(FrozenSourceMap, library);
-        for (var index = 0; index < Sources.Length; index++)
-            Assert.Equal(MathBlockCudaDeviceModule.GetOperation($"window.{Sources[index]}@1").Opcode / 2, FrozenSourceMap[index]);
-
-        var text = File.ReadAllText(Path.Combine(
-            RepositoryRoot.Find(), "MathBlocks.CudaSourceGenerator", "TranslationUnits", "WindowModule.cs"));
-        var start = text.IndexOf("mathblocks_window_masked_source(int index)", StringComparison.Ordinal);
-        Assert.True(start > 0, "The device source table was not found.");
-        var end = text.IndexOf("[CudaDevice]", start, StringComparison.Ordinal);
-        var device = ParseTable(text[start..end]);
-        Assert.Equal(FrozenSourceMap.Length, device.Length);
-        for (var index = 0; index < device.Length; index++)
-        {
-            Assert.Equal(index, device[index].Index);
-            Assert.Equal(FrozenSourceMap[index], device[index].Source);
         }
     }
 
@@ -76,7 +53,7 @@ public sealed class MathBlockWindowMaskedPlanTests
             var source = FrozenSourceMap[index];
             foreach (var width in new long[] { 1, 3, 13, 89, 1_000 })
             {
-                var actual = (long)scratch.Invoke(null, [59 + index, width])!;
+                var actual = (long)scratch.Invoke(null, [59 + source, width])!;
                 if (IsOrderStatistic(source))
                     Assert.Equal((long)scratch.Invoke(null, [source, width])!, actual);
                 else
@@ -112,7 +89,7 @@ public sealed class MathBlockWindowMaskedPlanTests
             foreach (var width in new long?[] { null, 13L, 10_000L })
             {
                 var expected = IsOrderStatistic(FrozenSourceMap[index]) ? (long)rows.Invoke(null, [FrozenSourceMap[index], width, 128])! : 1L;
-                Assert.Equal(expected, (long)rows.Invoke(null, [59 + index, width, 128])!);
+                Assert.Equal(expected, (long)rows.Invoke(null, [59 + FrozenSourceMap[index], width, 128])!);
             }
         }
     }
@@ -126,34 +103,16 @@ public sealed class MathBlockWindowMaskedPlanTests
         var limit = int.MaxValue / (4L * 128L);
         for (var index = 0; index < Sources.Length; index++)
         {
-            var width = (long)maximum.Invoke(null, [59 + index, 128])!;
+            var width = (long)maximum.Invoke(null, [59 + FrozenSourceMap[index], 128])!;
             Assert.InRange(width, 1L, int.MaxValue);
-            Assert.True((long)scratch.Invoke(null, [59 + index, width])! <= limit, Sources[index]);
+            Assert.True((long)scratch.Invoke(null, [59 + FrozenSourceMap[index], width])! <= limit, Sources[index]);
             if (width < int.MaxValue)
-                Assert.True((long)scratch.Invoke(null, [59 + index, width + 1])! > limit, Sources[index]);
+                Assert.True((long)scratch.Invoke(null, [59 + FrozenSourceMap[index], width + 1])! > limit, Sources[index]);
         }
     }
 
     // The window sources of the interquartile range, the median absolute deviation, the median, the quantile, the pseudomedian and the rank.
     private static bool IsOrderStatistic(int source) => source is 3 or 8 or 15 or 47 or 48 or 51;
-
-    // The (case, return) pairs of the switch in text, ordered by case.
-    private static (int Index, int Source)[] ParseTable(string text)
-    {
-        var pairs = new List<(int Index, int Source)>();
-        var position = 0;
-        while ((position = text.IndexOf("case ", position, StringComparison.Ordinal)) >= 0)
-        {
-            var colon = text.IndexOf(':', position);
-            var returned = text.IndexOf("return ", colon, StringComparison.Ordinal);
-            var semicolon = text.IndexOf(';', returned);
-            pairs.Add((
-                int.Parse(text[(position + 5)..colon], System.Globalization.CultureInfo.InvariantCulture),
-                int.Parse(text[(returned + 7)..semicolon], System.Globalization.CultureInfo.InvariantCulture)));
-            position = semicolon;
-        }
-        return [.. pairs.OrderBy(pair => pair.Index)];
-    }
 
     // The scratch and rows per thread rules of the sources 0 to 58 as they were before the masked forms.
     private static long EarlierScratch(int source, long width) => source switch

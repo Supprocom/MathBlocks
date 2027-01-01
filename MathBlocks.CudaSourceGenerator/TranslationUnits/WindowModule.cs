@@ -1753,111 +1753,6 @@ internal static unsafe class WindowModule
         output->valid = valid;
     }
 
-    // The masked forms (opcodes 118 .. 209, opcode = 118 + 2 * index + sibling): window-masked.<source> and
-    // window-masked-valid.<source> for the 46 sources of WindowMaskedMathBlocks.Sources, in that order. This table gives the
-    // window source (0 .. 52) that each index evaluates; a test pins it to WindowCudaBlockCatalog.MaskedSources.
-    [CudaDevice]
-    private static int mathblocks_window_masked_source(int index)
-    {
-        switch (index)
-        {
-            case 0:
-                return Source.Minimum;
-            case 1:
-                return Source.Mean;
-            case 2:
-                return Source.RootMeanSquare;
-            case 3:
-                return Source.ArgMinimum;
-            case 4:
-                return Source.Standardize;
-            case 5:
-                return Source.SampleStandardDeviation;
-            case 6:
-                return Source.PopulationStandardDeviation;
-            case 7:
-                return Source.TotalVariation;
-            case 8:
-                return Source.MaximumDecline;
-            case 9:
-                return Source.Maximum;
-            case 10:
-                return Source.Sum;
-            case 11:
-                return Source.MaximumRelativeDecline;
-            case 12:
-                return Source.L1Norm;
-            case 13:
-                return Source.PopulationExcessKurtosis;
-            case 14:
-                return Source.GiniImpurity;
-            case 15:
-                return Source.TurningPointCount;
-            case 16:
-                return Source.ShannonEntropy;
-            case 17:
-                return Source.BinaryShannonEntropy;
-            case 18:
-                return Source.PopulationSkewness;
-            case 19:
-                return Source.L2Norm;
-            case 20:
-                return Source.ArgMaximum;
-            case 21:
-                return Source.ZeroCrossingCount;
-            case 22:
-                return Source.Median;
-            case 23:
-                return Source.Quantile;
-            case 24:
-                return Source.GeometricMean;
-            case 25:
-                return Source.Autocorrelation;
-            case 26:
-                return Source.CentralMoment;
-            case 27:
-                return Source.RawMoment;
-            case 28:
-                return Source.InterquartileRange;
-            case 29:
-                return Source.MedianAbsoluteDeviation;
-            case 30:
-                return Source.LinearSlope;
-            case 31:
-                return Source.LinearIntercept;
-            case 32:
-                return Source.LinearRSquared;
-            case 33:
-                return Source.PearsonCorrelation;
-            case 34:
-                return Source.PopulationCovariance;
-            case 35:
-                return Source.SampleCovariance;
-            case 36:
-                return Source.PopulationVariance;
-            case 37:
-                return Source.SampleVariance;
-            case 38:
-                return Source.WeightedMean;
-            case 39:
-                return Source.WeightedPopulationVariance;
-            case 40:
-                return Source.QuadraticVariation;
-            case 41:
-                return Source.PowerVariation;
-            case 42:
-                return Source.LongestTrueRun;
-            case 43:
-                return Source.RenyiEntropy;
-            case 44:
-                return Source.TsallisEntropy;
-            case 45:
-                return Source.Rank;
-            default:
-                return -1;
-        }
-    }
-
     [CudaDevice]
     private static void mathblocks_window_clear_owned(
         [CudaReadOnly] float* a,
@@ -1872,8 +1767,8 @@ internal static unsafe class WindowModule
             Cuda.AtomicExchange(ref output->valid, 0);
     }
 
-    // Evaluates both plain/accurate window forms (opcodes 0 .. 117) and masked window forms (opcodes 118 .. 219)
-    // through one shared row loop so mathblocks_window_value has a single device call site and is not duplicated
+    // Evaluates both the plain and accurate window forms (opcode = 2 * source + sibling) and the masked forms
+    // (opcode = 2 * (FirstMasked + source) + sibling) through one shared row loop so mathblocks_window_value has a single device call site and is not duplicated
     // during NVRTC inlining.
     // thread is this thread's index among the threads that evaluate rows; scratch_capacity is the planned
     // scratch floats per thread, and a negative capacity (the device dispatch path) takes the run-time
@@ -1893,14 +1788,13 @@ internal static unsafe class WindowModule
         int scratch_capacity,
         int phase)
     {
-        bool masked = opcode >= 118;
-        int masked_index = (opcode - 118) / 2;
+        bool masked = opcode >= 2 * Source.FirstMasked;
         bool sibling = opcode % 2 != 0;
-        int source = masked ? mathblocks_window_masked_source(masked_index) : opcode / 2;
-        int arity = source >= 0 ? mathblocks_window_source_arity(source) : 0;
-        int series = source >= 0 ? mathblocks_window_series_count(source) : 0;
+        int source = masked ? opcode / 2 - Source.FirstMasked : opcode / 2;
+        int arity = mathblocks_window_source_arity(source);
+        int series = mathblocks_window_series_count(source);
         bool valid = masked
-            ? (source >= 0 && input_count == arity + (sibling ? 3 : 4))
+            ? (source < Source.AccurateSum && input_count == arity + (sibling ? 3 : 4))
             : (opcode >= 0 && source < Source.FirstMasked && input_count == arity + (sibling ? 1 : 2));
         for (int index = 0; valid && index < input_count; index++)
             if (inputs[index] == null || !inputs[index]->valid)

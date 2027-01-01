@@ -7,10 +7,10 @@ namespace Supprocom.MathBlocks.Cuda;
 // the window-accurate.* forms and window-accurate-valid.* siblings (sum, mean, population variance, sample variance,
 // population and sample standard deviation); the source index selects the per-thread function and the scratch
 // rule below, which mirrors mathblocks_window_scratch_count. The window-masked.* forms and window-masked-valid.* siblings
-// (WindowMaskedMathBlocks.Sources, in that frozen order) take the opcodes 118 + 2 * index + sibling, so their source number
-// opcode / 2 is 59 + index; they are the only entries with a source number of 59 or more. Their rows are one per thread, and
-// their scratch is that of MaskedScratchDoubles and PackedScratchValues. Every rule for the sources 0 to
-// 58 is unchanged.
+// (WindowMaskedMathBlocks.Sources) take the opcodes 2 * (FirstMasked + source) + sibling, so their source number opcode / 2
+// is FirstMasked plus that of the source they evaluate; they are the only entries with a source number of FirstMasked or
+// more. Their rows are one per thread, and their scratch is that of MaskedScratchDoubles and PackedScratchValues. Every rule
+// for the other sources is unchanged.
 internal static class WindowCudaBlockCatalog
 {
     // Each thread's scratch slice is planned so that every slice of the grid fits this budget.
@@ -18,17 +18,17 @@ internal static class WindowCudaBlockCatalog
     internal const int MaximumGridX = 65_535;
 
     // UGG override: UGG7001
-    // Why: the source number of the first window-masked form (opcode 118) in the generated device table; the masked index is the source number minus this.
+    // Why: the number of a masked form in the generated device table is this plus its source.
     internal const int FirstMaskedSource = MathBlockWindowSource.FirstMasked;
     // UGG override: UGG7001
-    // Why: the opcode of the first masked form in the generated device table.
-    internal const int MaskedFirstOpcode = 118;
+    // Why: the opcodes of the masked forms in the generated device table start here.
+    internal const int MaskedFirstOpcode = 2 * FirstMaskedSource;
 
     public static string KernelEntryPoint => "mathblocks_window";
     public static string HeadKernelEntryPoint => "mathblocks_window_head";
     public static uint BlockSize => 128;
 
-    internal static readonly MathBlockCudaFeature[] Features =
+    private static readonly MathBlockCudaFeature[] unmaskedFeatures =
     [
         new("window.statistics.autocorrelation@1", MathBlockCudaFamily.Window, 0),
         new("window-valid.statistics.autocorrelation@1", MathBlockCudaFamily.Window, 1),
@@ -148,14 +148,11 @@ internal static class WindowCudaBlockCatalog
         new("window-accurate-valid.population-standard-deviation@1", MathBlockCudaFamily.Window, 115),
         new("window-accurate.sample-standard-deviation@1", MathBlockCudaFamily.Window, 116),
         new("window-accurate-valid.sample-standard-deviation@1", MathBlockCudaFamily.Window, 117),
-        .. CreateMaskedFeatures(),
     ];
 
-    private static readonly Dictionary<string, MathBlockCudaFeature> featuresByIdentity = CreateIndex();
+    internal static readonly MathBlockCudaFeature[] Features = [.. unmaskedFeatures, .. CreateMaskedFeatures()];
 
-    // The window source (0 to 52) that each masked index evaluates, in the order of WindowMaskedMathBlocks.Sources. The device
-    // table mathblocks_window_masked_source (WindowModule.cs) holds the same numbers; a test pins both.
-    internal static readonly int[] MaskedSources = CreateMaskedSourceNumbers();
+    private static readonly Dictionary<string, MathBlockCudaFeature> featuresByIdentity = CreateIndex();
 
     internal static IReadOnlyCollection<string> Identities { get; } =
         Array.AsReadOnly(MathBlockCollectionPrimitives.Map(Features, feature => feature.Identity));
@@ -191,8 +188,8 @@ internal static class WindowCudaBlockCatalog
         _ => SourceScratch(source, width)
     };
 
-    // The window source a masked form (59 + its masked index) evaluates; an unmasked source itself.
-    private static int UnmaskedSource(int source) => source >= FirstMaskedSource ? MaskedSources[source - FirstMaskedSource] : source;
+    // The window source a masked form evaluates; an unmasked source itself.
+    private static int UnmaskedSource(int source) => source >= FirstMaskedSource ? source - FirstMaskedSource : source;
 
     // The order-statistic sources sort a group of rows once per block and slide each thread's set of ranks over it.
     private static bool IsOrderStatistic(int source) => source is InterquartileRange or MedianAbsoluteDeviation or Median or Pseudomedian or Quantile or Rank;
@@ -239,8 +236,8 @@ internal static class WindowCudaBlockCatalog
     // Scratch values one thread needs for one masked window of the given width: a term per row for the term sources. Every other
     // masked row keeps nothing of its own: it reads the launch's packed values (PackedScratchValues). The order statistics have
     // their own rule (BlockScratchDoubles).
-    internal static long MaskedScratchDoubles(int maskedIndex, long width) =>
-        MaskedSources[maskedIndex] is GeometricMean or RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or
+    internal static long MaskedScratchDoubles(int source, long width) =>
+        source is GeometricMean or RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or
             TsallisEntropy or GiniImpurity or BinaryShannonEntropy
             ? width
             : 0;
@@ -250,17 +247,8 @@ internal static class WindowCudaBlockCatalog
     // values of each series, rows + 1 numbers of present rows and the counts of up to 128 threads. 0 for every other source.
     internal static long PackedScratchValues(int source, long rows) =>
         source >= FirstMaskedSource && !IsOrderStatisticSource(source) && MaskedScratchDoubles(source - FirstMaskedSource, 1) == 0
-            ? (rows * (1 + SeriesCount(MaskedSources[source - FirstMaskedSource]))) + 1 + BlockSize
+            ? (rows * (1 + SeriesCount(source - FirstMaskedSource))) + 1 + BlockSize
             : 0;
-
-    private static int[] CreateMaskedSourceNumbers()
-    {
-        var sources = WindowMaskedMathBlocks.Sources;
-        var result = new int[sources.Length];
-        for (var index = 0; index < sources.Length; index++)
-            result[index] = Resolve($"window.{sources[index]}@1").Opcode / 2;
-        return result;
-    }
 
     private static MathBlockCudaFeature[] CreateMaskedFeatures()
     {
@@ -268,8 +256,13 @@ internal static class WindowCudaBlockCatalog
         var result = new MathBlockCudaFeature[sources.Length * 2];
         for (var index = 0; index < sources.Length; index++)
         {
-            result[index * 2] = new($"{WindowMaskedMathBlocks.FormFamily}.{sources[index]}@1", MathBlockCudaFamily.Window, MaskedFirstOpcode + (index * 2));
-            result[(index * 2) + 1] = new($"{WindowMaskedMathBlocks.ValidityFamily}.{sources[index]}@1", MathBlockCudaFamily.Window, MaskedFirstOpcode + (index * 2) + 1);
+            var identity = $"window.{sources[index]}@1";
+            var plain = 0;
+            while (!string.Equals(unmaskedFeatures[plain].Identity, identity, StringComparison.Ordinal))
+                plain++;
+            var opcode = MaskedFirstOpcode + unmaskedFeatures[plain].Opcode;
+            result[index * 2] = new($"{WindowMaskedMathBlocks.FormFamily}.{sources[index]}@1", MathBlockCudaFamily.Window, opcode);
+            result[(index * 2) + 1] = new($"{WindowMaskedMathBlocks.ValidityFamily}.{sources[index]}@1", MathBlockCudaFamily.Window, opcode + 1);
         }
         return result;
     }
