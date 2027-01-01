@@ -2,7 +2,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>
 /// The operations that have exactly the meaning of a standard operator, one row each. The import picks the operation from this table by the
-/// operator and the operand kinds, and Formula Interchange Profile 3 writes the operator of the row. The formula profile generator compiles
+/// operator and the operand kinds, and Formula Interchange Profile 3 writes the operator of the row. The profile generator compiles
 /// this file too.
 /// </summary>
 internal static class MathBlockFormulaStandardOperators
