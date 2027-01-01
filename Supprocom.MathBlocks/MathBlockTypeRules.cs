@@ -2,6 +2,11 @@ namespace Supprocom.MathBlocks;
 
 internal static class MathBlockTypeRules
 {
+    // The reasons for refusing arguments of different row counts.
+    public const string UnequalLengths = "The inputs must have the same length.";
+    public const string UnequalRowCounts = "The input row counts must be equal.";
+    public const string UnequalElementwiseLengths = "The elementwise vector lengths differ.";
+
     public static MathBlockType SameBinaryScalar(IReadOnlyList<MathBlockType> types) =>
         SameBinary(types, MathBlockValueKind.Scalar);
 
@@ -124,7 +129,7 @@ internal static class MathBlockTypeRules
     public static void RequireCompatibleShape(MathBlockType left, MathBlockType right)
     {
         if (left.Rows != 0 && right.Rows != 0 && left.Rows != right.Rows)
-            throw new InvalidOperationException("The input row counts must be equal.");
+            throw new InvalidOperationException(UnequalRowCounts);
         if (left.Columns != 0 && right.Columns != 0 && left.Columns != right.Columns)
             throw new InvalidOperationException("The input column counts must be equal.");
     }

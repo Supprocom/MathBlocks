@@ -55,8 +55,8 @@ internal sealed class MathBlockFusedOperation
 
     // The reason of a result whose vector arguments have different row counts.
     public string UnequalRows =>
-        IsElementwise ? "The elementwise vector lengths differ."
+        IsElementwise ? MathBlockTypeRules.UnequalElementwiseLengths
         : Result == MathBlockFusedKind.Flag && Arguments.Length > 1 && Arguments[0] == MathBlockFusedKind.Flag
-            ? "The input row counts must be equal."
-            : "The inputs must have the same length.";
+            ? MathBlockTypeRules.UnequalRowCounts
+            : MathBlockTypeRules.UnequalLengths;
 }

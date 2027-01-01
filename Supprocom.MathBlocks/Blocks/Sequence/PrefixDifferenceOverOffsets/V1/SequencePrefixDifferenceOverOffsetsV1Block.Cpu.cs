@@ -8,8 +8,6 @@ namespace Supprocom.MathBlocks;
 // finite. The sum is never -0 (it starts at +0 and +0 absorbs -0), so adding 0 for an unavailable row leaves it unchanged.
 public static partial class MathBlockVectorMath
 {
-    private const string PrefixDifferenceRowCountsDiffer = "The input row counts must be equal.";
-
     // The result of one call: the values with the fill on unavailable rows, and the per-row validity. Reason is set, and the
     // rows are empty, when the whole call is invalid.
     internal readonly record struct PrefixDifferenceRows(float[] Values, bool[] Valid, string? Reason);
@@ -27,7 +25,7 @@ public static partial class MathBlockVectorMath
     {
         var count = values.Count;
         if (available.Count != count || counts.Count != count)
-            return PrefixDifferenceWhole(PrefixDifferenceRowCountsDiffer);
+            return PrefixDifferenceWhole(MathBlockTypeRules.UnequalRowCounts);
         if (!float.IsFinite(start) || !float.IsFinite(end) || start != Math.Floor(start) || end != Math.Floor(end))
             return PrefixDifferenceWhole("The start and end offsets must be integers.");
         if (start > end)

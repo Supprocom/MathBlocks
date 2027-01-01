@@ -10,7 +10,6 @@ internal static partial class VectorMathBlocks
     // Why: the positions of the two size arguments of the offset operations.
     private const int FirstSizeArgument = 3, LastSizeArgument = 4;
 
-    private const string OffsetRowCountsDiffer = "The input row counts must be equal.";
     private const string OffsetCountsInvalid = "The contiguity counts must be non-negative integers.";
     private const string OffsetRangeInvalid = "The offsets must be integers with start not above end.";
     // UGG override: UGG7001
@@ -119,7 +118,7 @@ internal static partial class VectorMathBlocks
         var counts = inputs[2].AsVector();
         string? reason = null;
         if (flags.Count != x.Count || counts.Count != x.Count)
-            reason = OffsetRowCountsDiffer;
+            reason = MathBlockTypeRules.UnequalRowCounts;
         else if (!MathBlockVectorMath.CountsAreValid(counts.Span))
             reason = OffsetCountsInvalid;
         if (reason is not null || !TryReadOffsets(inputs, out var start, out var end))
