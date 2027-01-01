@@ -32,14 +32,17 @@ internal sealed class MathBlockFusedOperation
     // The identity under which the row kernel is looked up; null for an operation that computes no row.
     private readonly string? scalarIdentity;
     private MathBlockRowKernel? kernel;
+    private MathBlockRowWork work;
 
     public string Identity { get; }
 
     // Looked up when first asked for: the catalog is not complete while the operation table is built.
     public MathBlockRowKernel? Kernel => scalarIdentity is null ? null : kernel ??= MathBlockRowKernels.For(scalarIdentity);
 
-    // Whether the kernel has an entry in the block list; without one it calls its function row by row.
-    public bool HasBlockKernel => scalarIdentity is not null && MathBlockRowKernels.HasBlock(scalarIdentity);
+    // Looked up when first asked for, like the kernel. An operation that computes no row counts as a block.
+    public MathBlockRowWork Work => work != MathBlockRowWork.NotAsked
+        ? work
+        : work = scalarIdentity is null ? MathBlockRowWork.Block : MathBlockRowKernels.WorkOf(scalarIdentity);
 
     public MathBlockFusedOpcode Opcode { get; }
     public MathBlockFusedKind Result { get; }

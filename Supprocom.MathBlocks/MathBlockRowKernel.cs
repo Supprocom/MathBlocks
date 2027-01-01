@@ -69,20 +69,39 @@ internal ref struct MathBlockRowBlock
     internal readonly int Rows => Numbers.IsEmpty ? Flags.Length : Numbers.Length;
 }
 
+// The work of one row of a kernel, from the lightest to the heaviest.
+internal enum MathBlockRowWork
+{
+    NotAsked,
+    Block,
+    EachRow,
+    Iterating
+}
+
 // The kernel of each row operation, by the identity of its scalar operation. An operation without an entry in the block list
-// runs its own function in one loop for its number of arguments.
+// calls its function for each row.
 internal static class MathBlockRowKernels
 {
     // A catalog operation is looked up only when it has no block, so ask when the kernel is first needed.
     internal static MathBlockRowKernel For(string identity) =>
-        Block(identity) ?? Rows(MathBlockSpanKernels.FindSource(identity)
+        Block(identity) ?? EachRow(identity) ?? Rows(MathBlockSpanKernels.FindSource(identity)
             ?? throw new UnreachableException($"Operation '{identity}' has no row function."));
 
-    internal static MathBlockRowKernel For(MathBlockOperation source) => Block(source.Identity) ?? Rows(source);
+    internal static MathBlockRowKernel For(MathBlockOperation source) =>
+        Block(source.Identity) ?? EachRow(source.Identity) ?? Rows(source);
 
-    internal static bool HasBlock(string identity) => Block(identity) is not null;
+    // A function of a source with a domain kernel iterates.
+    internal static MathBlockRowWork WorkOf(string identity)
+    {
+        if (Block(identity) is not null)
+            return MathBlockRowWork.Block;
+        var source = MathBlockSpanKernels.FindSource(identity);
+        return source?.UnaryDomainKernel is not null || source?.TernaryDomainKernel is not null
+            ? MathBlockRowWork.Iterating
+            : MathBlockRowWork.EachRow;
+    }
 
-    // The comparisons, the selection, the logic operations and the complex magnitude have a block here and no scalar operation.
+    // The comparisons, the selection and the logic operations have a block here and no scalar operation.
     private static MathBlockRowKernel? Block(string identity) => identity switch
     {
         "scalar.absolute@1" => MathBlockSimd.Unary<MathBlockSimd.AbsoluteOp>,
@@ -105,12 +124,18 @@ internal static class MathBlockRowKernels
         "boolean.or@1" => MathBlockSimd.Logic<MathBlockSimd.OrOp>,
         "boolean.xor@1" => MathBlockSimd.Logic<MathBlockSimd.XorOp>,
         "boolean.not@1" => MathBlockSimd.Logic<MathBlockSimd.NotOp>,
+        "scalar.power@1" => Power,
+        _ => MathBlockSingleElementaryVector.Find(identity) is { } vector ? Vector(vector) : null
+    };
+
+    // The operations that call their function for each row and are named here; the others take the source's function.
+    private static MathBlockRowKernel? EachRow(string identity) => identity switch
+    {
         "scalar.natural-logarithm@1" => static (in MathBlockRowBlock block) => Unary(default(NaturalLogarithmFunction), in block),
         "scalar.exponential@1" => static (in MathBlockRowBlock block) => Unary(default(ExponentialFunction), in block),
         "scalar.sign@1" => Unary(MathBlockScalar.Sign),
-        "scalar.power@1" => Power,
         "complex.magnitude@1" => Binary(static (real, imaginary) => MathBlockComplex.Magnitude(new Complex(real, imaginary))),
-        _ => MathBlockSingleElementaryVector.Find(identity) is { } vector ? Vector(vector) : null
+        _ => null
     };
 
     private static MathBlockRowKernel Rows(MathBlockOperation source)

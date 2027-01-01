@@ -31,6 +31,13 @@ public sealed class MathBlockRowProgramTests
         ("minimum", "y"), ("maximum", "number"), ("absolute", null), ("add", "number"),
     ];
 
+    // A formula of 8 operations that call their function for each row.
+    private static readonly (string Name, string? Other)[] EachRowSteps =
+    [
+        ("natural-logarithm", null), ("cube", null), ("floor", null), ("ceiling", null),
+        ("truncate", null), ("round", null), ("sign", null), ("exponential", null),
+    ];
+
     private static readonly MathBlockDomainOptions Options = new() { IncompleteBetaMaximumIterations = 1 };
 
     private static readonly float[] Special = [0f, -0f, 1f, -1f, 0.5f, 2f, 1e30f, -1e30f, float.MaxValue, float.Epsilon];
@@ -198,7 +205,7 @@ public sealed class MathBlockRowProgramTests
         var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = x, ["y"] = y };
         var worker = new MathBlocksCoreCLRWorker(1);
 
-        foreach (var (name, program) in new[] { ("elementwise", ElementwiseFormula(CostRows)), ("vector", VectorFormula()) })
+        foreach (var (name, program) in new[] { ("elementwise", ElementwiseFormula(CostRows, ElementwiseSteps)), ("vector", VectorFormula()) })
         {
             var formula = Milliseconds(() => worker.Execute(program, inputs));
             Assert.True(formula <= CostBar, $"The formula of 8 {name} operations took {formula:F3} ms.");
@@ -240,13 +247,17 @@ public sealed class MathBlockRowProgramTests
         Assert.True(slow.Count == 0, $"vector.add took {add:F3} ms; above the bar: {string.Join(", ", slow)}.");
     }
 
-    /// <summary>Measures the formula of 8 elementwise forms over short columns against the same operations one at a time.</summary>
+    /// <summary>
+    /// Measures a formula of 8 elementwise forms with a block, and one of 8 that call their function for each row, over short
+    /// columns against the same operations one at a time.
+    /// </summary>
     [Fact]
     [Trait("Category", "Performance")]
     public void AFormulaOverAShortColumnCostsNoMoreThanItsOperations()
     {
         var worker = new MathBlocksCoreCLRWorker(1);
         var slow = new List<string>();
+        foreach (var (kind, formulaSteps) in new[] { ("block", ElementwiseSteps), ("row by row", EachRowSteps) })
         foreach (var rows in new[] { 10, 100, 1000 })
         {
             var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
@@ -256,10 +267,10 @@ public sealed class MathBlockRowProgramTests
             };
             var number = MathBlockValue.Scalar(1.5f);
             var fill = MathBlockValue.Scalar(0f);
-            var steps = ElementwiseSteps.Select(step => (
+            var steps = formulaSteps.Select(step => (
                 Operation: MathBlockCatalog.Standard.Get($"elementwise.scalar.{step.Name}"),
                 Other: step.Other is null ? (MathBlockValue?)null : step.Other == "number" ? number : inputs[step.Other])).ToArray();
-            var program = ElementwiseFormula(rows);
+            var program = ElementwiseFormula(rows, formulaSteps);
             var calls = ShortColumnRowsMeasured / rows;
 
             var formula = double.MaxValue;
@@ -283,14 +294,14 @@ public sealed class MathBlockRowProgramTests
             }
 
             if (formula > ShortColumnBar * single)
-                slow.Add($"{rows} rows: {formula:F3} ms against {single:F3} ms");
+                slow.Add($"{kind}, {rows} rows: {formula:F3} ms against {single:F3} ms");
         }
 
         Assert.True(slow.Count == 0, $"The formula of 8 operations: {string.Join(", ", slow)}.");
     }
 
     // Eight elementwise forms with a fill, over two columns and over a column and a number.
-    private static MathBlockProgram ElementwiseFormula(int rows)
+    private static MathBlockProgram ElementwiseFormula(int rows, (string Name, string? Other)[] steps)
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var x = builder.Input("x", MathBlockType.Vector(length: rows));
@@ -298,7 +309,7 @@ public sealed class MathBlockRowProgramTests
         var number = builder.Constant(MathBlockValue.Scalar(1.5f));
         var fill = builder.Constant(MathBlockValue.Scalar(0f));
         var node = x;
-        foreach (var (name, other) in ElementwiseSteps)
+        foreach (var (name, other) in steps)
         {
             var identifier = $"elementwise.scalar.{name}";
             node = other is null
