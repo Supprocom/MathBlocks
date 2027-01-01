@@ -215,7 +215,7 @@ public sealed class MathBlockCudaOperationContract
         MathBlockDomainOptions domainOptions,
         MathBlockType outputType)
     {
-        var context = RentContext(domainOptions);
+        var context = MathBlockDomainContext.Rent(domainOptions);
         // UGG override: UGG3103
         // Why: the failure is returned: the caller gets an evaluation with IsValid false, the invalid result of the operation.
         try
@@ -235,7 +235,7 @@ public sealed class MathBlockCudaOperationContract
         }
         finally
         {
-            ReturnContext(context);
+            context.Return();
         }
     }
 
@@ -261,28 +261,6 @@ public sealed class MathBlockCudaOperationContract
     // Refilled on every call, so resolving the output type allocates nothing.
     [ThreadStatic]
     private static MathBlockType[]?[]? typeBuffers;
-
-    [ThreadStatic]
-    private static MathBlockDomainContext? spanContext;
-
-    private static MathBlockDomainContext RentContext(MathBlockDomainOptions domainOptions)
-    {
-        if (spanContext is { } cached)
-        {
-            spanContext = null;
-            cached.Reset(domainOptions);
-            return cached;
-        }
-
-        return new MathBlockDomainContext(domainOptions);
-    }
-
-    private static void ReturnContext(MathBlockDomainContext context)
-    {
-        context.Reset(MathBlockDomainOptions.Default);
-        spanContext = context;
-    }
-
 
     private MathBlockType ResolveOutputType(ReadOnlySpan<MathBlockValue> inputs)
     {

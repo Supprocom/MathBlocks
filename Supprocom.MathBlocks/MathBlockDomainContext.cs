@@ -5,6 +5,10 @@ namespace Supprocom.MathBlocks;
 // so Evaluate(inputs) keeps its cost and its results.
 internal sealed class MathBlockDomainContext
 {
+    // The thread's context for one evaluation. It is out of this place while it is used, so a kernel that evaluates
+    // another operation gets its own.
+    [ThreadStatic]
+    private static MathBlockDomainContext? idle;
 
     internal static readonly MathBlockDomainContext Default = new(MathBlockDomainOptions.Default, counting: false);
 
@@ -31,7 +35,23 @@ internal sealed class MathBlockDomainContext
     // Why a span kernel refused the inputs: a constant text, read by the value evaluation.
     internal string? InvalidReason { get; set; }
 
-    internal void Reset(MathBlockDomainOptions options)
+    // The thread's context under the given options, or a new one. It counts, and Return puts it back.
+    internal static MathBlockDomainContext Rent(MathBlockDomainOptions options)
+    {
+        var context = idle ?? new MathBlockDomainContext(options);
+        idle = null;
+        context.Options = options;
+        return context;
+    }
+
+    // Clears the context, so it holds no result and no options alive, and gives it back to the thread.
+    internal void Return()
+    {
+        Reset(MathBlockDomainOptions.Default);
+        idle = this;
+    }
+
+    private void Reset(MathBlockDomainOptions options)
     {
         Options = options;
         nonConverged = 0;

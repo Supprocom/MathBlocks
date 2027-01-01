@@ -119,20 +119,27 @@ internal static partial class MathBlockSpanKernels
         MathBlockDomainContext caller)
     {
         var values = inputs as MathBlockValue[] ?? MathBlockCollectionPrimitives.Map(inputs, static input => input);
-        var context = new MathBlockDomainContext(caller.Options);
-        context.OwnOutput();
-        var evaluation = kernel(values, default, context.Options, context);
-        if (context.NonConverged > 0)
-            caller.RecordNonConvergence();
-        if (context.OwnedFlags is { } flags)
-            return MathBlockValue.BooleanVector(flags, true);
-        // A result that is not valid after the output was written holds a nonfinite element, which the value names.
-        if (context.OwnedOutput is { } output)
-            return MathBlockValue.Vector(output, outputType.Unit, true);
-        return MathBlockValue.Invalid(outputType, context.InvalidReason
-            ?? throw new InvalidOperationException(string.Create(
-                System.Globalization.CultureInfo.InvariantCulture,
-                $"Operation '{identity}' gave no result and no reason after {evaluation.Rows} rows.")));
+        var context = MathBlockDomainContext.Rent(caller.Options);
+        try
+        {
+            context.OwnOutput();
+            var evaluation = kernel(values, default, context.Options, context);
+            if (context.NonConverged > 0)
+                caller.RecordNonConvergence();
+            if (context.OwnedFlags is { } flags)
+                return MathBlockValue.BooleanVector(flags, true);
+            // A result that is not valid after the output was written holds a nonfinite element, which the value names.
+            if (context.OwnedOutput is { } output)
+                return MathBlockValue.Vector(output, outputType.Unit, true);
+            return MathBlockValue.Invalid(outputType, context.InvalidReason
+                ?? throw new InvalidOperationException(string.Create(
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    $"Operation '{identity}' gave no result and no reason after {evaluation.Rows} rows.")));
+        }
+        finally
+        {
+            context.Return();
+        }
     }
 
     internal static void RequireLength(Span<float> output, int rows)
