@@ -27,4 +27,12 @@ public sealed class MathBlockTestSuiteTimeLimitTests
         Assert.Equal(30, MathBlockTestSuiteTimeLimitFramework.MaximumDurationMinutes);
         Assert.Equal(TimeSpan.FromMinutes(30), MathBlockTestSuiteTimeLimitFramework.MaximumDuration);
     }
+
+    /// <summary>Verifies a finished run gets its line only above 15 minutes, and that the line gives its length.</summary>
+    [Fact]
+    public void OnlyARunAboveFifteenMinutesIsNoted()
+    {
+        Assert.Null(MathBlockTestSuiteTimeLimitFramework.SlowRunNote(TimeSpan.FromMinutes(15)));
+        Assert.Contains("took 15.5 minutes", MathBlockTestSuiteTimeLimitFramework.SlowRunNote(TimeSpan.FromMinutes(15.5)), StringComparison.Ordinal);
+    }
 }
