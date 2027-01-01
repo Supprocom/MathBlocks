@@ -37,17 +37,7 @@ public static partial class MathBlockOpenMath
     {
         ArgumentNullException.ThrowIfNull(source);
         var snapshot = CreateOptionsSnapshot(options);
-        if (source.Length == 0)
-            throw InvalidFormat("The OpenMath source is empty.");
-        if (source.Length > snapshot.MaximumDocumentCharacters)
-            throw InvalidFormat("The OpenMath source exceeds the character limit.");
-        var result = ImportForward(source, snapshot);
-        if (snapshot.RequireCanonicalSource &&
-            !string.Equals(source, ExportCore(result.Program, result.Profile), StringComparison.Ordinal))
-        {
-            throw InvalidFormat("The OpenMath source must use the canonical form.");
-        }
-        return result;
+        return ImportText(source, snapshot);
     }
 
     // Imports with an explicit ascending profile list instead of the published profiles.
@@ -58,6 +48,13 @@ public static partial class MathBlockOpenMath
     {
         ArgumentNullException.ThrowIfNull(source);
         var snapshot = CreateOptionsSnapshot(options) with { Profiles = CreateCandidates(profiles) };
+        return ImportText(source, snapshot);
+    }
+
+    private static MathBlockOpenMathImportResult ImportText(
+        string source,
+        OpenMathImportOptionsSnapshot snapshot)
+    {
         if (source.Length == 0)
             throw InvalidFormat("The OpenMath source is empty.");
         if (source.Length > snapshot.MaximumDocumentCharacters)
@@ -1207,19 +1204,29 @@ public static partial class MathBlockOpenMath
         MathBlockValue value;
         try
         {
+            var source = new ProfileValueSource(type, profile);
             value = type.Kind switch
             {
                 MathBlockValueKind.Scalar => MathBlockValue.Scalar(ParseDouble(element), type.Unit),
                 MathBlockValueKind.Boolean => MathBlockValue.Boolean(ParseBoolean(element, profile)),
-                MathBlockValueKind.Complex => MathBlockValue.Complex(ParseComplex(element, profile), type.Unit),
-                MathBlockValueKind.Vector => ParseVector(element, type, profile),
-                MathBlockValueKind.Matrix => ParseMatrix(element, type, profile),
-                MathBlockValueKind.ComplexVector => ParseComplexVector(element, type, profile),
-                MathBlockValueKind.ComplexMatrix => ParseComplexMatrix(element, type, profile),
-                MathBlockValueKind.PointSet => ParsePointSet(element, type, profile),
-                MathBlockValueKind.Graph => ParseGraph(element, type, profile),
-                MathBlockValueKind.RunSet => ParseRunSet(element, type, profile),
-                MathBlockValueKind.BooleanVector => ParseBooleanVector(element, profile),
+                MathBlockValueKind.Complex => MathBlockValue.Complex(
+                    MathBlockValueReader.Complex(element, source), type.Unit),
+                MathBlockValueKind.Vector => MathBlockValueReader.Vector(
+                    ReadBufferedValueApplication(element, "vector", profile), source, type.Unit),
+                MathBlockValueKind.Matrix => MathBlockValueReader.Matrix(
+                    ReadBufferedValueApplication(element, "matrix", profile), source, type.Unit),
+                MathBlockValueKind.ComplexVector => MathBlockValueReader.ComplexVector(
+                    ReadBufferedValueApplication(element, "complex-vector", profile), source, type.Unit),
+                MathBlockValueKind.ComplexMatrix => MathBlockValueReader.ComplexMatrix(
+                    ReadBufferedValueApplication(element, "complex-matrix", profile), source, type.Unit),
+                MathBlockValueKind.PointSet => MathBlockValueReader.PointSet(
+                    ReadBufferedValueApplication(element, "point-set", profile), source, type.Unit),
+                MathBlockValueKind.Graph => MathBlockValueReader.Graph(
+                    ReadBufferedValueApplication(element, "graph", profile), source, type.Unit),
+                MathBlockValueKind.RunSet => MathBlockValueReader.RunSet(
+                    ReadBufferedValueApplication(element, "run-set", profile), source, type.Unit),
+                MathBlockValueKind.BooleanVector => MathBlockValueReader.BooleanVector(
+                    ReadBufferedValueApplication(element, "boolean-vector", profile), source),
                 _ => throw InvalidFormat("The OpenMath constant value kind is not supported.")
             };
         }
@@ -1260,139 +1267,32 @@ public static partial class MathBlockOpenMath
         ? 0
         : (long)Math.Max(0, ParseInteger(element.Children[1])) + element.Children.Length - MathBlockSampleSizes.Pair;
 
-    private static MathBlockValue ParseVector(
-        BufferedElement element,
+    // The matrix shape of a profile value is the one of its type.
+    private readonly struct ProfileValueSource(
         MathBlockType type,
-        MathBlockOpenMathProfileDescriptor profile)
+        MathBlockOpenMathProfileDescriptor profile) : IMathBlockValueSource<BufferedElement>
     {
-        var children = ReadBufferedValueApplication(element, "vector", profile);
-        var values = new float[children.Length - 1];
-        for (var index = 0; index < values.Length; index++)
-            values[index] = ParseDouble(children[index + 1]);
-        return MathBlockValue.Vector(values, type.Unit);
-    }
+        public string Subject => "An OpenMath";
 
-    private static MathBlockValue ParseMatrix(
-        BufferedElement element,
-        MathBlockType type,
-        MathBlockOpenMathProfileDescriptor profile)
-    {
-        var children = ReadBufferedValueApplication(element, "matrix", profile);
-        var count = RequireMatrixElementCount(type, children.Length - 1);
-        var values = new float[count];
-        for (var index = 0; index < values.Length; index++)
-            values[index] = ParseDouble(children[index + 1]);
-        return MathBlockValue.Matrix(new MathBlockMatrix(type.Rows, type.Columns, values), type.Unit);
-    }
+        public float Number(BufferedElement item) => ParseDouble(item);
 
-    private static MathBlockComplexValue ParseComplex(
-        BufferedElement element,
-        MathBlockOpenMathProfileDescriptor profile)
-    {
-        var children = ReadBufferedValueApplication(element, "complex", profile);
-        if (children.Length != ComplexChildren.Length)
-            throw InvalidFormat("An OpenMath complex value is invalid.");
-        return new MathBlockComplexValue(ParseDouble(children[1]), ParseDouble(children[2]));
-    }
+        public int Integer(BufferedElement item) => ParseInteger(item);
 
-    private static MathBlockValue ParseComplexVector(
-        BufferedElement element,
-        MathBlockType type,
-        MathBlockOpenMathProfileDescriptor profile)
-    {
-        var children = ReadBufferedValueApplication(element, "complex-vector", profile);
-        var values = new MathBlockComplexValue[children.Length - 1];
-        for (var index = 0; index < values.Length; index++)
-            values[index] = ParseComplex(children[index + 1], profile);
-        return MathBlockValue.ComplexVector(values, type.Unit);
-    }
+        public bool Boolean(BufferedElement item) => ParseBoolean(item, profile);
 
-    private static MathBlockValue ParseComplexMatrix(
-        BufferedElement element,
-        MathBlockType type,
-        MathBlockOpenMathProfileDescriptor profile)
-    {
-        var children = ReadBufferedValueApplication(element, "complex-matrix", profile);
-        var count = RequireMatrixElementCount(type, children.Length - 1);
-        var values = new MathBlockComplexValue[count];
-        for (var index = 0; index < values.Length; index++)
-            values[index] = ParseComplex(children[index + 1], profile);
-        return MathBlockValue.ComplexMatrix(
-            new MathBlockComplexMatrix(type.Rows, type.Columns, values),
-            type.Unit);
-    }
-
-    private static MathBlockValue ParsePointSet(
-        BufferedElement element,
-        MathBlockType type,
-        MathBlockOpenMathProfileDescriptor profile)
-    {
-        var children = ReadBufferedValueApplication(element, "point-set", profile);
-        var values = new MathBlockPoint[children.Length - 1];
-        for (var index = 0; index < values.Length; index++)
+        public BufferedElement[] Application(BufferedElement item, string symbol, string noun, int length)
         {
-            var pointChildren = ReadBufferedValueApplication(children[index + 1], "point", profile);
-            if (pointChildren.Length != PointChildren.Length)
-                throw InvalidFormat("An OpenMath point is invalid.");
-            values[index] = new MathBlockPoint(
-                ParseDouble(pointChildren[1]),
-                ParseDouble(pointChildren[2]));
+            var children = ReadBufferedValueApplication(item, symbol, profile);
+            if (children.Length != length)
+                throw InvalidFormat($"An OpenMath {noun} is invalid.");
+            return children;
         }
-        return MathBlockValue.PointSet(new MathBlockPointSet(values), type.Unit);
-    }
 
-    private static MathBlockValue ParseGraph(
-        BufferedElement element,
-        MathBlockType type,
-        MathBlockOpenMathProfileDescriptor profile)
-    {
-        var children = ReadBufferedValueApplication(element, "graph", profile);
-        if (children.Length < GraphHeadCount)
-            throw InvalidFormat("An OpenMath graph is invalid.");
-        var vertexCount = ParseInteger(children[1]);
-        var edges = new MathBlockGraphEdge[children.Length - 2];
-        for (var index = 0; index < edges.Length; index++)
+        public (int Rows, int Columns, int First) MatrixShape(BufferedElement[] children, string noun)
         {
-            var edgeChildren = ReadBufferedValueApplication(children[index + 2], "edge", profile);
-            if (edgeChildren.Length != EdgeChildren.Length)
-                throw InvalidFormat("An OpenMath graph edge is invalid.");
-            edges[index] = new MathBlockGraphEdge(
-                ParseInteger(edgeChildren[1]),
-                ParseInteger(edgeChildren[2]),
-                ParseDouble(edgeChildren[3]));
+            RequireMatrixElementCount(type, children.Length - 1);
+            return (type.Rows, type.Columns, 1);
         }
-        return MathBlockValue.Graph(new MathBlockGraph(vertexCount, edges), type.Unit);
-    }
-
-    private static MathBlockValue ParseRunSet(
-        BufferedElement element,
-        MathBlockType type,
-        MathBlockOpenMathProfileDescriptor profile)
-    {
-        var children = ReadBufferedValueApplication(element, "run-set", profile);
-        var values = new MathBlockRun[children.Length - 1];
-        for (var index = 0; index < values.Length; index++)
-        {
-            var runChildren = ReadBufferedValueApplication(children[index + 1], "run", profile);
-            if (runChildren.Length != RunChildren.Length)
-                throw InvalidFormat("An OpenMath run is invalid.");
-            values[index] = new MathBlockRun(
-                ParseInteger(runChildren[1]),
-                ParseInteger(runChildren[2]),
-                ParseDouble(runChildren[3]));
-        }
-        return MathBlockValue.RunSet(new MathBlockRunSet(values), type.Unit);
-    }
-
-    private static MathBlockValue ParseBooleanVector(
-        BufferedElement element,
-        MathBlockOpenMathProfileDescriptor profile)
-    {
-        var children = ReadBufferedValueApplication(element, "boolean-vector", profile);
-        var values = new bool[children.Length - 1];
-        for (var index = 0; index < values.Length; index++)
-            values[index] = ParseBoolean(children[index + 1], profile);
-        return MathBlockValue.BooleanVector(values);
     }
 
     private static BufferedElement[] ReadBufferedValueApplication(
