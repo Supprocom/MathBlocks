@@ -19,7 +19,7 @@ public static partial class MathBlockVectorMath
             var largest = 0f;
             for (var index = 0; index < width; index++)
                 largest = MathBlockSquareScale.Larger(largest, values[start + index]);
-            var scale = MathBlockSquareScale.Of(largest);
+            var scale = MathBlockScale.Of(largest);
             var mean = 0f;
             for (var index = 0; index < width; index++)
                 mean += values[start + index] * scale;

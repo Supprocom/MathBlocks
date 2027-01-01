@@ -34,7 +34,7 @@ public static partial class MathBlockGeometry
         // The circle of the three points times one power of two, so that the squares of very large or very small coordinates stay in range.
         var largest = MathBlockSquareScale.Larger(MathBlockSquareScale.Larger(MathBlockSquareScale.Larger(0f, first.X), first.Y), second.X);
         largest = MathBlockSquareScale.Larger(MathBlockSquareScale.Larger(MathBlockSquareScale.Larger(largest, second.Y), third.X), third.Y);
-        scale = MathBlockSquareScale.Of(largest);
+        scale = MathBlockScale.Of(largest);
         first = new MathBlockPoint(first.X * scale, first.Y * scale);
         second = new MathBlockPoint(second.X * scale, second.Y * scale);
         third = new MathBlockPoint(third.X * scale, third.Y * scale);

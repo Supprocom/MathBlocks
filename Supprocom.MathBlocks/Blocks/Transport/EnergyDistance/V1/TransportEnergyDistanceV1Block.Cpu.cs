@@ -14,7 +14,7 @@ public static partial class MathBlockTransport
             largest = MathBlockSquareScale.Larger(largest, left[index]);
         for (var index = 0; index < right.Count; index++)
             largest = MathBlockSquareScale.Larger(largest, right[index]);
-        var scale = MathBlockSquareScale.EvenOf(largest, MathBlockSquareScale.SlopeHighExponent);
+        var scale = MathBlockScale.EvenOf(largest, MathBlockSquareScale.SlopeHighExponent);
         var cross = MeanPairwiseDistance(left, right, scale);
         var leftWithin = MeanPairwiseDistance(left, left, scale);
         var rightWithin = MeanPairwiseDistance(right, right, scale);

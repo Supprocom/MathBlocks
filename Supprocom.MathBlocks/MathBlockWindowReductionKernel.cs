@@ -119,7 +119,7 @@ internal sealed class MathBlockWindowReductionKernel(MathBlockWindowReductionKer
             sum = next;
         }
 
-        scale = MathBlockSquareScale.Of(largest);
+        scale = MathBlockScale.Of(largest);
         return scale == 1f ? sum + correction : MathBlockSquareScale.ScaledSum(x, scale);
     }
 

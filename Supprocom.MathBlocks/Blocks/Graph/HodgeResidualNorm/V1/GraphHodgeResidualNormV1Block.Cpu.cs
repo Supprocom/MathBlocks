@@ -10,7 +10,7 @@ public static partial class MathBlockGraphMath
         var largest = 0f;
         foreach (var edge in graph)
             largest = MathBlockSquareScale.Larger(largest, potential[edge.To] - potential[edge.From] - edge.Weight);
-        var scale = MathBlockSquareScale.Of(largest);
+        var scale = MathBlockScale.Of(largest);
         var sumSquares = 0f;
         foreach (var edge in graph)
         {

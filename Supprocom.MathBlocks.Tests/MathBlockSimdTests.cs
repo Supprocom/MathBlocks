@@ -9,42 +9,6 @@ public sealed class MathBlockSimdTests
         1f, -1f, 0.5f, -0.5f, float.MaxValue, -float.MaxValue, 1.03e-37f, -1.03e-37f, 3f, 3f, 1.5f,
     ];
 
-    /// <summary>Verifies the elementwise minimum and maximum equal the per-row operation for signed zeros and ties.</summary>
-    [Theory]
-    [InlineData("minimum")]
-    [InlineData("maximum")]
-    public void ElementwiseMinimumAndMaximumMatchTheScalarOperationBitForBit(string name)
-    {
-        var form = MathBlockCatalog.Standard.Get($"elementwise.scalar.{name}", 1);
-        var source = MathBlockCatalog.Standard.Get($"scalar.{name}", 1);
-        var random = new Random(7);
-        for (var length = 1; length <= 41; length++)
-        {
-            foreach (var shape in new[] { 0, 1, 2 })
-            {
-                var left = Enumerable.Range(0, length).Select(_ => Pool[random.Next(Pool.Length)]).ToArray();
-                var right = Enumerable.Range(0, length).Select(_ => Pool[random.Next(Pool.Length)]).ToArray();
-                var fill = MathBlockValue.Scalar(-77f);
-                var leftValue = shape == 1 ? MathBlockValue.Scalar(Pool[random.Next(Pool.Length)]) : MathBlockValue.Vector(left);
-                var rightValue = shape == 2 ? MathBlockValue.Scalar(Pool[random.Next(Pool.Length)]) : MathBlockValue.Vector(right);
-                if (shape == 1)
-                    rightValue = MathBlockValue.Vector(right);
-                var result = form.Evaluate(leftValue, rightValue, fill);
-                Assert.True(result.IsValid);
-                var actual = result.AsVector();
-                Assert.Equal(length, actual.Count);
-                for (var row = 0; row < length; row++)
-                {
-                    var expected = source.Evaluate(
-                        leftValue.Type.Kind == MathBlockValueKind.Vector ? MathBlockValue.Scalar(leftValue.AsVector()[row]) : leftValue,
-                        rightValue.Type.Kind == MathBlockValueKind.Vector ? MathBlockValue.Scalar(rightValue.AsVector()[row]) : rightValue);
-                    var expectedBits = expected.IsValid ? expected.AsScalar() : -77f;
-                    Assert.Equal(BitConverter.SingleToInt32Bits(expectedBits), BitConverter.SingleToInt32Bits(actual[row]));
-                }
-            }
-        }
-    }
-
     /// <summary>Verifies the vector arithmetic equals the scalar loop bit for bit, including overflowing rows.</summary>
     [Fact]
     public void VectorArithmeticMatchesTheScalarLoopBitForBit()

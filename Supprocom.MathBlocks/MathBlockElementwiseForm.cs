@@ -1,23 +1,15 @@
 using System.Buffers;
-using System.Runtime.Intrinsics;
 
 namespace Supprocom.MathBlocks;
 
 // One lift turns a scalar operation into its elementwise vector form. Each argument is a vector or a scalar; scalars
 // are broadcast to every row and at least one argument is a vector. Every registered elementwise source executes
-// through one direct span path over its float kernel (arity 1, 2 or 3, default and non-default domain options, and
+// through the row kernel of its source (arity 1, 2 or 3, default and non-default domain options, and
 // invalid scalar arguments alike) with no per-row MathBlockValue evaluation fallback.
 internal sealed class MathBlockElementwiseForm
 {
-    // The binary source a blocked loop can compute.
-    private enum Extremum
-    {
-        None,
-        Minimum,
-        Maximum
-    }
-
     private readonly MathBlockOperation source;
+    private MathBlockRowKernel? kernel;
 
     // The second of the at most three operands of an elementwise source.
     private const int SecondOperand = 1;
@@ -167,7 +159,7 @@ internal sealed class MathBlockElementwiseForm
         return true;
     }
 
-    // Single span-based elementwise row path covering arity 1, 2 and 3, invalid scalar arguments and non-default
+    // Single elementwise row path covering arity 1, 2 and 3, invalid scalar arguments and non-default
     // domain options alike without constructing per-row MathBlockValue arguments.
     private void Run(
         IReadOnlyList<MathBlockValue> inputs,
@@ -269,182 +261,21 @@ internal sealed class MathBlockElementwiseForm
             return;
         }
 
-        var first = v0 is not null ? v0.Span : default;
-        var second = v1 is not null ? v1.Span : default;
-        var third = v2 is not null ? v2.Span : default;
-        DispatchRows(arity, first, second, third, v0 is not null, v1 is not null, v2 is not null, c0, c1, c2, count, fill, values, valid, domain);
-    }
-
-    private void DispatchRows(
-        int arity,
-        ReadOnlySpan<float> first,
-        ReadOnlySpan<float> second,
-        ReadOnlySpan<float> third,
-        bool firstIsVector,
-        bool secondIsVector,
-        bool thirdIsVector,
-        float c0,
-        float c1,
-        float c2,
-        int count,
-        float fill,
-        Span<float> values,
-        Span<bool> valid,
-        MathBlockDomainContext domain)
-    {
-        if (arity == MathBlockSampleSizes.Single)
+        kernel ??= MathBlockRowKernels.For(source);
+        kernel(new MathBlockRowBlock
         {
-            if (source.UnaryDomainKernel is { } unaryDomain)
-            {
-                var x = new MathBlockSimd.MixedRows(first, firstIsVector, c0);
-                MathBlockSpanKernels.RunGuardedRows(
-                    new MathBlockSpanKernels.UnaryDomainRows<MathBlockSimd.MixedRows>(unaryDomain, x, domain),
-                    new ListSink(fill, values, valid), count);
-            }
-            else if (firstIsVector && MathBlockSingleElementaryVector.Find(source.Identity) is { } vector)
-            {
-                var results = values.IsEmpty ? MathBlockWindowScratch.Products(count)[..count] : values[..count];
-                vector(first[..count], results);
-                for (var row = 0; row < count; row++)
-                    Store(row, Math.IsFinite(first[row]) && Math.IsFinite(results[row]), results[row], fill, values, valid);
-            }
-            else
-            {
-                var x = new MathBlockSimd.MixedRows(first, firstIsVector, c0);
-                MathBlockSpanKernels.RunGuardedRows(
-                    new MathBlockSpanKernels.UnaryRows<MathBlockSimd.MixedRows>(source.RowUnaryKernel, x),
-                    new ListSink(fill, values, valid), count);
-            }
-
-            return;
-        }
-
-        if (arity == MathBlockSampleSizes.Pair)
-        {
-            var binary = source.RowBinaryKernel;
-            if (MathBlockSimd.UseBlocks && count >= MathBlockSimd.BlockWidth)
-            {
-                var kind = binary.Equals((Func<float, float, float>)MathBlockScalar.Minimum) ? Extremum.Minimum
-                    : binary.Equals((Func<float, float, float>)MathBlockScalar.Maximum) ? Extremum.Maximum
-                    : Extremum.None;
-                if (kind != Extremum.None)
-                {
-                    RunBlocks(kind, first, second, firstIsVector, secondIsVector, c0, c1, count, fill, values, valid);
-                    return;
-                }
-            }
-
-            if (firstIsVector && string.Equals(source.Identity, "scalar.power@1", StringComparison.Ordinal))
-            {
-                var results = values.IsEmpty ? MathBlockWindowScratch.Products(count)[..count] : values[..count];
-                if (secondIsVector)
-                    MathBlockSingleElementaryVector.Power(first[..count], second[..count], results);
-                else
-                    MathBlockSingleElementaryVector.Power(first[..count], c1, results);
-                for (var row = 0; row < count; row++)
-                {
-                    var finite = Math.IsFinite(first[row]) && Math.IsFinite(secondIsVector ? second[row] : c1) && Math.IsFinite(results[row]);
-                    Store(row, finite, results[row], fill, values, valid);
-                }
-
-                return;
-            }
-
-            var rows = new MathBlockSpanKernels.BinaryRows<MathBlockSimd.MixedRows, MathBlockSimd.MixedRows>(
-                binary,
-                new MathBlockSimd.MixedRows(first, firstIsVector, c0),
-                new MathBlockSimd.MixedRows(second, secondIsVector, c1));
-            MathBlockSpanKernels.RunGuardedRows(rows, new ListSink(fill, values, valid), count);
-            return;
-        }
-
-        var ternary = new MathBlockSpanKernels.TernaryRows(
-            source.RowTernaryKernel,
-            new MathBlockSimd.MixedRows(first, firstIsVector, c0),
-            new MathBlockSimd.MixedRows(second, secondIsVector, c1),
-            new MathBlockSimd.MixedRows(third, thirdIsVector, c2),
-            domain);
-        MathBlockSpanKernels.RunGuardedRows(ternary, new ListSink(fill, values, valid), count);
+            First = Argument(v0, c0),
+            Second = Argument(v1, c1),
+            Third = Argument(v2, c2),
+            Fill = fill,
+            Numbers = values,
+            Flags = valid,
+            Domain = domain
+        });
     }
 
-    // The sink of the list evaluation, which writes the values or the validity and checks each row's arguments.
-    private readonly ref struct ListSink(float fill, Span<float> values, Span<bool> valid) : MathBlockSpanKernels.IRowSink
-    {
-        private readonly Span<float> _values = values;
-        private readonly Span<bool> _valid = valid;
-
-        public static bool ChecksInputs => true;
-
-        public void Write(int row, bool computed, float result) => Store(row, computed, result, fill, _values, _valid);
-    }
-
-    private static void RunBlocks(
-        Extremum kind,
-        ReadOnlySpan<float> first,
-        ReadOnlySpan<float> second,
-        bool firstIsVector,
-        bool secondIsVector,
-        float c0,
-        float c1,
-        int count,
-        float fill,
-        Span<float> values,
-        Span<bool> valid)
-    {
-        var firstConstant = Vector128.Create(c0);
-        var secondConstant = Vector128.Create(c1);
-        var row = 0;
-        for (; row <= count - MathBlockSimd.BlockWidth; row += MathBlockSimd.BlockWidth)
-        {
-            var left = firstIsVector ? Vector128.Create<float>(first[row..]) : firstConstant;
-            var right = secondIsVector ? Vector128.Create<float>(second[row..]) : secondConstant;
-            if (MathBlockSimd.BlockIsFinite(left) && MathBlockSimd.BlockIsFinite(right))
-            {
-                var block = kind == Extremum.Minimum
-                    ? MathBlockSimd.MinimumWithoutNaN(left, right)
-                    : MathBlockSimd.MaximumWithoutNaN(left, right);
-                if (!values.IsEmpty)
-                    block.CopyTo(values[row..]);
-                if (!valid.IsEmpty)
-                    valid.Slice(row, MathBlockSimd.BlockWidth).Fill(true);
-            }
-            else
-            {
-                for (var offset = 0; offset < MathBlockSimd.BlockWidth; offset++)
-                    RunRow(kind, first, second, firstIsVector, secondIsVector, c0, c1, row + offset, fill, values, valid);
-            }
-        }
-        for (; row < count; row++)
-            RunRow(kind, first, second, firstIsVector, secondIsVector, c0, c1, row, fill, values, valid);
-    }
-
-    private static void RunRow(
-        Extremum kind,
-        ReadOnlySpan<float> first,
-        ReadOnlySpan<float> second,
-        bool firstIsVector,
-        bool secondIsVector,
-        float c0,
-        float c1,
-        int row,
-        float fill,
-        Span<float> values,
-        Span<bool> valid)
-    {
-        var x = firstIsVector ? first[row] : c0;
-        var y = secondIsVector ? second[row] : c1;
-        var computed = Math.IsFinite(x) && Math.IsFinite(y);
-        var result = computed ? (kind == Extremum.Minimum ? Math.Min(x, y) : Math.Max(x, y)) : 0f;
-        Store(row, computed, result, fill, values, valid);
-    }
-
-    private static void Store(int row, bool computed, float result, float fill, Span<float> values, Span<bool> valid)
-    {
-        if (!valid.IsEmpty)
-            valid[row] = computed;
-        if (!values.IsEmpty)
-            values[row] = computed ? result : fill;
-    }
+    private static MathBlockRowArgument Argument(MathBlockVector? vector, float number) =>
+        vector is null ? new MathBlockRowArgument(number) : new MathBlockRowArgument(vector.Span);
 
     // One row: the source operation's own CoreCLR evaluation on the row's scalar arguments. Kept for fused-expression
     // row evaluation and row-reference tests.

@@ -28,12 +28,6 @@ internal static unsafe class StatisticsModule
     private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count, int high_exponent) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_square_scale(float largest, int high_exponent) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static float mathblocks_scaled_sum([CudaReadOnly] float* values, int count, float scale) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
     private static float mathblocks_compensated_sum([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal]
@@ -52,7 +46,7 @@ internal static unsafe class StatisticsModule
     private static bool mathblocks_sequence_set_vector_shape(MathBlockSlot* output, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_square_root(float value) => throw new NotSupportedException();
+    internal static float mathblocks_square_root(float value) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_quiet_nan() => throw new NotSupportedException();
@@ -62,21 +56,32 @@ internal static unsafe class StatisticsModule
         return mathblocks_compensated_sum(values, count) / count;
     }
 
-    // The population variance of the values times scale, the loop of the variances and the standard deviations.
+    // MathBlockScale, which CoreCLR runs too. The Vector unit and others call the first two.
+    [CudaDevice]
+    private static float mathblocks_square_scale(float largest, int high_exponent)
+    {
+        return Supprocom.MathBlocks.MathBlockScale.Of(largest, high_exponent);
+    }
+
+    [CudaDevice]
+    private static float mathblocks_scaled_sum([CudaReadOnly] float* values, int count, float scale)
+    {
+        return Supprocom.MathBlocks.MathBlockScale.ScaledSum(values, count, scale);
+    }
+
+    [CudaDevice]
+    private static float mathblocks_even_scale(float largest, int high_exponent)
+    {
+        return Supprocom.MathBlocks.MathBlockScale.EvenOf(largest, high_exponent);
+    }
+
     [CudaDevice]
     private static float mathblocks_statistics_scaled_variance(
         [CudaReadOnly] float* values,
         int count,
         float scale)
     {
-        float mean = mathblocks_scaled_sum(values, count, scale) / count;
-        float sum = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            float difference = values[index] * scale - mean;
-            sum += difference * difference;
-        }
-        return sum / count;
+        return Supprocom.MathBlocks.MathBlockScale.ScaledVariance(values, count, scale);
     }
 
     // The population or sample variance: that of the values times their scale, divided by the scale twice.
