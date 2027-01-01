@@ -143,7 +143,7 @@ public sealed class LaneWindowRouteTests
     /// Verifies the scratch-pointer guard of the window kernel (WindowModule.cs, "required > 0 &amp;&amp; output->scratch_pointer == 0" marks the result invalid) on the lane route: for the five forms that need
     /// scratch (interquartile range, median absolute deviation, geometric mean, median, quantile at 0.25 and 0.75) at widths 12 and 89 on the Typical class, the library's scratch is first required to be
     /// above 0. A control with the library's scratch must be valid and match CoreCLR bit for bit; the same cell with 0 scratch bytes (the header then holds scratch_pointer 0) must give an invalid
-    /// result for the form and for its validity sibling (the guard calls mathblocks_window_publish with valid false), with no exception and no device fault.
+    /// result for the form and for its validity sibling (the guard calls mathblocks_publish_rows with valid false), with no exception and no device fault.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]

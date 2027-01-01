@@ -77,7 +77,8 @@ internal static class MathBlockCudaHarness
     /// <param name="scratchShortBytes">Bytes taken off the scratch size each operation's slot holds; the memory itself keeps the planned size.</param>
     /// <param name="scratchPlanInputs">
     /// Inputs whose plan gives the scratch size each operation's slot holds, and where its guard starts, in place of the plan of
-    /// <paramref name="inputs"/>: what a consumer does who keeps the plan of smaller inputs. Everything else is planned for <paramref name="inputs"/>.
+    /// <paramref name="inputs"/>: what a consumer does who keeps the plan of smaller inputs, or gives the slots the scratch of larger ones.
+    /// Everything else is planned for <paramref name="inputs"/>.
     /// </param>
     /// <param name="launches">How often the kernel is launched on the same arena; <see cref="MathBlockCudaHarnessResult.KernelTime"/> is the fastest.</param>
     /// <param name="planInputs">When non-null, plans every slot, payload, and scratch from these inputs while launching with <paramref name="inputs"/>.</param>
@@ -95,9 +96,16 @@ internal static class MathBlockCudaHarness
         Action<IntPtr, Layout>? editArena = null)
     {
         domainOptions ??= MathBlockDomainOptions.Default;
-        var layout = Plan(program, planInputs ?? inputs, domainOptions, blockSize, scratchGuardBytes);
+        var layout = Plan(program, planInputs ?? inputs, domainOptions, blockSize, scratchGuardBytes, inputs);
         if (scratchPlanInputs is not null)
-            layout = layout with { ScratchBytes = Plan(program, scratchPlanInputs, domainOptions, blockSize).ScratchBytes };
+        {
+            var scratch = Plan(program, scratchPlanInputs, domainOptions, blockSize);
+            layout = layout with { ScratchBytes = scratch.ScratchBytes };
+            // Larger scratch lies where its own plan puts it, behind data at least as large as this plan's.
+            if (scratch.ArenaBytes > layout.ArenaBytes && scratch.DataBytes >= layout.DataBytes)
+                layout = layout with { ScratchOffsets = scratch.ScratchOffsets, ArenaBytes = scratch.ArenaBytes };
+        }
+
         var (module, function) = Load(domainOptions);
         return Launch(program, inputs, InternalPrecisionReflection.GetPrecision(domainOptions), blockSize, scratchGuardBytes, scratchShortBytes, launches, editArena, layout, module, function);
     }
@@ -116,14 +124,16 @@ internal static class MathBlockCudaHarness
 
     /// <summary>
     /// Plans every node. The prototype of an intermediate value is its CoreCLR result, or zeros of its planned shape when that result is invalid;
-    /// only sizes come from it, never a value the card computes with.
+    /// only sizes come from it, never a value the card computes with. The slot and payload of a program input also hold its value in
+    /// <paramref name="launchInputs"/> when that is larger.
     /// </summary>
     internal static Layout Plan(
         MathBlockProgram program,
         IReadOnlyDictionary<string, MathBlockValue> inputs,
         MathBlockDomainOptions domainOptions,
         int blockSize,
-        int scratchGuardBytes = 0)
+        int scratchGuardBytes = 0,
+        IReadOnlyDictionary<string, MathBlockValue>? launchInputs = null)
     {
         var nodes = program.PlanNodes;
         var precision = InternalPrecisionReflection.GetPrecision(domainOptions);
@@ -163,6 +173,12 @@ internal static class MathBlockCudaHarness
                 types[node.Index] = value.Type;
                 capacities[node.Index] = value.IsValid ? MathBlockCudaValueCodec.GetElementCount(value) : 0;
             }
+        }
+
+        foreach (var node in nodes)
+        {
+            if (node.Kind == MathBlockProgramNodeKind.Input && launchInputs is not null && launchInputs[node.Name!] is { IsValid: true } launched)
+                capacities[node.Index] = Math.Max(capacities[node.Index], MathBlockCudaValueCodec.GetElementCount(launched));
         }
 
         // The slots, then the payloads, then the scratch, which is not copied back.

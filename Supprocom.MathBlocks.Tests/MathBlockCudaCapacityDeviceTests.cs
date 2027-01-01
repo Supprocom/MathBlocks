@@ -44,6 +44,123 @@ public sealed class MathBlockCudaCapacityDeviceTests
     }
 
     /// <summary>
+    /// Verifies window forms and row operations planned for 1,000 rows and launched with 2,000 throw, and that a width of 0 or two series of
+    /// different lengths at that size stay an invalid value.
+    /// </summary>
+    [Theory]
+    [Trait("Category", "CudaDevice")]
+    [InlineData("window.vector.mean")]
+    [InlineData("window-valid.vector.mean")]
+    [InlineData("window-masked.vector.mean")]
+    [InlineData("window.vector.median")]
+    [InlineData("elementwise.scalar.divide")]
+    [InlineData("elementwise-valid.scalar.divide")]
+    public void CUDARowResultThatDoesNotFitThrows(string identifier)
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var prototype = RowInputs(identifier, 1_000, valid: true);
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var nodes = prototype.Select(input => builder.Input(input.Key, input.Value.Type)).ToArray();
+        var program = builder.Output("result", builder.Apply(identifier, 1, nodes)).Build();
+
+        AssertThrowsThenInvalid(
+            program, prototype, RowInputs(identifier, 2_000, valid: true), RowInputs(identifier, 2_000, valid: false),
+            "at least 2000 elements and 1000 were planned");
+    }
+
+    /// <summary>
+    /// Verifies every operation whose vector result grows with its input throws when it is planned with the sample inputs of its performance
+    /// case and launched with every vector and matrix of them twice as long. The scratch is that of the larger inputs.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void CUDAEveryVectorResultThatDoesNotFitThrows()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var supported = MathBlockCudaDeviceModule.Operations.Select(contract => contract.Identity).ToHashSet(StringComparer.Ordinal);
+        var failures = new List<string>();
+        var checkedOperations = 0;
+        foreach (var operation in MathBlockCatalog.Standard.Operations.Where(operation => supported.Contains(operation.Identity)))
+        {
+            var sample = operation.PerformanceCase.Inputs.ToArray();
+            var doubled = sample.Select(Doubled).ToArray();
+            var result = operation.Evaluate(doubled);
+            if (!result.IsValid || !operation.Evaluate(sample).IsValid ||
+                result.Type.Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector or MathBlockValueKind.ComplexVector) ||
+                MathBlockCudaValueCodec.GetElementCount(result) <= MathBlockCudaDeviceModule.GetOperation(operation.Identity).PlanCUDA(sample).OutputCapacity)
+            {
+                continue;
+            }
+
+            checkedOperations++;
+            var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+            var nodes = sample.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
+            var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
+            var larger = Named(doubled);
+            try
+            {
+                var output = MathBlockCudaHarness.Run(program, larger, planInputs: Named(sample), scratchPlanInputs: larger).Outputs["result"];
+                failures.Add($"{operation.Identity}: no exception, valid {output.IsValid}");
+            }
+            catch (InvalidOperationException exception) when (exception.Message.Contains("does not fit its planned capacity", StringComparison.Ordinal))
+            {
+            }
+        }
+
+        Assert.NotEqual(0, checkedOperations);
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+
+        static Dictionary<string, MathBlockValue> Named(MathBlockValue[] inputs) =>
+            inputs.Select((input, index) => (Name: $"input-{index}", Input: input))
+                .ToDictionary(item => item.Name, item => item.Input, StringComparer.Ordinal);
+    }
+
+    // A vector of twice the length, or a matrix of twice the rows, with the values repeated; every other value as it is.
+    private static MathBlockValue Doubled(MathBlockValue value)
+    {
+        var unit = value.Type.Unit;
+        switch (value.Type.Kind)
+        {
+            case MathBlockValueKind.Vector:
+                var numbers = value.AsVector().ToArray();
+                return MathBlockValue.Vector([.. numbers, .. numbers], unit);
+            case MathBlockValueKind.BooleanVector:
+                var flags = value.AsBooleanVector().ToArray();
+                return MathBlockValue.BooleanVector([.. flags, .. flags]);
+            case MathBlockValueKind.ComplexVector:
+                var complex = value.AsComplexVector().ToArray();
+                return MathBlockValue.ComplexVector([.. complex, .. complex], unit);
+            case MathBlockValueKind.Matrix:
+                var matrix = value.AsMatrix();
+                var cells = new float[2 * matrix.Rows * matrix.Columns];
+                for (var index = 0; index < cells.Length; index++)
+                    cells[index] = matrix[index / matrix.Columns % matrix.Rows, index % matrix.Columns];
+                return MathBlockValue.Matrix(new MathBlockMatrix(2 * matrix.Rows, matrix.Columns, cells), unit);
+            default:
+                return value;
+        }
+    }
+
+    // The inputs of a window form of width 20, or of a row operation on two series; invalid is a width of 0, or series of different lengths.
+    private static Dictionary<string, MathBlockValue> RowInputs(string identifier, int rows, bool valid)
+    {
+        var values = MathBlockValue.Vector(Enumerable.Range(1, rows).Select(row => (float)row).ToArray());
+        var fill = MathBlockValue.Scalar(0f);
+        var width = MathBlockValue.Scalar(valid ? 20f : 0f);
+        var second = MathBlockValue.Vector(Enumerable.Repeat(2f, valid ? rows : rows - 1).ToArray());
+        MathBlockValue[] inputs = identifier switch
+        {
+            "elementwise.scalar.divide" => [values, second, fill],
+            "elementwise-valid.scalar.divide" => [values, second],
+            "window-valid.vector.mean" => [values, width],
+            "window-masked.vector.mean" => [values, MathBlockValue.BooleanVector(Enumerable.Repeat(true, rows).ToArray()), width, fill, fill],
+            _ => [values, width, fill]
+        };
+        return inputs.Select((input, index) => (Name: $"input-{index}", Input: input))
+            .ToDictionary(item => item.Name, item => item.Input, StringComparer.Ordinal);
+    }
+
+    /// <summary>
     /// Verifies a complex vector with an invalid input is invalid and not reported as too large, when its output slot still holds the count of an
     /// earlier launch whose result did not fit.
     /// </summary>

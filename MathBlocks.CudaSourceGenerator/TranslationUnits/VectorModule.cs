@@ -308,6 +308,20 @@ internal static unsafe class VectorModule
         return fits;
     }
 
+    // The header of a row operation or a window form: a valid result that fits its slot has the count, one that does not fit holds the
+    // count it needs and is invalid, and a result that is invalid for another reason has count 0. Thread 0 writes the slot.
+    [CudaDevice]
+    private static void mathblocks_publish_rows(MathBlockSlot* output, bool valid, int count, int thread)
+    {
+        if (thread != 0)
+            return;
+        output->scalar_value = 0.0f;
+        output->boolean_value = 0;
+        output->rows = valid ? count : 0;
+        output->count = valid ? count : 0;
+        output->valid = valid && mathblocks_result_fits(output, count);
+    }
+
     // Stable bottom-up merge sort of count values, alternating between values and buffer (count doubles each). Returns
     // the array that holds the sorted values. Equal values, -0.0 and +0.0 among them, keep their input order, so the
     // result is the array the source's stable sort (SortedCopy) produces; descending takes the larger value first

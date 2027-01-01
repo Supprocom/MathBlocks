@@ -16,6 +16,9 @@ internal static unsafe class ElementwiseModule
     [CudaExternal]
     private static bool mathblocks_result_fits(MathBlockSlot* output, long count) => throw new NotSupportedException();
 
+    [CudaExternal]
+    private static void mathblocks_publish_rows(MathBlockSlot* output, bool valid, int count, int thread) => throw new NotSupportedException();
+
     [CudaExternal(IsPure = true)]
     private static int mathblocks_limit_elementwise_source_count() => throw new NotSupportedException();
 
@@ -155,18 +158,6 @@ internal static unsafe class ElementwiseModule
         return vector ? ((float*)slot->data_pointer)[row] : slot->scalar_value;
     }
 
-    [CudaDevice]
-    private static void mathblocks_elementwise_publish(MathBlockSlot* output, bool valid, int count, int thread)
-    {
-        if (thread != 0)
-            return;
-        output->scalar_value = 0.0f;
-        output->boolean_value = 0;
-        output->rows = valid ? count : 0;
-        output->count = valid ? count : 0;
-        output->valid = valid;
-    }
-
     // Opcodes below 1024 are 2 * source + sibling + 128 * mask for sources below 64; larger sources are 1024 + (2 * source + sibling) + 65536 * mask
     // (MathBlockCudaElementwiseOpcode on the host). The mask bits that earlier versions added are ignored: whether an argument is a vector comes from its
     // slot. Returns the form, 2 * source + sibling, and gives the source and whether the form is the sibling (validity) one.
@@ -255,10 +246,8 @@ internal static unsafe class ElementwiseModule
             else if (inputs[index]->count != count)
                 valid = false;
         }
-        if (valid && !mathblocks_result_fits(output, count))
-            valid = false;
-        mathblocks_elementwise_publish(output, valid, count, thread);
-        if (!valid)
+        mathblocks_publish_rows(output, valid, count, thread);
+        if (!valid || !mathblocks_result_fits(output, count))
             return;
 
         MathBlockSlot* first = Cuda.ReadOnly(inputs[0]);

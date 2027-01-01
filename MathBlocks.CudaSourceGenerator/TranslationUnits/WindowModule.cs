@@ -18,6 +18,9 @@ internal static unsafe class WindowModule
     private static bool mathblocks_result_fits(MathBlockSlot* output, long count) => throw new NotSupportedException();
 
     [CudaExternal]
+    private static void mathblocks_publish_rows(MathBlockSlot* output, bool valid, int count, int thread) => throw new NotSupportedException();
+
+    [CudaExternal]
     public struct MathBlockSlot
     {
         public float scalar_value;
@@ -1741,19 +1744,6 @@ internal static unsafe class WindowModule
         return Supprocom.MathBlocks.MathBlockPseudomedian.Value(samples, sample_count, count, sorted, null, 0, count - 1);
     }
 
-    // Thread 0 writes the output header; the other threads only write rows.
-    [CudaDevice]
-    private static void mathblocks_window_publish(MathBlockSlot* output, bool valid, int count, int thread)
-    {
-        if (thread != 0)
-            return;
-        output->scalar_value = 0.0f;
-        output->boolean_value = 0;
-        output->rows = valid ? count : 0;
-        output->count = valid ? count : 0;
-        output->valid = valid;
-    }
-
     // The masked forms (opcodes 118 .. 209, opcode = 118 + 2 * index + sibling): window-masked.<source> and
     // window-masked-valid.<source> for the 46 sources of WindowMaskedMathBlocks.Sources, in that order. This table gives the
     // window source (0 .. 52) that each index evaluates; a test pins it to WindowCudaBlockCatalog.MaskedSources.
@@ -1916,7 +1906,7 @@ internal static unsafe class WindowModule
         if (!valid)
         {
             if (phase != 2)
-                mathblocks_window_publish(output, false, 0, thread);
+                mathblocks_publish_rows(output, false, 0, thread);
             return;
         }
 
@@ -1938,8 +1928,6 @@ internal static unsafe class WindowModule
         float missing_value = masked ? missing_input->scalar_value : 0.0f;
         if (masked && (!(missing_value >= 0.0f) || !(missing_value < (float)width) || missing_value != MathF.Truncate(missing_value)))
             valid = false;
-        if (!mathblocks_result_fits(output, count))
-            valid = false;
         bool order = mathblocks_window_is_order(source);
         bool terms = mathblocks_window_has_terms(source);
         // The other masked sources run on the present values, packed once for the launch in one scratch shared by all rows.
@@ -1955,8 +1943,8 @@ internal static unsafe class WindowModule
         if (required > capacity || (required > 0 && output->scratch_pointer == 0))
             valid = false;
         if (phase != 2)
-            mathblocks_window_publish(output, valid, count, thread);
-        if (!valid)
+            mathblocks_publish_rows(output, valid, count, thread);
+        if (!valid || !mathblocks_result_fits(output, count))
             return;
         float* a = (float*)first->data_pointer;
         float* b = second == null ? null : (float*)second->data_pointer;

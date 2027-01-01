@@ -373,8 +373,8 @@ public static class MathBlockCudaValueCodec
         }
     }
 
-    // A shape helper of the device writes the size a result needs into count and clears valid when that size is above the capacity; every operation
-    // sets count to 0 before anything else, so an invalid slot with a count above its capacity is a result that did not fit. A complex result is one
+    // The device writes the size a result needs into count and clears valid when that size is above the capacity; a result refused for another reason
+    // holds no such count (a scalar operation never writes it), so an invalid slot with a count above its capacity did not fit. A complex result is one
     // element, which every dispatched complex operation has room for, while the header of a complex slot says count 1 also where no element is
     // planned (an operation that is always invalid), so the count of a complex slot says nothing.
     internal static bool DidNotFit(in MathBlockCudaSlotDescriptor slot, MathBlockValueKind kind) =>
