@@ -86,6 +86,9 @@ values in production code.
 
 MathBlocks supplies operation contracts and device code. Your program controls uploads, launches and downloads.
 
+Before a launch, write every slot (`WriteValue` for an input or a constant, `WriteHeader` for an output) and the payloads of the inputs and constants,
+and zero the non-convergence counts. The payloads of the outputs and the scratch need no initial content.
+
 The parity policy requires CUDA results to match CoreCLR results, including data
 bits, shape, type, unit, and invalid state.
 

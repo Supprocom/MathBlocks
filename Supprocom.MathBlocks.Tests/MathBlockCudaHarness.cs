@@ -33,6 +33,9 @@ internal static class MathBlockCudaHarness
 
     private const byte GuardPattern = 0xA5;
 
+    // What the arena holds where nothing is written, so that a kernel that reads memory it should not shows it in its results.
+    private const byte UnwrittenPattern = 0xFF;
+
     // NVRTC ignores source line endings; this is not a fingerprinted fixture.
 #pragma warning disable MA0136
     internal const string KernelSource = """
@@ -238,7 +241,7 @@ internal static class MathBlockCudaHarness
         try
         {
             Driver.Require(Driver.cuMemAlloc(out arena, new UIntPtr((ulong)layout.ArenaBytes)), "cuMemAlloc");
-            Driver.Require(Driver.cuMemsetD8(arena, 0, new UIntPtr((ulong)layout.ArenaBytes)), "cuMemsetD8");
+            Driver.Require(Driver.cuMemsetD8(arena, UnwrittenPattern, new UIntPtr((ulong)layout.ArenaBytes)), "cuMemsetD8");
             foreach (var guard in Guards(layout, scratchGuardBytes))
                 Driver.Require(Driver.cuMemsetD8(arena + guard.Offset, GuardPattern, new UIntPtr((ulong)scratchGuardBytes)), "cuMemsetD8");
             Write(program, inputs, precision, layout, host, arena, scratchShortBytes);
@@ -341,7 +344,10 @@ internal static class MathBlockCudaHarness
         ulong arena,
         int scratchShortBytes = 0)
     {
-        Marshal.Copy(new byte[layout.DataBytes], 0, host, layout.DataBytes);
+        // The slots and the input payloads are written below; everything else keeps the pattern of the arena.
+        var unwritten = new byte[layout.DataBytes];
+        Array.Fill(unwritten, UnwrittenPattern);
+        Marshal.Copy(unwritten, 0, host, layout.DataBytes);
         foreach (var node in program.PlanNodes)
         {
             var slot = node.Index * MathBlockCudaSlotLayout.Size;
