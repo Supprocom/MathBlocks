@@ -168,20 +168,17 @@ internal static class WindowCudaBlockCatalog
     // median, pseudomedian, quantile): a share of its block's sorted group (MathBlockOrderStatistic.ScratchValues). The tiled
     // sources (IsTiled): a share of its block's tile (MathBlockWindowTile.ScratchValues).
     // Otherwise for one window: the shared window of a warp (distance correlation, MathBlockDistanceWindow.ScratchValues, and
-    // Spearman, two doubled ranks a member). The window-accurate sources (53 .. 58): the held suffix states of one segment, 2 ceil(sqrt(n)) of
-    // them for a series of n rows (MathBlockWindowAccurateSegment.ScratchValues).
+    // Spearman, two doubled ranks a member). The window-accurate sources (53 .. 58) need none.
     internal static long ScratchDoubles(int source, long width) => BlockScratchDoubles(source, width, (int)BlockSize);
 
     // The same for blocks of blockSize threads and a series of at most rows values, which the order-statistic sources'
-    // shares and the window-accurate sources' states depend on.
+    // shares depend on.
     internal static long BlockScratchDoubles(int source, long width, int blockSize, long rows = long.MaxValue) => source switch
     {
         _ when IsOrderStatistic(UnmaskedSource(source)) => MathBlockOrderStatistic.ScratchValues(rows, width, blockSize),
         _ when IsTiled(source) => TileScratch(source, width, blockSize, rows),
         DistanceCorrelation => MathBlockDistanceWindow.ScratchValues(width, blockSize),
         SpearmanCorrelation => 2L * MathBlockDistanceWindow.Slots(width, blockSize),
-        // The planned width may come from a prototype; sized for the series, the scratch holds every width that fits it.
-        >= AccurateSum => SourceScratch(source, rows == long.MaxValue ? width : rows),
         _ => SourceScratch(source, width)
     };
 
@@ -248,10 +245,6 @@ internal static class WindowCudaBlockCatalog
         {
             KendallTauB => 12,
             RecurrenceRate => 4,
-            AccurateSum or AccurateMean =>
-                MathBlockWindowAccurateSegment.ScratchValues(MathBlockWindowAccurateSegment.Sum, (int)width),
-            AccuratePopulationVariance or AccurateSampleVariance or AccuratePopulationStandardDeviation or AccurateSampleStandardDeviation
-                => MathBlockWindowAccurateSegment.ScratchValues(MathBlockWindowAccurateSegment.Moment, (int)width),
             _ => 0
         };
     }
@@ -315,7 +308,7 @@ internal static class WindowCudaBlockCatalog
     }
 
     // Rows each thread evaluates. The order-statistic sources: a block's group over its threads. The window-accurate
-    // sources: at most a segment of width rows (256 without a plan-time width). Distance correlation: the longest run of rows
+    // sources: a stretch of the width, at least ShortestRun (256 without a plan-time width). Distance correlation: the longest run of rows
     // of one window, over the threads that share it (Spearman correlation likewise). The Theil-Sen slope: a run of twice the width (at least 32 rows), which
     // keeps building its first window below half of the work. The other sources evaluate one row per thread. The
     // block size changes only the speed: every row's bits are those of the sequential pass.
@@ -340,7 +333,7 @@ internal static class WindowCudaBlockCatalog
         {
             if (width is not { } accurateWidth)
                 return 256;
-            return accurateWidth;
+            return Math.Max(ShortestRun, accurateWidth);
         }
         if (source is TheilSenSlope)
             return width is { } slopeWidth ? Math.Max(ShortestRun, 2 * slopeWidth) : UnplannedRun;
@@ -386,19 +379,18 @@ internal static class WindowCudaBlockCatalog
 
     // The rows per thread of a launch over rows rows. A short series takes short runs, so that more windows work at once; a
     // long one takes long runs, up to RowsPerThread, because a run of distance correlation or of the Theil-Sen slope first
-    // builds its window from all pairs. The window-accurate sources share a segment among several threads in whole chunks,
-    // from about an eighth of the width up to the whole segment.
+    // builds its window from all pairs. A stretch of a window-accurate source first adds the width - 1 values before it: it
+    // has from an eighth of the width, at least ShortestRun, up to the width.
     internal static long PlannedRowsPerThread(int source, long? width, long rows, int blockSize)
     {
         if (width is not { } planned || planned <= 0)
             return RowsPerThread(source, width, blockSize);
         if (source is >= AccurateSum and < FirstMaskedSource)
         {
-            var chunk = MathBlockWindowAccurateSegment.Chunk((int)planned);
             // UGG override: UGG7001
-            // Why: an eighth of the width as the fewest rows only sets how many threads share a segment, so it changes speed and no result bit.
-            var shared = SharedRows(rows, Math.Max(1L, planned / 8), planned);
-            return Math.Min(planned, (shared + chunk - 1) / chunk * chunk);
+            // Why: an eighth of the width as the fewest rows bounds the work of the first window; it changes speed and no result bit.
+            var fewest = Math.Max(ShortestRun, planned / 8);
+            return SharedRows(rows, fewest, Math.Max(fewest, planned));
         }
         if (source is TheilSenSlope)
             return SharedRows(rows, Math.Min(planned, Math.Max(ShortestRun, planned / 4)), 2 * planned);
