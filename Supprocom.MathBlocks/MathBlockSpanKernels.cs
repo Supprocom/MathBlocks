@@ -183,7 +183,8 @@ internal static partial class MathBlockSpanKernels
             return Result(alwaysFinite || MathBlockSimd.AllFinite(slice), rows, context);
         };
 
-    // The rows that the row kernels take at a time where the flags are turned into numbers.
+    // UGG override: UGG7001
+    // Why: the rows that the row kernels take at a time where the flags are turned into numbers; any other count gives the same results.
     private const int FlagRun = 1024;
 
     // A vector operation with a number for each row. It is invalid as a whole when one row is not computed.
@@ -198,7 +199,7 @@ internal static partial class MathBlockSpanKernels
             var block = new MathBlockRowBlock
             {
                 First = MathBlockRowArgument.Of(inputs[0]),
-                Second = inputs.Length > 1 ? MathBlockRowArgument.Of(inputs[1]) : default,
+                Second = inputs.Length > MathBlockSampleSizes.Single ? MathBlockRowArgument.Of(inputs[1]) : default,
                 Third = inputs.Length > MathBlockSampleSizes.Pair ? MathBlockRowArgument.Of(inputs[MathBlockSampleSizes.Pair]) : default,
                 Numbers = context.Output(output, rows),
                 Domain = context
@@ -217,7 +218,7 @@ internal static partial class MathBlockSpanKernels
             if (rows < 0)
                 return Invalid(context, unequalLengths);
             var first = MathBlockRowArgument.Of(inputs[0]);
-            var second = inputs.Length > 1 ? MathBlockRowArgument.Of(inputs[1]) : default;
+            var second = inputs.Length > MathBlockSampleSizes.Single ? MathBlockRowArgument.Of(inputs[1]) : default;
             var result = context.Flags(output, rows);
             if (!result.Flags.IsEmpty)
             {
@@ -233,7 +234,7 @@ internal static partial class MathBlockSpanKernels
                     kernel(new MathBlockRowBlock
                     {
                         First = first.Slice(start, length),
-                        Second = inputs.Length > 1 ? second.Slice(start, length) : default,
+                        Second = inputs.Length > MathBlockSampleSizes.Single ? second.Slice(start, length) : default,
                         Flags = run[..length],
                         Domain = context
                     });
@@ -304,7 +305,7 @@ internal static partial class MathBlockSpanKernels
             RequireLength(output, count);
             var flags = RowFlags(rowValid, count, flagged);
             var first = MathBlockRowArgument.Of(inputs[0]);
-            var second = arity > 1 ? MathBlockRowArgument.Of(inputs[1]) : default;
+            var second = arity > MathBlockSampleSizes.Single ? MathBlockRowArgument.Of(inputs[1]) : default;
             var third = arity > MathBlockSampleSizes.Pair ? MathBlockRowArgument.Of(inputs[MathBlockSampleSizes.Pair]) : default;
             if (!validity)
             {
@@ -319,6 +320,8 @@ internal static partial class MathBlockSpanKernels
                     Flags = flags,
                     Domain = context
                 });
+                // UGG override: UGG7001
+                // Why: a form is valid as a whole; its row validity says which rows are computed.
                 return Result(true, count, context);
             }
 
@@ -329,7 +332,7 @@ internal static partial class MathBlockSpanKernels
                 kernel(new MathBlockRowBlock
                 {
                     First = first.Slice(start, length),
-                    Second = arity > 1 ? second.Slice(start, length) : default,
+                    Second = arity > MathBlockSampleSizes.Single ? second.Slice(start, length) : default,
                     Third = arity > MathBlockSampleSizes.Pair ? third.Slice(start, length) : default,
                     IsForm = true,
                     Flags = run[..length],
@@ -339,6 +342,8 @@ internal static partial class MathBlockSpanKernels
                     output[start + row] = run[row] ? 1f : 0f;
             }
 
+            // UGG override: UGG7001
+            // Why: a form is valid as a whole; its row validity says which rows are computed.
             return Result(true, count, context);
         };
     }

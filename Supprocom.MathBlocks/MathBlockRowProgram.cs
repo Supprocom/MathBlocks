@@ -2,45 +2,6 @@ using System.Buffers;
 
 namespace Supprocom.MathBlocks;
 
-// What a step of a row program reads or writes: one number for all rows, a column that is read where it lies, a whole
-// result with its own array, or else a register that holds the rows of one block.
-internal sealed class MathBlockRowValue
-{
-    internal MathBlockRowValue()
-    {
-    }
-
-    internal MathBlockRowValue(float number) => Number = number;
-
-    internal MathBlockRowValue(ReadOnlyMemory<float> column) => NumberColumn = column;
-
-    internal MathBlockRowValue(ReadOnlyMemory<bool> column)
-    {
-        FlagColumn = column;
-        IsFlag = true;
-    }
-
-    internal float Number { get; }
-
-    internal ReadOnlyMemory<float> NumberColumn { get; }
-
-    internal ReadOnlyMemory<bool> FlagColumn { get; }
-
-    // The arrays of a result that is needed whole.
-    internal float[]? NumberArray { get; set; }
-
-    internal bool[]? FlagArray { get; set; }
-
-    internal bool IsFlag { get; set; }
-
-    // The step that writes the value, or -1 for a number or a column.
-    internal int Step { get; set; } = -1;
-
-    internal int Register { get; set; } = -1;
-
-    internal int LastReader { get; set; } = -1;
-}
-
 // Row operations that follow each other, as steps over registers. The rows run block by block, every step on one block
 // before the next block, and chunks of blocks run in parallel.
 internal sealed class MathBlockRowProgram
@@ -129,6 +90,8 @@ internal sealed class MathBlockRowProgram
         AssignRegisters();
         var failed = new bool[steps.Count];
         var chunks = (int)(((long)rows + chunkRows - 1) / chunkRows);
+        // UGG override: UGG7001
+        // Why: rows that fit one chunk, or a caller that allows one thread, need no parallel loop; the results are the same.
         if (chunks <= 1 || maximumConcurrency == 1)
         {
             RunChunk(0, rows, failed);
@@ -200,7 +163,7 @@ internal sealed class MathBlockRowProgram
                     var block = new MathBlockRowBlock
                     {
                         First = Read(arguments[0], start, length, numbers, flags),
-                        Second = arguments.Length > 1 ? Read(arguments[1], start, length, numbers, flags) : default,
+                        Second = arguments.Length > MathBlockSampleSizes.Single ? Read(arguments[1], start, length, numbers, flags) : default,
                         Third = arguments.Length > MathBlockSampleSizes.Pair
                             ? Read(arguments[MathBlockSampleSizes.Pair], start, length, numbers, flags)
                             : default,
@@ -239,12 +202,16 @@ internal sealed class MathBlockRowProgram
         {
             if (Math.IsFinite(block.First[row]) && Math.IsFinite(block.Second[row]) && Math.IsFinite(block.Third[row]))
             {
-                var one = block;
-                one.First = block.First.Slice(row, 1);
-                one.Second = block.Second.Slice(row, 1);
-                one.Third = block.Third.Slice(row, 1);
-                one.Numbers = block.Numbers.IsEmpty ? default : block.Numbers.Slice(row, 1);
-                one.Flags = block.Flags.IsEmpty ? default : block.Flags.Slice(row, 1);
+                // UGG override: UGG7001
+                // Why: the kernel runs on one row, as the tested rows before it may not be computed.
+                var one = block with
+                {
+                    First = block.First.Slice(row, 1),
+                    Second = block.Second.Slice(row, 1),
+                    Third = block.Third.Slice(row, 1),
+                    Numbers = block.Numbers.IsEmpty ? default : block.Numbers.Slice(row, 1),
+                    Flags = block.Flags.IsEmpty ? default : block.Flags.Slice(row, 1)
+                };
                 computed &= kernel(in one);
             }
             else

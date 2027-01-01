@@ -453,15 +453,15 @@ public static partial class MathBlockOpenMath
     }
 
     private static XmlReaderSettings CreateReaderSettings(int maximumDocumentCharacters) => new()
-        {
-            DtdProcessing = DtdProcessing.Prohibit,
-            XmlResolver = null,
-            MaxCharactersInDocument = maximumDocumentCharacters,
-            IgnoreComments = false,
-            IgnoreProcessingInstructions = false,
-            IgnoreWhitespace = false,
-            CloseInput = true
-        };
+    {
+        DtdProcessing = DtdProcessing.Prohibit,
+        XmlResolver = null,
+        MaxCharactersInDocument = maximumDocumentCharacters,
+        IgnoreComments = false,
+        IgnoreProcessingInstructions = false,
+        IgnoreWhitespace = false,
+        CloseInput = true
+    };
 
     // The diagnostic code goes with the message, where the failure is found, in the readers of both notations.
     internal static FormatException InvalidFormat<TCode>(TCode code, string message, Exception? innerException = null)

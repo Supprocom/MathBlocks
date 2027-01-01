@@ -7,6 +7,9 @@ namespace Supprocom.MathBlocks;
 // MathBlockSoftDouble's on the device (MathBlockDistanceWindow.Correlation), with the same bits.
 internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindowKernel
 {
+    // The mark in held[0] that the arrays hold the window of the row before.
+    private const long HoldsWindow = 1L;
+
     // UGG override: UGG7001
     // Why: a held window is a valid flag, two exponents and the running numbers.
     private const int Held = 3 + MathBlockDistanceWindow.Running;
@@ -60,11 +63,13 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
     }
 
     // The window x[end - width + 1 .. end] and y, with bits from MathBlockDistanceWindow.Bits(width). q and a each hold
-    // 2 * width values: q those of q and r, a those of a and b. held[0] is 0, or held, q and a hold the window that ended one row earlier. Returns
-    // whether the window has distances (a constant series has none), and then gives its totals.
+    // 2 * width values: q those of q and r, a those of a and b. held[0] is 0, or held, q and a hold the window that ended
+    // one row earlier. Returns whether the window has distances (a constant series has none), and then gives its totals.
     private static unsafe bool Row(float* x, float* y, int end, int width, int bits, long* held, int* q, uint* a, long* totals)
     {
         var first = end - width + 1;
+        // UGG override: UGG7001
+        // Why: the lowest and the highest value of both series.
         var extremes = stackalloc float[4];
         Extremes(x, y, first, width, extremes);
         var exponentX = 0;
@@ -81,7 +86,7 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
         var pass = stackalloc long[MathBlockDistanceWindow.Accumulators];
         for (var index = 0; index < MathBlockDistanceWindow.Accumulators; index++)
             pass[index] = 0L;
-        if (held[0] == 1L && held[1] == exponentX && held[2] == exponentY)
+        if (held[0] == HoldsWindow && held[1] == exponentX && held[2] == exponentY)
         {
             var slot = end % width;
             var newX = MathBlockDistanceWindow.Quantise(x[end], exponentX);
@@ -102,7 +107,7 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
                 MathBlockDistanceWindow.Place(x, y, row, row % width, exponentX, exponentY, q, r, running);
             Build(q, r, a, b, width, pass);
             MathBlockDistanceWindow.Begun(pass, running);
-            held[0] = 1L;
+            held[0] = HoldsWindow;
             held[1] = exponentX;
             held[2] = exponentY;
         }
@@ -118,8 +123,8 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
         var highX = lowX;
         var lowY = Vector128.Create(y[first]);
         var highY = lowY;
-        var whole = width - (width % 4);
-        for (var offset = 0; offset < whole; offset += 4)
+        var whole = width - (width % Vector128<int>.Count);
+        for (var offset = 0; offset < whole; offset += Vector128<float>.Count)
         {
             var valueX = Vector128.Load(x + first + offset);
             var valueY = Vector128.Load(y + first + offset);
@@ -130,7 +135,7 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
         }
 
         MathBlockDistanceWindow.Extremes(x, y, first, whole, 1, width, extremes);
-        for (var lane = 0; lane < 4; lane++)
+        for (var lane = 0; lane < Vector128<float>.Count; lane++)
         {
             extremes[0] = lowX.GetElement(lane) < extremes[0] ? lowX.GetElement(lane) : extremes[0];
             extremes[1] = highX.GetElement(lane) > extremes[1] ? highX.GetElement(lane) : extremes[1];
@@ -178,8 +183,8 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
         var highAB = Vector128<ulong>.Zero;
         var highAA = Vector128<ulong>.Zero;
         var highBB = Vector128<ulong>.Zero;
-        var whole = width - (width % 4);
-        for (var slot = 0; slot < whole; slot += 4)
+        var whole = width - (width % Vector128<int>.Count);
+        for (var slot = 0; slot < whole; slot += Vector128<int>.Count)
         {
             var valueX = Vector128.Load(q + slot);
             var valueY = Vector128.Load(r + slot);
@@ -216,7 +221,7 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
     // Every member's distances to all members, four a step.
     private static unsafe void Build(int* q, int* r, uint* a, uint* b, int width, long* pass)
     {
-        var whole = width - (width % 4);
+        var whole = width - (width % Vector128<int>.Count);
         for (var slot = 0; slot < width; slot++)
         {
             var valueX = Vector128.Create(q[slot]);
@@ -224,7 +229,7 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
             var sumsA = Vector128<uint>.Zero;
             var sumsB = Vector128<uint>.Zero;
             var products = Vector128<ulong>.Zero;
-            for (var other = 0; other < whole; other += 4)
+            for (var other = 0; other < whole; other += Vector128<int>.Count)
             {
                 var dx = Difference(Vector128.Load(q + other), valueX);
                 var dy = Difference(Vector128.Load(r + other), valueY);

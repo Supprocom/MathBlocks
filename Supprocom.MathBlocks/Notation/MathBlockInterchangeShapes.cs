@@ -40,6 +40,8 @@ internal static class MathBlockInterchangeShapes
     internal const int ProgramChildCount = 3;
 
     /// <summary>The position of the nodes and of the outputs in the program application.</summary>
+    // UGG override: UGG7001
+    // Why: the order of the children in the notation: the symbol, the nodes, the outputs.
     internal const int ProgramNodesPosition = 1, ProgramOutputsPosition = 2;
 
     /// <summary>The operands of a unary and of a binary minus.</summary>

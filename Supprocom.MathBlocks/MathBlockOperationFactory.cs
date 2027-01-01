@@ -30,7 +30,7 @@ internal static class MathBlockOperationFactory
         MathBlockCausalityInfo? causality = null) =>
         CreateVersioned(identifier, 1, arity, typeResolver, evaluator, sampleInputs, sampleOutput, tolerance, performanceIterations, causality);
 
-    // An operation whose one implementation is its span kernel.
+    /// <summary>Creates an operation whose one implementation is its span kernel.</summary>
     // UGG override: UGG7002
     // Why: tolerance is the default of a regression case whose operation states none, and every caller can pass its own.
     public static MathBlockOperation CreateKernel(

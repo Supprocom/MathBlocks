@@ -2,7 +2,7 @@ using Supprocom.CSharp2CUDA;
 
 namespace Supprocom.MathBlocks;
 
-// The card's body of MathBlockWindowRoot (Supprocom.MathBlocks/MathBlockWindowAccurate.cs): the correctly rounded root of the
+// The card's body of MathBlockWindowRoot (Supprocom.MathBlocks/MathBlockWindowRoot.cs): the correctly rounded root of the
 // Scalar unit, through the declaration of the Window unit.
 internal static class MathBlockWindowRoot
 {

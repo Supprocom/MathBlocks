@@ -36,6 +36,8 @@ public sealed class MathBlockOperation
         MathBlockCausalityInfo causality)
         : this(identifier, version, arity, typeResolver, Resolved(evaluator), regressionCases, performanceCase, causality, true)
     {
+        if (causality.WidthInputIndex is { } widthInputIndex && widthInputIndex >= arity)
+            throw new ArgumentException("The width input index is outside the operation arity.", nameof(causality));
     }
 
     internal MathBlockOperation(
@@ -65,11 +67,7 @@ public sealed class MathBlockOperation
             throw new ArgumentException("Each operation requires regression evidence.", nameof(regressionCases));
         PerformanceCase = performanceCase;
         if (requireCausality)
-        {
             ArgumentNullException.ThrowIfNull(causality);
-            if (causality.WidthInputIndex is { } widthInputIndex && widthInputIndex >= arity)
-                throw new ArgumentException("The width input index is outside the operation arity.", nameof(causality));
-        }
         this.causality = causality;
         typeSignature = new Lazy<MathBlockTypeSignature?>(
             () => TypeSignatureFactory?.Invoke() ?? MathBlockTypeSignatureCatalog.Create(Identity),

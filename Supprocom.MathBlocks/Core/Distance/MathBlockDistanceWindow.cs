@@ -172,8 +172,7 @@ internal static unsafe class MathBlockDistanceWindow
     // 11 totals (22 values) of one row of a batch, and the units (3 values), rounded to an even number.
     public static long ScratchValues(long width, int blockSize)
     {
-        // UGG override: UGG7001
-        // Why: 4 values per slot of the thread, 22 for the totals, 3 for the units and 1 that keeps 64-bit values aligned.
+        // 4 values per slot of the thread, 22 for the totals, 3 for the units and 1 that keeps 64-bit values aligned.
         return (4L * Slots(width, blockSize)) + 26L;
     }
 

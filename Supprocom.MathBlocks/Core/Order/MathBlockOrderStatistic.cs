@@ -292,6 +292,18 @@ internal static unsafe class MathBlockOrderStatistic
     // place, whose cost does not grow with the step. It changes speed and no result bit.
     private const int LongestWalk = 64;
 
+    // The member step - 1 places before a member, which is the one at the given place.
+    private static int Before(ulong* words, int* counts, int capacity, int member, int step, int place) =>
+        step > LongestWalk
+            ? MathBlockRankSet.Kth(words, counts, capacity, place)
+            : MathBlockRankSet.Retreat(words, capacity, member, step - 1);
+
+    // The member step - 1 places after a member, which is the one at the given place.
+    private static int After(ulong* words, int* counts, int capacity, int member, int step, int place) =>
+        step > LongestWalk
+            ? MathBlockRankSet.Kth(words, counts, capacity, place)
+            : MathBlockRankSet.Advance(words, capacity, member, step - 1);
+
     // The median of |v - median|. The lower + 1 members nearest to the median are neighbours in the sorted order, the places
     // from .. from + lower, held by cursors 1 and 2. The run starts at the last row's place and moves down while the member
     // under it is nearer than its last one, then up while the member over it is not farther than its first one. A NaN member
@@ -331,13 +343,8 @@ internal static unsafe class MathBlockOrderStatistic
             {
                 // The run step places down starts at head, and tail leaves it on the last of those places.
                 // Their places among the members are from - step and from + lower - step + 1.
-                var longStep = step > LongestWalk;
-                var head = longStep
-                    ? MathBlockRankSet.Kth(words, counts, capacity, from - step)
-                    : MathBlockRankSet.Retreat(words, capacity, previous, step - 1);
-                var tail = longStep
-                    ? MathBlockRankSet.Kth(words, counts, capacity, from + lower - step + 1)
-                    : MathBlockRankSet.Retreat(words, capacity, last, step - 1);
+                var head = Before(words, counts, capacity, previous, step, from - step);
+                var tail = Before(words, counts, capacity, last, step, from + lower - step + 1);
                 var headDistance = Distance(sorted[head], median);
                 var tailDistance = Distance(sorted[tail], median);
                 if (headDistance < tailDistance)
@@ -368,13 +375,8 @@ internal static unsafe class MathBlockOrderStatistic
             {
                 // The run step places up ends at tail, and head leaves it on the last of those places.
                 // Their places among the members are from + step - 1 and from + lower + step.
-                var longStep = step > LongestWalk;
-                var head = longStep
-                    ? MathBlockRankSet.Kth(words, counts, capacity, from + step - 1)
-                    : MathBlockRankSet.Advance(words, capacity, first, step - 1);
-                var tail = longStep
-                    ? MathBlockRankSet.Kth(words, counts, capacity, from + lower + step)
-                    : MathBlockRankSet.Advance(words, capacity, next, step - 1);
+                var head = After(words, counts, capacity, first, step, from + step - 1);
+                var tail = After(words, counts, capacity, next, step, from + lower + step);
                 var headDistance = Distance(sorted[head], median);
                 var tailDistance = Distance(sorted[tail], median);
                 if (!(tailDistance > headDistance))

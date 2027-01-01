@@ -517,31 +517,8 @@ public sealed class MathBlockFusedExpression
         // The row validity of each node, or null where all rows are valid.
         var valid = new MathBlockRowValue?[values.Length];
 
-        // An invalid input is the number 0 (false) for all rows. Every node it reaches is invalid in the rebuilt
-        // result, so those row values are unused.
-        foreach (var node in scalarNodes)
-            first[node] = new MathBlockRowValue(values[node].IsValid ? values[node].AsScalar() : 0f);
-        for (var ordinal = 0; ordinal < vectorInputNodes.Length; ordinal++)
-        {
-            var node = vectorInputNodes[ordinal];
-            var value = values[node];
-            if (kinds[node] == MathBlockFusedKind.Flag)
-                first[node] = new MathBlockRowValue(value.IsValid ? value.AsBooleanVector().Memory : new bool[rows]);
-            else
-                first[node] = value.IsValid ? new MathBlockRowValue(value.AsVector().Memory) : new MathBlockRowValue(0f);
-            if (validity[ordinal] is { IsValid: true } rowValidity)
-                valid[node] = new MathBlockRowValue(rowValidity.AsBooleanVector().Memory);
-        }
-
-        // The nodes whose row validity an output reads. Only they get one, so no other validity step runs.
-        var read = new bool[values.Length];
-        foreach (var node in outputNodes)
-            read[node] = true;
-        for (var index = steps.Length - 1; index >= 0; index--)
-            if (read[steps[index].Node])
-                foreach (var argument in steps[index].Arguments)
-                    read[argument] = true;
-
+        ReadInputs(values, validity, rows, first, valid);
+        var read = NodesWithReadValidity(values.Length);
         var rowProgram = new MathBlockRowProgram();
         for (var index = 0; index < steps.Length; index++)
         {
@@ -585,22 +562,7 @@ public sealed class MathBlockFusedExpression
         {
             var node = outputNodes[index];
             if (program.Nodes[node].Kind == MathBlockProgramBuilder.NodeKind.Operation)
-            {
-                var value = first[node];
-                if (kinds[node] == MathBlockFusedKind.Flag)
-                {
-                    columns[index] = new OutputColumn(null, value.FlagArray ??= GC.AllocateUninitializedArray<bool>(rows));
-                }
-                else if (value.Step >= 0)
-                {
-                    columns[index] = new OutputColumn(value.NumberArray ??= GC.AllocateUninitializedArray<float>(rows), null);
-                }
-                else
-                {
-                    // A part of a complex value that is an input as it stands.
-                    columns[index] = new OutputColumn(value.NumberColumn.ToArray(), null);
-                }
-            }
+                columns[index] = ColumnOf(first[node], kinds[node], rows);
 
             // An output's row validity is the and of the validity inputs and computed flags that reach it.
             var target = GC.AllocateUninitializedArray<bool>(rows);
@@ -635,6 +597,53 @@ public sealed class MathBlockFusedExpression
             rowProgram.AddAnd(left, right, joined);
             return joined;
         }
+    }
+
+    // The rows of the inputs and their row validity. An invalid input is the number 0 (false) for all rows. Every node it
+    // reaches is invalid in the rebuilt result, so those row values are unused.
+    private void ReadInputs(
+        MathBlockValue[] values,
+        MathBlockValue?[] validity,
+        int rows,
+        MathBlockRowValue[] first,
+        MathBlockRowValue?[] valid)
+    {
+        foreach (var node in scalarNodes)
+            first[node] = new MathBlockRowValue(values[node].IsValid ? values[node].AsScalar() : 0f);
+        for (var ordinal = 0; ordinal < vectorInputNodes.Length; ordinal++)
+        {
+            var node = vectorInputNodes[ordinal];
+            var value = values[node];
+            if (kinds[node] == MathBlockFusedKind.Flag)
+                first[node] = new MathBlockRowValue(value.IsValid ? value.AsBooleanVector().Memory : new bool[rows]);
+            else
+                first[node] = value.IsValid ? new MathBlockRowValue(value.AsVector().Memory) : new MathBlockRowValue(0f);
+            if (validity[ordinal] is { IsValid: true } rowValidity)
+                valid[node] = new MathBlockRowValue(rowValidity.AsBooleanVector().Memory);
+        }
+    }
+
+    // The nodes whose row validity an output reads. Only they get one, so no other validity step runs.
+    private bool[] NodesWithReadValidity(int nodes)
+    {
+        var read = new bool[nodes];
+        foreach (var node in outputNodes)
+            read[node] = true;
+        for (var index = steps.Length - 1; index >= 0; index--)
+            if (read[steps[index].Node])
+                foreach (var argument in steps[index].Arguments)
+                    read[argument] = true;
+        return read;
+    }
+
+    // The array that holds the rows of an output. A part of a complex value that is an input as it stands is copied.
+    private static OutputColumn ColumnOf(MathBlockRowValue value, MathBlockFusedKind kind, int rows)
+    {
+        if (kind == MathBlockFusedKind.Flag)
+            return new OutputColumn(null, value.FlagArray ??= GC.AllocateUninitializedArray<bool>(rows));
+        return value.Step >= 0
+            ? new OutputColumn(value.NumberArray ??= GC.AllocateUninitializedArray<float>(rows), null)
+            : new OutputColumn(value.NumberColumn.ToArray(), null);
     }
 
     // Walks the program in node order, as the unfused evaluation does, to give each node its type and invalid

@@ -37,8 +37,7 @@ internal static unsafe class MathBlockWindowAccurateSum
         for (var index = 0; index < 29; index++)
             state[index] = 0L;
         tally[0] = 0;
-        // UGG override: UGG7001
-        // Why: above every chunk a value can touch first, so the first value sets the lowest chunk.
+        // Above every chunk a value can touch first, so the first value sets the lowest chunk.
         tally[1] = 8;
         tally[2] = -1;
 
@@ -59,8 +58,6 @@ internal static unsafe class MathBlockWindowAccurateSum
         // Why: two divisors of four words each.
         uint* divisors = stackalloc uint[8];
         Reciprocal((uint)first, divisors);
-        // UGG override: UGG7001
-        // Why: as above.
         Reciprocal(second > 0 ? (uint)second : 1U, divisors + 4);
 
         // The sum and the mean read S1 only.
@@ -128,8 +125,7 @@ internal static unsafe class MathBlockWindowAccurateSum
         var square = (ulong)significand * significand;
         var position = shift + shift;
         var offset = position & 31;
-        // UGG override: UGG7001
-        // Why: the chunks of S2 follow the ten chunks of S1.
+        // The chunks of S2 follow the ten chunks of S1.
         var target = 10 + (position >> 5);
         var rest = square >> (32 - offset);
         state[target] += sign * (long)(uint)(square << offset);
@@ -156,8 +152,7 @@ internal static unsafe class MathBlockWindowAccurateSum
         // UGG override: UGG7001
         // Why: the chunks of S2 follow the ten chunks of S1.
         long* squareChunks = state + 10;
-        // UGG override: UGG7001
-        // Why: the top chunk of S1 in the range is high + 1, those of S2 are 2 high + 2 and 2 high + 3.
+        // The top chunk of S1 in the range is high + 1, those of S2 are 2 high + 2 and 2 high + 3.
         while (high > low && state[high + 1] == 0L && squareChunks[2 * high + 2] == 0L && squareChunks[2 * high + 3] == 0L)
             high--;
         while (low < high && state[low] == 0L && squareChunks[2 * low] == 0L && squareChunks[2 * low + 1] == 0L)
@@ -169,19 +164,16 @@ internal static unsafe class MathBlockWindowAccurateSum
         }
 
         uint* sum = parts;
-        // UGG override: UGG7001
-        // Why: the quotient follows the 50 parts of S1, S2 and N.
+        // The quotient follows the 50 parts of S1, S2 and N.
         uint* quotient = parts + 50;
         var negative = Load(state, low, high + 1, sum);
         // Statistics 0 and 1 are the sum and the mean.
         if (statistic < 2)
             return Round(sum, low, high + 2, -149, divisors, quotient, negative, false, half);
 
-        // UGG override: UGG7001
-        // Why: the parts of S2 follow the ten parts of S1.
+        // The parts of S2 follow the ten parts of S1.
         uint* squares = parts + 10;
-        // UGG override: UGG7001
-        // Why: S2 lies in chunks 2 low to 2 high + 3.
+        // S2 lies in chunks 2 low to 2 high + 3.
         Load(squareChunks, 2 * low, 2 * high + 3, squares);
 
         // N = w S2 - S1^2, never negative: the products of two parts, split into their halves.
@@ -189,8 +181,7 @@ internal static unsafe class MathBlockWindowAccurateSum
         // Why: the parts of N follow the 29 parts of S1 and S2.
         uint* numerator = parts + 29;
         var first = 2 * low;
-        // UGG override: UGG7001
-        // Why: the highest product of two parts of S1 ends in chunk 2 high + 5.
+        // The highest product of two parts of S1 ends in chunk 2 high + 5.
         var last = 2 * high + 5;
         for (var index = first; index <= last; index++)
             chunks[index] = 0L;
@@ -260,8 +251,7 @@ internal static unsafe class MathBlockWindowAccurateSum
             top--;
         if (top < first)
             return 0.0f;
-        // UGG override: UGG7001
-        // Why: the four leading 32-bit parts.
+        // The four leading 32-bit parts.
         var start = top - 3;
         // UGG override: UGG7001
         // Why: as above.
@@ -272,13 +262,11 @@ internal static unsafe class MathBlockWindowAccurateSum
             sticky = sticky || parts[index] != 0U;
         if (Divide(quotient, divisors))
             sticky = true;
-        // UGG override: UGG7001
-        // Why: the second divisor follows the four words of the first.
+        // The second divisor follows the four words of the first.
         if (Divide(quotient, divisors + 4))
             sticky = true;
 
-        // UGG override: UGG7001
-        // Why: the four words of the quotient, from the highest down.
+        // The four words of the quotient, from the highest down.
         var upper = ((ulong)quotient[3] << 32) | quotient[2];
         var lower = ((ulong)quotient[1] << 32) | quotient[0];
         var length = upper != 0UL ? 64 + MathBlockBitCount.Length(upper) : MathBlockBitCount.Length(lower);
@@ -341,15 +329,13 @@ internal static unsafe class MathBlockWindowAccurateSum
     // and the reciprocal of that one, floor((2^64 - 1) / shifted) - 2^32.
     private static void Reciprocal(uint d, uint* words)
     {
-        // UGG override: UGG7001
-        // Why: the shift that brings the highest bit of a 32-bit divisor to bit 31.
+        // The shift that brings the highest bit of a 32-bit divisor to bit 31.
         var shift = 32 - MathBlockBitCount.Length(d);
         var shifted = d << shift;
         words[0] = d;
         words[1] = (uint)shift;
         words[2] = shifted;
-        // UGG override: UGG7001
-        // Why: the fourth word of a divisor.
+        // The fourth word of a divisor.
         words[3] = (uint)(~0UL / shifted - (1UL << 32));
     }
 
@@ -362,14 +348,10 @@ internal static unsafe class MathBlockWindowAccurateSum
             return false;
         var shift = (int)words[1];
         var divisor = words[2];
-        // UGG override: UGG7001
-        // Why: the fourth word of a divisor.
+        // The fourth word of a divisor.
         var reciprocal = words[3];
-        // UGG override: UGG7001
-        // Why: the four parts, from the highest down.
+        // The four parts, from the highest down.
         var rest = (uint)((ulong)quotient[3] >> (32 - shift));
-        // UGG override: UGG7001
-        // Why: as above.
         for (var index = 3; index >= 0; index--)
         {
             var pair = ((ulong)quotient[index] << 32) | (index > 0 ? quotient[index - 1] : 0U);
@@ -400,11 +382,8 @@ internal static unsafe class MathBlockWindowAccurateSum
     private static float Scale(float root, int half)
     {
         var first = half / 2;
-        // UGG override: UGG7001
-        // Why: 127 is the exponent bias and 23 the fraction width of IEEE 754 single.
+        // 127 is the exponent bias and 23 the fraction width of IEEE 754 single.
         var lower = System.BitConverter.Int32BitsToSingle((127 + first) << 23);
-        // UGG override: UGG7001
-        // Why: as above.
         var upper = System.BitConverter.Int32BitsToSingle((127 + half - first) << 23);
         return root * lower * upper;
     }

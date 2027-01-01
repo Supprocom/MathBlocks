@@ -16,8 +16,7 @@ internal static class WindowCudaBlockCatalog
     internal const long ScratchBudgetBytes = 256L * 1024 * 1024;
     internal const int MaximumGridX = 65_535;
 
-    // UGG override: UGG7001
-    // Why: the number of a masked form in the generated device table is this plus its source.
+    // The number of a masked form in the generated device table is this plus its source.
     internal const int FirstMaskedSource = MathBlockWindowSource.FirstMasked;
     // UGG override: UGG7001
     // Why: the opcodes of the masked forms in the generated device table start here.
@@ -179,7 +178,7 @@ internal static class WindowCudaBlockCatalog
         _ when IsTiled(source) => TileScratch(source, width, blockSize, rows),
         DistanceCorrelation => MathBlockDistanceWindow.ScratchValues(width, blockSize),
         SpearmanCorrelation => 2L * MathBlockDistanceWindow.Slots(width, blockSize),
-        _ => SourceScratch(source, width)
+        _ => SourceScratch(source)
     };
 
     // The window source a masked form evaluates; an unmasked source itself.
@@ -237,7 +236,7 @@ internal static class WindowCudaBlockCatalog
     }
 
     // The scratch of the per-window function of a source, which the other masked forms run on their gathered values.
-    private static long SourceScratch(int source, long width)
+    private static long SourceScratch(int source)
     {
         // UGG override: UGG7001
         // Why: fixed per-thread scratch counts in 4-byte values required by the device kernels: KendallTauB uses 12 (two buffers of 64-bit scan sums: three counts and one) and RecurrenceRate uses 4.
@@ -392,8 +391,7 @@ internal static class WindowCudaBlockCatalog
             return RowsPerThread(source, width, blockSize);
         if (source is >= AccurateSum and < FirstMaskedSource)
         {
-            // UGG override: UGG7001
-            // Why: an eighth of the width as the fewest rows bounds the work of the first window; it changes speed and no result bit.
+            // An eighth of the width as the fewest rows bounds the work of the first window; it changes speed and no result bit.
             var fewest = Math.Max(ShortestStretch, planned / 8);
             return SharedRows(rows, fewest, Math.Max(fewest, planned));
         }

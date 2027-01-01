@@ -170,8 +170,8 @@ public sealed class MathBlockProgram
         MathBlockFusedOperation?[] rowOperations,
         Output[] outputs)
     {
-        var depths = new int[source.Length];
-        var keptWhole = new bool[source.Length];
+        var depthOf = new int[source.Length];
+        var whole = new bool[source.Length];
         var others = new List<int>?[source.Length + 1];
         var rows = new List<int>?[source.Length + 1];
         var maximumDepth = 0;
@@ -183,24 +183,26 @@ public sealed class MathBlockProgram
             var isRow = rowOperations[nodeIndex] is not null;
             var depth = 0;
             foreach (var input in node.Inputs)
-                depth = Math.Max(depth, depths[input]);
+                depth = Math.Max(depth, depthOf[input]);
             if (!isRow)
                 depth++;
-            depths[nodeIndex] = depth;
+            depthOf[nodeIndex] = depth;
             maximumDepth = Math.Max(maximumDepth, depth);
             ((isRow ? rows : others)[depth] ??= []).Add(nodeIndex);
             foreach (var input in node.Inputs)
-                keptWhole[input] |= !isRow || depth > depths[input];
+                whole[input] |= !isRow || depth > depthOf[input];
         }
 
         foreach (var output in outputs)
-            keptWhole[output.NodeIndex] = true;
+            whole[output.NodeIndex] = true;
+        // UGG override: UGG7001
+        // Why: one entry for each depth, from 0 to the largest.
         var result = new Depth[maximumDepth + 1];
         for (var depth = 0; depth <= maximumDepth; depth++)
             result[depth] = new Depth(
                 others[depth] is { } other ? MathBlockCollectionPrimitives.Copy(other) : [],
                 rows[depth] is { } row ? MathBlockCollectionPrimitives.Copy(row) : []);
-        return (result, keptWhole);
+        return (result, whole);
     }
 
     private static string CreateFingerprint(Node[] nodes, IReadOnlyList<Output> outputs)

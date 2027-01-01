@@ -310,7 +310,7 @@ public static partial class MathBlockFormulaInterchange
     }
 
     // The vectors one after the other, joined in pairs, so that each element is copied a logarithmic number of times.
-    private static int Concatenate(VisibleExpressionState state, IReadOnlyList<int> parts)
+    private static int Concatenate(VisibleExpressionState state, List<int> parts)
     {
         // UGG override: UGG7001
         // Why: pairwise concatenation (two by two, logarithmic copy depth) terminates once all parts are reduced to parts[0].
@@ -336,7 +336,7 @@ public static partial class MathBlockFormulaInterchange
     private static int JoinRows(VisibleExpressionState state, MathBlockFormulaSymbol symbol, int[] rows, int columns)
     {
         var width = columns > 0 ? Number(state, columns) : state.Builder.Apply("vector.length", 1, rows[0]);
-        var result = ApplyElement(state, symbol, "matrix.reshape", 1, Concatenate(state, rows), Number(state, rows.Length), width);
+        var result = ApplyElement(state, symbol, "matrix.reshape", 1, Concatenate(state, [.. rows]), Number(state, rows.Length), width);
         state.SetShape(result, rows.Length, columns);
         return result;
     }

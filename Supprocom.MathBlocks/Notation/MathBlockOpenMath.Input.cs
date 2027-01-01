@@ -406,8 +406,7 @@ public static partial class MathBlockOpenMath
     // Why: the bytes or characters that the OpenMath and formula readers take from their source at once; a longer source takes more reads.
     internal const int ReadBufferSize = 4096;
 
-    // UGG override: UGG7001
-    // Why: four bytes tell a byte-order mark or a UTF-16/32 or EBCDIC start, so a byte limit below four is met before the encoding.
+    // Four bytes tell a byte-order mark or a UTF-16/32 or EBCDIC start, so a byte limit below four is met before the encoding.
     private const int EncodingSignatureBytes = 4;
 
     // Refuses the encodings that are not UTF-8 by their first bytes.
@@ -522,8 +521,7 @@ public static partial class MathBlockOpenMath
             column ??= xml.LinePosition > 0 ? xml.LinePosition : null;
         }
         return new MathBlockOpenMathDiagnostic(
-            // UGG override: UGG3103
-            // Why: a failure that carries no code gets the general code; the diagnostic carries the message itself.
+            // A failure that carries no code gets the general code; the diagnostic carries the message itself.
             TryReadDiagnostic<Code>(exception, DiagnosticCodeKey, out var code) ? code : Code.InvalidProgram,
             exception.Message,
             line,
@@ -1171,16 +1169,16 @@ public static partial class MathBlockOpenMath
 
             // The node and output collections keep their symbol and one item more than the limit,
             // which is enough to report it.
-            var limit = int.MaxValue;
-            if (frames.TryPeek(out var parent) && parent.IsProgram)
-            {
-                limit = parent.ChildCount switch
+            var limit = frames.TryPeek(out var parent) && parent.IsProgram
+                ? parent.ChildCount switch
                 {
                     ProgramNodesPosition => options.MaximumNodes,
                     ProgramOutputsPosition => options.MaximumOutputs,
                     _ => int.MaxValue
-                };
-            }
+                }
+                : int.MaxValue;
+            // UGG override: UGG7001
+            // Why: the program application is the first child of the root, so only the root is open above it.
             var isProgram = frames.Count == 1 && parent is { ChildCount: 0 };
             var frame = new ElementFrame(element, isProgram, limit);
             if (reader.IsEmptyElement)
@@ -1431,6 +1429,8 @@ public static partial class MathBlockOpenMath
         // The first child is the symbol of a collection; the others are its items.
         public void Add(BufferedElement element)
         {
+            // UGG override: UGG7001
+            // Why: one child, the symbol, is not an item.
             if (ChildCount - 1 <= maximumItems)
                 (children ??= []).Add(element);
         }
