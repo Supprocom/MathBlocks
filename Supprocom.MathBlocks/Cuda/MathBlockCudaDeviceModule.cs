@@ -132,6 +132,7 @@ public static class MathBlockCudaDeviceModule
         "const MathBlockSlot* const* inputs, int input_count, MathBlockSlot* output)";
     /// <summary>Gets the signature of the single-row elementwise function <c>mathblocks_elementwise_row</c>, as declared in <see cref="Source"/>.</summary>
     /// <remarks>
+    /// Use <c>mathblocks_operation_row</c> instead (<see cref="OperationRowSignature"/>): this function will be removed in 0.7.7.
     /// Evaluates one row of an elementwise source with the semantics of <c>mathblocks_operation_dispatch</c> for family 12, in the same device function the dispatch's row loop calls:
     /// <list type="bullet">
     /// <item><c>opcode</c> is the elementwise opcode a consumer passes to the dispatch, narrow or wide, values form (even) or validity form (odd); its mask bits are ignored, and a broadcast scalar is passed as a plain value.</item>
@@ -151,6 +152,7 @@ public static class MathBlockCudaDeviceModule
     /// <item>Family 10: one row of <c>vector.equal</c> (opcode 11), <c>vector.greater-than</c> (15), <c>vector.less-than</c> (20), <c>vector.select</c> (40), <c>boolean-vector.and</c> (51), <c>boolean-vector.not</c> (53), <c>boolean-vector.or</c> (54) and <c>boolean-vector.xor</c> (57).</item>
     /// <item><c>a</c>, <c>b</c> and <c>c</c> are the row's arguments in the order of the operation's inputs; those it doesn't take aren't read. A Boolean argument is false for 0 and true for any other value, and a Boolean result is 1 or 0.</item>
     /// <item>The return value is whether the row is valid. <c>*result</c> receives the row's value, or <c>fill</c> when the row is invalid. A comparison or a logic operation is always valid, and a selection is valid when the value it chooses is finite.</item>
+    /// <item>A comparison with a NaN is therefore a valid 0, and a NaN as a Boolean argument is true. If NaN means "no value" to you, check the arguments first.</item>
     /// <item>Any other family, or an opcode without a row, writes <c>fill</c> and returns false.</item>
     /// </list>
     /// </remarks>
