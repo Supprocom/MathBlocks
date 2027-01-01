@@ -123,121 +123,44 @@ internal sealed class MathBlockMaskedWindowForm
         MathBlockDomainContext context)
     {
         var count = inputs[seriesCount].AsBooleanVector().Count;
-        for (var index = 0; index < seriesCount; index++)
-        {
-            var length = inputs[index].Type.Kind == MathBlockValueKind.Vector
-                ? inputs[index].AsVector().Count
-                : inputs[index].AsBooleanVector().Count;
-            if (length != count)
-                return new MathBlockEvaluation(false, 0, context.NonConverged);
-        }
-
-        var width = VectorMathBlocks.RequirePositiveInteger(inputs[WidthIndex].AsScalar());
-        var missing = inputs[WidthIndex + 1].AsScalar();
-        if (missing < 0f || missing >= width || missing != Math.Truncate(missing))
-            throw new ArgumentOutOfRangeException(nameof(inputs), "maxMissing must be an integer with 0 <= maxMissing < width.");
-        var maxMissing = (int)missing;
+        if (!SeriesHaveRows(inputs, count))
+            return new MathBlockEvaluation(false, 0, context.NonConverged);
+        ReadWidth(inputs, out var width, out var maxMissing);
         if (width > count)
             return new MathBlockEvaluation(false, count, context.NonConverged);
 
         var fill = validityForm ? 0f : inputs[WidthIndex + 2].AsScalar();
         MathBlockSpanKernels.RequireLength(output, count);
 
-        var presenceSpan = inputs[seriesCount].AsBooleanVector().Span;
-        if (presenceSpan.IndexOf(false) < 0 && lifted.Kernel is { } directKernel)
-        {
-            RunLiftedInto(directKernel, inputs, count, width, fill, validityForm, output);
-            return new MathBlockEvaluation(true, count, context.NonConverged);
-        }
-
-        var presenceInts = GrowInt(ref presenceScratch, count);
-        for (var index = 0; index < count; index++)
-            presenceInts[index] = presenceSpan[index] ? 1 : 0;
-
-        if (lifted.Kernel is MathBlockWindowPresentKernel kernel)
-            RunPresentInto(kernel, inputs, presenceInts.AsSpan(0, count), width, maxMissing, fill, validityForm, output);
-        else if (lifted.Kernel is MathBlockWindowPresentSeriesKernel several)
-        {
-            var rowValid = validityForm ? GrowBool(ref rowOutValidScratch, count).AsSpan(0, count) : default;
-            several.RunPresent(
-                inputs, presenceInts.AsSpan(0, count), width, maxMissing, fill, validityForm ? default : output[..count], rowValid);
-            for (var row = 0; row < rowValid.Length; row++)
-                output[row] = rowValid[row] ? 1f : 0f;
-        }
-        else if (slides)
-            RunSlidingInto(inputs[0].AsVector().Span, presenceInts, count, width, maxMissing, fill, validityForm, output);
-        else
-        {
-            var rowValid = validityForm ? GrowBool(ref rowOutValidScratch, count).AsSpan(0, count) : default;
-            RunOrder(
-                inputs[0].AsVector().Span, presenceInts.AsSpan(0, count),
-                lifted.SourceArity > seriesCount ? inputs[seriesCount + 1].AsScalar() : 0.5f, width, maxMissing, fill,
-                validityForm ? default : output[..count], rowValid);
-            for (var row = 0; row < rowValid.Length; row++)
-                output[row] = rowValid[row] ? 1f : 0f;
-        }
+        var rowValid = validityForm ? GrowBool(ref rowOutValidScratch, count).AsSpan(0, count) : default;
+        Run(inputs, count, width, maxMissing, fill, validityForm ? default : output[..count], rowValid);
+        for (var row = 0; row < rowValid.Length; row++)
+            output[row] = rowValid[row] ? 1f : 0f;
 
         return new MathBlockEvaluation(true, count, context.NonConverged);
     }
 
-    // The kernels that walk the presence themselves, without a gather.
-    private void RunPresentInto(
-        MathBlockWindowPresentKernel kernel,
-        ReadOnlySpan<MathBlockValue> inputs,
-        ReadOnlySpan<int> present,
-        int width,
-        int maxMissing,
-        float fill,
-        bool validityForm,
-        Span<float> output)
+    private bool SeriesHaveRows(ReadOnlySpan<MathBlockValue> inputs, int count)
     {
-        var count = present.Length;
-        var series = inputs[0].AsVector().Span;
-        // UGG override: UGG7001
-        // Why: a single-series present kernel takes a scalar parameter only when the lifted source has more than 1 input.
-        var parameter = lifted.SourceArity > 1 ? inputs[seriesCount + 1].AsScalar() : 0f;
-        if (!validityForm)
+        for (var index = 0; index < seriesCount; index++)
         {
-            kernel.RunPresent(series, parameter, present, width, maxMissing, fill, output[..count], default);
-            return;
+            var length = inputs[index].Type.Kind == MathBlockValueKind.Vector
+                ? inputs[index].AsVector().Count
+                : inputs[index].AsBooleanVector().Count;
+            if (length != count)
+                return false;
         }
 
-        var rowValid = GrowBool(ref rowOutValidScratch, count).AsSpan(0, count);
-        kernel.RunPresent(series, parameter, present, width, maxMissing, fill, default, rowValid);
-        for (var row = 0; row < count; row++)
-            output[row] = rowValid[row] ? 1f : 0f;
+        return true;
     }
 
-    private unsafe void RunSlidingInto(
-        ReadOnlySpan<float> series,
-        int[] presenceInts,
-        int count,
-        int width,
-        int maxMissing,
-        float fill,
-        bool validityForm,
-        Span<float> output)
+    private void ReadWidth(ReadOnlySpan<MathBlockValue> inputs, out int width, out int maxMissing)
     {
-        var deque = GrowInt(ref dequeScratch, width);
-        var dummyValues = validityForm ? GrowFloat(ref dummyFloatScratch, MathBlockSampleSizes.Single) : null;
-        var rowFlags = GrowInt(ref rowFlagsScratch, validityForm ? count : MathBlockSampleSizes.Single);
-        fixed (float* x = series)
-        fixed (int* mask = presenceInts)
-        fixed (int* ring = deque)
-        fixed (float* directTarget = output)
-        fixed (float* dummyTarget = dummyValues)
-        fixed (int* flags = rowFlags)
-        {
-            var target = validityForm ? dummyTarget : directTarget;
-            MathBlockMaskedExtreme.Rows(
-                x, mask, width, maxMissing, slidesMaximum, mapsIndex, 0, count, ring, fill, validityForm, target, flags);
-        }
-
-        if (validityForm)
-        {
-            for (var row = 0; row < count; row++)
-                output[row] = rowFlags[row] != 0 ? 1f : 0f;
-        }
+        width = VectorMathBlocks.RequirePositiveInteger(inputs[WidthIndex].AsScalar());
+        var missing = inputs[WidthIndex + 1].AsScalar();
+        if (missing < 0f || missing >= width || missing != Math.Truncate(missing))
+            throw new ArgumentOutOfRangeException(nameof(inputs), "maxMissing must be an integer with 0 <= maxMissing < width.");
+        maxMissing = (int)missing;
     }
 
     private static int[] GrowInt(ref int[]? slot, int length)
@@ -299,25 +222,27 @@ internal sealed class MathBlockMaskedWindowForm
     private MathBlockValue EvaluateFormMode(IReadOnlyList<MathBlockValue> inputs)
     {
         var type = FormTypeResolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-        if (!TryResolveExtent(inputs, type, out var count, out var width, out var maxMissing, out var invalid))
+        var rows = inputs as MathBlockValue[] ?? MathBlockCollectionPrimitives.Map(inputs, static input => input);
+        if (!TryResolveExtent(rows, type, out var count, out var width, out var maxMissing, out var invalid))
             return invalid;
         var values = new float[count];
-        Run(inputs, count, width, maxMissing, inputs[WidthIndex + 2].AsScalar(), values, null);
+        Run(rows, count, width, maxMissing, rows[WidthIndex + 2].AsScalar(), values, default);
         return MathBlockValue.Vector(values, type.Unit, true);
     }
 
     private MathBlockValue EvaluateValidityMode(IReadOnlyList<MathBlockValue> inputs)
     {
         var type = ValidityTypeResolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-        if (!TryResolveExtent(inputs, type, out var count, out var width, out var maxMissing, out var invalid))
+        var rows = inputs as MathBlockValue[] ?? MathBlockCollectionPrimitives.Map(inputs, static input => input);
+        if (!TryResolveExtent(rows, type, out var count, out var width, out var maxMissing, out var invalid))
             return invalid;
         var valid = new bool[count];
-        Run(inputs, count, width, maxMissing, 0f, null, valid);
+        Run(rows, count, width, maxMissing, 0f, default, valid);
         return MathBlockValue.BooleanVector(valid, true);
     }
 
     private bool TryResolveExtent(
-        IReadOnlyList<MathBlockValue> inputs,
+        ReadOnlySpan<MathBlockValue> inputs,
         MathBlockType type,
         out int count,
         out int width,
@@ -327,22 +252,13 @@ internal sealed class MathBlockMaskedWindowForm
         count = inputs[seriesCount].AsBooleanVector().Count;
         width = 0;
         maxMissing = 0;
-        for (var index = 0; index < seriesCount; index++)
+        if (!SeriesHaveRows(inputs, count))
         {
-            var length = inputs[index].Type.Kind == MathBlockValueKind.Vector
-                ? inputs[index].AsVector().Count
-                : inputs[index].AsBooleanVector().Count;
-            if (length != count)
-            {
-                invalid = MathBlockValue.Invalid(type, "The window series and presence lengths differ.");
-                return false;
-            }
+            invalid = MathBlockValue.Invalid(type, "The window series and presence lengths differ.");
+            return false;
         }
-        width = VectorMathBlocks.RequirePositiveInteger(inputs[WidthIndex].AsScalar());
-        var missing = inputs[WidthIndex + 1].AsScalar();
-        if (missing < 0f || missing >= width || missing != Math.Truncate(missing))
-            throw new ArgumentOutOfRangeException(nameof(inputs), "maxMissing must be an integer with 0 <= maxMissing < width.");
-        maxMissing = (int)missing;
+
+        ReadWidth(inputs, out width, out maxMissing);
         if (width > count)
         {
             invalid = MathBlockValue.Invalid(type, "The width is outside the sequence domain.");
@@ -352,19 +268,20 @@ internal sealed class MathBlockMaskedWindowForm
         return true;
     }
 
+    // The rows of both forms: values is empty for the validity sibling, and valid is empty for the form.
     private void Run(
-        IReadOnlyList<MathBlockValue> inputs,
+        ReadOnlySpan<MathBlockValue> inputs,
         int count,
         int width,
         int maxMissing,
         float fill,
-        float[]? values,
-        bool[]? valid)
+        Span<float> values,
+        Span<bool> valid)
     {
         var presenceSpan = inputs[seriesCount].AsBooleanVector().Span;
         if (presenceSpan.IndexOf(false) < 0 && lifted.Kernel is { } directKernel)
         {
-            RunLiftedFromList(directKernel, inputs, count, width, fill, values, valid);
+            RunLifted(directKernel, inputs, count, width, fill, values, valid);
             return;
         }
 
@@ -381,68 +298,26 @@ internal sealed class MathBlockMaskedWindowForm
         }
         else if (lifted.Kernel is MathBlockWindowPresentSeriesKernel several)
         {
-            var series = MathBlockArityCache.Rent(ref liftedInputLists, seriesCount);
-            try
-            {
-                for (var index = 0; index < seriesCount; index++)
-                    series[index] = inputs[index];
-                several.RunPresent(series.AsSpan(0, seriesCount), presenceInts.AsSpan(0, count), width, maxMissing, fill, values, valid);
-            }
-            finally
-            {
-                MathBlockArityCache.Return(liftedInputLists, series);
-            }
+            several.RunPresent(inputs[..seriesCount], presenceInts.AsSpan(0, count), width, maxMissing, fill, values, valid);
         }
         else if (slides)
-            RunSlidingFast(inputs[0].AsVector().Span, presenceInts, count, width, maxMissing, fill, values, valid);
+            RunSliding(inputs[0].AsVector().Span, presenceInts, count, width, maxMissing, fill, values, valid);
         else
             RunOrder(
                 inputs[0].AsVector().Span, presenceInts.AsSpan(0, count),
                 lifted.SourceArity > seriesCount ? inputs[seriesCount + 1].AsScalar() : 0.5f, width, maxMissing, fill, values, valid);
     }
 
-    private void RunLiftedInto(
+    private void RunLifted(
         MathBlockWindowKernel directKernel,
         ReadOnlySpan<MathBlockValue> inputs,
         int count,
         int width,
         float fill,
-        bool validityForm,
-        Span<float> output)
+        Span<float> values,
+        Span<bool> valid)
     {
-        var withFill = !validityForm;
-        var targetCount = lifted.SourceArity + (withFill ? 2 : 1);
-        var buffer = MathBlockArityCache.Rent(ref liftedInputLists, targetCount);
-        try
-        {
-            var write = 0;
-            for (var index = 0; index < lifted.SourceArity; index++)
-                buffer[write++] = inputs[index < seriesCount ? index : index + 1];
-            buffer[write++] = inputs[WidthIndex];
-            if (withFill)
-                buffer[write] = inputs[WidthIndex + 2];
-            var prepared = directKernel.Prepare(buffer);
-            var rowValid = validityForm ? GrowBool(ref rowOutValidScratch, count).AsSpan(0, count) : default;
-            directKernel.Run(prepared, buffer, count, width, fill, validityForm ? default : output[..count], rowValid);
-            for (var row = 0; row < rowValid.Length; row++)
-                output[row] = rowValid[row] ? 1f : 0f;
-        }
-        finally
-        {
-            MathBlockArityCache.Return(liftedInputLists, buffer);
-        }
-    }
-
-    private void RunLiftedFromList(
-        MathBlockWindowKernel directKernel,
-        IReadOnlyList<MathBlockValue> inputs,
-        int count,
-        int width,
-        float fill,
-        float[]? values,
-        bool[]? valid)
-    {
-        var withFill = values is not null;
+        var withFill = !values.IsEmpty;
         var targetCount = lifted.SourceArity + (withFill ? 2 : 1);
         var buffer = MathBlockArityCache.Rent(ref liftedInputLists, targetCount);
         try
@@ -462,21 +337,22 @@ internal sealed class MathBlockMaskedWindowForm
         }
     }
 
-    private unsafe void RunSlidingFast(
+    private unsafe void RunSliding(
         ReadOnlySpan<float> series,
         int[] presenceInts,
         int count,
         int width,
         int maxMissing,
         float fill,
-        float[]? values,
-        bool[]? valid)
+        Span<float> values,
+        Span<bool> valid)
     {
+        var validity = !valid.IsEmpty;
         var deque = GrowInt(ref dequeScratch, width);
         // UGG override: UGG7001
         // Why: validity mode never writes to values, so a 1-element scratch buffer only supplies a non-null pinnable address.
-        var dummyValues = values is null ? GrowFloat(ref dummyFloatScratch, 1) : null;
-        var rowFlags = GrowInt(ref rowFlagsScratch, valid is null ? 1 : count);
+        var dummyValues = values.IsEmpty ? GrowFloat(ref dummyFloatScratch, 1) : null;
+        var rowFlags = GrowInt(ref rowFlagsScratch, validity ? count : 1);
         fixed (float* x = series)
         fixed (int* mask = presenceInts)
         fixed (int* ring = deque)
@@ -484,16 +360,13 @@ internal sealed class MathBlockMaskedWindowForm
         fixed (float* dummyTarget = dummyValues)
         fixed (int* flags = rowFlags)
         {
-            var target = values is null ? dummyTarget : directTarget;
+            var target = values.IsEmpty ? dummyTarget : directTarget;
             MathBlockMaskedExtreme.Rows(
-                x, mask, width, maxMissing, slidesMaximum, mapsIndex, 0, count, ring, fill, valid is not null, target, flags);
+                x, mask, width, maxMissing, slidesMaximum, mapsIndex, 0, count, ring, fill, validity, target, flags);
         }
 
-        if (valid is not null)
-        {
-            for (var row = 0; row < count; row++)
-                valid[row] = rowFlags[row] != 0;
-        }
+        for (var row = 0; row < valid.Length; row++)
+            valid[row] = rowFlags[row] != 0;
     }
 
     // The order statistics over the present slots (MathBlockOrderRows). Only vector.quantile has a parameter; a probability
