@@ -19,6 +19,10 @@ namespace Supprocom.MathBlocks;
 // single, ties to even. N is 0 exactly when all values of the window compare equal.
 internal static unsafe class MathBlockWindowAccurateSum
 {
+    // UGG override: UGG7001
+    // Why: the quotient of a read is two words of 64 bits.
+    private const int WordBits = 64, QuotientBits = 128;
+
     // The statistic of the windows of width values ending at rows begin to end - 1 of x, first to last. statistic: 0 sum,
     // 1 mean, 2 population variance, 3 sample variance, 4 population standard deviation, 5 sample standard deviation.
     // Reads x from max(0, begin - width + 1) to end - 1. Writes row r to rows[r - begin] and computed[r - begin], either of
@@ -153,9 +157,7 @@ internal static unsafe class MathBlockWindowAccurateSum
             high = 0;
         }
 
-        // UGG override: UGG7001
-        // Why: the chunks of S2 follow the ten chunks of S1.
-        // Chunks that a value has left are exactly 0: the range narrows again, so a large value costs only while it is in
+        // The chunks of S2 follow the ten chunks of S1. Chunks that a value has left are exactly 0: the range narrows again, so a large value costs only while it is in
         // the window.
         long* squareChunks = state + 10;
         // The top chunk of S1 in the range is high + 1, those of S2 are 2 high + 2 and 2 high + 3.
@@ -184,8 +186,7 @@ internal static unsafe class MathBlockWindowAccurateSum
         // S2 lies in chunks 2 low to 2 high + 3.
         Load(squareChunks, 2 * low, 2 * high + 3, squares);
 
-        // UGG override: UGG7001
-        // Why: the parts of N follow the 29 parts of S1 and S2.
+        // The parts of N follow the 29 parts of S1 and S2.
         // N = w S2 - S1^2, never negative: the products of two parts, split into their halves.
         uint* numerator = parts + 29;
         var first = 2 * low;
@@ -287,35 +288,25 @@ internal static unsafe class MathBlockWindowAccurateSum
         var lower = ((ulong)quotient[1] << 32) | quotient[0];
         var length = upper != 0UL ? 64 + MathBlockBitCount.Length(upper) : MathBlockBitCount.Length(lower);
         var bottom = 32 * start + unit;
-        // UGG override: UGG7001
-        // Why: the 24 bits of an IEEE 754 single significand.
-        // The quotient has at least 35 bits, so at least 11 are dropped.
+        // The significand of a single has 24 bits. The quotient has at least 35, so at least 11 are dropped.
         var drop = length - 24;
         // UGG override: UGG7001
         // Why: 2^-149 is the smallest subnormal single; the significand of a smaller value keeps fewer bits.
         if (!root && bottom + drop < -149)
             drop = -149 - bottom;
         var kept = 0UL;
-        // UGG override: UGG7001
-        // Why: the quotient is two words of 64 bits.
-        if (drop < 64)
+        if (drop < WordBits)
             kept = (lower >> drop) | (upper << (64 - drop));
-        // UGG override: UGG7001
-        // Why: the quotient is two words of 64 bits.
-        else if (drop < 128)
+        else if (drop < QuotientBits)
             kept = upper >> (drop - 64);
         var position = drop - 1;
         var roundBit = false;
-        // UGG override: UGG7001
-        // Why: the quotient is two words of 64 bits.
-        if (position < 64)
+        if (position < WordBits)
         {
             roundBit = ((lower >> position) & 1UL) != 0UL;
             sticky = sticky || (lower & ((1UL << position) - 1UL)) != 0UL;
         }
-        // UGG override: UGG7001
-        // Why: the quotient is two words of 64 bits.
-        else if (position < 128)
+        else if (position < QuotientBits)
         {
             roundBit = ((upper >> (position - 64)) & 1UL) != 0UL;
             sticky = sticky || lower != 0UL || (upper & ((1UL << (position - 64)) - 1UL)) != 0UL;
@@ -336,8 +327,7 @@ internal static unsafe class MathBlockWindowAccurateSum
             return (float)(uint)kept;
         }
 
-        // UGG override: UGG7001
-        // Why: 149 is the exponent of the smallest subnormal single and 23 the width of its fraction.
+        // 149 is the exponent of the smallest subnormal single and 23 the width of its fraction.
         // The implicit bit of the significand raises the exponent field by one, a rounding carry by one more.
         var result = ((uint)(exponent + 149) << 23) + (uint)kept;
         // UGG override: UGG7001

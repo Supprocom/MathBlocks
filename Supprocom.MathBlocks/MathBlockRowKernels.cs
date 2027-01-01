@@ -19,11 +19,11 @@ internal static class MathBlockRowKernels
     {
         if (Block(identity) is not null)
             return MathBlockRowWork.Block;
+        // UGG override: UGG3103
+        // Why: every other operation calls its function once for each row; it changes the chunks and no result bit.
         return identity switch
         {
             "scalar.cube-root@1" or "special.regularized-incomplete-beta@1" => MathBlockRowWork.Iterating,
-            // UGG override: UGG3103
-            // Why: every other operation calls its function once for each row; it changes the chunks and no result bit.
             _ => MathBlockRowWork.EachRow
         };
     }

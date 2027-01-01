@@ -19,7 +19,7 @@ internal static partial class AdvancedMathBlocks
         MathBlockValue sample,
         float expected,
         MathBlockTypeResolver resolver) =>
-        CreateVectorScalar(identifier, 1, function, sample, expected, resolver);
+        CreateVectorScalar(identifier, MathBlockOperationFactory.FirstVersion, function, sample, expected, resolver);
 
     private static MathBlockOperation CreateVectorScalar(
         string identifier,
