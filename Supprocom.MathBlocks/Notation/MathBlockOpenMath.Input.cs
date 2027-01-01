@@ -356,7 +356,7 @@ public static partial class MathBlockOpenMath
         bool byteInput,
         Func<bool>? sourceIsEmpty = null)
     {
-        var parser = new OpenMathSemanticReader(snapshot, byteInput);
+        var parser = new OpenMathTreeReader(snapshot, byteInput);
         FormatException? semanticException = null;
         try
         {
@@ -375,9 +375,7 @@ public static partial class MathBlockOpenMath
             }
             if (sourceIsEmpty?.Invoke() == true)
                 throw InvalidFormat(Code.SourceEmpty, "The OpenMath source is empty.");
-            if (semanticException is not null)
-                throw semanticException;
-            return parser.Complete();
+            return parser.Complete(semanticException);
         }
         catch (OpenMathCharacterLimitException)
         {
@@ -418,7 +416,7 @@ public static partial class MathBlockOpenMath
         Func<bool> sourceIsEmpty,
         CancellationToken cancellationToken)
     {
-        var parser = new OpenMathSemanticReader(snapshot, byteInput);
+        var parser = new OpenMathTreeReader(snapshot, byteInput);
         FormatException? semanticException = null;
         try
         {
@@ -445,9 +443,7 @@ public static partial class MathBlockOpenMath
             }
             if (sourceIsEmpty())
                 throw InvalidFormat(Code.SourceEmpty, "The OpenMath source is empty.");
-            if (semanticException is not null)
-                throw semanticException;
-            return parser.Complete();
+            return parser.Complete(semanticException);
         }
         catch (OperationCanceledException)
         {
@@ -1341,7 +1337,11 @@ public static partial class MathBlockOpenMath
             throw InvalidFormat(Code.UnexpectedElement, $"Expected the OpenMath {localName} element.");
     }
 
-    private static string RequireBufferedAttribute(BufferedElement element, string name)
+    private static string RequireBufferedAttribute(BufferedElement element, string name) =>
+        FindBufferedAttribute(element, name) ??
+        throw InvalidFormat(Code.MissingAttribute, $"The OpenMath {name} attribute is missing.");
+
+    private static string? FindBufferedAttribute(BufferedElement element, string name)
     {
         for (var index = 0; index < element.Attributes.Count; index++)
         {
@@ -1349,18 +1349,14 @@ public static partial class MathBlockOpenMath
             if (attribute.NamespaceName.Length == 0 && string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
                 return attribute.Value;
         }
-        throw InvalidFormat(Code.MissingAttribute, $"The OpenMath {name} attribute is missing.");
+        return null;
     }
 
     private static void RequireOnlyBufferedAttributes(
         BufferedElement element,
-        params string[] names) =>
-        RequireOnlyBufferedAttributes(element.Attributes, names);
-
-    private static void RequireOnlyBufferedAttributes(
-        IReadOnlyList<BufferedAttribute> attributes,
         params string[] names)
     {
+        var attributes = element.Attributes;
         for (var attributeIndex = 0; attributeIndex < attributes.Count; attributeIndex++)
         {
             var attribute = attributes[attributeIndex];
@@ -1382,32 +1378,18 @@ public static partial class MathBlockOpenMath
         }
     }
 
-    private sealed class OpenMathSemanticReader(
+    // The document is first built as a tree and then read by the walk in Complete.
+    private sealed class OpenMathTreeReader(
         OpenMathImportOptionsSnapshot options,
         bool byteInput)
     {
+        // UGG override: UGG7001
+        // Why: the root, the program and a node or output collection are the elements that hold the program.
+        private const int HoldingDepth = 3;
+
         private readonly Stack<ElementFrame> frames = new();
-        private readonly List<MathBlockOperation> operations = [];
-        private readonly List<MathBlockOpenMathOperationOccurrence> occurrences = [];
-        private readonly Dictionary<string, MathBlockOpenMathSourceLocation>? sourceLocations =
-            options.CaptureSourceLocations
-                ? new Dictionary<string, MathBlockOpenMathSourceLocation>(StringComparer.Ordinal)
-                : null;
+        private (BufferedElement Element, MathBlockOpenMathProfileDescriptor Profile)? root;
         private MathBlockOpenMathProfileDescriptor? profile;
-        private MathBlockProgramBuilder? builder;
-
-        // UGG override: UGG4003
-        // Why: the root element sets the profile before any element inside it is completed.
-        private MathBlockOpenMathProfileDescriptor RootProfile => profile!;
-
-        // UGG override: UGG4003
-        // Why: the root element sets the builder before any element inside it is completed.
-        private MathBlockProgramBuilder RootBuilder => builder!;
-        private int valueElementCount;
-        private int nodeCount;
-        private bool rootSeen;
-        private bool rootComplete;
-        private MathBlockOpenMathImportResult? result;
 
         public void Accept(XmlReader reader, string? asynchronousValue = null)
         {
@@ -1417,7 +1399,7 @@ public static partial class MathBlockOpenMath
                     StartElement(reader);
                     return;
                 case XmlNodeType.EndElement:
-                    EndElement(reader);
+                    CompleteElement(frames.Pop().ToElement());
                     return;
                 case XmlNodeType.Text:
                 case XmlNodeType.CDATA:
@@ -1426,135 +1408,105 @@ public static partial class MathBlockOpenMath
                     AddText(asynchronousValue ?? reader.Value);
                     return;
                 case XmlNodeType.XmlDeclaration:
-                    if (frames.Count != 0 || rootSeen)
-                        RejectUnsupportedContent();
                     if (byteInput &&
                         reader.GetAttribute("encoding") is { } encoding &&
                         !string.Equals(encoding, "utf-8", StringComparison.OrdinalIgnoreCase))
                     {
-                        throw InvalidFormat(Code.UnsupportedEncoding, 
+                        throw InvalidFormat(
+                            Code.UnsupportedEncoding,
                             "The OpenMath byte source uses an unsupported encoding.");
                     }
                     return;
                 case XmlNodeType.None:
                     return;
                 default:
-                    AddUnsupportedContent();
+                    if (!frames.TryPeek(out var frame))
+                        throw InvalidFormat(Code.UnsupportedDocumentContent, "The OpenMath document contains unsupported content.");
+                    frame.HasUnsupportedContent = true;
                     return;
             }
         }
 
-        public MathBlockOpenMathImportResult Complete()
+        // A failure met while reading stands outside the root element: before it, when there is no tree,
+        // or after it, where a failure inside the root element goes first.
+        public MathBlockOpenMathImportResult Complete(FormatException? failure)
         {
-            if (frames.Count != 0)
-                throw InvalidFormat(Code.InvalidXml, "The OpenMath source is not valid XML.");
-            if (!rootSeen || !rootComplete || result is null)
-                throw InvalidFormat(Code.InvalidXml, "The OpenMath source is not valid XML.");
-            return result;
+            var result = root is { } tree ? Walk(tree.Element, tree.Profile) : null;
+            if (failure is not null)
+                throw failure;
+            return result ?? throw InvalidFormat(Code.InvalidXml, "The OpenMath source is not valid XML.");
         }
 
         private void StartElement(XmlReader reader)
         {
-            var header = ReadHeader(reader);
-            ElementRole role;
+            var element = ReadElement(reader);
             if (frames.Count == 0)
-            {
-                if (rootSeen)
-                    throw InvalidFormat(Code.UnsupportedDocumentContent, "The OpenMath document contains unsupported content.");
-                rootSeen = true;
-                role = ElementRole.Root;
-                profile = SelectRootProfile(header, options.Profiles);
-                builder = new MathBlockProgramBuilder(profile.Registry);
-            }
-            else
-            {
-                role = frames.Peek().NextChildRole();
-            }
+                profile = SelectRootProfile(element, options.Profiles);
 
-            var frame = new ElementFrame(header, role);
-            if (!reader.IsEmptyElement)
+            // The node and output collections keep their symbol and one item more than the limit,
+            // which is enough to report it.
+            var limit = int.MaxValue;
+            if (frames.TryPeek(out var parent) && parent.IsProgram)
             {
-                frames.Push(frame);
-                return;
+                limit = parent.ChildCount switch
+                {
+                    ProgramNodesPosition => options.MaximumNodes,
+                    ProgramOutputsPosition => options.MaximumOutputs,
+                    _ => int.MaxValue
+                };
             }
-            CompleteFrame(frame);
+            var isProgram = frames.Count == 1 && parent is { ChildCount: 0 };
+            var frame = new ElementFrame(element, isProgram, limit);
+            if (reader.IsEmptyElement)
+                CompleteElement(frame.ToElement());
+            else
+                frames.Push(frame);
         }
 
-        private void EndElement(XmlReader reader)
+        private void CompleteElement(BufferedElement element)
         {
-            if (frames.Count == 0)
-                throw InvalidFormat(Code.InvalidXml, "The OpenMath source is not valid XML.");
-            var frame = frames.Pop();
-            if (!string.Equals(frame.Header.LocalName, reader.LocalName, StringComparison.Ordinal) ||
-!string.Equals(frame.Header.NamespaceName, reader.NamespaceURI, StringComparison.Ordinal))
-            {
-                throw InvalidFormat(Code.InvalidXml, "The OpenMath source is not valid XML.");
-            }
-            CompleteFrame(frame);
+            if (frames.TryPeek(out var parent))
+                parent.Add(element);
+            else if (profile is not null)
+                root = (element, profile);
         }
 
         private void AddText(string value)
         {
-            // UGG override: UGG3105
-            // Why: white space outside the document element carries nothing in the notation; other text is refused here.
-            if (frames.Count == 0)
-            {
-                if (!IsXmlWhitespace(value))
-                    RejectUnsupportedContent();
-                return;
-            }
-            frames.Peek().AddText(value);
+            // White space between the elements that hold the program is not kept.
+            if (frames.TryPeek(out var frame) && (frames.Count > HoldingDepth || !IsXmlWhitespace(value)))
+                frame.AddText(value);
         }
 
-        private void AddUnsupportedContent()
+        private MathBlockOpenMathImportResult Walk(
+            BufferedElement element,
+            MathBlockOpenMathProfileDescriptor selected)
         {
-            if (frames.Count == 0)
-            {
-                RejectUnsupportedContent();
-                return;
-            }
-            frames.Peek().AddUnsupportedContent();
-        }
-
-        private static void RejectUnsupportedContent() =>
-            throw InvalidFormat(Code.UnsupportedDocumentContent, "The OpenMath document contains unsupported content.");
-
-        private void CompleteFrame(ElementFrame frame)
-        {
-            object completed = frame.Role switch
-            {
-                ElementRole.Root => CompleteRoot(frame),
-                ElementRole.Program => CompleteProgram(frame),
-                ElementRole.Nodes => CompleteNodeCollection(frame),
-                ElementRole.Outputs => CompleteOutputs(frame),
-                _ => frame.CreateBufferedElement()
-            };
-
-            if (frame.Role == ElementRole.Root)
-            {
-                rootComplete = true;
-                return;
-            }
-            if (frames.Count == 0)
-                throw InvalidFormat(Code.InvalidXml, "The OpenMath source is not valid XML.");
-            AddCompletedChild(frames.Peek(), completed);
-        }
-
-        private Supprocom.MathBlocks.MathBlockOpenMath.RootResult CompleteRoot(ElementFrame frame)
-        {
-            RequireStructuralContent(frame);
-            if (frame.ChildCount != RootChildren.Length)
+            var rootChildren = ReadBufferedChildren(element);
+            if (rootChildren.Length != RootChildren.Length)
                 throw InvalidFormat(Code.InvalidProgramEnvelope, "The OpenMath root must contain one object.");
-            if (frame.Children[0] is not ProgramResult program)
-                throw InvalidFormat(Code.InvalidProgramEnvelope, "The OpenMath root must contain one object.");
-            if (program.Error is not null)
-                throw program.Error;
+
+            var program = rootChildren[0];
+            RequireOnlyBufferedAttributes(program);
+            var parts = ReadBufferedApplication(program);
+            if (parts.Length != ProgramChildCount)
+                throw InvalidFormat(Code.InvalidProgramEnvelope, "The OpenMath program must contain nodes and outputs.");
+            RequireParsedSymbol(parts[0], selected.ProgramDictionary, "program");
+
+            var builder = new MathBlockProgramBuilder(selected.Registry);
+            var operations = new List<MathBlockOperation>();
+            var occurrences = new List<MathBlockOpenMathOperationOccurrence>();
+            var sourceLocations = options.CaptureSourceLocations
+                ? new Dictionary<string, MathBlockOpenMathSourceLocation>(StringComparer.Ordinal)
+                : null;
+            var nodeCount = WalkNodes(parts[ProgramNodesPosition], selected, builder, operations, occurrences, sourceLocations);
+            WalkOutputs(parts[ProgramOutputsPosition], selected, builder, nodeCount, sourceLocations);
 
             try
             {
-                result = new MathBlockOpenMathImportResult(
-                    RootBuilder.Build(),
-                    RootProfile,
+                return new MathBlockOpenMathImportResult(
+                    builder.Build(),
+                    selected,
                     operations,
                     occurrences,
                     sourceLocations);
@@ -1563,189 +1515,77 @@ public static partial class MathBlockOpenMath
             {
                 throw InvalidFormat(Code.InvalidProgram, "The OpenMath program is invalid.", exception);
             }
-            return RootResult.Instance;
         }
 
-        // The failure of a part of the program is kept in the part's result and thrown when the program element completes.
-        private static FormatException? Deferred(Action complete)
+        private int WalkNodes(
+            BufferedElement collection,
+            MathBlockOpenMathProfileDescriptor selected,
+            MathBlockProgramBuilder builder,
+            List<MathBlockOperation> operations,
+            List<MathBlockOpenMathOperationOccurrence> occurrences,
+            Dictionary<string, MathBlockOpenMathSourceLocation>? sourceLocations)
         {
-            try
+            RequireOnlyBufferedAttributes(collection);
+            var children = ReadBufferedApplication(collection);
+            RequireParsedSymbol(children[0], selected.ProgramDictionary, "nodes");
+            var valueElementCount = 0;
+            for (var index = 0; index < children.Length - 1; index++)
             {
-                complete();
-                return null;
+                if (index >= options.MaximumNodes)
+                    throw InvalidFormat(Code.NodeLimitExceeded, "The OpenMath source exceeds the node limit.");
+                var node = children[index + 1];
+                try
+                {
+                    ParseNode(
+                        node,
+                        index,
+                        builder,
+                        selected,
+                        operations,
+                        occurrences,
+                        sourceLocations,
+                        options.MaximumValueElements,
+                        ref valueElementCount);
+                }
+                catch (FormatException exception)
+                {
+                    AttachNodeDiagnosticContext(exception, node, index, selected);
+                    throw;
+                }
             }
-            catch (FormatException exception)
-            {
-                return exception;
-            }
+            return children.Length - 1;
         }
 
-        private Supprocom.MathBlocks.MathBlockOpenMath.ProgramResult CompleteProgram(ElementFrame frame)
+        private void WalkOutputs(
+            BufferedElement collection,
+            MathBlockOpenMathProfileDescriptor selected,
+            MathBlockProgramBuilder builder,
+            int nodeCount,
+            Dictionary<string, MathBlockOpenMathSourceLocation>? sourceLocations)
         {
-            return new ProgramResult(Deferred(() => CompleteProgramCore(frame, RootProfile)));
-        }
-
-        private static void CompleteProgramCore(
-            ElementFrame frame,
-            MathBlockOpenMathProfileDescriptor profile)
-        {
-            RequireOnlyBufferedAttributes(frame.Header.Attributes);
-            RequireStructuralElement(frame, "OMA");
-            RequireStructuralContent(frame);
-            if (frame.ChildCount == 0)
-                throw InvalidFormat(Code.InvalidProgramEnvelope, "An OpenMath application is empty.");
-            if (frame.ChildCount != ProgramChildCount)
-                throw InvalidFormat(Code.InvalidProgramEnvelope, "The OpenMath program must contain nodes and outputs.");
-            if (frame.Children[0] is not BufferedElement head)
-                throw InvalidFormat(Code.InvalidValue, "An OpenMath symbol is invalid.");
-            RequireParsedSymbol(head, profile.ProgramDictionary, "program");
-            if (frame.Children[1] is not NodesResult nodes ||
-                frame.Children[2] is not OutputsResult outputs)
-            {
-                throw InvalidFormat(Code.InvalidProgramEnvelope, "The OpenMath program must contain nodes and outputs.");
-            }
-            if (nodes.Error is not null)
-                throw nodes.Error;
-            if (outputs.Error is not null)
-                throw outputs.Error;
-        }
-
-        private static int CompleteNodes(
-            ElementFrame frame,
-            MathBlockOpenMathProfileDescriptor profile)
-        {
-            RequireOnlyBufferedAttributes(frame.Header.Attributes);
-            RequireStructuralElement(frame, "OMA");
-            RequireStructuralContent(frame);
-            if (frame.ChildCount == 0)
-                throw InvalidFormat(Code.InvalidProgramEnvelope, "An OpenMath application is empty.");
-            if (frame.Children[0] is not BufferedElement head)
-                throw InvalidFormat(Code.InvalidValue, "An OpenMath symbol is invalid.");
-            RequireParsedSymbol(head, profile.ProgramDictionary, "nodes");
-            return frame.ChildCount - 1;
-        }
-
-        private Supprocom.MathBlocks.MathBlockOpenMath.NodesResult CompleteNodeCollection(ElementFrame frame)
-        {
-            var error = Deferred(() => nodeCount = CompleteNodes(frame, RootProfile));
-            return error is null ? new NodesResult(nodeCount, frame.DeferredError) : new NodesResult(0, error);
-        }
-
-        private static void CompleteOutputsCore(
-            ElementFrame frame,
-            MathBlockOpenMathProfileDescriptor profile)
-        {
-            RequireOnlyBufferedAttributes(frame.Header.Attributes);
-            RequireStructuralElement(frame, "OMA");
-            RequireStructuralContent(frame);
-            if (frame.ChildCount == 0)
-                throw InvalidFormat(Code.InvalidProgramEnvelope, "An OpenMath application is empty.");
-            if (frame.ChildCount < ProgramPrefixCount)
+            RequireOnlyBufferedAttributes(collection);
+            var children = ReadBufferedApplication(collection);
+            if (children.Length < ProgramPrefixCount)
                 throw InvalidFormat(Code.InvalidProgramEnvelope, "The OpenMath program requires an output.");
-            if (frame.Children[0] is not BufferedElement head)
-                throw InvalidFormat(Code.InvalidValue, "An OpenMath symbol is invalid.");
-            RequireParsedSymbol(head, profile.ProgramDictionary, "outputs");
-            if (frame.DeferredError is not null)
-                throw frame.DeferredError;
-        }
-
-        private Supprocom.MathBlocks.MathBlockOpenMath.OutputsResult CompleteOutputs(ElementFrame frame)
-        {
-            return new OutputsResult(Deferred(() => CompleteOutputsCore(frame, RootProfile)));
-        }
-
-        private void AddCompletedChild(ElementFrame parent, object child)
-        {
-            switch (parent.Role)
+            RequireParsedSymbol(children[0], selected.ProgramDictionary, "outputs");
+            for (var index = 0; index < children.Length - 1; index++)
             {
-                case ElementRole.Node:
-                case ElementRole.Output:
-                case ElementRole.Buffered:
-                    // UGG override: UGG4002
-                    // Why: a node, an output and a buffered element have only buffered elements as children.
-                    parent.AddBufferedChild((BufferedElement)child);
-                    break;
-                case ElementRole.Nodes when parent.ChildCount > 0:
-                    if (parent.ChildCount - MathBlockSampleSizes.Single >= options.MaximumNodes)
-                    {
-                        parent.RecordError(
-                            InvalidFormat(Code.NodeLimitExceeded, "The OpenMath source exceeds the node limit."));
-                    }
-                    // UGG override: UGG4002
-                    // Why: a child of another kind is recorded as an invalid node.
-                    if (child is not BufferedElement node)
-                    {
-                        parent.RecordError(InvalidFormat(Code.InvalidNodeCollection, "An OpenMath node is invalid."));
-                    }
-                    else if (parent.DeferredError is null)
-                    {
-                        try
-                        {
-                            ParseNode(
-                                node,
-                                parent.ChildCount - 1,
-                                RootBuilder,
-                                RootProfile,
-                                operations,
-                                occurrences,
-                                sourceLocations,
-                                options.MaximumValueElements,
-                                ref valueElementCount);
-                        }
-                        catch (FormatException exception)
-                        {
-                            AttachNodeDiagnosticContext(
-                                exception,
-                                node,
-                                parent.ChildCount - 1,
-                                RootProfile);
-                            parent.RecordError(exception);
-                        }
-                    }
-                    parent.Children.Add(NodeResult.Instance);
-                    break;
-                case ElementRole.Outputs when parent.ChildCount > 0:
-                    if (parent.ChildCount - MathBlockSampleSizes.Single >= options.MaximumOutputs)
-                    {
-                        parent.RecordError(
-                            InvalidFormat(Code.OutputLimitExceeded, "The OpenMath source exceeds the output limit."));
-                    }
-                    // UGG override: UGG4002
-                    // Why: a child of another kind is recorded as an invalid output.
-                    if (child is not BufferedElement output)
-                    {
-                        parent.RecordError(InvalidFormat(Code.InvalidOutput, "An OpenMath output is invalid."));
-                    }
-                    else if (parent.DeferredError is null)
-                    {
-                        try
-                        {
-                            ParseOutput(
-                                output,
-                                RootBuilder,
-                                nodeCount,
-                                parent.ChildCount - 1,
-                                sourceLocations,
-                                RootProfile);
-                        }
-                        catch (FormatException exception)
-                        {
-                            AttachElementDiagnosticContext(
-                                exception,
-                                output,
-                                string.Concat(
-                                    "/program/outputs/",
-                                    (parent.ChildCount - 1).ToString(
-                                        CultureInfo.InvariantCulture)),
-                                null);
-                            parent.RecordError(exception);
-                        }
-                    }
-                    parent.Children.Add(OutputResult.Instance);
-                    break;
-                default:
-                    parent.Children.Add(child);
-                    break;
+                if (index >= options.MaximumOutputs)
+                    throw InvalidFormat(Code.OutputLimitExceeded, "The OpenMath source exceeds the output limit.");
+                var output = children[index + 1];
+                try
+                {
+                    ParseOutput(output, builder, nodeCount, index, sourceLocations, selected);
+                }
+                catch (FormatException exception)
+                {
+                    AttachElementDiagnosticContext(
+                        exception,
+                        output,
+                        string.Concat("/program/outputs/", index.ToString(CultureInfo.InvariantCulture)),
+                        null);
+                    throw;
+                }
             }
         }
 
@@ -1765,8 +1605,8 @@ public static partial class MathBlockOpenMath
             var head = node.Children[0];
             if (!string.Equals(head.LocalName, "OMS", StringComparison.Ordinal) || !string.Equals(head.NamespaceName, NamespaceUri, StringComparison.Ordinal))
                 return;
-            var dictionary = TryGetBufferedAttribute(head, "cd");
-            var symbol = TryGetBufferedAttribute(head, "name");
+            var dictionary = FindBufferedAttribute(head, "cd");
+            var symbol = FindBufferedAttribute(head, "name");
             if (dictionary is not null)
                 exception.Data[DiagnosticDictionaryKey] = dictionary;
             if (symbol is not null)
@@ -1794,32 +1634,18 @@ public static partial class MathBlockOpenMath
                 exception.Data[DiagnosticNodeKey] = nodeIndex.Value;
         }
 
-        private static string? TryGetBufferedAttribute(
-            BufferedElement element,
-            string name)
-        {
-            for (var index = 0; index < element.Attributes.Count; index++)
-            {
-                var attribute = element.Attributes[index];
-                if (attribute.NamespaceName.Length == 0 && string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
-                    return attribute.Value;
-            }
-            return null;
-        }
-
         // The content dictionary base selects the profile; its group must then match that
         // profile. Profiles are tried in ascending order, so a Profile 1 document never
         // constructs a higher profile.
         private static MathBlockOpenMathProfileDescriptor SelectRootProfile(
-            BufferedHeader header,
+            BufferedElement element,
             Lazy<MathBlockOpenMathProfileDescriptor>[] profiles)
         {
-            if (!string.Equals(header.LocalName, "OMOBJ", StringComparison.Ordinal) || !string.Equals(header.NamespaceName, NamespaceUri, StringComparison.Ordinal))
-                throw InvalidFormat(Code.UnexpectedElement, "Expected the OpenMath OMOBJ element.");
-            RequireOnlyBufferedAttributes(header.Attributes, "version", "cdbase", "cdgroup");
-            if (!string.Equals(RequireBufferedAttribute(header, "version"), StandardVersion, StringComparison.Ordinal))
+            RequireBufferedElement(element, "OMOBJ");
+            RequireOnlyBufferedAttributes(element, "version", "cdbase", "cdgroup");
+            if (!string.Equals(RequireBufferedAttribute(element, "version"), StandardVersion, StringComparison.Ordinal))
                 throw InvalidFormat(Code.UnsupportedOpenMathVersion, "The OpenMath version is not supported.");
-            var contentDictionaryBase = RequireBufferedAttribute(header, "cdbase");
+            var contentDictionaryBase = RequireBufferedAttribute(element, "cdbase");
             MathBlockOpenMathProfileDescriptor? selected = null;
             for (var index = 0; index < profiles.Length && selected is null; index++)
             {
@@ -1829,42 +1655,19 @@ public static partial class MathBlockOpenMath
             }
             if (selected is null)
                 throw InvalidFormat(Code.UnsupportedContentDictionaryBase, "The OpenMath content dictionary base is not supported.");
-            if (!string.Equals(RequireBufferedAttribute(header, "cdgroup"), selected.ContentDictionaryGroup, StringComparison.Ordinal))
+            if (!string.Equals(RequireBufferedAttribute(element, "cdgroup"), selected.ContentDictionaryGroup, StringComparison.Ordinal))
                 throw InvalidFormat(Code.UnsupportedContentDictionaryGroup, "The OpenMath content dictionary group is not supported.");
             return selected;
         }
 
-        private static string RequireBufferedAttribute(BufferedHeader header, string name)
-        {
-            for (var index = 0; index < header.Attributes.Count; index++)
-            {
-                var attribute = header.Attributes[index];
-                if (attribute.NamespaceName.Length == 0 && string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
-                    return attribute.Value;
-            }
-            throw InvalidFormat(Code.MissingAttribute, $"The OpenMath {name} attribute is missing.");
-        }
-
-        private static void RequireStructuralElement(ElementFrame frame, string localName)
-        {
-            if (!string.Equals(frame.Header.LocalName, localName, StringComparison.Ordinal) ||
-!string.Equals(frame.Header.NamespaceName, NamespaceUri, StringComparison.Ordinal))
-            {
-                throw InvalidFormat(Code.UnexpectedElement, $"Expected the OpenMath {localName} element.");
-            }
-        }
-
-        private static void RequireStructuralContent(ElementFrame frame)
-        {
-            if (frame.HasUnsupportedContent)
-                throw InvalidFormat(Code.InvalidValue, "OpenMath element content is invalid.");
-        }
-
-        private static BufferedHeader ReadHeader(XmlReader reader)
+        // The element without its content, which ElementFrame adds.
+        private static BufferedElement ReadElement(XmlReader reader)
         {
             var lineInfo = (IXmlLineInfo)reader;
             var line = lineInfo.HasLineInfo() ? lineInfo.LineNumber : 0;
             var column = lineInfo.HasLineInfo() ? lineInfo.LinePosition : 0;
+            var localName = reader.LocalName;
+            var namespaceName = reader.NamespaceURI;
             var attributes = new BufferedAttribute[reader.AttributeCount];
             var attributeIndex = 0;
             if (reader.MoveToFirstAttribute())
@@ -1882,92 +1685,45 @@ public static partial class MathBlockOpenMath
                 while (reader.MoveToNextAttribute());
                 reader.MoveToElement();
             }
-            return new BufferedHeader(
-                reader.LocalName,
-                reader.NamespaceURI,
-                attributes,
-                line,
-                column);
+            return new BufferedElement(localName, namespaceName, attributes, [], string.Empty, false, line, column);
         }
     }
 
-    private sealed class ElementFrame(BufferedHeader header, ElementRole role)
+    private sealed class ElementFrame(BufferedElement start, bool isProgram, int maximumItems)
     {
-        private List<BufferedElement>? bufferedChildren;
-        private List<object>? children;
-        private string? bufferedText;
-        private System.Text.StringBuilder? bufferedTextBuilder;
+        private List<BufferedElement>? children;
+        private string? text;
+        private StringBuilder? textBuilder;
 
-        public BufferedHeader Header { get; } = header;
-        public ElementRole Role { get; } = role;
-        public List<object> Children => children ??= [];
+        public bool IsProgram { get; } = isProgram;
         public int ChildCount => children?.Count ?? 0;
-        public FormatException? DeferredError { get; private set; }
-        public bool HasUnsupportedContent { get; private set; }
+        public bool HasUnsupportedContent { get; set; }
 
-        public ElementRole NextChildRole() => Role switch
+        // The first child is the symbol of a collection; the others are its items.
+        public void Add(BufferedElement element)
         {
-            ElementRole.Root when ChildCount == 0 => ElementRole.Program,
-            ElementRole.Program when ChildCount == ProgramNodesPosition => ElementRole.Nodes,
-            ElementRole.Program when ChildCount == ProgramOutputsPosition => ElementRole.Outputs,
-            ElementRole.Nodes when ChildCount > 0 => ElementRole.Node,
-            ElementRole.Outputs when ChildCount > 0 => ElementRole.Output,
-            _ => ElementRole.Buffered
-        };
+            if (ChildCount - 1 <= maximumItems)
+                (children ??= []).Add(element);
+        }
 
         public void AddText(string value)
         {
-            if (Role is ElementRole.Node or ElementRole.Output or ElementRole.Buffered)
+            if (text is null)
             {
-                if (bufferedText is null)
-                {
-                    bufferedText = value;
-                }
-                else
-                {
-                    bufferedTextBuilder ??= new System.Text.StringBuilder(bufferedText);
-                    bufferedTextBuilder.Append(value);
-                }
+                text = value;
                 return;
             }
-            if (!IsXmlWhitespace(value))
-                HasUnsupportedContent = true;
+            textBuilder ??= new StringBuilder(text);
+            textBuilder.Append(value);
         }
 
-        public void AddUnsupportedContent()
+        public BufferedElement ToElement() => start with
         {
-            if (Role is ElementRole.Node or ElementRole.Output or ElementRole.Buffered)
-            {
-                HasUnsupportedContent = true;
-                return;
-            }
-            HasUnsupportedContent = true;
-        }
-
-        public void AddBufferedChild(BufferedElement element) =>
-            (bufferedChildren ??= []).Add(element);
-
-        public void RecordError(FormatException exception) =>
-            DeferredError ??= exception;
-
-        public BufferedElement CreateBufferedElement() =>
-            new(
-                Header.LocalName,
-                Header.NamespaceName,
-                Header.Attributes,
-                bufferedChildren?.ToArray() ?? [],
-                bufferedTextBuilder?.ToString() ?? bufferedText ?? string.Empty,
-                HasUnsupportedContent,
-                Header.Line,
-                Header.Column);
+            Children = children?.ToArray() ?? [],
+            Text = textBuilder?.ToString() ?? text ?? string.Empty,
+            HasUnsupportedContent = HasUnsupportedContent
+        };
     }
-
-    private readonly record struct BufferedHeader(
-        string LocalName,
-        string NamespaceName,
-        IReadOnlyList<BufferedAttribute> Attributes,
-        int Line,
-        int Column);
 
     private readonly record struct BufferedAttribute(
         string LocalName,
@@ -1984,27 +1740,6 @@ public static partial class MathBlockOpenMath
         bool HasUnsupportedContent,
         int Line,
         int Column);
-
-    private sealed record RootResult
-    {
-        public static RootResult Instance { get; } = new();
-    }
-
-    private sealed record ProgramResult(FormatException? Error);
-
-    private sealed record NodesResult(int Count, FormatException? Error);
-
-    private sealed record NodeResult
-    {
-        public static NodeResult Instance { get; } = new();
-    }
-
-    private sealed record OutputsResult(FormatException? Error);
-
-    private sealed record OutputResult
-    {
-        public static OutputResult Instance { get; } = new();
-    }
 
     private sealed class LimitedReadStream(
         Stream source,
@@ -2473,15 +2208,4 @@ public static partial class MathBlockOpenMath
         Lazy<MathBlockOpenMathProfileDescriptor>[] Profiles);
 
     private readonly record struct CharacterPrefix(char[] Buffer, int Count);
-
-    private enum ElementRole
-    {
-        Root,
-        Program,
-        Nodes,
-        Node,
-        Outputs,
-        Output,
-        Buffered
-    }
 }
