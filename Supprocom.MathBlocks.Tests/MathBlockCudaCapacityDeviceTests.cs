@@ -1,3 +1,6 @@
+using System.Runtime.InteropServices;
+using Supprocom.MathBlocks.Cuda;
+
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
@@ -38,6 +41,42 @@ public sealed class MathBlockCudaCapacityDeviceTests
         AssertThrowsThenInvalid(
             program, Rolling(Series, 2f), Rolling(Series, 1f), Rolling(Series, 0f),
             "of operation 'sequence.rolling-sum@1' does not fit its planned capacity: it needs at least 8 elements and 7 were planned");
+    }
+
+    /// <summary>
+    /// Verifies a complex vector with an invalid input is invalid and not reported as too large, when its output slot still holds the count of an
+    /// earlier launch whose result did not fit.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void CUDAComplexVectorWithAnInvalidInputIsInvalidAndNotTooLarge()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var real = builder.Input("real", MathBlockType.Vector());
+        var imaginary = builder.Input("imaginary", MathBlockType.Vector());
+        var program = builder.Output("result", builder.Apply("complex-vector.create", 1, real, imaginary)).Build();
+        var planned = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
+        {
+            ["real"] = MathBlockValue.Vector(Series),
+            ["imaginary"] = MathBlockValue.Vector(Series)
+        };
+        var inputs = new Dictionary<string, MathBlockValue>(planned, StringComparer.Ordinal)
+        {
+            ["imaginary"] = MathBlockValue.Invalid(MathBlockType.Vector(), "No value.")
+        };
+        var output = program.OutputNodeIndexes["result"];
+
+        var result = MathBlockCudaHarness.Run(
+            program,
+            inputs,
+            planInputs: planned,
+            editArena: (host, layout) => Marshal.WriteInt32(
+                host,
+                (output * MathBlockCudaSlotLayout.Size) + MathBlockCudaSlotLayout.CountOffset,
+                layout.Capacities[output] + 1));
+
+        Assert.False(result.Outputs["result"].IsValid);
     }
 
     /// <summary>Verifies a linspace executed with a larger count than planned.</summary>

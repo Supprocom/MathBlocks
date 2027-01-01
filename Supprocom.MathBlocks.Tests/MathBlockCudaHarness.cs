@@ -81,6 +81,7 @@ internal static class MathBlockCudaHarness
     /// </param>
     /// <param name="launches">How often the kernel is launched on the same arena; <see cref="MathBlockCudaHarnessResult.KernelTime"/> is the fastest.</param>
     /// <param name="planInputs">When non-null, plans every slot, payload, and scratch from these inputs while launching with <paramref name="inputs"/>.</param>
+    /// <param name="editArena">Changes the host copy of the arena after it is written and before it is uploaded.</param>
     internal static MathBlockCudaHarnessResult Run(
         MathBlockProgram program,
         IReadOnlyDictionary<string, MathBlockValue> inputs,
@@ -90,14 +91,15 @@ internal static class MathBlockCudaHarness
         int scratchShortBytes = 0,
         IReadOnlyDictionary<string, MathBlockValue>? scratchPlanInputs = null,
         int launches = 1,
-        IReadOnlyDictionary<string, MathBlockValue>? planInputs = null)
+        IReadOnlyDictionary<string, MathBlockValue>? planInputs = null,
+        Action<IntPtr, Layout>? editArena = null)
     {
         domainOptions ??= MathBlockDomainOptions.Default;
         var layout = Plan(program, planInputs ?? inputs, domainOptions, blockSize, scratchGuardBytes);
         if (scratchPlanInputs is not null)
             layout = layout with { ScratchBytes = Plan(program, scratchPlanInputs, domainOptions, blockSize).ScratchBytes };
         var (module, function) = Load(domainOptions);
-        return Launch(program, inputs, domainOptions.Precision, blockSize, scratchGuardBytes, scratchShortBytes, launches, layout, module, function);
+        return Launch(program, inputs, domainOptions.Precision, blockSize, scratchGuardBytes, scratchShortBytes, launches, editArena, layout, module, function);
     }
 
     /// <summary>Where every slot, payload and scratch of a program lies in one arena, and the steps of the kernel. Needs no device.</summary>
@@ -226,6 +228,7 @@ internal static class MathBlockCudaHarness
         int scratchGuardBytes,
         int scratchShortBytes,
         int launches,
+        Action<IntPtr, Layout>? editArena,
         Layout layout,
         IntPtr module,
         IntPtr function)
@@ -245,6 +248,7 @@ internal static class MathBlockCudaHarness
             foreach (var guard in Guards(layout, scratchGuardBytes))
                 Driver.Require(Driver.cuMemsetD8(arena + guard.Offset, GuardPattern, new UIntPtr((ulong)scratchGuardBytes)), "cuMemsetD8");
             Write(program, inputs, precision, layout, host, arena, scratchShortBytes);
+            editArena?.Invoke(host, layout);
             Driver.Require(Driver.cuMemcpyHtoD(arena, host, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyHtoD");
 
             var stepBytes = new UIntPtr((ulong)(layout.Steps.Length + 1) * sizeof(int));
