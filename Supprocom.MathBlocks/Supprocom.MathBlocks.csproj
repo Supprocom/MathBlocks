@@ -28,6 +28,7 @@ Changed: matrix and vector functions throw an ArgumentException for shapes that 
 Changed: a CUDA plan of more than 2,147,483,647 bytes throws an InvalidOperationException that names the planned size and the limit.
 Changed: an OpenMath document with several errors reports an XML error or an exceeded document size limit before an error in its content, and the content is checked from the outside in: the root, the program, its nodes, its outputs.
 Changed: an integer power of a vector gives the same NaN bits as the power of a single value.
+Changed: on the card, window.* and window-valid.* of vector.geometric-mean, statistics.raw-moment, path.power-variation, information.gini-impurity and the four information entropies take widths up to 536,870,657 instead of 4,194,303, because the threads of a block share one tile of scratch instead of each keeping a value for every row of its window.
 Faster: windows of median, quantile, interquartile range, median absolute deviation, pseudomedian, rank, Spearman correlation, distance correlation and Theil-Sen slope.
 More accurate: sin, cos, tan, sinh, cosh, tanh, asinh, acosh, atanh, logistic, logit, softplus, log1p, pow, the operations that use them, and window-accurate.*. Results can differ from 0.7.5.
 Fixed for very large and very small values: complex.divide, matrix.exponential, geometry.delaunay-graph, transport.energy-distance, weighted mean and variance, covariance, covariance-matrix, linear-slope and linear-intercept.
