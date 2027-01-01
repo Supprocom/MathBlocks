@@ -127,7 +127,7 @@ public sealed class SequenceTimingTests
     }
 
     // sum-over-offsets-valid on the Mixed class (values near the largest double, whose running sums can overflow) is judged against the rolling sum timed on the same data, and is not
-    // part of bar (i); this is the one class and form that Overwatch ruled so (16 and 18 Nov).
+    // part of bar (i).
     private static bool IsMixedSumValid(ProofCell cell) =>
         string.Equals(cell.ClassName, MixedClass, StringComparison.Ordinal) && cell.Operation.EndsWith(string.Concat(SumOverOffsets, "-valid"), StringComparison.Ordinal);
 

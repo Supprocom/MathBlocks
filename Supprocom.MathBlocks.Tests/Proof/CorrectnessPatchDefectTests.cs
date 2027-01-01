@@ -118,8 +118,8 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
 
     /// <summary>
     /// Verifies vector.power of a non-finite row to the power zero is invalid on CoreCLR (the operand is invalid there) and on the device. IEEE gives
-    /// pow(x, 0) = 1 for every x, NaN and the infinities included, so the result check alone keeps such a row valid: this case is why power keeps
-    /// its operand check (owner rule, 6 Dec 2026: a new validity check needs a test that is red without it).
+    /// pow(x, 0) = 1 for every x, NaN and the infinities included, so the result check alone keeps such a row valid: this case ensures power keeps
+    /// its operand check.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]

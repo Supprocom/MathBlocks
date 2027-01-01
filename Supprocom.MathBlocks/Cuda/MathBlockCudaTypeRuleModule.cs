@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks.Cuda;
 
-/// <summary>Defines the CUDA type-rule module: the output-type resolver that PatternResearcher's CUDA search and any other consumer compile next to its own kernels.</summary>
+/// <summary>Defines the CUDA type-rule module: the output-type resolver that a consumer compiles next to its own kernels.</summary>
 /// <remarks>
 /// <para>
 /// The source is transpiled from <c>TypeRuleUnit.cs</c>, the same C# that <see cref="MathBlockTypeSignatures.Resolve"/> runs on the host, so host and CUDA
