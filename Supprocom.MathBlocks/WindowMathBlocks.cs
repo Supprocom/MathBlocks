@@ -312,6 +312,12 @@ internal static class WindowMathBlocks
         _ => throw new InvalidOperationException($"Window source '{sourceIdentifier}' has no kernel.")
     };
 
+    // The window forms of these sources are version 2; distance correlation's source itself stays version 1.
+    private static int FormVersion(string sourceIdentifier) =>
+        sourceIdentifier is "statistics.pseudomedian" or "statistics.theil-sen-slope" or "statistics.distance-correlation"
+            ? 2
+            : 1;
+
     private static MathBlockOperation CreateForm(WindowSource definition, MathBlockWindowForm form)
     {
         var sample = new MathBlockValue[form.FormArity];
@@ -325,10 +331,7 @@ internal static class WindowMathBlocks
             .ResolveOutputType(MathBlockCollectionPrimitives.Map(definition.Sample, value => value.Type))
             .Unit;
         sample[^1] = MathBlockValue.Scalar(SampleFill, outputUnit);
-        var version = string.Equals(form.Source.Identifier, "statistics.pseudomedian", StringComparison.Ordinal) ||
-            string.Equals(form.Source.Identifier, "statistics.theil-sen-slope", StringComparison.Ordinal)
-            ? 2
-            : 1;
+        var version = FormVersion(form.Source.Identifier);
         var operation = MathBlockOperationFactory.CreateVersioned(
             $"{FormFamily}.{form.Source.Identifier}",
             version,
@@ -352,10 +355,7 @@ internal static class WindowMathBlocks
         var expected = new bool[definition.Expected.Length];
         for (var index = 0; index < expected.Length; index++)
             expected[index] = !float.IsNaN(definition.Expected[index]);
-        var version = string.Equals(form.Source.Identifier, "statistics.pseudomedian", StringComparison.Ordinal) ||
-            string.Equals(form.Source.Identifier, "statistics.theil-sen-slope", StringComparison.Ordinal)
-            ? 2
-            : 1;
+        var version = FormVersion(form.Source.Identifier);
         var operation = MathBlockOperationFactory.CreateVersioned(
             $"{ValidityFamily}.{form.Source.Identifier}",
             version,

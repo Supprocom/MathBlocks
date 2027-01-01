@@ -2940,9 +2940,9 @@
     <Description>This application identifies exact MathBlocks operation window-valid.statistics.central-moment@1. It requires 3 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
-    <Name>op.window-valid.statistics.distance-correlation.v1</Name>
+    <Name>op.window-valid.statistics.distance-correlation.v2</Name>
     <Role>application</Role>
-    <Description>This application identifies exact MathBlocks operation window-valid.statistics.distance-correlation@1. It requires 3 ordered arguments.</Description>
+    <Description>This application identifies exact MathBlocks operation window-valid.statistics.distance-correlation@2. It requires 3 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
     <Name>op.window-valid.statistics.interquartile-range.v1</Name>
@@ -3205,9 +3205,9 @@
     <Description>This application identifies exact MathBlocks operation window.statistics.central-moment@1. It requires 4 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
-    <Name>op.window.statistics.distance-correlation.v1</Name>
+    <Name>op.window.statistics.distance-correlation.v2</Name>
     <Role>application</Role>
-    <Description>This application identifies exact MathBlocks operation window.statistics.distance-correlation@1. It requires 4 ordered arguments.</Description>
+    <Description>This application identifies exact MathBlocks operation window.statistics.distance-correlation@2. It requires 4 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
     <Name>op.window.statistics.interquartile-range.v1</Name>

@@ -10,8 +10,8 @@ using Source = Supprocom.MathBlocks.MathBlockWindowSource;
 // block. Most sources take the rows end = thread, thread + threads, ..., and row end >= width - 1 calls the
 // source's per-thread function on rows end - width + 1 .. end of each series. The term sources and the masked forms take
 // the rows in tiles, a block at a time (mathblocks_window_tile_rows). The order-statistic sources share a
-// block's rows (mathblocks_window_order_rows). Distance and Spearman correlation give each warp, and the Theil-Sen slope
-// and the window-accurate sources each thread, one block of consecutive rows, and slides the state through it.
+// block's rows (mathblocks_window_order_rows). Spearman correlation gives each warp, and the Theil-Sen slope and the
+// window-accurate sources each thread, one block of consecutive rows, and slides the state through it.
 // Warm-up rows and rows whose result is invalid hold the fill (form) or false (sibling).
 [TranspileToCUDA]
 internal static unsafe class WindowModule
@@ -192,10 +192,8 @@ internal static unsafe class WindowModule
         long count = width;
         switch (source)
         {
-            case Source.DistanceCorrelation:
-                return Supprocom.MathBlocks.MathBlockDistanceWindow.ScratchValues(count, (int)Cuda.BlockDim.X);
             case Source.SpearmanCorrelation:
-                return 2L * Supprocom.MathBlocks.MathBlockDistanceWindow.Slots(count, (int)Cuda.BlockDim.X);
+                return 2L * Supprocom.MathBlocks.MathBlockWarpWindow.Slots(count, (int)Cuda.BlockDim.X);
             case Source.KendallTauB:
                 return 12;
             case Source.RecurrenceRate:
@@ -219,184 +217,41 @@ internal static unsafe class WindowModule
         return value;
     }
 
-    [CudaDevice]
-    private static float mathblocks_window_warp_shuffle(float value, int offset)
-    {
-        return BitConverter.Int32BitsToSingle(
-            Cuda.ShuffleDownSync(0xFFFFFFFFu, BitConverter.SingleToInt32Bits(value), (uint)offset, 32));
-    }
-
-    // The distance-correlation rows first_row .. last_row - 1 of lanes threads that share one window: the threads of a warp
-    // (lanes 32), or one thread (lanes 1). Lane l does the slots l, l + lanes, ..., so that a step of the warp reads
-    // neighbouring values. state holds q, r, a and b (stride slots each), then the totals of a batch of lanes rows as
-    // totals[field * lanes + n], then the units. A shuffle does not order memory, so SyncWarp separates every write from
-    // another lane's read or write. Every lane takes the same branches: they depend on the row and on values all lanes read
-    // from state. Only lane 0's running numbers are whole.
+    // The distance-correlation rows thread, thread + threads, ... (MathBlockDistanceEstimate, which CoreCLR runs too). One
+    // thread takes a window and needs no scratch.
     [CudaDevice]
     private static void mathblocks_window_distance_rows(
         float* x,
         float* y,
+        int count,
         int width,
-        int first_row,
-        int last_row,
         float fill,
         bool sibling,
         float* result,
         CudaInt32* boolean_result,
-        uint* state,
-        int lane,
-        int lanes)
+        int thread,
+        int threads,
+        MathBlockSlot* output)
     {
-        int stride = (width + lanes - 1) / lanes * lanes;
-        int* q = (int*)state;
-        int* r = q + stride;
-        uint* a = state + 2L * stride;
-        uint* b = state + 3L * stride;
-        long* batch = (long*)(state + 4L * stride);
-        int* units = (int*)(state + 4L * stride + 22 * lanes);
-        int bits = Supprocom.MathBlocks.MathBlockDistanceWindow.Bits(width);
-        float* extremes = stackalloc float[4];
-        long* running = stackalloc long[7];
-        long* pass = stackalloc long[9];
-        long* totals = stackalloc long[11];
-        bool held = false;
-        int held_x = 0;
-        int held_y = 0;
-        int n = 0;
-        for (int end = first_row; end < last_row; end++)
+        bool finite = true;
+        for (int end = thread; end < count; end += threads)
         {
-            int first = end - width + 1;
-            bool window = end >= width - 1;
-            int exponent_x = 0;
-            int exponent_y = 0;
-            if (window)
+            bool row_valid = false;
+            float value = 0.0f;
+            if (end >= width - 1)
             {
-                Supprocom.MathBlocks.MathBlockDistanceWindow.Extremes(x, y, first, lane, lanes, width, extremes);
-                for (int offset = lanes / 2; offset > 0; offset /= 2)
-                {
-                    float low_x = mathblocks_window_warp_shuffle(extremes[0], offset);
-                    float high_x = mathblocks_window_warp_shuffle(extremes[1], offset);
-                    float low_y = mathblocks_window_warp_shuffle(extremes[2], offset);
-                    float high_y = mathblocks_window_warp_shuffle(extremes[3], offset);
-                    extremes[0] = low_x < extremes[0] ? low_x : extremes[0];
-                    extremes[1] = high_x > extremes[1] ? high_x : extremes[1];
-                    extremes[2] = low_y < extremes[2] ? low_y : extremes[2];
-                    extremes[3] = high_y > extremes[3] ? high_y : extremes[3];
-                }
-                if (lane == 0)
-                {
-                    int unit_x = 0;
-                    int unit_y = 0;
-                    units[0] = Supprocom.MathBlocks.MathBlockDistanceWindow.Units(extremes, bits, &unit_x, &unit_y) ? 1 : 0;
-                    units[1] = unit_x;
-                    units[2] = unit_y;
-                }
-                if (lanes > 1)
-                    Cuda.SyncWarp(0xFFFFFFFFu);
-                window = units[0] != 0;
-                exponent_x = units[1];
-                exponent_y = units[2];
+                int first = end - width + 1;
+                value = Supprocom.MathBlocks.MathBlockDistanceEstimate.Value(x + first, y + first, width);
+                row_valid = float.IsFinite(value);
             }
-            for (int index = 0; index < 9; index++)
-                pass[index] = 0L;
-            // Every lane has read the units, and what the lanes wrote for the row before is visible to all.
-            if (lanes > 1)
-                Cuda.SyncWarp(0xFFFFFFFFu);
-            if (window && held && exponent_x == held_x && exponent_y == held_y)
-            {
-                int slot = end % width;
-                long new_x = Supprocom.MathBlocks.MathBlockDistanceWindow.Quantise(x[end], exponent_x);
-                long new_y = Supprocom.MathBlocks.MathBlockDistanceWindow.Quantise(y[end], exponent_y);
-                long old_x = Supprocom.MathBlocks.MathBlockDistanceWindow.Quantise(x[first - 1], exponent_x);
-                long old_y = Supprocom.MathBlocks.MathBlockDistanceWindow.Quantise(y[first - 1], exponent_y);
-                uint gone_a = a[slot];
-                uint gone_b = b[slot];
-                if (lanes > 1)
-                    Cuda.SyncWarp(0xFFFFFFFFu);
-                if (slot % lanes == lane)
-                    Supprocom.MathBlocks.MathBlockDistanceWindow.Enter(
-                        q, r, a, b, slot, (int)new_x, (int)new_y, (int)old_x, (int)old_y);
-                for (int place = lane; place < width; place += lanes)
-                    Supprocom.MathBlocks.MathBlockDistanceWindow.Slot(
-                        q, r, a, b, place, (int)new_x, (int)new_y, (int)old_x, (int)old_y, pass);
-                for (int index = 0; index < 9; index++)
-                    pass[index] = mathblocks_window_warp_sum(pass[index], lanes);
-                if (lanes > 1)
-                    Cuda.SyncWarp(0xFFFFFFFFu);
-                if (lane == 0)
-                    Supprocom.MathBlocks.MathBlockDistanceWindow.Slid(
-                        a, b, slot, new_x, new_y, old_x, old_y, gone_a, gone_b, pass, running);
-            }
-            else if (window)
-            {
-                for (int index = 0; index < 7; index++)
-                    running[index] = 0L;
-                for (int place = lane; place < width; place += lanes)
-                {
-                    int row = first + (place - first % width + width) % width;
-                    Supprocom.MathBlocks.MathBlockDistanceWindow.Place(x, y, row, place, exponent_x, exponent_y, q, r, running);
-                }
-                if (lanes > 1)
-                    Cuda.SyncWarp(0xFFFFFFFFu);
-                for (int index = 3; index < 7; index++)
-                    running[index] = mathblocks_window_warp_sum(running[index], lanes);
-                for (int place = lane; place < width; place += lanes)
-                {
-                    uint sum_a = 0u;
-                    uint sum_b = 0u;
-                    long products = Supprocom.MathBlocks.MathBlockDistanceWindow.Distances(q, r, place, 0, width, &sum_a, &sum_b);
-                    Supprocom.MathBlocks.MathBlockDistanceWindow.Built(a, b, place, sum_a, sum_b, products, pass);
-                }
-                for (int index = 0; index < 9; index++)
-                    pass[index] = mathblocks_window_warp_sum(pass[index], lanes);
-                if (lane == 0)
-                    Supprocom.MathBlocks.MathBlockDistanceWindow.Begun(pass, running);
-            }
-            held = window;
-            held_x = exponent_x;
-            held_y = exponent_y;
-            if (lane == 0)
-            {
-                if (window)
-                {
-                    Supprocom.MathBlocks.MathBlockDistanceWindow.Moments(width, running, pass, totals);
-                    for (int field = 0; field < 11; field++)
-                        batch[field * lanes + n] = totals[field];
-                }
-                else
-                {
-                    // Tx is positive for every window with distances: 0 marks a row without them.
-                    batch[lanes + n] = 0L;
-                }
-            }
-            n++;
-            if (n < lanes && end + 1 < last_row)
-                continue;
-            // The last operations of a row cost a thread the most, so each lane does one row of the batch.
-            if (lanes > 1)
-                Cuda.SyncWarp(0xFFFFFFFFu);
-            if (lane < n)
-            {
-                int row = end - n + 1 + lane;
-                bool row_valid = false;
-                float value = 0.0f;
-                if (batch[lanes + lane] != 0L)
-                {
-                    for (int field = 0; field < 11; field++)
-                        totals[field] = batch[field * lanes + lane];
-                    value = Supprocom.MathBlocks.MathBlockDistanceWindow.Correlation(totals, width);
-                    row_valid = float.IsFinite(value);
-                }
-                if (sibling)
-                    boolean_result[row] = row_valid;
-                else
-                    result[row] = row_valid ? value : fill;
-            }
-            // Every lane has read the batch before lane 0 writes the next one.
-            if (lanes > 1)
-                Cuda.SyncWarp(0xFFFFFFFFu);
-            n = 0;
+            finite = finite && float.IsFinite(x[end]) && float.IsFinite(y[end]);
+            if (sibling)
+                boolean_result[end] = row_valid;
+            else
+                result[end] = row_valid ? value : fill;
         }
+        if (!finite)
+            Cuda.AtomicExchange(ref output->valid, 0);
     }
 
     // The distance correlation of two whole columns into scratch[0], by one thread. scratch holds 8 * width 4-byte values
@@ -415,8 +270,8 @@ internal static unsafe class WindowModule
         return value < member ? 2 : (value == member ? 1 : 0);
     }
 
-    // The Spearman rows first_row .. last_row - 1 of lanes threads that share one window, laid out as in distance
-    // correlation: lane l does the slots l, l + lanes, ... of slot = row % width. state holds a and b (stride slots each),
+    // The Spearman rows first_row .. last_row - 1 of lanes threads that share one window: the threads of a warp (lanes 32),
+    // or one thread (lanes 1). Lane l does the slots l, l + lanes, ... of slot = row % width. state holds a and b (stride slots each),
     // twice the average rank of the slot's member in x and in y; the members are read from the series. A row that replaces
     // the oldest one changes every member's doubled rank by the count of the entering value less that of the leaving one and
     // counts its own rank in the same pass, which also sums the products of the centred ranks, rank - (width + 1), in whole
@@ -1978,11 +1833,17 @@ internal static unsafe class WindowModule
             mathblocks_window_clear_owned(b, (int)begin, (int)stop, output);
             return;
         }
-        if (!masked && (source == Source.DistanceCorrelation || source == Source.SpearmanCorrelation))
+        if (!masked && source == Source.DistanceCorrelation)
         {
-            // Distance and Spearman correlation slide a state over consecutive rows too: one block of rows per warp, whose
-            // threads share the window, or per thread when the block size leaves a warp incomplete.
-            int lanes = Supprocom.MathBlocks.MathBlockDistanceWindow.Lanes((int)Cuda.BlockDim.X);
+            mathblocks_window_distance_rows(
+                a, b, count, width, fill, sibling, result, boolean_result, thread, threads, output);
+            return;
+        }
+        if (!masked && source == Source.SpearmanCorrelation)
+        {
+            // Spearman correlation slides a state over consecutive rows too: one block of rows per warp, whose threads share
+            // the window, or per thread when the block size leaves a warp incomplete.
+            int lanes = Supprocom.MathBlocks.MathBlockWarpWindow.Lanes((int)Cuda.BlockDim.X);
             int lane = thread % lanes;
             int windows = threads / lanes;
             long share = ((long)count + windows - 1) / windows;
@@ -1991,12 +1852,8 @@ internal static unsafe class WindowModule
                 return;
             long stop = count - begin < share ? count : begin + share;
             float* state = scratch - (long)lane * capacity;
-            if (source == Source.DistanceCorrelation)
-                mathblocks_window_distance_rows(
-                    a, b, width, (int)begin, (int)stop, fill, sibling, result, boolean_result, (uint*)state, lane, lanes);
-            else
-                mathblocks_window_spearman_rows(
-                    a, b, width, (int)begin, (int)stop, fill, sibling, result, boolean_result, (int*)state, lane, lanes);
+            mathblocks_window_spearman_rows(
+                a, b, width, (int)begin, (int)stop, fill, sibling, result, boolean_result, (int*)state, lane, lanes);
             if (lane == 0)
             {
                 mathblocks_window_clear_owned(a, (int)begin, (int)stop, output);

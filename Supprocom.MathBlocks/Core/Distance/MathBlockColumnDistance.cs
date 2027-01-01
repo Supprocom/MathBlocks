@@ -17,6 +17,10 @@ namespace Supprocom.MathBlocks;
 // Three words: a moment, below 2^(4 L + 2 B): count^4 times the square of a distance, 2^152 at 33,554,208 rows.
 internal static unsafe class MathBlockColumnDistance
 {
+    // UGG override: UGG7001
+    // Why: a 24-bit IEEE single significand shifted right by 25 or more bits is strictly below 0.5 and always rounds to 0.
+    private const int ShiftedOutShift = -25;
+
     // The bits of a column's range: at most 31, so that a quantised value fits 32 bits, and small enough that the sum of count
     // products of two row sums stays below 2^127.
     public static int Bits(int count)
@@ -42,9 +46,7 @@ internal static unsafe class MathBlockColumnDistance
         // UGG override: UGG7001
         // Why: the lowest and the highest value of both series.
         float* extremes = stackalloc float[4];
-        // UGG override: UGG7001
-        // Why: one thread takes every row.
-        MathBlockDistanceWindow.Extremes(x, y, 0, 0, 1, count, extremes);
+        Extremes(x, y, count, extremes);
         if (!(extremes[1] > extremes[0]) || !(extremes[3] > extremes[2]))
             return System.BitConverter.Int32BitsToSingle(0x7FC00000);
         int bits = Bits(count);
@@ -77,12 +79,12 @@ internal static unsafe class MathBlockColumnDistance
             productsBB[word] = 0UL;
         }
 
-        long lowX = MathBlockDistanceWindow.Quantise(extremes[0], exponentX);
-        long lowY = MathBlockDistanceWindow.Quantise(extremes[2], exponentY);
+        long lowX = Quantise(extremes[0], exponentX);
+        long lowY = Quantise(extremes[2], exponentY);
         for (int row = 0; row < count; row++)
         {
-            u[row] = (uint)(MathBlockDistanceWindow.Quantise(x[row], exponentX) - lowX);
-            v[row] = (uint)(MathBlockDistanceWindow.Quantise(y[row], exponentY) - lowY);
+            u[row] = (uint)(Quantise(x[row], exponentX) - lowX);
+            v[row] = (uint)(Quantise(y[row], exponentY) - lowY);
             order[row] = row;
             totalU += u[row];
             totalV += v[row];
@@ -117,12 +119,81 @@ internal static unsafe class MathBlockColumnDistance
         return System.BitConverter.Int32BitsToSingle((int)MathBlockSoftDouble.ToSingle(ratio));
     }
 
+    // The smallest and largest value of each series, as low x, high x, low y, high y. A first value that is NaN stays and a
+    // later one is left out.
+    private static void Extremes(float* x, float* y, int count, float* extremes)
+    {
+        float lowX = x[0];
+        float highX = lowX;
+        float lowY = y[0];
+        float highY = lowY;
+        for (int row = 1; row < count; row++)
+        {
+            float valueX = x[row];
+            float valueY = y[row];
+            lowX = valueX < lowX ? valueX : lowX;
+            highX = valueX > highX ? valueX : highX;
+            lowY = valueY < lowY ? valueY : lowY;
+            highY = valueY > highY ? valueY : highY;
+        }
+        extremes[0] = lowX;
+        extremes[1] = highX;
+        extremes[2] = lowY;
+        extremes[3] = highY;
+    }
+
+    // The exponent of a double's bit pattern.
+    public static int Exponent(ulong pattern)
+    {
+        // UGG override: UGG7001
+        // Why: 2047 (0x7FF) masks the 11-bit biased exponent field of an IEEE 754 binary64 pattern.
+        return (int)((pattern >> 52) & 2047UL) - 1023;
+    }
+
+    public static ulong Widen(float value)
+    {
+        return MathBlockSoftDouble.FromSingle((uint)System.BitConverter.SingleToInt32Bits(value));
+    }
+
+    // The quantised value: the nearest whole number of units of 2^exponent, a half going to the even one. The value is its
+    // mantissa times a power of two, so the mantissa is shifted by the difference of the exponents and rounded on the bits
+    // shifted out. The unit keeps a finite value below 2^61 units; a value that is not finite gets some whole number, the
+    // same one each time, and the output is then invalid.
+    public static long Quantise(float value, int exponent)
+    {
+        int pattern = System.BitConverter.SingleToInt32Bits(value);
+        int field = (pattern >> 23) & 255;
+        // UGG override: UGG7001
+        // Why: 0x7FFFFF masks the 23-bit fraction field of an IEEE 754 binary32 pattern.
+        uint mantissa = (uint)(pattern & 0x7FFFFF);
+        if (field == 0)
+            field = 1;
+        else
+            mantissa |= 0x800000U;
+        int shift = field - 150 - exponent;
+        long units = 0L;
+        if (shift >= 0)
+        {
+            units = (long)mantissa << (shift & 63);
+        }
+        else if (shift > ShiftedOutShift)
+        {
+            uint whole = mantissa >> -shift;
+            uint rest = mantissa & ((1U << -shift) - 1U);
+            uint half = 1U << (-shift - 1);
+            if (rest > half || (rest == half && (whole & 1U) != 0U))
+                whole++;
+            units = whole;
+        }
+        return pattern < 0 ? -units : units;
+    }
+
     // The exponent of the unit: the range, rounded as a double rounds it, takes at most bits bits. Two different singles
     // differ by at least 2^-24 of the larger magnitude, so a quantised value stays below 2^57 units.
     private static int Unit(float low, float high, int bits)
     {
-        ulong range = MathBlockSoftDouble.Sub(MathBlockDistanceWindow.Widen(high), MathBlockDistanceWindow.Widen(low));
-        return MathBlockDistanceWindow.Exponent(range) + 1 - bits;
+        ulong range = MathBlockSoftDouble.Sub(Widen(high), Widen(low));
+        return Exponent(range) + 1 - bits;
     }
 
     // Adds a two-word number to a two-word sum, modulo 2^128, so that a signed one is added as it is.

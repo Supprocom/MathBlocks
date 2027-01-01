@@ -32,8 +32,8 @@ internal static class WindowCudaBlockCatalog
         new("window-valid.statistics.autocorrelation@1", MathBlockCudaFamily.Window, 1),
         new("window.statistics.central-moment@1", MathBlockCudaFamily.Window, 2),
         new("window-valid.statistics.central-moment@1", MathBlockCudaFamily.Window, 3),
-        new("window.statistics.distance-correlation@1", MathBlockCudaFamily.Window, 4),
-        new("window-valid.statistics.distance-correlation@1", MathBlockCudaFamily.Window, 5),
+        new("window.statistics.distance-correlation@2", MathBlockCudaFamily.Window, 4),
+        new("window-valid.statistics.distance-correlation@2", MathBlockCudaFamily.Window, 5),
         new("window.statistics.interquartile-range@1", MathBlockCudaFamily.Window, 6),
         new("window-valid.statistics.interquartile-range@1", MathBlockCudaFamily.Window, 7),
         new("window.statistics.kendall-tau-b@1", MathBlockCudaFamily.Window, 8),
@@ -166,8 +166,8 @@ internal static class WindowCudaBlockCatalog
     // Scratch doubles one thread needs. The order-statistic sources (interquartile range, median absolute deviation,
     // median, pseudomedian, quantile): a share of its block's sorted group (MathBlockOrderStatistic.ScratchValues). The tiled
     // sources (IsTiled): a share of its block's tile (MathBlockWindowTile.ScratchValues).
-    // Otherwise for one window: the shared window of a warp (distance correlation, MathBlockDistanceWindow.ScratchValues, and
-    // Spearman, two doubled ranks a member). The window-accurate sources (53 .. 58) need none.
+    // Otherwise for one window: the shared window of a warp (Spearman, two doubled ranks a member). Distance correlation and the
+    // window-accurate sources (53 .. 58) need none.
     internal static long ScratchDoubles(int source, long width) => BlockScratchDoubles(source, width, (int)BlockSize);
 
     // The same for blocks of blockSize threads and a series of at most rows values, which the order-statistic sources'
@@ -176,8 +176,7 @@ internal static class WindowCudaBlockCatalog
     {
         _ when IsOrderStatistic(UnmaskedSource(source)) => MathBlockOrderStatistic.ScratchValues(rows, width, blockSize),
         _ when IsTiled(source) => TileScratch(source, width, blockSize, rows),
-        DistanceCorrelation => MathBlockDistanceWindow.ScratchValues(width, blockSize),
-        SpearmanCorrelation => 2L * MathBlockDistanceWindow.Slots(width, blockSize),
+        SpearmanCorrelation => 2L * MathBlockWarpWindow.Slots(width, blockSize),
         _ => SourceScratch(source)
     };
 
@@ -307,8 +306,8 @@ internal static class WindowCudaBlockCatalog
     }
 
     // Rows each thread evaluates. The order-statistic sources: a block's group over its threads. The window-accurate
-    // sources: a stretch of the width, at least ShortestStretch (256 without a plan-time width). Distance correlation: the longest run of rows
-    // of one window, over the threads that share it (Spearman correlation likewise). The Theil-Sen slope: a run of twice the width (at least 32 rows), which
+    // sources: a stretch of the width, at least ShortestStretch (256 without a plan-time width). Spearman correlation: the longest run of rows
+    // of one window, over the threads that share it. The Theil-Sen slope: a run of twice the width (at least 32 rows), which
     // keeps building its first window below half of the work. The other sources evaluate one row per thread. The
     // block size changes only the speed: every row's bits are those of the sequential pass.
     internal static long RowsPerThread(int source, long? width, int blockSize)
@@ -336,14 +335,14 @@ internal static class WindowCudaBlockCatalog
         }
         if (source is TheilSenSlope)
             return width is { } slopeWidth ? Math.Max(ShortestRun, 2 * slopeWidth) : UnplannedRun;
-        if (source is not (DistanceCorrelation or SpearmanCorrelation))
+        if (source is not SpearmanCorrelation)
             return 1;
         var run = width is { } planned ? LongestRunWidths * Math.Max(ShortestRun, planned) : UnplannedRun;
         return RunRowsPerThread(run, blockSize);
     }
 
     // UGG override: UGG7001
-    // Why: the run of rows of one window of distance correlation or the Theil-Sen slope without a plan-time width; it changes speed and no result bit.
+    // Why: the run of rows of one window of Spearman correlation or the Theil-Sen slope without a plan-time width; it changes speed and no result bit.
     private const long UnplannedRun = 256;
 
     // UGG override: UGG7001
@@ -377,12 +376,12 @@ internal static class WindowCudaBlockCatalog
     internal static long SharedRows(long rows, long lower, long upper) =>
         Math.Max(lower, rows / SharedThreads < upper ? rows / SharedThreads : upper);
 
-    // A run rounded up to a multiple of 32, over the threads that share its window (MathBlockDistanceWindow.ScratchValues).
+    // A run rounded up to a multiple of 32, over the threads that share its window (MathBlockWarpWindow).
     private static long RunRowsPerThread(long run, int blockSize) =>
-        (run + 31L) / 32L * 32L / MathBlockDistanceWindow.Lanes(blockSize);
+        (run + 31L) / 32L * 32L / MathBlockWarpWindow.Lanes(blockSize);
 
     // The rows per thread of a launch over rows rows. A short series takes short runs, so that more windows work at once; a
-    // long one takes long runs, up to RowsPerThread, because a run of distance correlation or of the Theil-Sen slope first
+    // long one takes long runs, up to RowsPerThread, because a run of Spearman correlation or of the Theil-Sen slope first
     // builds its window from all pairs. A stretch of a window-accurate source first adds the width - 1 values before it: it
     // has from an eighth of the width, at least ShortestStretch, up to the width.
     internal static long PlannedRowsPerThread(int source, long? width, long rows, int blockSize)
@@ -397,7 +396,7 @@ internal static class WindowCudaBlockCatalog
         }
         if (source is TheilSenSlope)
             return SharedRows(rows, Math.Min(planned, Math.Max(ShortestRun, planned / 4)), 2 * planned);
-        if (source is not (DistanceCorrelation or SpearmanCorrelation))
+        if (source is not SpearmanCorrelation)
             return RowsPerThread(source, width, blockSize);
         var shortest = Math.Max(ShortestRun, planned / ShortestRunDivisor);
         var longest = LongestRunWidths * Math.Max(ShortestRun, planned);
