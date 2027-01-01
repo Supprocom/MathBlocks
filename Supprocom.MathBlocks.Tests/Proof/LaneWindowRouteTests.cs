@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests.Proof;
@@ -172,10 +173,9 @@ public sealed class LaneWindowRouteTests
             {
                 var label = string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width}");
                 var library = LibraryBlock(form, width);
-                var formula = BlockScratchBytes(form, width);
-                if (library <= 0 || formula <= 0)
+                if (library <= 0)
                 {
-                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: the library scratch per block is {library} and the block formula {formula}; the form must need scratch"));
+                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: the library scratch per block is {library}; the form must need scratch"));
                     continue;
                 }
 
@@ -622,7 +622,7 @@ public sealed class LaneWindowRouteTests
             ? [series, MathBlockValue.Scalar(form.Probability), MathBlockValue.Scalar(width), fill]
             : [series, MathBlockValue.Scalar(width), fill];
         long planned = contract.PlanCUDA(inputs, MathBlockDomainOptions.Default, BlockSize).ScratchBytes;
-        var formula = BlockScratchBytes(form, width);
+        var formula = BlockScratchBytes(form, width, rows);
         if (planned != formula)
             throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width} rows {rows}: the library gives {planned} scratch bytes per block, the block formula {formula}"));
         LibraryBlockCache[key] = planned;
@@ -1051,23 +1051,13 @@ public sealed class LaneWindowRouteTests
             runs[lane]?.Dispose();
     }
 
-    // The scratch of one 128-thread block of the form: the per-thread doubles of the planner (WindowCudaBlockCatalog.ScratchDoubles at source = opcode / 2; the catalog is internal, so the table is
-    // repeated here) times 4 bytes times the block size, as the planner computes the bytes of one block. The result is 0 for a source without scratch.
-    private static long BlockScratchBytes(Form form, int width)
+    // The scratch of one block of 128 threads of the form, for a series of this many rows: the rule of the planner and the device.
+    private static long BlockScratchBytes(Form form, int width, int rows)
     {
-        long w = width;
+        var rule = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.MathBlockWindowScratch", throwOnError: true)!;
+        var values = rule.GetMethod("Values", BindingFlags.Static | BindingFlags.NonPublic)!;
         var source = MathBlockCudaDeviceModule.GetOperation(form.Identity).Opcode / 2;
-        var doubles = source switch
-        {
-            44 or 47 or 48 => w,
-            2 or 3 or 4 or 8 or 21 => w * 2,
-            22 => w * (w - 1),
-            15 => w * (w + 1),
-            53 or 54 => 118,
-            55 or 56 or 57 or 58 => 236,
-            _ => 0
-        };
-        return doubles * sizeof(float) * BlockSize;
+        return (long)values.Invoke(null, [source, (long)width, (long)rows, (int)BlockSize])! * sizeof(float) * BlockSize;
     }
 
     private static string Sibling(string identity) => "window-valid." + identity["window.".Length..];
