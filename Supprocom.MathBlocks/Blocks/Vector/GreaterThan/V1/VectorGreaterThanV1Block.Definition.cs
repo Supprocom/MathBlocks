@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class VectorMathBlocks
 {
-    internal static class VectorGreaterThanV1Block
-    {
-        internal const string Identity = "vector.greater-than@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Pointwise;
-        internal static MathBlockOperation Create() => CreateVectorComparison("vector.greater-than", [false, false, true, true]);
-    }
+    internal static readonly MathBlockFeature VectorGreaterThanV1 = new(
+        "vector.greater-than@1", MathBlockCausalityInfo.Pointwise, MathBlockCudaFamily.Vector, 15,
+        () => CreateVectorComparison("vector.greater-than", [false, false, true, true]));
 }

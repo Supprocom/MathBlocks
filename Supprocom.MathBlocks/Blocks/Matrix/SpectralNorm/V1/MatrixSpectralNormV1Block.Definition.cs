@@ -2,25 +2,22 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class AdvancedMathBlocks
 {
-    internal static class MatrixSpectralNormV1Block
+    internal static readonly MathBlockFeature MatrixSpectralNormV1 = new(
+        "matrix.spectral-norm@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Matrix, 42,
+        () => CreateSpectralNorm());
+    private static MathBlockOperation CreateSpectralNorm() => MathBlockOperationFactory.CreateDomain("matrix.spectral-norm", 2, PerronValueType, Evaluate, [MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [3f, 0f, 0f, 2f])), MathBlockValue.Scalar(32f)], MathBlockValue.Scalar(3f), 1e-4f, 2);
+
+    private static MathBlockValue Evaluate(IReadOnlyList<MathBlockValue> inputs, MathBlockDomainContext domain)
     {
-        internal const string Identity = "matrix.spectral-norm@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create() => CreateSpectralNorm();
-        private static MathBlockOperation CreateSpectralNorm() => MathBlockOperationFactory.CreateDomain("matrix.spectral-norm", 2, PerronValueType, Evaluate, [MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [3f, 0f, 0f, 2f])), MathBlockValue.Scalar(32f)], MathBlockValue.Scalar(3f), 1e-4f, 2);
-
-        private static MathBlockValue Evaluate(IReadOnlyList<MathBlockValue> inputs, MathBlockDomainContext domain)
+        var type = MathBlockType.Scalar(inputs[0].Type.Unit);
+        if (!TryInteger(inputs[1].AsScalar(), out var iterations) || iterations <= 0 || iterations > domain.Options.MaximumIterationCount)
         {
-            var type = MathBlockType.Scalar(inputs[0].Type.Unit);
-            if (!TryInteger(inputs[1].AsScalar(), out var iterations) || iterations <= 0 || iterations > domain.Options.MaximumIterationCount)
-            {
-                return MathBlockValue.Invalid(type, "The iteration count is invalid.");
-            }
-
-            var norm = MathBlockAdvanced.SpectralNorm(inputs[0].AsMatrix(), domain, out var nonconverged);
-            if (nonconverged)
-                return MathBlockValue.Invalid(type, "The Jacobi iteration did not converge.");
-            return float.IsFinite(norm) ? MathBlockValue.Scalar(norm, inputs[0].Type.Unit) : MathBlockValue.Invalid(type, "The squared entries overflow.");
+            return MathBlockValue.Invalid(type, "The iteration count is invalid.");
         }
+
+        var norm = MathBlockAdvanced.SpectralNorm(inputs[0].AsMatrix(), domain, out var nonconverged);
+        if (nonconverged)
+            return MathBlockValue.Invalid(type, "The Jacobi iteration did not converge.");
+        return float.IsFinite(norm) ? MathBlockValue.Scalar(norm, inputs[0].Type.Unit) : MathBlockValue.Invalid(type, "The squared entries overflow.");
     }
 }

@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class PathMathBlocks
 {
-    internal static class PathTotalVariationV1Block
-    {
-        internal const string Identity = "path.total-variation@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => CreatePathScalar("path.total-variation", MathBlockPath.TotalVariation, path, 6f, SameUnitScalar);
-    }
+    internal static readonly MathBlockFeature PathTotalVariationV1 = new(
+        "path.total-variation@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.SequencePath, 29,
+        () => CreatePathScalar("path.total-variation", MathBlockPath.TotalVariation, path, 6f, SameUnitScalar));
 }

@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class VectorMathBlocks
 {
-    internal static class VectorLengthV1Block
-    {
-        internal const string Identity = "vector.length@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => VectorLengthV1BlockCpu.Create();
-    }
+    internal static readonly MathBlockFeature VectorLengthV1 = new(
+        "vector.length@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Vector, 19,
+        () => VectorLengthV1BlockCpu.Create());
 }

@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class GeometryMathBlocks
 {
-    internal static class GeometrySignedPolygonAreaV1Block
-    {
-        internal const string Identity = "geometry.signed-polygon-area@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create() => CreatePointSetScalar("geometry.signed-polygon-area", MathBlockGeometry.SignedPolygonArea, square, 1f, AreaType);
-    }
+    internal static readonly MathBlockFeature GeometrySignedPolygonAreaV1 = new(
+        "geometry.signed-polygon-area@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Geometry, 17,
+        () => CreatePointSetScalar("geometry.signed-polygon-area", MathBlockGeometry.SignedPolygonArea, square, 1f, AreaType));
 }

@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class VectorMathBlocks
 {
-    internal static class BooleanVectorNotV1Block
-    {
-        internal const string Identity = "boolean-vector.not@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Pointwise;
-        internal static MathBlockOperation Create() => BooleanVectorNotV1BlockCpu.Create();
-    }
+    internal static readonly MathBlockFeature BooleanVectorNotV1 = new(
+        "boolean-vector.not@1", MathBlockCausalityInfo.Pointwise, MathBlockCudaFamily.Vector, 53,
+        () => BooleanVectorNotV1BlockCpu.Create());
 }

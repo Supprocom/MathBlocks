@@ -1,18 +1,8 @@
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Verifies the <c>statistics.kendall-tau-b@1</c> operation contract and Knight (1966) merge-sort parity against the direct pairwise reference.</summary>
+/// <summary>Verifies <c>statistics.kendall-tau-b@1</c> beyond the shared operation contract: Knight (1966) merge-sort parity against the direct pairwise reference.</summary>
 public sealed class StatisticsKendallTauBV1BlockTests
 {
-    /// <summary>Checks the <c>statistics.kendall-tau-b@1</c> operation contract.</summary>
-    [Fact]
-    [Trait("Category", "BlockContract")]
-    public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("statistics.kendall-tau-b@1");
-
-    /// <summary>Checks the <c>statistics.kendall-tau-b@1</c> warm latency bar.</summary>
-    [Fact]
-    [Trait("Category", "Performance")]
-    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("statistics.kendall-tau-b@1");
-
     /// <summary>Verifies Knight (1966) O(n log n) Kendall tau-b matches the direct pairwise definition bit for bit across edge classes and sizes.</summary>
     [Fact]
     public void KnightMergeSortMatchesDirectPairwiseReferenceBitForBit()

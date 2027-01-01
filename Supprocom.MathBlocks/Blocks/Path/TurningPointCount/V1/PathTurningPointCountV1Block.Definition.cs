@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class PathMathBlocks
 {
-    internal static class PathTurningPointCountV1Block
-    {
-        internal const string Identity = "path.turning-point-count@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => CreatePathScalar("path.turning-point-count", values => MathBlockPath.TurningPointCount(values), path, 2f, DimensionlessPathScalar);
-    }
+    internal static readonly MathBlockFeature PathTurningPointCountV1 = new(
+        "path.turning-point-count@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.SequencePath, 30,
+        () => CreatePathScalar("path.turning-point-count", values => MathBlockPath.TurningPointCount(values), path, 2f, DimensionlessPathScalar));
 }

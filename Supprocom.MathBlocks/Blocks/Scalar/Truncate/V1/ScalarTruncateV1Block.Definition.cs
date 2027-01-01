@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class ScalarMathBlocks
 {
-    internal static class ScalarTruncateV1Block
-    {
-        internal const string Identity = "scalar.truncate@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create() => MathBlockOperationFactory.ScalarUnary("scalar.truncate", MathBlockScalar.Truncate, -2.75f, -2f);
-    }
+    internal static readonly MathBlockFeature ScalarTruncateV1 = new(
+        "scalar.truncate@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Scalar, 37,
+        () => MathBlockOperationFactory.ScalarUnary("scalar.truncate", MathBlockScalar.Truncate, -2.75f, -2f));
 }

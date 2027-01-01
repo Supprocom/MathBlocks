@@ -47,7 +47,7 @@ internal static class MathBlockOperationFactory
             evaluator,
             [new MathBlockRegressionCase("reference", sampleInputs, sampleOutput, tolerance)],
             new MathBlockPerformanceCase(sampleInputs, performanceIterations),
-            causality ?? MathBlockCausalityIndex.Resolve($"{identifier}@{version}"));
+            causality ?? MathBlockFeatureIndex.ResolveCausality($"{identifier}@{version}"));
 
     // UGG override: UGG7002
     // Why: as Create, for an evaluator that reads domain options (Evaluate(inputs) runs it under the default context); tolerance is the default of a regression case whose operation states none, and every caller can pass its own.

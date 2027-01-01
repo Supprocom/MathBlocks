@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class ScalarMathBlocks
 {
-    internal static class ScalarAddV1Block
-    {
-        internal const string Identity = "scalar.add@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create() => MathBlockOperationFactory.ScalarBinary("scalar.add", MathBlockScalar.Add, 2f, 3f, 5f, MathBlockTypeRules.SameBinaryScalar);
-    }
+    internal static readonly MathBlockFeature ScalarAddV1 = new(
+        "scalar.add@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Scalar, 0,
+        () => MathBlockOperationFactory.ScalarBinary("scalar.add", MathBlockScalar.Add, 2f, 3f, 5f, MathBlockTypeRules.SameBinaryScalar));
 }

@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class ScalarMathBlocks
 {
-    internal static class ScalarReciprocalV1Block
-    {
-        internal const string Identity = "scalar.reciprocal@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create() => MathBlockOperationFactory.ScalarUnary("scalar.reciprocal", MathBlockScalar.Reciprocal, 4f, 0.25f, MathBlockTypeRules.ReciprocalScalar);
-    }
+    internal static readonly MathBlockFeature ScalarReciprocalV1 = new(
+        "scalar.reciprocal@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Scalar, 11,
+        () => MathBlockOperationFactory.ScalarUnary("scalar.reciprocal", MathBlockScalar.Reciprocal, 4f, 0.25f, MathBlockTypeRules.ReciprocalScalar));
 }

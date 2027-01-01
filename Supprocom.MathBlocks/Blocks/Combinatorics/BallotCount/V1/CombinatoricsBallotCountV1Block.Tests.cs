@@ -1,18 +1,8 @@
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Verifies the <c>combinatorics.ballot-count@1</c> operation contract.</summary>
+/// <summary>Verifies the cases of <c>combinatorics.ballot-count@1</c> that go beyond the shared operation contract.</summary>
 public sealed class CombinatoricsBallotCountV1BlockTests
 {
-    /// <summary>Checks the <c>combinatorics.ballot-count@1</c> operation contract.</summary>
-    [Fact]
-    [Trait("Category", "BlockContract")]
-    public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("combinatorics.ballot-count@1");
-
-    /// <summary>Checks the <c>combinatorics.ballot-count@1</c> warm latency bar.</summary>
-    [Fact]
-    [Trait("Category", "Performance")]
-    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("combinatorics.ballot-count@1");
-
     /// <summary>
     /// Checks that, wherever a + b does not wrap, BallotCount returns the bits of the 0.6.1 expression and the operation is valid
     /// exactly where that expression was in its domain and finite.

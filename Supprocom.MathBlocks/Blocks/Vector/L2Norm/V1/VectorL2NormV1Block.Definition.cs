@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class VectorMathBlocks
 {
-    internal static class VectorL2NormV1Block
-    {
-        internal const string Identity = "vector.l2-norm@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => CreateReduction("vector.l2-norm", MathBlockVectorMath.L2Norm, Math.Sqrt(30f), MathBlockTypeRules.VectorReduction);
-    }
+    internal static readonly MathBlockFeature VectorL2NormV1 = new(
+        "vector.l2-norm@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Vector, 18,
+        () => CreateReduction("vector.l2-norm", MathBlockVectorMath.L2Norm, Math.Sqrt(30f), MathBlockTypeRules.VectorReduction));
 }

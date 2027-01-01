@@ -51,7 +51,7 @@ public sealed class MathBlockCausalityTests
         var definitions = Directory.GetFiles(blocksRoot, "*.Definition.cs", SearchOption.AllDirectories);
         Assert.Equal(operations.Count - windowed.Count - masked.Count - elementwise.Count, definitions.Length);
         Assert.All(definitions, definition => Assert.Contains(
-            "internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.",
+            ", MathBlockCausalityInfo.",
             File.ReadAllText(definition),
             StringComparison.Ordinal));
     }

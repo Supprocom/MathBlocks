@@ -2,18 +2,15 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class AdvancedMathBlocks
 {
-    internal static class PathSignatureLevelThreeV1Block
+    internal static readonly MathBlockFeature PathSignatureLevelThreeV1 = new(
+        "path.signature-level-three@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.SequencePath, 27,
+        () => CreateSignatureLevelThree());
+    private static MathBlockType SignatureLevelThreeType(IReadOnlyList<MathBlockType> types)
     {
-        internal const string Identity = "path.signature-level-three@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create() => CreateSignatureLevelThree();
-        private static MathBlockType SignatureLevelThreeType(IReadOnlyList<MathBlockType> types)
-        {
-            MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
-            var length = types[0].Columns == 0 ? 0 : types[0].Columns * types[0].Columns * types[0].Columns;
-            return MathBlockType.Vector(types[0].Unit.Pow(new MathRational(3)), length);
-        }
-
-        private static MathBlockOperation CreateSignatureLevelThree() => MathBlockOperationFactory.Create("path.signature-level-three", 1, SignatureLevelThreeType, inputs => MathBlockSpanKernels.EvaluateValue("path.signature-level-three@1", SignatureLevelThreeType, inputs, MathBlockDomainOptions.Default), [MathBlockValue.Matrix(new MathBlockMatrix(2, 1, [0f, 2f]))], MathBlockValue.Vector([4f / 3f]), performanceIterations: 4);
+        MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
+        var length = types[0].Columns == 0 ? 0 : types[0].Columns * types[0].Columns * types[0].Columns;
+        return MathBlockType.Vector(types[0].Unit.Pow(new MathRational(3)), length);
     }
+
+    private static MathBlockOperation CreateSignatureLevelThree() => MathBlockOperationFactory.Create("path.signature-level-three", 1, SignatureLevelThreeType, inputs => MathBlockSpanKernels.EvaluateValue("path.signature-level-three@1", SignatureLevelThreeType, inputs, MathBlockDomainOptions.Default), [MathBlockValue.Matrix(new MathBlockMatrix(2, 1, [0f, 2f]))], MathBlockValue.Vector([4f / 3f]), performanceIterations: 4);
 }

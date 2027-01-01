@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class VectorMathBlocks
 {
-    internal static class VectorSquareRootV1Block
-    {
-        internal const string Identity = "vector.square-root@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Pointwise;
-        internal static MathBlockOperation Create() => CreateFromKernel("vector.square-root", [MathBlockValue.Vector([1f, 4f, 9f])], [1f, 2f, 3f], SquareRootVector);
-    }
+    internal static readonly MathBlockFeature VectorSquareRootV1 = new(
+        "vector.square-root@1", MathBlockCausalityInfo.Pointwise, MathBlockCudaFamily.Vector, 44,
+        () => CreateFromKernel("vector.square-root", [MathBlockValue.Vector([1f, 4f, 9f])], [1f, 2f, 3f], SquareRootVector));
 }

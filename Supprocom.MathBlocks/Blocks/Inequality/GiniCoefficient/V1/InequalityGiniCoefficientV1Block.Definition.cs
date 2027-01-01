@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class AdvancedMathBlocks
 {
-    internal static class InequalityGiniCoefficientV1Block
-    {
-        internal const string Identity = "inequality.gini-coefficient@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => CreateVectorScalar("inequality.gini-coefficient", MathBlockAdvanced.GiniCoefficient, MathBlockValue.Vector([1f, 3f]), 0.25f, DimensionlessScalar);
-    }
+    internal static readonly MathBlockFeature InequalityGiniCoefficientV1 = new(
+        "inequality.gini-coefficient@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Advanced, 6,
+        () => CreateVectorScalar("inequality.gini-coefficient", MathBlockAdvanced.GiniCoefficient, MathBlockValue.Vector([1f, 3f]), 0.25f, DimensionlessScalar));
 }

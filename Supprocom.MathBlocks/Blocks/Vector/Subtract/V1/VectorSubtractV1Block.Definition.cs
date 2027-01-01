@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class VectorMathBlocks
 {
-    internal static class VectorSubtractV1Block
-    {
-        internal const string Identity = "vector.subtract@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Pointwise;
-        internal static MathBlockOperation Create() => CreateFromKernel("vector.subtract", [sampleVector, secondVector], [-3f, -1f, 1f, 3f], SameVectors);
-    }
+    internal static readonly MathBlockFeature VectorSubtractV1 = new(
+        "vector.subtract@1", MathBlockCausalityInfo.Pointwise, MathBlockCudaFamily.Vector, 47,
+        () => CreateFromKernel("vector.subtract", [sampleVector, secondVector], [-3f, -1f, 1f, 3f], SameVectors));
 }

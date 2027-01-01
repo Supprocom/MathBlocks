@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class PathMathBlocks
 {
-    internal static class PathCumulativeDeviationMaskedValidV1Block
-    {
-        internal const string Identity = "path.cumulative-deviation-masked-valid@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Expanding;
-        internal static MathBlockOperation Create() => MathBlockPath.MaskedCumulativeDeviationValid();
-    }
+    internal static readonly MathBlockFeature PathCumulativeDeviationMaskedValidV1 = new(
+        "path.cumulative-deviation-masked-valid@1", MathBlockCausalityInfo.Expanding, MathBlockCudaFamily.SequencePath, 50,
+        () => MathBlockPath.MaskedCumulativeDeviationValid());
 }

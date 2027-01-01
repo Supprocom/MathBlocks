@@ -7,19 +7,17 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockFeatureFolderTests
 {
     /// <summary>
-    /// Verifies every per-block Standard operation owns one definition, CoreCLR, CUDA and test file, and that the
+    /// Verifies every per-block Standard operation owns one definition and one CoreCLR file, and that the
     /// rest of Standard is exactly the window and elementwise forms generated from their tables, which no block
     /// definition declares.
     /// </summary>
     [Fact]
-    public void EveryBlockOwnsOneDefinitionCPUCUDAAndTestFile()
+    public void EveryBlockOwnsOneDefinitionAndCPUFile()
     {
         var root = FindRepositoryRoot();
         var blocksRoot = Path.Combine(root, "Supprocom.MathBlocks", "Blocks");
         var definitions = Directory.GetFiles(blocksRoot, "*.Definition.cs", SearchOption.AllDirectories);
         var cpuImplementations = Directory.GetFiles(blocksRoot, "*.Cpu.cs", SearchOption.AllDirectories);
-        var cudaBindings = Directory.GetFiles(blocksRoot, "*.Cuda.cs", SearchOption.AllDirectories);
-        var tests = Directory.GetFiles(blocksRoot, "*.Tests.cs", SearchOption.AllDirectories);
         var generated = MathBlockWindowTestSupport.Windowed.Operations
             .Concat(MathBlockWindowMaskedTestSupport.Masked.Operations)
             .Concat(MathBlockElementwiseTestSupport.Elementwise.Operations)
@@ -36,8 +34,6 @@ public sealed class MathBlockFeatureFolderTests
 
         Assert.Equal(registered.Count, definitions.Length);
         Assert.Equal(registered.Count, cpuImplementations.Length);
-        Assert.Equal(registered.Count, cudaBindings.Length);
-        Assert.Equal(registered.Count, tests.Length);
         foreach (var definition in definitions)
         {
             var directory = Path.GetDirectoryName(definition)!;
@@ -46,14 +42,10 @@ public sealed class MathBlockFeatureFolderTests
             var identity = ReadIdentity(definitionSource);
 
             Assert.Contains(identity, registered);
-            Assert.Contains("MathBlockOperation Create()", definitionSource, StringComparison.Ordinal);
+            Assert.Contains("static readonly MathBlockFeature ", definitionSource, StringComparison.Ordinal);
             var cpuPath = Path.Combine(directory, $"{stem}.Cpu.cs");
             Assert.True(File.Exists(cpuPath), $"{identity} has no CPU implementation file.");
             Assert.Contains("static", File.ReadAllText(cpuPath), StringComparison.Ordinal);
-            var cudaPath = Path.Combine(directory, $"{stem}.Cuda.cs");
-            Assert.True(File.Exists(cudaPath), $"{identity} has no CUDA implementation file.");
-            Assert.Contains("MathBlockCudaFeature Feature", File.ReadAllText(cudaPath), StringComparison.Ordinal);
-            Assert.True(File.Exists(Path.Combine(directory, $"{stem}.Tests.cs")), $"{identity} has no test file.");
         }
 
         Assert.Equal(
@@ -94,10 +86,10 @@ public sealed class MathBlockFeatureFolderTests
 
     private static string ReadIdentity(string source)
     {
-        const string prefix = "internal const string Identity = \"";
-        var start = source.IndexOf(prefix, StringComparison.Ordinal);
-        Assert.True(start >= 0, "The block definition has no identity.");
-        start += prefix.Length;
+        const string prefix = "= new(";
+        var declaration = source.IndexOf(prefix, source.IndexOf("static readonly MathBlockFeature ", StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.True(declaration >= 0, "The block definition has no identity.");
+        var start = source.IndexOf('"', declaration) + 1;
         var end = source.IndexOf('"', start);
         Assert.True(end > start, "The block identity is empty.");
         return source[start..end];

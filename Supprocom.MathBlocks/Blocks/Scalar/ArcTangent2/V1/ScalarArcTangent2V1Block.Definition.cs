@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class ScalarMathBlocks
 {
-    internal static class ScalarArcTangent2V1Block
-    {
-        internal const string Identity = "scalar.arc-tangent-2@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create() => MathBlockOperationFactory.ScalarBinary("scalar.arc-tangent-2", MathBlockScalar.ArcTangent2, 1f, 1f, Math.PI / 4f, MathBlockTypeRules.DimensionlessBinaryScalar);
-    }
+    internal static readonly MathBlockFeature ScalarArcTangent2V1 = new(
+        "scalar.arc-tangent-2@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Scalar, 27,
+        () => MathBlockOperationFactory.ScalarBinary("scalar.arc-tangent-2", MathBlockScalar.ArcTangent2, 1f, 1f, Math.PI / 4f, MathBlockTypeRules.DimensionlessBinaryScalar));
 }

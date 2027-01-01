@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class StatisticalMathBlocks
 {
-    internal static class StatisticsPopulationSkewnessV1Block
-    {
-        internal const string Identity = "statistics.population-skewness@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => CreateUnaryWithSample("statistics.population-skewness", MathBlockStatistics.PopulationSkewness, MathBlockValue.Vector([-1f, 0f, 1f]), 0f, DimensionlessStatisticType);
-    }
+    internal static readonly MathBlockFeature StatisticsPopulationSkewnessV1 = new(
+        "statistics.population-skewness@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Statistics, 14,
+        () => CreateUnaryWithSample("statistics.population-skewness", MathBlockStatistics.PopulationSkewness, MathBlockValue.Vector([-1f, 0f, 1f]), 0f, DimensionlessStatisticType));
 }

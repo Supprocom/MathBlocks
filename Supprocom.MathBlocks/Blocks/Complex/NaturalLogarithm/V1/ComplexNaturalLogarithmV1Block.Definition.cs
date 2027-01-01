@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class ComplexMathBlocks
 {
-    internal static class ComplexNaturalLogarithmV1Block
-    {
-        internal const string Identity = "complex.natural-logarithm@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create() => CreateUnary("complex.natural-logarithm", MathBlockComplex.NaturalLogarithm, new Complex(1f, 0f), new Complex(0f, 0f), DimensionlessComplexUnary);
-    }
+    internal static readonly MathBlockFeature ComplexNaturalLogarithmV1 = new(
+        "complex.natural-logarithm@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Complex, 8,
+        () => CreateUnary("complex.natural-logarithm", MathBlockComplex.NaturalLogarithm, new Complex(1f, 0f), new Complex(0f, 0f), DimensionlessComplexUnary));
 }

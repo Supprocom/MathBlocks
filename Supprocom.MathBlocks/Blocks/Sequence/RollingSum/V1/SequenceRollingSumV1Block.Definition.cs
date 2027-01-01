@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class VectorMathBlocks
 {
-    internal static class SequenceRollingSumV1Block
-    {
-        internal const string Identity = "sequence.rolling-sum@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Expanding;
-        internal static MathBlockOperation Create() => CreateRolling("sequence.rolling-sum", MathBlockVectorMath.RollingSum, [3f, 5f, 7f], squaredOutput: false);
-    }
+    internal static readonly MathBlockFeature SequenceRollingSumV1 = new(
+        "sequence.rolling-sum@1", MathBlockCausalityInfo.Expanding, MathBlockCudaFamily.SequencePath, 9,
+        () => CreateRolling("sequence.rolling-sum", MathBlockVectorMath.RollingSum, [3f, 5f, 7f], squaredOutput: false));
 }

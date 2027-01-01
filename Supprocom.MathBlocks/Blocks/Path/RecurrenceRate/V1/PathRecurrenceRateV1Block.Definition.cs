@@ -2,18 +2,15 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class PathMathBlocks
 {
-    internal static class PathRecurrenceRateV1Block
+    internal static readonly MathBlockFeature PathRecurrenceRateV1 = new(
+        "path.recurrence-rate@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.SequencePath, 23,
+        () => CreateRecurrenceRate());
+    private static MathBlockOperation CreateRecurrenceRate() => MathBlockOperationFactory.Create("path.recurrence-rate", 2, types =>
     {
-        internal const string Identity = "path.recurrence-rate@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => CreateRecurrenceRate();
-        private static MathBlockOperation CreateRecurrenceRate() => MathBlockOperationFactory.Create("path.recurrence-rate", 2, types =>
-        {
-            MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
-            MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Scalar);
-            if (types[0].Unit != types[1].Unit)
-                throw new InvalidOperationException("The path and threshold units must be equal.");
-            return MathBlockType.Scalar();
-        }, inputs => inputs[0].AsVector().Count > 0 && inputs[1].AsScalar() >= 0f ? MathBlockValue.Scalar(MathBlockPath.RecurrenceRate(inputs[0].AsVector(), inputs[1].AsScalar())) : MathBlockValue.Invalid(MathBlockType.Scalar(), "The inputs are outside the operation domain."), [MathBlockValue.Vector([1f, 1f]), MathBlockValue.Scalar(0f)], MathBlockValue.Scalar(1f), performanceIterations: 8);
-    }
+        MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
+        MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Scalar);
+        if (types[0].Unit != types[1].Unit)
+            throw new InvalidOperationException("The path and threshold units must be equal.");
+        return MathBlockType.Scalar();
+    }, inputs => inputs[0].AsVector().Count > 0 && inputs[1].AsScalar() >= 0f ? MathBlockValue.Scalar(MathBlockPath.RecurrenceRate(inputs[0].AsVector(), inputs[1].AsScalar())) : MathBlockValue.Invalid(MathBlockType.Scalar(), "The inputs are outside the operation domain."), [MathBlockValue.Vector([1f, 1f]), MathBlockValue.Scalar(0f)], MathBlockValue.Scalar(1f), performanceIterations: 8);
 }

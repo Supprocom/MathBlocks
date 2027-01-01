@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class PathMathBlocks
 {
-    internal static class PathPowerVariationV1Block
-    {
-        internal const string Identity = "path.power-variation@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => PathPowerVariationV1BlockCpu.Create();
-    }
+    internal static readonly MathBlockFeature PathPowerVariationV1 = new(
+        "path.power-variation@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.SequencePath, 21,
+        () => PathPowerVariationV1BlockCpu.Create());
 }

@@ -92,9 +92,6 @@ dotnet_diagnostic.MA0039.severity = none
 dotnet_diagnostic.MA0048.excluded_symbol_names = T:Supprocom.MathBlocks.AdvancedMathBlocks|T:Supprocom.MathBlocks.ComplexMathBlocks|T:Supprocom.MathBlocks.GeometryMathBlocks|T:Supprocom.MathBlocks.GraphMathBlocks|T:Supprocom.MathBlocks.MatrixMathBlocks|T:Supprocom.MathBlocks.PathMathBlocks|T:Supprocom.MathBlocks.ProbabilityMathBlocks|T:Supprocom.MathBlocks.ScalarMathBlocks|T:Supprocom.MathBlocks.StatisticalMathBlocks|T:Supprocom.MathBlocks.StructuralMathBlocks|T:Supprocom.MathBlocks.TransportMathBlocks|T:Supprocom.MathBlocks.VectorMathBlocks|T:Supprocom.MathBlocks.MathBlockAdvanced|T:Supprocom.MathBlocks.MathBlockComplex|T:Supprocom.MathBlocks.MathBlockGeometry|T:Supprocom.MathBlocks.MathBlockGraphMath|T:Supprocom.MathBlocks.MathBlockLinearAlgebra|T:Supprocom.MathBlocks.MathBlockPath|T:Supprocom.MathBlocks.MathBlockPolynomial|T:Supprocom.MathBlocks.MathBlockProbability|T:Supprocom.MathBlocks.MathBlockScalar|T:Supprocom.MathBlocks.MathBlockStatistics|T:Supprocom.MathBlocks.MathBlockStructure|T:Supprocom.MathBlocks.MathBlockTransport|T:Supprocom.MathBlocks.MathBlockVectorMath
 
 # In feature folders the suffix names a source role, not a different type.
-[Supprocom.MathBlocks/Blocks/**/*.Cuda.cs]
-MA0048.excluded_file_name_parts = .
-
 [Supprocom.MathBlocks/Blocks/**/*.Tests.cs]
 MA0048.excluded_file_name_parts = .
 dotnet_diagnostic.CA1515.severity = none
@@ -157,23 +154,12 @@ dotnet_diagnostic.CA1008.severity = none
 [Supprocom.MathBlocks/MathBlockValue.cs]
 dotnet_diagnostic.CA1815.severity = none
 
-# These generated-style indexes intentionally keep all 337 registrations in a
-# single ordered expression so coverage and ABI fingerprints are auditable.
-[Supprocom.MathBlocks/MathBlockFeatureIndex.cs]
-dotnet_diagnostic.MA0051.severity = none
-
-[Supprocom.MathBlocks/Cuda/MathBlockCudaFeatureIndex.cs]
-dotnet_diagnostic.MA0051.severity = none
-
 # The value codec corpus is a fixed table of cases, written as data in one place so that the cases the implementation
 # fingerprint hashes can be audited at a glance. Its literal sample arrays run once, in a static initializer, and splitting
 # the table into smaller methods would only scatter it.
 [Supprocom.MathBlocks/Cuda/MathBlockCudaValueCodecCorpus.cs]
 dotnet_diagnostic.MA0051.severity = none
 dotnet_diagnostic.CA1861.severity = none
-
-[Supprocom.MathBlocks/MathBlockCausalityIndex.cs]
-dotnet_diagnostic.MA0051.severity = none
 
 [Supprocom.MathBlocks/Cuda/MathBlockCudaGraphEdgeDescriptor.cs]
 dotnet_diagnostic.CA1815.severity = none

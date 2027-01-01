@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class VectorMathBlocks
 {
-    internal static class VectorMinimumV1Block
-    {
-        internal const string Identity = "vector.minimum@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => CreateReduction("vector.minimum", MathBlockVectorMath.Minimum, 1f, MathBlockTypeRules.VectorReduction);
-    }
+    internal static readonly MathBlockFeature VectorMinimumV1 = new(
+        "vector.minimum@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Vector, 25,
+        () => CreateReduction("vector.minimum", MathBlockVectorMath.Minimum, 1f, MathBlockTypeRules.VectorReduction));
 }

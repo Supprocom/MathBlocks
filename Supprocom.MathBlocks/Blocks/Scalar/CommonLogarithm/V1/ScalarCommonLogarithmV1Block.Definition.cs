@@ -2,15 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class ScalarMathBlocks
 {
-    internal static class ScalarCommonLogarithmV1Block
-    {
-        internal const string Identity = "scalar.common-logarithm@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create()
-        {
-            var operations = new List<MathBlockOperation>();
-            AddDimensionlessUnary(operations, "scalar.common-logarithm", MathBlockScalar.CommonLogarithm, 100f, 2f);
-            return operations[0];
-        }
-    }
+    internal static readonly MathBlockFeature ScalarCommonLogarithmV1 = new(
+        "scalar.common-logarithm@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Scalar, 20,
+        () => CreateDimensionlessUnary("scalar.common-logarithm", MathBlockScalar.CommonLogarithm, 100f, 2f));
 }

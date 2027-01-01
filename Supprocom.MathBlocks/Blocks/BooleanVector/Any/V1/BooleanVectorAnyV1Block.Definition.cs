@@ -2,10 +2,7 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class StructuralMathBlocks
 {
-    internal static class BooleanVectorAnyV1Block
-    {
-        internal const string Identity = "boolean-vector.any@1";
-        internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => BooleanVectorAnyV1BlockCpu.Create();
-    }
+    internal static readonly MathBlockFeature BooleanVectorAnyV1 = new(
+        "boolean-vector.any@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Vector, 52,
+        () => BooleanVectorAnyV1BlockCpu.Create());
 }

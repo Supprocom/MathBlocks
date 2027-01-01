@@ -2,19 +2,9 @@ using System.Diagnostics;
 
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Verifies the <c>probability.poisson-cdf@1</c> operation contract.</summary>
+/// <summary>Verifies the cases of <c>probability.poisson-cdf@1</c> that go beyond the shared operation contract.</summary>
 public sealed class ProbabilityPoissonCdfV1BlockTests
 {
-    /// <summary>Checks the <c>probability.poisson-cdf@1</c> operation contract.</summary>
-    [Fact]
-    [Trait("Category", "BlockContract")]
-    public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("probability.poisson-cdf@1");
-
-    /// <summary>Checks the <c>probability.poisson-cdf@1</c> warm latency bar.</summary>
-    [Fact]
-    [Trait("Category", "Performance")]
-    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("probability.poisson-cdf@1");
-
     /// <summary>
     /// Checks that long counts finish quickly, with the bits of the sum over every term. The terms the sum skips are
     /// exactly 0.0 (their exponent is below -104), so the sum is unchanged.
