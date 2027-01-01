@@ -5,13 +5,13 @@ internal static partial class AdvancedMathBlocks
     internal static readonly MathBlockFeature CapacityChoquetIntegralV1 = new(
         "capacity.choquet-integral@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Advanced, 0,
         () => CreateChoquet());
-    private static MathBlockOperation CreateChoquet() => MathBlockOperationFactory.CreateDomain("capacity.choquet-integral", 2, types =>
+    private static MathBlockOperation CreateChoquet() => MathBlockOperationFactory.Create("capacity.choquet-integral", 2, types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Vector);
         MathBlockTypeRules.RequireDimensionless(types[1]);
         return MathBlockType.Scalar(types[0].Unit);
-    }, (inputs, domain) => inputs[0].AsVector().Count <= domain.Options.MaximumChoquetPlayerCount &&
+    }, (inputs, _, domain) => inputs[0].AsVector().Count <= domain.Options.MaximumChoquetPlayerCount &&
                  inputs[0].AsVector().Count <= int.Log2(int.MaxValue) &&
                  inputs[1].AsVector().Count == 1 << inputs[0].AsVector().Count &&
                  MathBlockCollectionPrimitives.All(inputs[0].AsVector(), value => value >= 0f)

@@ -97,31 +97,39 @@ internal static partial class MathBlockSpanKernels
         return Invalid(context);
     }
 
-    // The value evaluation of an operation is its span kernel, writing into an array of the result's own length.
-    internal static MathBlockValue EvaluateValue(
+    // The value evaluation of an operation that is its span kernel. The kernel is looked up at the first call, when the
+    // tables it is built from are ready, and kept.
+    internal static MathBlockResolvedEvaluator ValueEvaluator(string identity)
+    {
+        SpanEvaluator? kernel = null;
+        return (inputs, outputType, context) => EvaluateValue(
+            identity,
+            kernel ??= Find(identity) ?? throw new InvalidOperationException($"Operation '{identity}' has no span evaluator."),
+            inputs,
+            outputType,
+            context);
+    }
+
+    // The kernel writes into an array of the result's own length, under the options of the caller's context.
+    private static MathBlockValue EvaluateValue(
         string identity,
-        MathBlockTypeResolver resolver,
+        SpanEvaluator kernel,
         IReadOnlyList<MathBlockValue> inputs,
-        MathBlockDomainOptions options,
-        MathBlockDomainContext? caller = null)
+        MathBlockType outputType,
+        MathBlockDomainContext caller)
     {
         var values = inputs as MathBlockValue[] ?? MathBlockCollectionPrimitives.Map(inputs, static input => input);
-        var kernel = Find(identity) ?? throw new InvalidOperationException($"Operation '{identity}' has no span evaluator.");
-        var context = new MathBlockDomainContext(options, counting: caller is not null);
+        var context = new MathBlockDomainContext(caller.Options);
         context.OwnOutput();
-        var evaluation = kernel(values, default, options, context);
-        if (caller is not null && context.NonConverged > 0)
+        var evaluation = kernel(values, default, context.Options, context);
+        if (context.NonConverged > 0)
             caller.RecordNonConvergence();
-        var type = resolver(MathBlockCollectionPrimitives.Map(values, static input => input.Type));
         if (context.OwnedFlags is { } flags)
             return MathBlockValue.BooleanVector(flags, true);
+        // A result that is not valid after the output was written holds a nonfinite element, which the value names.
         if (context.OwnedOutput is { } output)
-        {
-            // A result that is not valid after the output was written holds a nonfinite element, which the value names.
-            return MathBlockValue.Vector(output, type.Unit, true);
-        }
-
-        return MathBlockValue.Invalid(type, context.InvalidReason
+            return MathBlockValue.Vector(output, outputType.Unit, true);
+        return MathBlockValue.Invalid(outputType, context.InvalidReason
             ?? throw new InvalidOperationException(string.Create(
                 System.Globalization.CultureInfo.InvariantCulture,
                 $"Operation '{identity}' gave no result and no reason after {evaluation.Rows} rows.")));

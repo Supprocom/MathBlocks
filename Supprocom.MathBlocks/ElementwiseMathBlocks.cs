@@ -163,15 +163,13 @@ internal static class ElementwiseMathBlocks
             $"{FormFamily}.{form.Source.Identifier}",
             form.FormArity,
             form.FormTypeResolver,
-            form.EvaluateForm,
+            (inputs, _, context) => form.EvaluateForm(inputs, context),
             sample,
             MathBlockValue.Vector(expected, outputUnit),
             // The rows are the source's own values, so the sample is held to the source's own tolerance where that is wider.
             Math.Max(2e-6f, form.Source.RegressionCases[0].Tolerance),
             64,
             MathBlockCausalityInfo.Pointwise);
-        if (form.Source.DomainEvaluator is not null)
-            operation.DomainEvaluator = form.EvaluateForm;
         operation.TypeSignatureFactory = () => form.CreateSignature(operation.Identity, validity: false);
         lifts.Add(operation, form);
         return operation;
@@ -187,13 +185,11 @@ internal static class ElementwiseMathBlocks
             $"{ValidityFamily}.{form.Source.Identifier}",
             form.ValidityArity,
             form.ValidityTypeResolver,
-            form.EvaluateValidity,
+            (inputs, _, context) => form.EvaluateValidity(inputs, context),
             definition.Sample,
             MathBlockValue.BooleanVector(expected),
             performanceIterations: 64,
             causality: MathBlockCausalityInfo.Pointwise);
-        if (form.Source.DomainEvaluator is not null)
-            operation.DomainEvaluator = form.EvaluateValidity;
         operation.TypeSignatureFactory = () => form.CreateSignature(operation.Identity, validity: true);
         lifts.Add(operation, form);
         return operation;

@@ -45,11 +45,7 @@ internal static partial class StatisticalMathBlocks
         float expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
         identifier, 1, resolver,
-        inputs =>
-        {
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            return MathBlockValue.Scalar(function(inputs[0].AsVector()), type.Unit);
-        },
+        (inputs, type, _) => MathBlockValue.Scalar(function(inputs[0].AsVector()), type.Unit),
         [sample], MathBlockValue.Scalar(expected), 3e-5f, 32);
 
     private static MathBlockOperation CreateBinary(
@@ -67,11 +63,10 @@ internal static partial class StatisticalMathBlocks
         float expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
         identifier, 2, resolver,
-        inputs =>
+        (inputs, type, _) =>
         {
             if (inputs[0].AsVector().Count != inputs[1].AsVector().Count)
-                return MathBlockOperationFactory.Invalid(resolver, inputs, "The inputs must have the same length.");
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
+                return MathBlockValue.Invalid(type, "The inputs must have the same length.");
             return MathBlockValue.Scalar(function(inputs[0].AsVector(), inputs[1].AsVector()), type.Unit);
         },
         [left, right], MathBlockValue.Scalar(expected), 1e-4f, 16);
@@ -82,9 +77,8 @@ internal static partial class StatisticalMathBlocks
         float expected,
         MathBlockTypeResolver outputResolver) => MathBlockOperationFactory.Create(
         identifier, 2, WeightedType(outputResolver),
-        inputs =>
+        (inputs, type, _) =>
         {
-            var type = outputResolver([inputs[0].Type]);
             if (inputs[0].AsVector().Count != inputs[1].AsVector().Count)
                 return MathBlockValue.Invalid(MathBlockType.Scalar(type.Unit), "The inputs must have the same length.");
             return MathBlockValue.Scalar(function(inputs[0].AsVector(), inputs[1].AsVector()), type.Unit);

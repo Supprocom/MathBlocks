@@ -48,11 +48,7 @@ internal static partial class GraphMathBlocks
         float expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
         identifier, 1, resolver,
-        inputs =>
-        {
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            return MathBlockValue.Scalar(function(inputs[0].AsGraph()), type.Unit);
-        },
+        (inputs, type, _) => MathBlockValue.Scalar(function(inputs[0].AsGraph()), type.Unit),
         [sample], MathBlockValue.Scalar(expected), 1e-4f, 4);
 
     // A scalar of the Jacobi eigenvalues of a graph: the function returns null for an evaluation the Invalid policy rejects.
@@ -61,24 +57,20 @@ internal static partial class GraphMathBlocks
         Func<MathBlockGraph, MathBlockDomainContext, float?> function,
         MathBlockValue sample,
         float expected,
-        MathBlockTypeResolver resolver) => MathBlockOperationFactory.CreateDomain(
+        MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
         identifier, 1, resolver,
-        (inputs, domain) =>
-        {
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            return function(inputs[0].AsGraph(), domain) is { } value
+        (inputs, type, domain) =>
+            function(inputs[0].AsGraph(), domain) is { } value
                 ? MathBlockValue.Scalar(value, type.Unit)
-                : MathBlockValue.Invalid(type, "The Jacobi iteration did not converge.");
-        },
+                : MathBlockValue.Invalid(type, "The Jacobi iteration did not converge."),
         [sample], MathBlockValue.Scalar(expected), 1e-4f, 4);
 
     private static MathBlockOperation CreateVector(
         string identifier,
         MathBlockValue sample,
         float[] expected,
-        MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
+        MathBlockTypeResolver resolver) => MathBlockOperationFactory.CreateKernel(
         identifier, 1, resolver,
-        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
         [sample], MathBlockValue.Vector(expected), 1e-4f, 4);
 
     private static MathBlockOperation CreateMatrix(

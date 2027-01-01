@@ -7,7 +7,7 @@ internal static partial class ProbabilityMathBlocks
         () => CreateIncompleteBeta());
     private static MathBlockOperation CreateIncompleteBeta()
     {
-        var operation = MathBlockOperationFactory.CreateDomain("special.regularized-incomplete-beta", 3, types =>
+        var operation = MathBlockOperationFactory.Create("special.regularized-incomplete-beta", 3, types =>
         {
             foreach (var type in types)
             {
@@ -16,7 +16,7 @@ internal static partial class ProbabilityMathBlocks
             }
 
             return MathBlockType.Scalar();
-        }, (inputs, domain) =>
+        }, (inputs, _, domain) =>
         {
             var x = inputs[0].AsScalar();
             var left = inputs[1].AsScalar();

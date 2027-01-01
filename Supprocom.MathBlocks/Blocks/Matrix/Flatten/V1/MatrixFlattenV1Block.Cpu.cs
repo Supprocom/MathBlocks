@@ -12,6 +12,6 @@ internal static partial class StructuralMathBlocks
             return MathBlockType.Vector(types[0].Unit, length);
         }
 
-        private static MathBlockOperation CreateFlatten() => MathBlockOperationFactory.Create("matrix.flatten", 1, FlattenType, inputs => MathBlockSpanKernels.EvaluateValue("matrix.flatten@1", FlattenType, inputs, MathBlockDomainOptions.Default), [matrix], vector, performanceIterations: 32);
+        private static MathBlockOperation CreateFlatten() => MathBlockOperationFactory.CreateKernel("matrix.flatten", 1, FlattenType, [matrix], vector, performanceIterations: 32);
     }
 }

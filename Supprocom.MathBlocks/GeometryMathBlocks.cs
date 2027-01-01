@@ -74,13 +74,10 @@ internal static partial class GeometryMathBlocks
         float expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
         identifier, 1, resolver,
-        inputs =>
-        {
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            return inputs[0].AsPointSet().Count > 0
+        (inputs, type, _) =>
+            inputs[0].AsPointSet().Count > 0
                 ? MathBlockValue.Scalar(function(inputs[0].AsPointSet()), type.Unit)
-                : MathBlockValue.Invalid(type, "The point set is empty.");
-        },
+                : MathBlockValue.Invalid(type, "The point set is empty."),
         [sample], MathBlockValue.Scalar(expected), 3e-5f, 8);
 
     private static MathBlockOperation CreatePointPairScalar(

@@ -5,7 +5,7 @@ internal static partial class PathMathBlocks
     internal static readonly MathBlockFeature PathHysteresisV1 = new(
         "path.hysteresis@1", MathBlockCausalityInfo.Expanding, MathBlockCudaFamily.SequencePath, 16,
         () => CreateHysteresis());
-    private static MathBlockOperation CreateHysteresis() => MathBlockOperationFactory.Create("path.hysteresis", 3, HysteresisType, inputs => MathBlockSpanKernels.EvaluateValue("path.hysteresis@1", HysteresisType, inputs, MathBlockDomainOptions.Default), [MathBlockValue.Vector([-2f, 0f, 2f, 0f, -2f]), MathBlockValue.Scalar(-1f), MathBlockValue.Scalar(1f)], MathBlockValue.Vector([-1f, -1f, 1f, 1f, -1f]), performanceIterations: 16);
+    private static MathBlockOperation CreateHysteresis() => MathBlockOperationFactory.CreateKernel("path.hysteresis", 3, HysteresisType, [MathBlockValue.Vector([-2f, 0f, 2f, 0f, -2f]), MathBlockValue.Scalar(-1f), MathBlockValue.Scalar(1f)], MathBlockValue.Vector([-1f, -1f, 1f, 1f, -1f]), performanceIterations: 16);
 
     private static MathBlockType HysteresisType(IReadOnlyList<MathBlockType> types)
     {

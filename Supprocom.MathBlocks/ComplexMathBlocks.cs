@@ -27,11 +27,7 @@ internal static partial class ComplexMathBlocks
         Complex expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
         identifier, 1, resolver,
-        inputs =>
-        {
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            return MathBlockValue.Complex(function(inputs[0].AsComplex()), type.Unit);
-        },
+        (inputs, type, _) => MathBlockValue.Complex(function(inputs[0].AsComplex()), type.Unit),
         [MathBlockValue.Complex(sample)], MathBlockValue.Complex(expected), 3e-5f, 256);
 
     private static MathBlockOperation CreateBinary(
@@ -42,11 +38,7 @@ internal static partial class ComplexMathBlocks
         Complex expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
         identifier, 2, resolver,
-        inputs =>
-        {
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            return MathBlockValue.Complex(function(inputs[0].AsComplex(), inputs[1].AsComplex()), type.Unit);
-        },
+        (inputs, type, _) => MathBlockValue.Complex(function(inputs[0].AsComplex(), inputs[1].AsComplex()), type.Unit),
         [MathBlockValue.Complex(left), MathBlockValue.Complex(right)], MathBlockValue.Complex(expected), 3e-5f, 256);
 
     private static MathBlockType ResolveCreate(IReadOnlyList<MathBlockType> types)

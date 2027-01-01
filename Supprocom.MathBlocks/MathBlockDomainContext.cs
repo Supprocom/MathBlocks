@@ -5,6 +5,7 @@ namespace Supprocom.MathBlocks;
 // so Evaluate(inputs) keeps its cost and its results.
 internal sealed class MathBlockDomainContext
 {
+
     internal static readonly MathBlockDomainContext Default = new(MathBlockDomainOptions.Default, counting: false);
 
     private readonly bool counting;
@@ -55,6 +56,16 @@ internal sealed class MathBlockDomainContext
 
         MathBlockSpanKernels.RequireLength(caller, rows);
         return caller[..rows];
+    }
+
+    // A kernel whose work ends in an array of its own hands it over: an owned output is that array, and a caller's span
+    // gets a copy.
+    internal void Deliver(float[] result, Span<float> caller)
+    {
+        if (ownsOutput)
+            OwnedOutput = result;
+        else
+            result.CopyTo(Output(caller, result.Length));
     }
 
     internal MathBlockFlagOutput Flags(Span<float> caller, int rows)
