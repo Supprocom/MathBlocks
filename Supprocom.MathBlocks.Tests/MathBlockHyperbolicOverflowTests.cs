@@ -33,7 +33,7 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
     /// every float of +-[70, 88.8] and every 7th float of +-[0, 70].
     /// </summary>
     [Fact]
-    public void HyperbolicSineIsBitIdenticalWhereTheFormulaWasFinite() =>
+    public void HyperbolicSineIsWithinOneUlpOfMathSinh() =>
         VerifyAccuracyAndSymmetry("sinh", cosine: false);
 
     /// <summary>
@@ -41,7 +41,7 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
     /// every float of +-[70, 88.8] and every 7th float of +-[0, 70].
     /// </summary>
     [Fact]
-    public void HyperbolicCosineIsBitIdenticalWhereTheFormulaWasFinite() =>
+    public void HyperbolicCosineIsWithinOneUlpOfMathCosh() =>
         VerifyAccuracyAndSymmetry("cosh", cosine: true);
 
     /// <summary>

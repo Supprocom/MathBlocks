@@ -20,7 +20,7 @@ public sealed class MathBlockTanhLogGammaFixTests(ITestOutputHelper output)
     /// and across 2^22 random finite floats, and equals exact +-1 where |x| >= 20.
     /// </summary>
     [Fact]
-    public void HyperbolicTangentIsBitIdenticalWhereTheFormulaWasFinite()
+    public void HyperbolicTangentIsWithinOneUlpOfMathTanh()
     {
         var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
         var rangeChecked = VerifyHyperbolicTangentRange(options);
