@@ -8,6 +8,8 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The released version whose cost no operation may exceed. -->
+    <ReleasedMathBlocksVersion>0.7.4</ReleasedMathBlocksVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,6 +29,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Supprocom.MathBlocks\Supprocom.MathBlocks.csproj" />
+  </ItemGroup>
+
+  <!-- The released package is only downloaded: the cost test loads its assembly beside the one built here. -->
+  <ItemGroup>
+    <PackageDownload Include="Supprocom.MathBlocks" Version="[$(ReleasedMathBlocksVersion)]" />
+    <AssemblyMetadata Include="ReleasedMathBlocksVersion" Value="$(ReleasedMathBlocksVersion)" />
+    <AssemblyMetadata Include="ReleasedMathBlocksAssembly"
+                      Value="$(NuGetPackageRoot)supprocom.mathblocks/$(ReleasedMathBlocksVersion)/lib/net10.0/Supprocom.MathBlocks.dll" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,459 @@
+using System.Collections;
+using System.Globalization;
+using System.Linq.Expressions;
+using System.Reflection;
+using System.Runtime.Loader;
+using Xunit.Abstractions;
+
+namespace Supprocom.MathBlocks.Tests;
+
+/// <summary>
+/// No operation is slower on CoreCLR than in the released version, beyond the spread of the measurement. The released
+/// assembly is loaded beside the one built here, and every operation that both catalogs have is measured in both on the
+/// same inputs: on its first regression case and, for an operation over rows, on long series of several input classes.
+/// Operations are matched by identifier, the newest version of each side; one that only one side has is named in the
+/// table. Costs are processor time of the measuring thread, as for the window cost bar. The
+/// two are measured in turns (released, built, built, released) and compared by their fastest runs; what is slower is
+/// measured again, longer, and fails if it is slower again. An operation that is slower on purpose stands in a list with
+/// its reason and the release it is due in. MATHBLOCKS_BAR_FILTER restricts a run as it does for the window cost bar.
+/// </summary>
+[Collection("CudaCard")]
+public sealed class MathBlockReleasedCostTests(ITestOutputHelper output)
+{
+    private const string FilterVariable = "MATHBLOCKS_BAR_FILTER";
+
+    private const double LeastSpread = 0.05;
+
+    private const int Rounds = 7;
+
+    private const int LongerRounds = 21;
+
+    // One sample is as many calls as fill this time.
+    private const long SampleNanoseconds = 2_000_000;
+
+    // A long series is cut where one call would take longer: a wide window of some operations takes microseconds per row.
+    // With it a case takes about 0.13 s (7 rounds of 4 samples, the calibration included), so that the about 5,000 long
+    // cases and the short ones of all operations stay under 15 minutes on one thread.
+    private const long CallNanoseconds = 4_000_000;
+
+    private const int LeastRows = 16;
+
+    private const string Mean = "window.vector.mean";
+
+    private const int WindowRows = 20_000;
+
+    private const int ElementRows = 100_000;
+
+    private const int WarmRows = 64;
+
+    // Operations whose methods are compiled together, so that the wait for the optimising compiler is shared.
+    private const int Batch = 25;
+
+    // Operation identifier to why it is slower than the released version, and the release it is due in.
+    private static readonly Dictionary<string, (string Reason, string Release)> SlowerOnPurpose = new(StringComparer.Ordinal);
+
+    private static readonly int[] WindowWidths = [12, 89, 2_016];
+
+    private static readonly string[] Classes = ["noise", "zeros-ones", "price-walk"];
+
+    // The last two make the median and the Theil-Sen slope slow.
+    private static readonly string[] WindowClasses = [.. Classes, "two-levels", "time-growth"];
+
+    private static readonly Lazy<Library> Released = new(() => new Library(new AssemblyLoadContext("released")
+        .LoadFromAssemblyPath(Path.GetFullPath(Metadata("ReleasedMathBlocksAssembly")))));
+
+    // Processor time per row of the released window mean, measured as the window cost bar measures its own.
+    internal static double ReleasedMeanCost(int width, string label) =>
+        MathBlockWindowCostBarTests.CostPerRow(MathBlockCatalog.Standard.Get(Mean), width, label,
+            inputs => Released.Value.Prepare(Mean, inputs));
+
+    /// <summary>Measures the processor time of every operation against the released version of it.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void NoOperationIsSlowerThanInTheReleasedVersion()
+    {
+        var version = Metadata("ReleasedMathBlocksVersion");
+        var released = Released.Value;
+        var current = new Library(typeof(MathBlockCatalog).Assembly);
+        var filter = Environment.GetEnvironmentVariable(FilterVariable);
+        var newest = MathBlockCatalog.Standard.Operations
+            .GroupBy(operation => operation.Identifier, StringComparer.Ordinal)
+            .Select(group => group.MaxBy(operation => operation.Version)!)
+            .ToArray();
+        var shared = newest
+            .Where(operation => released.Has(operation.Identifier))
+            .OrderBy(operation => operation.Identifier, StringComparer.Ordinal)
+            .ToArray();
+        var operations = MathBlockWindowCostBarTests.Restrict(shared, filter);
+        Assert.NotEmpty(operations);
+        var name = string.IsNullOrEmpty(filter) ? "all" : filter.Replace('/', '-').Replace(',', '-');
+        var run = new Run(released, current, Path.Combine(AppContext.BaseDirectory, $"released-cost-{name}.tsv"));
+        File.WriteAllText(run.Table, "operation\tcase\told_ns\tnew_ns\tratio" + Environment.NewLine);
+        var identifiers = newest.Select(operation => operation.Identifier).ToHashSet(StringComparer.Ordinal);
+        File.AppendAllLines(run.Table,
+        [
+            .. identifiers.Where(identifier => !released.Has(identifier)).Order(StringComparer.Ordinal)
+                .Select(identifier => $"{identifier}\tskipped: not in {version}"),
+            .. released.Identifiers.Where(identifier => !identifiers.Contains(identifier)).Order(StringComparer.Ordinal)
+                .Select(identifier => $"{identifier}\tskipped: only in {version}")
+        ]);
+
+        foreach (var batch in operations.Chunk(Batch))
+        {
+            var cases = batch.SelectMany(Cases).ToArray();
+            run.WarmUp(cases);
+            run.Measure(cases, Rounds, "first");
+        }
+
+        var suspects = run.Slower.ToArray();
+        run.Slower.Clear();
+        run.WarmUp([.. suspects.Select(suspect => suspect.Case)]);
+        run.Measure([.. suspects.Select(suspect => suspect.Case)], LongerRounds, "second");
+        if (operations.Any(operation => string.Equals(operation.Identifier, Mean, StringComparison.Ordinal)))
+            WriteMeanCosts(run.Table);
+        Report(run, operations, version, name);
+    }
+
+    private static string Metadata(string key) =>
+        typeof(MathBlockReleasedCostTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .Single(attribute => string.Equals(attribute.Key, key, StringComparison.Ordinal)).Value!;
+
+    // The window mean per row at every width and input class of the window cost bar, released beside built.
+    private static void WriteMeanCosts(string table)
+    {
+        var mean = MathBlockCatalog.Standard.Get(Mean);
+        var lines = MathBlockWindowCostBarTests.Widths.SelectMany(at => at.Classes.Select(label =>
+        {
+            var old = ReleasedMeanCost(at.Width, label);
+            var built = MathBlockWindowCostBarTests.CostPerRow(mean, at.Width, label,
+                inputs => () => _ = mean.Evaluate(inputs));
+            return string.Create(CultureInfo.InvariantCulture,
+                $"{Mean}\tper row w={at.Width} {label}\t{old:F3}\t{built:F3}\t{built / old:F3}");
+        }));
+        File.AppendAllLines(table, lines.ToArray());
+    }
+
+    private void Report(Run run, MathBlockOperation[] operations, string version, string name)
+    {
+        var slower = run.Slower.Where(found => !SlowerOnPurpose.ContainsKey(found.Case.Identifier))
+            .OrderByDescending(found => found.Ratio)
+            .Select(found => found.Text)
+            .ToArray();
+        var listedSlower = run.Slower.Select(found => found.Case.Identifier).ToHashSet(StringComparer.Ordinal);
+        var fastAgain = operations.Select(operation => operation.Identifier)
+            .Where(identifier => SlowerOnPurpose.ContainsKey(identifier) && !listedSlower.Contains(identifier))
+            .ToArray();
+        var known = MathBlockCatalog.Standard.Operations.Select(operation => operation.Identifier).ToHashSet(StringComparer.Ordinal);
+        var unknown = SlowerOnPurpose.Keys.Where(key => !known.Contains(key)).ToArray();
+        var built = typeof(MathBlockCatalog).Assembly.GetName().Version!;
+        var overdue = SlowerOnPurpose.Where(entry => Version.Parse(entry.Value.Release) <= built)
+            .Select(entry => $"{entry.Key}: due in {entry.Value.Release} ({entry.Value.Reason})")
+            .ToArray();
+        var took = $"released cost, part {name}: {operations.Length} operations against {version}; table {run.Table}";
+        output.WriteLine(took);
+        Console.WriteLine(took);
+        Assert.True(slower.Length + fastAgain.Length + unknown.Length + overdue.Length + run.Failed.Count == 0,
+            string.Join(Environment.NewLine,
+            [
+                $"Slower than in {version} and not listed ({slower.Length}):", .. slower,
+                $"Listed and no longer slower, to be taken off the list ({fastAgain.Length}):", .. fastAgain,
+                $"Listed and naming no operation ({unknown.Length}):", .. unknown,
+                $"Listed for the version being built ({built}) or an earlier one ({overdue.Length}):", .. overdue,
+                $"Not measured ({run.Failed.Count}):", .. run.Failed
+            ]));
+    }
+
+    // The first regression case, and for an operation over rows the long series.
+    private static IEnumerable<Case> Cases(MathBlockOperation operation)
+    {
+        var identifier = operation.Identifier;
+        yield return new Case(operation, "short", _ => [.. operation.RegressionCases[0].Inputs], 0, Warm: true);
+        if (identifier.StartsWith("window", StringComparison.Ordinal))
+        {
+            foreach (var width in WindowWidths)
+            {
+                foreach (var label in WindowClasses)
+                    yield return new Case(operation, $"w={width} {label}",
+                        rows => MathBlockWindowCostBarTests.Inputs(operation, width, rows + width - 1, label),
+                        WindowRows, Warm: width == WindowWidths[0]);
+            }
+        }
+        else if ((identifier.StartsWith("elementwise", StringComparison.Ordinal) ||
+                  identifier.StartsWith("vector.", StringComparison.Ordinal) ||
+                  identifier.StartsWith("sequence.", StringComparison.Ordinal)) &&
+                 operation.RegressionCases[0].Inputs.Any(value => Length(value) > 0))
+        {
+            foreach (var label in Classes)
+                yield return new Case(operation, label, rows => RowInputs(operation, rows, label), ElementRows, Warm: true);
+        }
+    }
+
+    private static int Length(MathBlockValue value) => value.Type.Kind switch
+    {
+        MathBlockValueKind.Vector => value.AsVector().Count,
+        MathBlockValueKind.BooleanVector => value.AsBooleanVector().Count,
+        MathBlockValueKind.ComplexVector => value.AsComplexVector().Count,
+        _ => 0
+    };
+
+    // The regression case with every series as long as the first one made long. The other inputs stay, a convolution's
+    // short kernel among them; indices and contiguity counts become the row numbers.
+    private static MathBlockValue[] RowInputs(MathBlockOperation operation, int rows, string label)
+    {
+        var result = operation.RegressionCases[0].Inputs.ToArray();
+        var first = Array.FindIndex(result, value => Length(value) > 0);
+        var length = Length(result[first]);
+        var random = new Random(20_261_223);
+        for (var index = first; index < result.Length; index++)
+        {
+            var value = result[index];
+            var count = Length(value);
+            if (index > first && value.Type.Kind == MathBlockValueKind.Vector &&
+                (string.Equals(operation.Identifier, "vector.gather", StringComparison.Ordinal) ||
+                 value.AsVector().SequenceEqual(Enumerable.Range(0, count).Select(row => (float)row))))
+            {
+                result[index] = MathBlockValue.Vector(Enumerable.Range(0, rows).Select(row => (float)row), value.Type.Unit);
+            }
+            else if (count == length &&
+                     (index == first || !string.Equals(operation.Identifier, "sequence.convolution", StringComparison.Ordinal)))
+            {
+                result[index] = value.Type.Kind switch
+                {
+                    MathBlockValueKind.Vector => MathBlockValue.Vector(
+                        MathBlockWindowCostBarTests.Series(label, rows, random), value.Type.Unit),
+                    MathBlockValueKind.BooleanVector => MathBlockValue.BooleanVector(
+                        Enumerable.Range(0, rows).Select(_ => random.Next(3) != 0).ToArray()),
+                    _ => MathBlockValue.ComplexVector(
+                        MathBlockWindowCostBarTests.Series(label, rows, random)
+                            .Zip(MathBlockWindowCostBarTests.Series(label, rows, random),
+                                (real, imaginary) => new MathBlockComplexValue(real, imaginary)),
+                        value.Type.Unit)
+                };
+            }
+        }
+
+        return result;
+    }
+
+    // Rows is 0 for the regression case; Warm says whether the case's methods are compiled before it is measured.
+    private sealed record Case(
+        MathBlockOperation Operation, string Name, Func<int, MathBlockValue[]> Inputs, int Rows, bool Warm)
+    {
+        internal string Identifier => Operation.Identifier;
+    }
+
+    private sealed class Run(Library released, Library current, string table)
+    {
+        internal string Table { get; } = table;
+
+        internal List<(Case Case, double Ratio, string Text)> Slower { get; } = [];
+
+        internal List<string> Failed { get; } = [];
+
+        // The runtime compiles a method with optimisation once it was called 30 times and no new method was compiled
+        // for 100 ms. The second round is for the methods that only the optimised code of the first calls.
+        internal void WarmUp(Case[] cases)
+        {
+            const int Calls = 40;
+            const int CompilationMilliseconds = 250;
+            for (var round = 0; round < 2; round++)
+            {
+                foreach (var item in cases.Where(item => item.Warm))
+                {
+                    Guarded(item, () =>
+                    {
+                        var inputs = item.Inputs(item.Rows == 0 ? 0 : WarmRows);
+                        _ = Time(released.Prepare(item.Identifier, inputs), Calls);
+                        _ = Time(current.Prepare(item.Identifier, inputs), Calls);
+                    });
+                }
+
+                Thread.Sleep(CompilationMilliseconds);
+            }
+        }
+
+        internal void Measure(Case[] cases, int rounds, string pass)
+        {
+            var lines = new List<string>();
+            foreach (var item in cases)
+                Guarded(item, () => lines.Add(Compare(item, rounds, pass)));
+            // Written batch by batch, so that a run that is stopped keeps what it measured.
+            File.AppendAllLines(Table, lines);
+        }
+
+        private void Guarded(Case item, Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception) when (exception is ArgumentException or InvalidOperationException
+                or NotSupportedException or ArithmeticException
+                or IndexOutOfRangeException or TargetInvocationException)
+            {
+                var line = $"{item.Identifier} {item.Name}: {exception.GetType().Name}: {exception.Message}";
+                if (!Failed.Contains(line, StringComparer.Ordinal))
+                    Failed.Add(line);
+            }
+        }
+
+        private string Compare(Case item, int rounds, string pass)
+        {
+            var rows = Rows(item);
+            var inputs = item.Inputs(rows);
+            var old = released.Prepare(item.Identifier, inputs);
+            var built = current.Prepare(item.Identifier, inputs);
+            // An invalid result may be found early, so its time says little: the table marks it.
+            var result = item.Operation.Evaluate(inputs).IsValid ? string.Empty : "\tinvalid result";
+            _ = Time(old, 1);
+            _ = Time(built, 1);
+            var calls = 1;
+            while (Time(old, calls) < SampleNanoseconds)
+                calls *= 2;
+            var oldTimes = new double[2 * rounds];
+            var builtTimes = new double[2 * rounds];
+            for (var round = 0; round < rounds; round++)
+            {
+                oldTimes[2 * round] = (double)Time(old, calls) / calls;
+                builtTimes[2 * round] = (double)Time(built, calls) / calls;
+                builtTimes[(2 * round) + 1] = (double)Time(built, calls) / calls;
+                oldTimes[(2 * round) + 1] = (double)Time(old, calls) / calls;
+            }
+
+            Array.Sort(oldTimes);
+            Array.Sort(builtTimes);
+            var spread = Math.Max(LeastSpread, Math.Max(
+                (oldTimes[1] - oldTimes[0]) / oldTimes[0], (builtTimes[1] - builtTimes[0]) / builtTimes[0]));
+            var ratio = builtTimes[0] / oldTimes[0];
+            var shown = item.Rows == 0 ? item.Name : $"{item.Name} rows={rows.ToString(CultureInfo.InvariantCulture)}";
+            var line = string.Create(CultureInfo.InvariantCulture,
+                $"{item.Identifier}\t{shown} ({pass})\t{oldTimes[0]:F1}\t{builtTimes[0]:F1}\t{ratio:F3}{result}");
+            if (builtTimes[0] > oldTimes[0] * (1.0 + spread))
+                Slower.Add((item, ratio, string.Create(CultureInfo.InvariantCulture,
+                    $"{item.Identifier} {shown}: {oldTimes[0]:F1} to {builtTimes[0]:F1} ns a call, {ratio:F2} times, spread {spread:P0}")));
+            return line;
+        }
+
+        // The rows of a long series: the full number, or fewer where a call of either version would take too long.
+        private int Rows(Case item)
+        {
+            if (item.Rows == 0)
+                return 0;
+            var rows = LeastRows;
+            while (true)
+            {
+                var inputs = item.Inputs(rows);
+                var time = Math.Max(
+                    Time(released.Prepare(item.Identifier, inputs), 1),
+                    Time(current.Prepare(item.Identifier, inputs), 1));
+                if (rows == item.Rows || time >= CallNanoseconds / 2)
+                    return rows;
+                rows = (int)Math.Min(item.Rows, rows * Math.Clamp(CallNanoseconds / Math.Max(1L, time), 2L, 16L));
+            }
+        }
+
+        private static long Time(Action call, int calls)
+        {
+            var started = MathBlockWindowCostBarTests.ThreadNanoseconds();
+            for (var index = 0; index < calls; index++)
+                call();
+            return MathBlockWindowCostBarTests.ThreadNanoseconds() - started;
+        }
+    }
+
+    // One version of the library, reached by reflection: the types of the two versions are different types with the same
+    // names. Both versions go through this class, so that a measured call costs the same on both sides.
+    private sealed class Library
+    {
+        private readonly Assembly assembly;
+
+        private readonly Dictionary<string, object> operations;
+
+        internal Library(Assembly assembly)
+        {
+            this.assembly = assembly;
+            var catalog = Find("MathBlockCatalog").GetProperty("Standard")!.GetValue(null)!;
+            operations = ((IEnumerable)catalog.GetType().GetProperty("Operations")!.GetValue(catalog)!).Cast<object>()
+                .GroupBy(operation => (string)Property(operation, "Identifier"), StringComparer.Ordinal)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.MaxBy(operation => (int)Property(operation, "Version"))!,
+                    StringComparer.Ordinal);
+        }
+
+        internal IEnumerable<string> Identifiers => operations.Keys;
+
+        internal bool Has(string identifier) => operations.ContainsKey(identifier);
+
+        private static object Property(object source, string name) =>
+            source.GetType().GetProperty(name)!.GetValue(source)!;
+
+        // One call of the newest version of the operation on these inputs, as one delegate.
+        internal Action Prepare(string identifier, MathBlockValue[] inputs)
+        {
+            var made = Array.CreateInstance(Find("MathBlockValue"), inputs.Length);
+            for (var index = 0; index < inputs.Length; index++)
+                made.SetValue(Make(inputs[index]), index);
+            var operation = operations[identifier];
+            var evaluate = operation.GetType().GetMethod("Evaluate", [made.GetType()])!;
+            return Expression.Lambda<Action>(
+                Expression.Call(Expression.Constant(operation), evaluate, Expression.Constant(made))).Compile();
+        }
+
+        // The same value as a value of this version.
+        private object Make(MathBlockValue source)
+        {
+            var unit = Create("MathBlockUnit",
+                Rational(source.Type.Unit.Dimension0), Rational(source.Type.Unit.Dimension1),
+                Rational(source.Type.Unit.Dimension2), Rational(source.Type.Unit.Dimension3));
+            return source.Type.Kind switch
+            {
+                MathBlockValueKind.Scalar => Value("Scalar", source.AsScalar(), unit),
+                MathBlockValueKind.Boolean => Value("Boolean", source.AsBoolean()),
+                MathBlockValueKind.Complex => Value("Complex", ComplexNumber(source.AsComplex()), unit),
+                MathBlockValueKind.Vector => Value("Vector", source.AsVector().ToArray(), unit),
+                MathBlockValueKind.BooleanVector => Value("BooleanVector", source.AsBooleanVector().ToArray()),
+                MathBlockValueKind.ComplexVector => Value("ComplexVector",
+                    Items("MathBlockComplexValue", source.AsComplexVector(), ComplexNumber), unit),
+                MathBlockValueKind.Matrix => Value("Matrix", Create("MathBlockMatrix",
+                    source.AsMatrix().Rows, source.AsMatrix().Columns, source.AsMatrix().ToArray()), unit),
+                MathBlockValueKind.ComplexMatrix => Value("ComplexMatrix", Create("MathBlockComplexMatrix",
+                    source.AsComplexMatrix().Rows, source.AsComplexMatrix().Columns,
+                    Items("MathBlockComplexValue", source.AsComplexMatrix().ToArray(), ComplexNumber)), unit),
+                MathBlockValueKind.PointSet => Value("PointSet", Create("MathBlockPointSet",
+                    Items("MathBlockPoint", source.AsPointSet(), point => Create("MathBlockPoint", point.X, point.Y))), unit),
+                MathBlockValueKind.Graph => Value("Graph", Create("MathBlockGraph", source.AsGraph().VertexCount,
+                    Items("MathBlockGraphEdge", source.AsGraph(),
+                        edge => Create("MathBlockGraphEdge", edge.From, edge.To, edge.Weight))), unit),
+                MathBlockValueKind.RunSet => Value("RunSet", Create("MathBlockRunSet",
+                    Items("MathBlockRun", source.AsRunSet(),
+                        run => Create("MathBlockRun", run.Start, run.Length, run.Value))), unit),
+                _ => throw new NotSupportedException($"A value of kind {source.Type.Kind} is not carried over.")
+            };
+        }
+
+        private Type Find(string name) => assembly.GetType($"Supprocom.MathBlocks.{name}", throwOnError: true)!;
+
+        private object Create(string name, params object[] arguments) => Activator.CreateInstance(Find(name), arguments)!;
+
+        private object Value(string factory, params object[] arguments) => Find("MathBlockValue")
+            .GetMethods(BindingFlags.Public | BindingFlags.Static)
+            .Single(method => string.Equals(method.Name, factory, StringComparison.Ordinal) &&
+                              method.GetParameters().Length == arguments.Length)
+            .Invoke(null, arguments)!;
+
+        private object Rational(MathRational value) => Create("MathRational", value.Numerator, value.Denominator);
+
+        private object ComplexNumber(MathBlockComplexValue value) =>
+            Create("MathBlockComplexValue", value.Real, value.Imaginary);
+
+        private Array Items<T>(string name, IEnumerable<T> items, Func<T, object> make)
+        {
+            var source = items.ToArray();
+            var result = Array.CreateInstance(Find(name), source.Length);
+            for (var index = 0; index < source.Length; index++)
+                result.SetValue(make(source[index]), index);
+            return result;
+        }
+    }
+}
