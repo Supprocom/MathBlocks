@@ -5,21 +5,16 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// Verifies the size rule of the working memory covers every operation of the catalog: its cases name their operations, and on the card every
-/// operation that plans scratch refuses less than it needs and writes nothing behind it.
+/// Verifies the working memory of every operation of the catalog: the cases of the size rule name their operations, and on the card every
+/// operation that plans scratch runs with exactly what it needs, refuses less and writes nothing behind it.
 /// </summary>
 public sealed partial class MathBlockScratchRuleTests
 {
     private const int GuardBytes = 64;
 
-    private const int ShortBytes = 8;
-
     private const string MemoryMessage = "bytes of working memory";
 
     private const string CapacityMessage = "does not fit its planned capacity";
-
-    // Left out, by the start of the identity: the window forms and the two rolling order statistics.
-    private static readonly string[] SizedElsewhere = ["window", "sequence.rolling-median@", "sequence.rolling-quantile@"];
 
     /// <summary>Verifies each opcode of the size rule has the comment that names its operation, with the family and opcode of the device module.</summary>
     [Fact]
@@ -56,10 +51,13 @@ public sealed partial class MathBlockScratchRuleTests
         Assert.Empty(named);
     }
 
-    /// <summary>Verifies every operation that plans scratch for the sample inputs of its performance case refuses that scratch less 8 bytes.</summary>
+    /// <summary>
+    /// Verifies every operation that plans scratch for the sample inputs of its performance case runs with that scratch and refuses it less one
+    /// byte.
+    /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
-    public void CUDAEveryOperationRefusesLessScratchThanItPlans()
+    public void CUDAEveryOperationRunsWithTheScratchItPlansAndRefusesOneByteLess()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var failures = new List<string>();
@@ -67,9 +65,19 @@ public sealed partial class MathBlockScratchRuleTests
         foreach (var (identity, program, sample) in OperationsThatPlanScratch())
         {
             checkedOperations++;
+            try
+            {
+                if (MathBlockCudaHarness.Run(program, Named(sample), scratchGuardBytes: GuardBytes).NodesThatWrotePastTheirScratch.Count != 0)
+                    failures.Add($"{identity}: a guard changed with the planned scratch");
+            }
+            catch (InvalidOperationException exception)
+            {
+                failures.Add($"{identity}: {exception.Message}");
+            }
+
             ExpectRefusal(
                 identity,
-                () => MathBlockCudaHarness.Run(program, Named(sample), scratchGuardBytes: GuardBytes, scratchShortBytes: ShortBytes),
+                () => MathBlockCudaHarness.Run(program, Named(sample), scratchGuardBytes: GuardBytes, scratchShortBytes: 1),
                 failures,
                 MemoryMessage);
         }
@@ -248,11 +256,8 @@ public sealed partial class MathBlockScratchRuleTests
         var supported = MathBlockCudaDeviceModule.Operations.Select(contract => contract.Identity).ToHashSet(StringComparer.Ordinal);
         foreach (var operation in MathBlockCatalog.Standard.Operations)
         {
-            if (!supported.Contains(operation.Identity) ||
-                SizedElsewhere.Any(start => operation.Identity.StartsWith(start, StringComparison.Ordinal)))
-            {
+            if (!supported.Contains(operation.Identity))
                 continue;
-            }
 
             var sample = operation.PerformanceCase.Inputs.ToArray();
             var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
