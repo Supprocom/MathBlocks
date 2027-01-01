@@ -13,6 +13,22 @@ public sealed class MathBlockLongColumnTests
     private const string Energy = "transport.energy-distance@1";
     private const string Correlation = "statistics.distance-correlation@1";
 
+    /// <summary>The shapes of the skewed columns.</summary>
+    public enum Shape
+    {
+        /// <summary>Normal numbers.</summary>
+        Normal,
+
+        /// <summary>Normal numbers with one value of 1,000.</summary>
+        NormalWithOutlier,
+
+        /// <summary>Log-normal volumes.</summary>
+        LogNormal,
+
+        /// <summary>Log-normal volumes with one value 100 times the largest.</summary>
+        LogNormalWithOutlier
+    }
+
     /// <summary>Verifies the three operations on a pseudo-random column against the n log n formulas in double.</summary>
     [Theory]
     [InlineData(2)]
@@ -45,18 +61,41 @@ public sealed class MathBlockLongColumnTests
         Close(GiniReference(x), MathBlockAdvanced.GiniCoefficient(x));
     }
 
-    /// <summary>
-    /// Verifies the distance correlation of 1,000,000 rows. At this width the window rounds the first column to steps of 1/16
-    /// of a range of 10, which moves the result by less than 1e-4 of itself.
-    /// </summary>
-    [Fact]
-    public void CorrelationOfAMillionRowsMatchesTheDoubleReference()
+    /// <summary>Verifies the distance correlation of skewed columns, where the range is far wider than most values.</summary>
+    [Theory]
+    [InlineData(Shape.Normal, 16384)]
+    [InlineData(Shape.Normal, 100000)]
+    [InlineData(Shape.Normal, 1000000)]
+    [InlineData(Shape.NormalWithOutlier, 16384)]
+    [InlineData(Shape.NormalWithOutlier, 100000)]
+    [InlineData(Shape.NormalWithOutlier, 1000000)]
+    [InlineData(Shape.LogNormal, 16384)]
+    [InlineData(Shape.LogNormal, 100000)]
+    [InlineData(Shape.LogNormal, 1000000)]
+    [InlineData(Shape.LogNormalWithOutlier, 16384)]
+    [InlineData(Shape.LogNormalWithOutlier, 100000)]
+    [InlineData(Shape.LogNormalWithOutlier, 1000000)]
+    public void CorrelationOfSkewedColumnsMatchesTheDoubleReference(Shape shape, int rows)
     {
-        var (x, y) = Columns(1_000_000);
-        var expected = CorrelationReference(x, y);
-        var actual = MathBlockStatistics.DistanceCorrelation(x, y);
+        var (x, y) = Shaped(shape, rows);
 
-        Assert.True(Math.Abs(actual - expected) <= 2e-4 * expected, $"Expected {expected:R}, got {actual:R}.");
+        Close(CorrelationReference(x, y), MathBlockStatistics.DistanceCorrelation(x, y));
+    }
+
+    /// <summary>Verifies the device gives the CoreCLR bits on the distance correlation of log-normal columns.</summary>
+    [Theory]
+    [Trait("Category", "CudaDevice")]
+    [InlineData(Shape.LogNormal, 16384)]
+    [InlineData(Shape.LogNormal, 100000)]
+    [InlineData(Shape.LogNormal, 1000000)]
+    [InlineData(Shape.LogNormalWithOutlier, 16384)]
+    [InlineData(Shape.LogNormalWithOutlier, 100000)]
+    [InlineData(Shape.LogNormalWithOutlier, 1000000)]
+    public void CUDAMatchesCoreCLROnSkewedColumns(Shape shape, int rows)
+    {
+        var (x, y) = Shaped(shape, rows);
+
+        AssertDeviceMatches(Correlation, x, y);
     }
 
     /// <summary>Verifies the three operations against the sums over all pairs, with and without ties.</summary>
@@ -208,6 +247,35 @@ public sealed class MathBlockLongColumnTests
     // rows values in equal steps from a quarter of largest to largest.
     private static float[] Linear(float largest, int rows) =>
         [.. Enumerable.Range(0, rows).Select(row => (float)(largest * (0.25 + (0.75 * row / (rows - 1)))))];
+
+    // A fixed pseudo-random column of the shape and one that depends on it; the one large value is in the first column only.
+    private static (float[] X, float[] Y) Shaped(Shape shape, int rows)
+    {
+        var state = 12345UL;
+        double Next()
+        {
+            state = unchecked((state * 6364136223846793005UL) + 1442695040888963407UL);
+            return (state >> 11) / 9007199254740992.0;
+        }
+
+        double Normal() => Math.Sqrt(-2 * Math.Log(1 - Next())) * Math.Cos(2 * Math.PI * Next());
+        var volumes = shape is Shape.LogNormal or Shape.LogNormalWithOutlier;
+        var x = new float[rows];
+        var y = new float[rows];
+        for (var row = 0; row < rows; row++)
+        {
+            var first = Normal();
+            var second = (0.5 * first) + Normal();
+            x[row] = (float)(volumes ? Math.Exp(10 + (1.5 * first)) : first);
+            y[row] = (float)(volumes ? Math.Exp(10 + (1.5 * second)) : second);
+        }
+
+        if (shape == Shape.NormalWithOutlier)
+            x[7] = 1000f;
+        if (shape == Shape.LogNormalWithOutlier)
+            x[7] = 100f * x.Max();
+        return (x, y);
+    }
 
     // The same columns rounded down to whole numbers.
     private static (float[] X, float[] Y) Tied(int rows)
