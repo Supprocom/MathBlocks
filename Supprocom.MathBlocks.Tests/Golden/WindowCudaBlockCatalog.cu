@@ -723,6 +723,23 @@ __device__ void mathblocks_window_heap_sort(float* values, int count);
 #line 1071 "WindowModule.cs"
 __device__ bool mathblocks_window_in_range(float value, float largest);
 
+#line 1411 "WindowModule.cs"
+__device__ int mathblocks_window_pair_series(
+    const float* values,
+    int count,
+    float* kept,
+    int capacity);
+
+#line 1444 "WindowModule.cs"
+__device__ void mathblocks_window_pair_values(
+    const float* a,
+    const float* b,
+    int count,
+    const float* a_kept,
+    const float* b_kept,
+    int capacity,
+    float* values);
+
 #line 708 "WindowModule.cs"
 __device__ float mathblocks_window_power_of_two(int exponent);
 
@@ -2605,6 +2622,291 @@ __device__ bool mathblocks_window_in_range(float value, float largest)
         csharp2cuda_temp_0 = true;
     }
     return csharp2cuda_temp_0;
+}
+
+#line 1411 "WindowModule.cs"
+__device__ int mathblocks_window_pair_series(
+    const float* values,
+    int count,
+    float* kept,
+    int capacity)
+#line 1417 "WindowModule.cs"
+{
+#line 1418 "WindowModule.cs"
+    if (((capacity) >= (2)))
+#line 1419 "WindowModule.cs"
+    {
+#line 1420 "WindowModule.cs"
+#line 1420 "WindowModule.cs"
+        float* csharp2cuda_temp_0 = &((kept)[0]);
+        (*(csharp2cuda_temp_0) = mathblocks_compensated_sum(values, count));
+#line 1421 "WindowModule.cs"
+#line 1421 "WindowModule.cs"
+        float* csharp2cuda_temp_1 = &((kept)[1]);
+        (*(csharp2cuda_temp_1) = mathblocks_statistics_population_variance(values, count));
+    }
+#line 1423 "WindowModule.cs"
+    return 2;
+}
+
+#line 1444 "WindowModule.cs"
+__device__ void mathblocks_window_pair_values(
+    const float* a,
+    const float* b,
+    int count,
+    const float* a_kept,
+    const float* b_kept,
+    int capacity,
+    float* values)
+#line 1453 "WindowModule.cs"
+{
+#line 1454 "WindowModule.cs"
+#line 1454 "WindowModule.cs"
+    bool csharp2cuda_temp_0;
+#line 1454 "WindowModule.cs"
+    if (!(((capacity) < (2))))
+    {
+#line 1454 "WindowModule.cs"
+        csharp2cuda_temp_0 = ((count) < (1));
+    }
+    else
+    {
+#line 1454 "WindowModule.cs"
+        csharp2cuda_temp_0 = true;
+    }
+    if (csharp2cuda_temp_0)
+#line 1455 "WindowModule.cs"
+    {
+#line 1456 "WindowModule.cs"
+        {
+#line 1456 "WindowModule.cs"
+            int index = 0;
+            while (true)
+            {
+                if (!(((index) < (12))))
+                    break;
+#line 1457 "WindowModule.cs"
+#line 1457 "WindowModule.cs"
+                float* csharp2cuda_temp_2 = &((values)[index]);
+                (*(csharp2cuda_temp_2) = mathblocks_quiet_nan());
+#line 1456 "WindowModule.cs"
+                int* csharp2cuda_temp_1 = &(index);
+                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
+            }
+        }
+#line 1458 "WindowModule.cs"
+        return;
+    }
+#line 1460 "WindowModule.cs"
+    float a_sum = (a_kept)[0];
+#line 1461 "WindowModule.cs"
+    float a_variance = (a_kept)[1];
+#line 1462 "WindowModule.cs"
+    float b_sum = (b_kept)[0];
+#line 1463 "WindowModule.cs"
+    float b_variance = (b_kept)[1];
+#line 1464 "WindowModule.cs"
+    float a_mean = __fdiv_rn(a_sum, ((float)(count)));
+#line 1465 "WindowModule.cs"
+    float b_mean = __fdiv_rn(b_sum, ((float)(count)));
+#line 1467 "WindowModule.cs"
+    float centred = 0.0f;
+#line 1468 "WindowModule.cs"
+    float sum = 0.0f;
+#line 1469 "WindowModule.cs"
+    float correction = 0.0f;
+#line 1470 "WindowModule.cs"
+    {
+#line 1470 "WindowModule.cs"
+        int index = 0;
+        while (true)
+        {
+            if (!(((index) < (count))))
+                break;
+#line 1471 "WindowModule.cs"
+            {
+#line 1472 "WindowModule.cs"
+#line 1472 "WindowModule.cs"
+                float* csharp2cuda_temp_4 = &(centred);
+#line 1472 "WindowModule.cs"
+                float csharp2cuda_temp_5 = *(csharp2cuda_temp_4);
+#line 1472 "WindowModule.cs"
+                float csharp2cuda_temp_6 = (a)[index];
+#line 1472 "WindowModule.cs"
+                float csharp2cuda_temp_7 = (b)[index];
+                (*(csharp2cuda_temp_4) = __fadd_rn(csharp2cuda_temp_5, __fmul_rn(__fsub_rn(csharp2cuda_temp_6, a_mean), __fsub_rn(csharp2cuda_temp_7, b_mean))));
+#line 1473 "WindowModule.cs"
+                float csharp2cuda_temp_8 = (a)[index];
+#line 1473 "WindowModule.cs"
+                float csharp2cuda_temp_9 = (b)[index];
+#line 1473 "WindowModule.cs"
+                float product = __fmul_rn(csharp2cuda_temp_8, csharp2cuda_temp_9);
+#line 1474 "WindowModule.cs"
+                float next = __fadd_rn(sum, product);
+#line 1475 "WindowModule.cs"
+#line 1475 "WindowModule.cs"
+                float* csharp2cuda_temp_10 = &(correction);
+#line 1475 "WindowModule.cs"
+                float csharp2cuda_temp_11 = *(csharp2cuda_temp_10);
+#line 1475 "WindowModule.cs"
+                float csharp2cuda_temp_12;
+#line 1475 "WindowModule.cs"
+                if (((fabsf(sum)) >= (fabsf(product))))
+                {
+#line 1475 "WindowModule.cs"
+                    csharp2cuda_temp_12 = __fadd_rn(__fsub_rn(sum, next), product);
+                }
+                else
+                {
+#line 1475 "WindowModule.cs"
+                    csharp2cuda_temp_12 = __fadd_rn(__fsub_rn(product, next), sum);
+                }
+                (*(csharp2cuda_temp_10) = __fadd_rn(csharp2cuda_temp_11, csharp2cuda_temp_12));
+#line 1478 "WindowModule.cs"
+#line 1478 "WindowModule.cs"
+                float* csharp2cuda_temp_13 = &(sum);
+                (*(csharp2cuda_temp_13) = next);
+            }
+#line 1470 "WindowModule.cs"
+            int* csharp2cuda_temp_3 = &(index);
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_3));
+        }
+    }
+#line 1480 "WindowModule.cs"
+    float covariance = __fdiv_rn(centred, ((float)(count)));
+#line 1481 "WindowModule.cs"
+    float product_sum = __fadd_rn(sum, correction);
+#line 1482 "WindowModule.cs"
+    float a_weighted_mean = __fdiv_rn(product_sum, b_sum);
+#line 1483 "WindowModule.cs"
+    float b_weighted_mean = __fdiv_rn(product_sum, a_sum);
+#line 1485 "WindowModule.cs"
+    float a_numerator = 0.0f;
+#line 1486 "WindowModule.cs"
+    float b_numerator = 0.0f;
+#line 1487 "WindowModule.cs"
+    {
+#line 1487 "WindowModule.cs"
+        int index = 0;
+        while (true)
+        {
+            if (!(((index) < (count))))
+                break;
+#line 1488 "WindowModule.cs"
+            {
+#line 1489 "WindowModule.cs"
+                float csharp2cuda_temp_15 = (a)[index];
+#line 1489 "WindowModule.cs"
+                float a_difference = __fsub_rn(csharp2cuda_temp_15, a_weighted_mean);
+#line 1490 "WindowModule.cs"
+                float csharp2cuda_temp_16 = (b)[index];
+#line 1490 "WindowModule.cs"
+                float b_difference = __fsub_rn(csharp2cuda_temp_16, b_weighted_mean);
+#line 1491 "WindowModule.cs"
+#line 1491 "WindowModule.cs"
+                float* csharp2cuda_temp_17 = &(a_numerator);
+#line 1491 "WindowModule.cs"
+                float csharp2cuda_temp_18 = *(csharp2cuda_temp_17);
+#line 1491 "WindowModule.cs"
+                float csharp2cuda_temp_19 = (b)[index];
+                (*(csharp2cuda_temp_17) = __fadd_rn(csharp2cuda_temp_18, __fmul_rn(__fmul_rn(csharp2cuda_temp_19, a_difference), a_difference)));
+#line 1492 "WindowModule.cs"
+#line 1492 "WindowModule.cs"
+                float* csharp2cuda_temp_20 = &(b_numerator);
+#line 1492 "WindowModule.cs"
+                float csharp2cuda_temp_21 = *(csharp2cuda_temp_20);
+#line 1492 "WindowModule.cs"
+                float csharp2cuda_temp_22 = (a)[index];
+                (*(csharp2cuda_temp_20) = __fadd_rn(csharp2cuda_temp_21, __fmul_rn(__fmul_rn(csharp2cuda_temp_22, b_difference), b_difference)));
+            }
+#line 1487 "WindowModule.cs"
+            int* csharp2cuda_temp_14 = &(index);
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_14));
+        }
+    }
+#line 1494 "WindowModule.cs"
+    float correlation = mathblocks_statistics_correlation_value(covariance, a_variance, b_variance);
+#line 1495 "WindowModule.cs"
+    float a_slope = mathblocks_statistics_quotient_by_variance(covariance, a_variance);
+#line 1496 "WindowModule.cs"
+    float b_slope = mathblocks_statistics_quotient_by_variance(covariance, b_variance);
+#line 1497 "WindowModule.cs"
+#line 1497 "WindowModule.cs"
+    float* csharp2cuda_temp_23 = &((values)[0]);
+    (*(csharp2cuda_temp_23) = correlation);
+#line 1498 "WindowModule.cs"
+#line 1498 "WindowModule.cs"
+    float* csharp2cuda_temp_24 = &((values)[1]);
+    (*(csharp2cuda_temp_24) = __fmul_rn(correlation, correlation));
+#line 1499 "WindowModule.cs"
+#line 1499 "WindowModule.cs"
+    float* csharp2cuda_temp_25 = &((values)[2]);
+    (*(csharp2cuda_temp_25) = covariance);
+#line 1500 "WindowModule.cs"
+#line 1500 "WindowModule.cs"
+    float* csharp2cuda_temp_26 = &((values)[3]);
+#line 1500 "WindowModule.cs"
+    float csharp2cuda_temp_27 = __fdiv_rn(__fmul_rn(covariance, ((float)(count))), __fsub_rn(((float)(count)), 1.0f));
+    (*(csharp2cuda_temp_26) = csharp2cuda_temp_27);
+#line 1501 "WindowModule.cs"
+#line 1501 "WindowModule.cs"
+    float* csharp2cuda_temp_28 = &((values)[4]);
+    (*(csharp2cuda_temp_28) = a_slope);
+#line 1502 "WindowModule.cs"
+#line 1502 "WindowModule.cs"
+    float* csharp2cuda_temp_29 = &((values)[5]);
+    (*(csharp2cuda_temp_29) = __fsub_rn(b_mean, __fmul_rn(a_slope, a_mean)));
+#line 1503 "WindowModule.cs"
+#line 1503 "WindowModule.cs"
+    float* csharp2cuda_temp_30 = &((values)[6]);
+    (*(csharp2cuda_temp_30) = a_weighted_mean);
+#line 1504 "WindowModule.cs"
+#line 1504 "WindowModule.cs"
+    float* csharp2cuda_temp_31 = &((values)[7]);
+#line 1504 "WindowModule.cs"
+    float csharp2cuda_temp_32 = __fdiv_rn(a_numerator, b_sum);
+    (*(csharp2cuda_temp_31) = csharp2cuda_temp_32);
+#line 1505 "WindowModule.cs"
+#line 1505 "WindowModule.cs"
+    float* csharp2cuda_temp_33 = &((values)[8]);
+    (*(csharp2cuda_temp_33) = b_slope);
+#line 1506 "WindowModule.cs"
+#line 1506 "WindowModule.cs"
+    float* csharp2cuda_temp_34 = &((values)[9]);
+    (*(csharp2cuda_temp_34) = __fsub_rn(a_mean, __fmul_rn(b_slope, b_mean)));
+#line 1507 "WindowModule.cs"
+#line 1507 "WindowModule.cs"
+    float* csharp2cuda_temp_35 = &((values)[10]);
+    (*(csharp2cuda_temp_35) = b_weighted_mean);
+#line 1508 "WindowModule.cs"
+#line 1508 "WindowModule.cs"
+    float* csharp2cuda_temp_36 = &((values)[11]);
+#line 1508 "WindowModule.cs"
+    float csharp2cuda_temp_37 = __fdiv_rn(b_numerator, a_sum);
+    (*(csharp2cuda_temp_36) = csharp2cuda_temp_37);
+#line 1509 "WindowModule.cs"
+    {
+#line 1509 "WindowModule.cs"
+        int index = 0;
+        while (true)
+        {
+            if (!(((index) < (12))))
+                break;
+#line 1510 "WindowModule.cs"
+#line 1510 "WindowModule.cs"
+            float csharp2cuda_temp_39 = (values)[index];
+            if ((!(isfinite(csharp2cuda_temp_39))))
+            {
+#line 1511 "WindowModule.cs"
+#line 1511 "WindowModule.cs"
+                float* csharp2cuda_temp_40 = &((values)[index]);
+                (*(csharp2cuda_temp_40) = mathblocks_quiet_nan());
+            }
+#line 1509 "WindowModule.cs"
+            int* csharp2cuda_temp_38 = &(index);
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_38));
+        }
+    }
 }
 
 #line 708 "WindowModule.cs"

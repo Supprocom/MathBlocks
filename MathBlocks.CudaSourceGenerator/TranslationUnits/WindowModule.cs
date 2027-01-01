@@ -1396,4 +1396,118 @@ internal static unsafe class WindowModule
             (int)Cuda.BlockDim.X,
             -1);
     }
+
+    // Declared below the unit's other members, as are the functions that use them, so that the lines of the generated source above keep their numbers.
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_quiet_nan() => throw new NotSupportedException();
+
+    // How many numbers mathblocks_window_pair_series keeps of one window of one series.
+    private const int WindowPairKeptCount = 2;
+
+    // What mathblocks_window_pair_values needs of one series in one window of count rows. Returns how many numbers that is, and writes
+    // them to kept if capacity, the room of kept in numbers, is at least that many. With less room nothing is written.
+    // Ask for the number first, with a capacity of 0, and give each window of each series that much memory: a later version may keep more
+    // numbers, and what they are is not part of the contract. A caller that pairs one series with many others calls this once a window.
+    [CudaDevice]
+    private static int mathblocks_window_pair_series(
+        [CudaReadOnly] float* values,
+        int count,
+        float* kept,
+        int capacity)
+    {
+        if (capacity >= WindowPairKeptCount)
+        {
+            kept[0] = mathblocks_compensated_sum(values, count);
+            kept[1] = mathblocks_statistics_population_variance(values, count);
+        }
+        return WindowPairKeptCount;
+    }
+
+    // The twelve two-series statistics of one window of count rows, in two passes over the rows. Each is the value, bit for bit, that
+    // mathblocks_window_value gives for its source on the same window, and NaN where mathblocks_window_value gives no valid result.
+    // a_kept and b_kept are the numbers that mathblocks_window_pair_series wrote for the window of each series, and capacity is the room,
+    // in numbers, that both were filled with. If that room is less than mathblocks_window_pair_series needs, or count is below 1, all
+    // twelve are NaN and neither a_kept nor b_kept is read. A capacity larger than the room they were filled with cannot be noticed here.
+    // values receives twelve numbers, in this order:
+    //    0  statistics.pearson-correlation(a, b)
+    //    1  statistics.linear-r-squared(a, b)
+    //    2  statistics.population-covariance(a, b)
+    //    3  statistics.sample-covariance(a, b)
+    //    4  statistics.linear-slope(a, b)
+    //    5  statistics.linear-intercept(a, b)
+    //    6  statistics.weighted-mean(a, b), with b the weights
+    //    7  statistics.weighted-population-variance(a, b), with b the weights
+    //    8  statistics.linear-slope(b, a)
+    //    9  statistics.linear-intercept(b, a)
+    //   10  statistics.weighted-mean(b, a), with a the weights
+    //   11  statistics.weighted-population-variance(b, a), with a the weights
+    [CudaDevice]
+    private static void mathblocks_window_pair_values(
+        [CudaReadOnly] float* a,
+        [CudaReadOnly] float* b,
+        int count,
+        [CudaReadOnly] float* a_kept,
+        [CudaReadOnly] float* b_kept,
+        int capacity,
+        float* values)
+    {
+        if (capacity < WindowPairKeptCount || count < 1)
+        {
+            for (int index = 0; index < 12; index++)
+                values[index] = mathblocks_quiet_nan();
+            return;
+        }
+        float a_sum = a_kept[0];
+        float a_variance = a_kept[1];
+        float b_sum = b_kept[0];
+        float b_variance = b_kept[1];
+        float a_mean = a_sum / count;
+        float b_mean = b_sum / count;
+        // The first pass: the centred products of the covariance, and the compensated sum of the products, which both weighted means divide.
+        float centred = 0.0f;
+        float sum = 0.0f;
+        float correction = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            centred += (a[index] - a_mean) * (b[index] - b_mean);
+            float product = a[index] * b[index];
+            float next = sum + product;
+            correction += MathF.Abs(sum) >= MathF.Abs(product)
+                ? sum - next + product
+                : product - next + sum;
+            sum = next;
+        }
+        float covariance = centred / count;
+        float product_sum = sum + correction;
+        float a_weighted_mean = product_sum / b_sum;
+        float b_weighted_mean = product_sum / a_sum;
+        // The second pass: each weighted variance needs its weighted mean.
+        float a_numerator = 0.0f;
+        float b_numerator = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float a_difference = a[index] - a_weighted_mean;
+            float b_difference = b[index] - b_weighted_mean;
+            a_numerator += b[index] * a_difference * a_difference;
+            b_numerator += a[index] * b_difference * b_difference;
+        }
+        float correlation = mathblocks_statistics_correlation_value(covariance, a_variance, b_variance);
+        float a_slope = mathblocks_statistics_quotient_by_variance(covariance, a_variance);
+        float b_slope = mathblocks_statistics_quotient_by_variance(covariance, b_variance);
+        values[0] = correlation;
+        values[1] = correlation * correlation;
+        values[2] = covariance;
+        values[3] = covariance * count / (count - 1.0f);
+        values[4] = a_slope;
+        values[5] = b_mean - a_slope * a_mean;
+        values[6] = a_weighted_mean;
+        values[7] = a_numerator / b_sum;
+        values[8] = b_slope;
+        values[9] = a_mean - b_slope * b_mean;
+        values[10] = b_weighted_mean;
+        values[11] = b_numerator / a_sum;
+        for (int index = 0; index < 12; index++)
+            if (!float.IsFinite(values[index]))
+                values[index] = mathblocks_quiet_nan();
+    }
 }
