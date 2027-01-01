@@ -253,176 +253,33 @@ public static partial class MathBlockOpenMath
         if (!value.IsValid)
             throw new InvalidOperationException("An OpenMath constant must be valid.");
 
-        switch (value.Type.Kind)
-        {
-            case MathBlockValueKind.Scalar:
-                WriteDouble(writer, value.AsScalar());
-                break;
-            case MathBlockValueKind.Boolean:
-                WriteBoolean(writer, profile, value.AsBoolean());
-                break;
-            case MathBlockValueKind.Complex:
-                WriteComplex(writer, profile, value.AsComplex());
-                break;
-            case MathBlockValueKind.Vector:
-                WriteVector(writer, profile, value.AsVector());
-                break;
-            case MathBlockValueKind.Matrix:
-                WriteMatrix(writer, profile, value.AsMatrix());
-                break;
-            case MathBlockValueKind.ComplexVector:
-                WriteComplexVector(writer, profile, value.AsComplexVector());
-                break;
-            case MathBlockValueKind.ComplexMatrix:
-                WriteComplexMatrix(writer, profile, value.AsComplexMatrix());
-                break;
-            case MathBlockValueKind.PointSet:
-                WritePointSet(writer, profile, value.AsPointSet());
-                break;
-            case MathBlockValueKind.Graph:
-                WriteGraph(writer, profile, value.AsGraph());
-                break;
-            case MathBlockValueKind.RunSet:
-                WriteRunSet(writer, profile, value.AsRunSet());
-                break;
-            case MathBlockValueKind.BooleanVector:
-                WriteBooleanVector(writer, profile, value.AsBooleanVector());
-                break;
-            default:
-                throw new InvalidOperationException("The constant value kind is not supported.");
-        }
+        var sink = new ProfileValueSink(writer, profile);
+        if (!MathBlockValueWriter.TryWrite(ref sink, value))
+            throw new InvalidOperationException("The constant value kind is not supported.");
     }
 
-    private static void WriteVector(
+    // A matrix of the profile has its shape in its type, so its values hold none.
+    private readonly struct ProfileValueSink(
         XmlWriter writer,
-        MathBlockOpenMathProfileDescriptor profile,
-        Supprocom.MathBlocks.MathBlockVector values)
+        MathBlockOpenMathProfileDescriptor profile) : IMathBlockValueSink
     {
-        WriteApplicationStart(writer);
-        WriteSymbol(writer, profile.ValueDictionary, "vector");
-        for (var index = 0; index < values.Count; index++)
-            WriteDouble(writer, values[index]);
-        writer.WriteEndElement();
-    }
-
-    private static void WriteMatrix(
-        XmlWriter writer,
-        MathBlockOpenMathProfileDescriptor profile,
-        MathBlockMatrix value)
-    {
-        WriteApplicationStart(writer);
-        WriteSymbol(writer, profile.ValueDictionary, "matrix");
-        for (var row = 0; row < value.Rows; row++)
-            for (var column = 0; column < value.Columns; column++)
-                WriteDouble(writer, value[row, column]);
-        writer.WriteEndElement();
-    }
-
-    private static void WriteComplex(
-        XmlWriter writer,
-        MathBlockOpenMathProfileDescriptor profile,
-        MathBlockComplexValue value)
-    {
-        WriteApplicationStart(writer);
-        WriteSymbol(writer, profile.ValueDictionary, "complex");
-        WriteDouble(writer, value.Real);
-        WriteDouble(writer, value.Imaginary);
-        writer.WriteEndElement();
-    }
-
-    private static void WriteComplexVector(
-        XmlWriter writer,
-        MathBlockOpenMathProfileDescriptor profile,
-        Supprocom.MathBlocks.MathBlockComplexVector values)
-    {
-        WriteApplicationStart(writer);
-        WriteSymbol(writer, profile.ValueDictionary, "complex-vector");
-        for (var index = 0; index < values.Count; index++)
-            WriteComplex(writer, profile, values[index]);
-        writer.WriteEndElement();
-    }
-
-    private static void WriteComplexMatrix(
-        XmlWriter writer,
-        MathBlockOpenMathProfileDescriptor profile,
-        MathBlockComplexMatrix value)
-    {
-        WriteApplicationStart(writer);
-        WriteSymbol(writer, profile.ValueDictionary, "complex-matrix");
-        for (var row = 0; row < value.Rows; row++)
-            for (var column = 0; column < value.Columns; column++)
-                WriteComplex(writer, profile, value[row, column]);
-        writer.WriteEndElement();
-    }
-
-    private static void WritePointSet(
-        XmlWriter writer,
-        MathBlockOpenMathProfileDescriptor profile,
-        Supprocom.MathBlocks.MathBlockPointSet values)
-    {
-        WriteApplicationStart(writer);
-        WriteSymbol(writer, profile.ValueDictionary, "point-set");
-        for (var index = 0; index < values.Count; index++)
+        public void Start(string symbol)
         {
             WriteApplicationStart(writer);
-            WriteSymbol(writer, profile.ValueDictionary, "point");
-            WriteDouble(writer, values[index].X);
-            WriteDouble(writer, values[index].Y);
-            writer.WriteEndElement();
+            WriteSymbol(writer, profile.ValueDictionary, symbol);
         }
-        writer.WriteEndElement();
-    }
 
-    private static void WriteGraph(
-        XmlWriter writer,
-        MathBlockOpenMathProfileDescriptor profile,
-        MathBlockGraph value)
-    {
-        WriteApplicationStart(writer);
-        WriteSymbol(writer, profile.ValueDictionary, "graph");
-        WriteInteger(writer, value.VertexCount);
-        for (var index = 0; index < value.Count; index++)
+        public void End() => writer.WriteEndElement();
+
+        public void Float(float value) => WriteDouble(writer, value);
+
+        public void Integer(int value) => WriteInteger(writer, value);
+
+        public void Boolean(bool value) => WriteBoolean(writer, profile, value);
+
+        public void Shape(int rows, int columns)
         {
-            var edge = value[index];
-            WriteApplicationStart(writer);
-            WriteSymbol(writer, profile.ValueDictionary, "edge");
-            WriteInteger(writer, edge.From);
-            WriteInteger(writer, edge.To);
-            WriteDouble(writer, edge.Weight);
-            writer.WriteEndElement();
         }
-        writer.WriteEndElement();
-    }
-
-    private static void WriteRunSet(
-        XmlWriter writer,
-        MathBlockOpenMathProfileDescriptor profile,
-        Supprocom.MathBlocks.MathBlockRunSet values)
-    {
-        WriteApplicationStart(writer);
-        WriteSymbol(writer, profile.ValueDictionary, "run-set");
-        for (var index = 0; index < values.Count; index++)
-        {
-            WriteApplicationStart(writer);
-            WriteSymbol(writer, profile.ValueDictionary, "run");
-            WriteInteger(writer, values[index].Start);
-            WriteInteger(writer, values[index].Length);
-            WriteDouble(writer, values[index].Value);
-            writer.WriteEndElement();
-        }
-        writer.WriteEndElement();
-    }
-
-    private static void WriteBooleanVector(
-        XmlWriter writer,
-        MathBlockOpenMathProfileDescriptor profile,
-        Supprocom.MathBlocks.MathBlockBooleanVector values)
-    {
-        WriteApplicationStart(writer);
-        WriteSymbol(writer, profile.ValueDictionary, "boolean-vector");
-        for (var index = 0; index < values.Count; index++)
-            WriteBoolean(writer, profile, values[index]);
-        writer.WriteEndElement();
     }
 
     private static void WriteDouble(XmlWriter writer, float value)
