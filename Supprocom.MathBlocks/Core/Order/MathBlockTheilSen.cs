@@ -3,7 +3,13 @@ namespace Supprocom.MathBlocks;
 // The Theil-Sen slope of trailing windows, the one route of CoreCLR and the device (window.statistics.theil-sen-slope and its
 // masked forms): the median of the pair slopes (y[j] - y[i]) / (x[j] - x[i]) with x[j] != x[i] over pairs at eight fixed
 // distances across the window (all distances for widths up to nine, so those widths are exact). Zeros are held as +0, so the
-// median depends only on the numeric values and runs in linear expected time with a guaranteed O(m log m) heapsort fallback.
+// median depends only on the numeric values.
+// A window that moves by one row gains one pair and loses one at each distance, so the slopes are not collected again: a
+// thread keeps a sorted bracket of the distinct slopes around the median, with their copies and the number of slopes below
+// it. Where the median leaves the bracket, one pass over the window's pairs collects the bracket again around a new pivot.
+// The state is held by the caller: FloatState floats (the distinct slopes with low < slope < high, ascending, then low and
+// high: slopes <= low are below the bracket, slopes >= high above it) and IntState ints (the copies of each held slope, the
+// counts named below and the distances).
 // Plain static methods over pointers, one source for CoreCLR and the device.
 internal static unsafe class MathBlockTheilSen
 {
@@ -14,75 +20,376 @@ internal static unsafe class MathBlockTheilSen
     // Why: up to width 9 there are at most 8 lags (at most 36 pairs), so all pairs are evaluated exactly without sampling.
     private const int ExactWidthLimit = 9;
 
-    // Scratch floats one thread needs for one window of the given width. Widths up to nine use all pairs; wider windows
-    // sample eight lags totaling under 4.8 * width pairs, bounded by 5 * width.
-    internal static long ScratchValues(long width)
-    {
-        // UGG override: UGG7001
-        // Why: a window of width 1 or less has no pairs of distinct observations, so zero slope scratch elements are needed.
-        if (width <= 1L)
-            return 0L;
-        if (width <= ExactWidthLimit)
-            return width * (width - 1L) / 2L;
-        return 5L * width;
-    }
+    // The distinct slopes a bracket holds: 32 on each side of a pivot after a pass over the window. A move of one row changes
+    // at most 16 slopes, so the median stays inside for many rows, and the state stays small enough for a thread's stack.
+    // UGG override: UGG7001
+    // Why: the bracket's size only sets how often a pass collects it again, so it changes speed and no result bit.
+    private const int Capacity = 64;
 
-    // Evaluates the window ending at end with width values from x and y, writing slopes into scratch (capacity at least
-    // ScratchValues(width)) and the median into *value. Returns false when width < 2, any window value is non-finite, any
-    // difference, rise or slope is non-finite, all sampled pairs have equal x, or the median is non-finite.
-    public static bool Row(float* x, float* y, int end, int width, float* scratch, float* value)
+    // The floats and the ints of one thread's state.
+    internal const int FloatState = Capacity + 2;
+    internal const int IntState = Capacity + 6 + DistanceCount;
+
+    // Places in the float state after the held slopes.
+    private const int Low = Capacity;
+    private const int High = Capacity + 1;
+
+    // Places in the int state after the copies: the slopes <= low, the held slopes, the sum of their copies, all slopes of the
+    // window, its rows with a value that is not finite, its pairs without a finite difference or slope, and the distances.
+    private const int Below = Capacity;
+    private const int Held = Capacity + 1;
+    private const int Inside = Capacity + 2;
+    private const int Slopes = Capacity + 3;
+    private const int BadRows = Capacity + 4;
+    private const int BadSlopes = Capacity + 5;
+    private const int Lags = Capacity + 6;
+
+    // The kinds of a pair.
+    private const int Counted = 0;
+    private const int NotCounted = 1;
+    private const int Bad = 2;
+
+    // The ordinal of the largest finite float.
+    private const int LargestOrdinal = 0x7f7fffff;
+
+    // Sets the state to the window of width >= 2 values ending at end.
+    internal static void Begin(float* x, float* y, int end, int width, float* held, int* tally)
     {
-        // UGG override: UGG7001
-        // Why: a slope requires at least two points to form a pair (y[j] - y[i]) / (x[j] - x[i]).
-        if (width < 2)
-            return false;
-        int first = end - width + 1;
-        for (int row = first; row <= end; row++)
+        int distances = LagCount(width);
+        int previous = 0;
+        for (int index = 0; index < distances; index++)
         {
-            if (!float.IsFinite(x[row]) || !float.IsFinite(y[row]))
-                return false;
+            previous = NextLag(width, index, previous);
+            tally[Lags + index] = previous;
         }
 
-        int slopeCount = CollectSlopes(x, y, first, width, scratch);
-        if (slopeCount <= 0)
+        tally[Below] = 0;
+        tally[Held] = 0;
+        tally[Inside] = 0;
+        tally[Slopes] = 0;
+        tally[BadRows] = 0;
+        tally[BadSlopes] = 0;
+        held[Low] = float.NegativeInfinity;
+        held[High] = float.PositiveInfinity;
+        int first = end - width + 1;
+        for (int row = first; row <= end; row++)
+            tally[BadRows] += BadRow(x, y, row);
+        for (int index = 0; index < distances; index++)
+        {
+            int lag = tally[Lags + index];
+            for (int right = first + lag; right <= end; right++)
+                Change(x, y, right - lag, right, true, held, tally);
+        }
+    }
+
+    // Moves the state from the window ending at end - 1 to the window ending at end.
+    internal static void Advance(float* x, float* y, int end, int width, float* held, int* tally)
+    {
+        int gone = end - width;
+        tally[BadRows] += BadRow(x, y, end) - BadRow(x, y, gone);
+        int distances = LagCount(width);
+        for (int index = 0; index < distances; index++)
+        {
+            int lag = tally[Lags + index];
+            Change(x, y, gone, gone + lag, false, held, tally);
+            Change(x, y, end - lag, end, true, held, tally);
+        }
+    }
+
+    // The median of the slopes of the window ending at end, whose state this is, into *value. Returns false when any window
+    // value is non-finite, any difference or slope is non-finite, all sampled pairs have equal x, or the median is non-finite.
+    internal static bool Value(float* x, float* y, int end, int width, float* held, int* tally, float* value)
+    {
+        int slopes = tally[Slopes];
+        if (tally[BadRows] != 0 || tally[BadSlopes] != 0 || slopes <= 0)
             return false;
-        float median = Median(scratch, slopeCount);
+        // The two middle places among the held slopes.
+        int lower = ((slopes - 1) >> 1) - tally[Below];
+        int upper = (slopes >> 1) - tally[Below];
+        if (lower < 0 || upper >= tally[Inside])
+        {
+            Recentre(x, y, end, width, held, tally);
+            lower = ((slopes - 1) >> 1) - tally[Below];
+            upper = (slopes >> 1) - tally[Below];
+        }
+
+        int at = 0;
+        int passed = tally[0];
+        while (passed <= lower)
+        {
+            at++;
+            passed += tally[at];
+        }
+
+        float median = held[at];
+        while (passed <= upper)
+        {
+            at++;
+            passed += tally[at];
+        }
+
+        if ((slopes & 1) == 0)
+            median = MathBlockPseudomedian.Middle(median, held[at]);
         if (!float.IsFinite(median))
             return false;
         *value = median;
         return true;
     }
 
-    private static int CollectSlopes(float* x, float* y, int first, int width, float* slopes)
+    private static int LagCount(int width) => width <= ExactWidthLimit ? width - 1 : DistanceCount;
+
+    private static int BadRow(float* x, float* y, int row) => float.IsFinite(x[row]) && float.IsFinite(y[row]) ? 0 : 1;
+
+    // The kind of a pair and, where it is counted, its slope: the same for a pair that enters and one that leaves.
+    private static int Classify(float* x, float* y, int left, int right, float* slope)
     {
-        int slopeCount = 0;
-        int lags = width <= ExactWidthLimit ? width - 1 : DistanceCount;
-        int previous = 0;
-        for (int index = 0; index < lags; index++)
+        float difference = x[right] - x[left];
+        if (!float.IsFinite(difference))
+            return Bad;
+        if (difference == 0.0f)
+            return NotCounted;
+        float rise = y[right] - y[left];
+        float quotient = rise / difference;
+        if (!float.IsFinite(quotient))
+            return Bad;
+        *slope = quotient + 0.0f;
+        return Counted;
+    }
+
+    // Takes one pair into the window's state, or out of it.
+    private static void Change(float* x, float* y, int left, int right, bool enters, float* held, int* tally)
+    {
+        float slope = 0.0f;
+        int kind = Classify(x, y, left, right, &slope);
+        if (kind == Bad)
         {
-            int lag = NextLag(width, index, previous);
-            previous = lag;
-            int limit = width - lag;
-            for (int offset = 0; offset < limit; offset++)
+            tally[BadSlopes] += enters ? 1 : -1;
+        }
+        else if (kind == Counted)
+        {
+            if (enters)
             {
-                int left = first + offset;
-                int right = left + lag;
-                float difference = x[right] - x[left];
-                if (!float.IsFinite(difference))
-                    return -1;
-                if (difference != 0.0f)
-                {
-                    float rise = y[right] - y[left];
-                    float slope = rise / difference;
-                    if (!float.IsFinite(slope))
-                        return -1;
-                    slopes[slopeCount++] = slope + 0.0f;
-                }
+                tally[Slopes]++;
+                Enter(slope, false, 0.0f, held, tally);
+            }
+            else
+            {
+                tally[Slopes]--;
+                Leave(slope, held, tally);
             }
         }
-
-        return slopeCount;
     }
+
+    // Takes a slope into the bracket. A full bracket first drops the end farther from the median; while a pass collects the
+    // bracket around pivot, each side of the pivot (the pivot itself with the lower) keeps its nearest Capacity / 2 slopes.
+    private static void Enter(float slope, bool collecting, float pivot, float* held, int* tally)
+    {
+        while (true)
+        {
+            if (slope <= held[Low])
+            {
+                tally[Below]++;
+                return;
+            }
+
+            if (slope >= held[High])
+                return;
+            int count = tally[Held];
+            int at = Find(slope, held, count);
+            if (at < count && held[at] == slope)
+            {
+                tally[at]++;
+                tally[Inside]++;
+                return;
+            }
+
+            bool full;
+            bool top;
+            if (collecting)
+            {
+                int notAbove = Find(pivot, held, count);
+                if (notAbove < count && held[notAbove] == pivot)
+                    notAbove++;
+                top = slope > pivot;
+                full = (top ? count - notAbove : notAbove) == Capacity / 2;
+            }
+            else
+            {
+                full = count == Capacity;
+                top = 2 * (((tally[Slopes] - 1) >> 1) - tally[Below]) < tally[Inside];
+            }
+
+            if (!full)
+            {
+                for (int index = count; index > at; index--)
+                {
+                    held[index] = held[index - 1];
+                    tally[index] = tally[index - 1];
+                }
+
+                held[at] = slope;
+                tally[at] = 1;
+                tally[Held] = count + 1;
+                tally[Inside]++;
+                return;
+            }
+
+            // The dropped value becomes the end of the bracket, and the slope is classified again.
+            if (top)
+            {
+                held[High] = held[count - 1];
+                tally[Inside] -= tally[count - 1];
+                tally[Held] = count - 1;
+            }
+            else
+            {
+                held[Low] = held[0];
+                tally[Below] += tally[0];
+                tally[Inside] -= tally[0];
+                Remove(0, held, tally);
+            }
+        }
+    }
+
+    private static void Leave(float slope, float* held, int* tally)
+    {
+        if (slope <= held[Low])
+        {
+            tally[Below]--;
+            return;
+        }
+
+        if (slope >= held[High])
+            return;
+        int at = Find(slope, held, tally[Held]);
+        tally[at]--;
+        tally[Inside]--;
+        if (tally[at] == 0)
+            Remove(at, held, tally);
+    }
+
+    // The first of count held slopes that is not below value.
+    private static int Find(float value, float* held, int count)
+    {
+        int first = 0;
+        int last = count;
+        while (first < last)
+        {
+            int middle = (first + last) >> 1;
+            if (held[middle] < value)
+                first = middle + 1;
+            else
+                last = middle;
+        }
+
+        return first;
+    }
+
+    private static void Remove(int at, float* held, int* tally)
+    {
+        int count = tally[Held] - 1;
+        for (int index = at; index < count; index++)
+        {
+            held[index] = held[index + 1];
+            tally[index] = tally[index + 1];
+        }
+
+        tally[Held] = count;
+    }
+
+    // Collects the bracket again with the median inside, in one pass over the window's pairs. Up to Capacity / 4 places
+    // beyond the bracket, the pivot is its end on that side: the pass takes Capacity / 2 distinct slopes past it. Farther out,
+    // the pivot is found by bisection first, within Capacity / 4 places of the median.
+    private static void Recentre(float* x, float* y, int end, int width, float* held, int* tally)
+    {
+        int target = (tally[Slopes] - 1) >> 1;
+        int lower = target - tally[Below];
+        int upper = (tally[Slopes] >> 1) - tally[Below];
+        // Above the bracket when the lower place is not below it.
+        bool above = lower >= 0;
+        int missing = above ? upper - tally[Inside] + 1 : -lower;
+        float pivot = above ? held[High] : held[Low];
+        if (missing > Capacity / 4)
+        {
+            int count = tally[Held];
+            int low = above && count > 0 ? Ordinal(held[count - 1]) : -LargestOrdinal;
+            int high = !above && count > 0 ? Ordinal(held[0]) : LargestOrdinal;
+            pivot = Bisect(x, y, end, width, tally, low, high, target);
+        }
+
+        tally[Below] = 0;
+        tally[Held] = 0;
+        tally[Inside] = 0;
+        held[Low] = float.NegativeInfinity;
+        held[High] = float.PositiveInfinity;
+        int first = end - width + 1;
+        int distances = LagCount(width);
+        for (int index = 0; index < distances; index++)
+        {
+            int lag = tally[Lags + index];
+            for (int right = first + lag; right <= end; right++)
+            {
+                float slope = 0.0f;
+                if (Classify(x, y, right - lag, right, &slope) == Counted)
+                    Enter(slope, true, pivot, held, tally);
+            }
+        }
+    }
+
+    // A value within Capacity / 4 places of the target-th slope, from 0, which lies between the floats of the ordinals low and
+    // high. Each step counts the slopes not above the middle float and moves one end to a slope, so there are at most 32.
+    private static float Bisect(float* x, float* y, int end, int width, int* tally, int low, int high, int target)
+    {
+        int first = end - width + 1;
+        int distances = LagCount(width);
+        while (low < high)
+        {
+            float trial = FromOrdinal(low + (int)(((long)high - low) >> 1));
+            int notAbove = 0;
+            float largest = float.NegativeInfinity;
+            float smallest = float.PositiveInfinity;
+            for (int index = 0; index < distances; index++)
+            {
+                int lag = tally[Lags + index];
+                for (int right = first + lag; right <= end; right++)
+                {
+                    float slope = 0.0f;
+                    if (Classify(x, y, right - lag, right, &slope) != Counted)
+                        continue;
+                    if (slope <= trial)
+                    {
+                        notAbove++;
+                        if (slope > largest)
+                            largest = slope;
+                    }
+                    else if (slope < smallest)
+                    {
+                        smallest = slope;
+                    }
+                }
+            }
+
+            int distance = notAbove - 1 - target;
+            if (distance >= -(Capacity / 4) && distance <= Capacity / 4)
+                return trial;
+            if (notAbove > target)
+                high = Ordinal(largest);
+            else
+                low = Ordinal(smallest);
+        }
+
+        return FromOrdinal(low);
+    }
+
+    // The floats in order as whole numbers, both zeros 0.
+    private static int Ordinal(float value)
+    {
+        int bits = System.BitConverter.SingleToInt32Bits(value);
+        return bits < 0 ? -(bits & int.MaxValue) : bits;
+    }
+
+    private static float FromOrdinal(int ordinal) =>
+        System.BitConverter.Int32BitsToSingle(ordinal < 0 ? int.MinValue | -ordinal : ordinal);
 
     // Eight lags spanning roughly 12% to 71% of width, alternating parity so half are odd and half are even at every
     // width >= 10, avoiding resonance on periodic series and bounding total pairs below 5 * width.
@@ -127,145 +434,5 @@ internal static unsafe class MathBlockTheilSen
         if (index == 6)
             return 627;
         return 731;
-    }
-
-    // Finds the median of count finite values normalized so every zero is +0.0f.
-    private static float Median(float* values, int count)
-    {
-        // UGG override: UGG7001
-        // Why: a single slope is already its own median.
-        if (count == 1)
-            return values[0];
-        int lowerIndex = (count - 1) >> 1;
-        int upperIndex = count >> 1;
-        Select(values, count, lowerIndex);
-        float lower = values[lowerIndex];
-        if (lowerIndex == upperIndex)
-            return lower;
-        float upper = values[upperIndex];
-        for (int index = upperIndex + 1; index < count; index++)
-        {
-            if (values[index] < upper)
-                upper = values[index];
-        }
-
-        float sum = lower + upper;
-        return float.IsFinite(sum) ? sum * 0.5f : (lower * 0.5f) + (upper * 0.5f);
-    }
-
-    // Places the target-th smallest element at values[target], with all elements before it <= values[target] and all after >= it.
-    // Uses 3-way partitioning so ties finish in one pass, and falls back to heapsort if the depth limit is exhausted.
-    private static void Select(float* values, int count, int target)
-    {
-        int left = 0;
-        int right = count - 1;
-        int depthLimit = 2 * Log2Floor(count);
-        while (left < right)
-        {
-            if (depthLimit == 0)
-            {
-                HeapSortRange(values, left, right - left + 1);
-                return;
-            }
-
-            depthLimit--;
-            float pivot = MedianOfThree(values[left], values[left + ((right - left) >> 1)], values[right]);
-            int less = left;
-            int scan = left;
-            int greater = right;
-            while (scan <= greater)
-            {
-                float current = values[scan];
-                if (current < pivot)
-                {
-                    values[scan] = values[less];
-                    values[less] = current;
-                    less++;
-                    scan++;
-                }
-                else if (current > pivot)
-                {
-                    values[scan] = values[greater];
-                    values[greater] = current;
-                    greater--;
-                }
-                else
-                {
-                    scan++;
-                }
-            }
-
-            if (target < less)
-                right = less - 1;
-            else if (target > greater)
-                left = greater + 1;
-            else
-                return;
-        }
-    }
-
-    private static float MedianOfThree(float a, float b, float c)
-    {
-        if (a < b)
-        {
-            if (b < c)
-                return b;
-            return a < c ? c : a;
-        }
-
-        if (a < c)
-            return a;
-        return b < c ? c : b;
-    }
-
-    private static int Log2Floor(int value)
-    {
-        int result = 0;
-        int current = value;
-        // UGG override: UGG7001
-        // Why: floor(log2(value)) halts once current reaches 1 (2^0).
-        while (current > 1)
-        {
-            // UGG override: UGG7001
-            // Why: halving by one bit per iteration computes floor(log2(value)).
-            current >>= 1;
-            result++;
-        }
-
-        return result;
-    }
-
-    private static void HeapSortRange(float* values, int offset, int length)
-    {
-        float* slice = values + offset;
-        for (int start = (length >> 1) - 1; start >= 0; start--)
-            SiftDown(slice, start, length);
-        for (int end = length - 1; end > 0; end--)
-        {
-            float largest = slice[0];
-            slice[0] = slice[end];
-            slice[end] = largest;
-            SiftDown(slice, 0, end);
-        }
-    }
-
-    private static void SiftDown(float* values, int root, int length)
-    {
-        int current = root;
-        while (true)
-        {
-            int child = (current << 1) + 1;
-            if (child >= length)
-                return;
-            int right = child + 1;
-            if (right < length && values[right] > values[child])
-                child = right;
-            if (values[current] >= values[child])
-                return;
-            float temp = values[current];
-            values[current] = values[child];
-            values[child] = temp;
-            current = child;
-        }
     }
 }

@@ -97,9 +97,9 @@ public sealed class MathBlockWindowMaskedPlanTests
         var scratch = Catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
         for (var source = 0; source < 59; source++)
         {
-            // The order-statistic sources and Spearman share a block's group of rows (MathBlockWindowOrderStatisticCudaTests,
-            // MathBlockWindowCudaPlanTests).
-            if (source == 2 || source == 21 || IsOrderStatistic(source))
+            // The order-statistic sources and Spearman share a block's group of rows, and distance correlation and the Theil-Sen
+            // slope give a thread a run of rows (MathBlockWindowOrderStatisticCudaTests, MathBlockWindowCudaPlanTests).
+            if (source == 2 || source == 21 || source == 22 || IsOrderStatistic(source))
                 continue;
             Assert.Equal(EarlierRowsPerThread(source, null), (long)rows.Invoke(null, [source, null])!);
             Assert.Equal(EarlierRowsPerThread(source, 13L), (long)rows.Invoke(null, [source, 13L])!);
@@ -164,8 +164,6 @@ public sealed class MathBlockWindowMaskedPlanTests
         // The pair counts of Kendall tau-b and the recurrence rate: a block's scan over 64-bit count changes, whatever the width.
         4 => 12,
         30 => 4,
-        // Theil-Sen keeps all pairs up to width 9 and samples eight lags (bounded by 5 * width) above that.
-        22 => width <= 1 ? 0 : width <= 9 ? width * (width - 1) / 2 : 5 * width,
         // The accurate forms' held suffix states: 2 ceil(sqrt(w)) of 11 words, or of 7 floats.
         53 or 54 => 22 * (long)Math.Ceiling(Math.Sqrt(width)),
         55 or 56 or 57 or 58 => 14 * (long)Math.Ceiling(Math.Sqrt(width)),

@@ -8,8 +8,8 @@ using Supprocom.CSharp2CUDA;
 // window kernel passes the grid-wide thread index and count, the device dispatch path the thread index in the
 // block. Most sources take the rows end = thread, thread + threads, ..., and row end >= width - 1 calls the
 // source's per-thread function on rows end - width + 1 .. end of each series. The order-statistic sources share a
-// block's rows (mathblocks_window_order_rows), and distance correlation and the window-accurate sources give each
-// thread one block of consecutive rows and slide their state through it.
+// block's rows (mathblocks_window_order_rows), and distance correlation, the Theil-Sen slope and the window-accurate
+// sources give each thread one block of consecutive rows and slide their state through it.
 // Warm-up rows and rows whose result is invalid hold the fill (form) or false (sibling).
 [TranspileToCUDA]
 internal static unsafe class WindowModule
@@ -203,8 +203,6 @@ internal static unsafe class WindowModule
                 return 12;
             case 30:
                 return 4;
-            case 22:
-                return Supprocom.MathBlocks.MathBlockTheilSen.ScratchValues(count);
             case 53:
             case 54:
                 return Supprocom.MathBlocks.MathBlockWindowAccurateSegment.ScratchValues(
@@ -282,6 +280,43 @@ internal static unsafe class WindowModule
             else
                 result[end] = row_valid ? value : fill;
             end++;
+        }
+    }
+
+    // The Theil-Sen rows first_row .. last_row - 1 of one thread: the first whole window is built from its pairs, and each
+    // later row slides it by one. A window of one value has no pair.
+    [CudaDevice]
+    private static void mathblocks_window_theil_sen_rows(
+        float* x,
+        float* y,
+        int width,
+        int first_row,
+        int last_row,
+        float fill,
+        bool sibling,
+        float* result,
+        CudaInt32* boolean_result)
+    {
+        float* held = stackalloc float[Supprocom.MathBlocks.MathBlockTheilSen.FloatState];
+        int* tally = stackalloc int[Supprocom.MathBlocks.MathBlockTheilSen.IntState];
+        bool begun = false;
+        for (int end = first_row; end < last_row; end++)
+        {
+            bool row_valid = false;
+            float value = 0.0f;
+            if (width >= 2 && end >= width - 1)
+            {
+                if (begun)
+                    Supprocom.MathBlocks.MathBlockTheilSen.Advance(x, y, end, width, held, tally);
+                else
+                    Supprocom.MathBlocks.MathBlockTheilSen.Begin(x, y, end, width, held, tally);
+                begun = true;
+                row_valid = Supprocom.MathBlocks.MathBlockTheilSen.Value(x, y, end, width, held, tally, &value);
+            }
+            if (sibling)
+                boolean_result[end] = row_valid;
+            else
+                result[end] = row_valid ? value : fill;
         }
     }
 
@@ -1298,13 +1333,6 @@ internal static unsafe class WindowModule
             case 17:
                 *value = mathblocks_root_mean_square(a, count);
                 break;
-            case 22:
-            {
-                if (count <= 1 || scratch == null)
-                    return false;
-                // MathBlockTheilSen.Row lives in the shared Core source without CSharp2CUDA attributes and only reads x and y.
-                return Supprocom.MathBlocks.MathBlockTheilSen.Row((float*)(ulong)a, (float*)(ulong)b, count - 1, count, scratch, value);
-            }
             case 23:
             case 24:
                 return mathblocks_statistics_weighted_value(a, b, count, count, source == 24, value);
@@ -2609,6 +2637,20 @@ internal static unsafe class WindowModule
                 result,
                 boolean_result,
                 output);
+            return;
+        }
+        if (!masked && source == 22)
+        {
+            // The Theil-Sen slope slides its bracket over consecutive rows: one block of rows per thread.
+            long share = ((long)count + threads - 1) / threads;
+            long begin = thread * share;
+            if (begin >= count)
+                return;
+            long stop = count - begin < share ? count : begin + share;
+            mathblocks_window_theil_sen_rows(
+                a, b, width, (int)begin, (int)stop, fill, sibling, result, boolean_result);
+            mathblocks_window_clear_owned(a, (int)begin, (int)stop, output);
+            mathblocks_window_clear_owned(b, (int)begin, (int)stop, output);
             return;
         }
         if (!masked && source == 2)

@@ -118,23 +118,21 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         // 59 window sources, each with a window and a window-valid form.
         Assert.Equal(118, widths.Count);
         var byValue = widths.GroupBy(limit => limit.Value!.Value).ToDictionary(group => group.Key, group => group.Count());
-        Assert.Equal(6, byValue.Count);
+        Assert.Equal(5, byValue.Count);
         // A value per thread and width: geometric mean, raw moment, power variation, the four entropies and Gini impurity.
         Assert.Equal(16, byValue[4_194_303]);
         // Distance correlation: two rows of means per thread.
         Assert.Equal(2, byValue[2_097_151]);
-        var widestTheilSen = WidestTheilSen(128);
-        Assert.Equal(2, byValue[widestTheilSen]);
         // Spearman: a thread's share of its block's shared bit rows.
         Assert.Equal(2, byValue[14_861_342]);
         // The order statistics: a thread's share of its block's sorted group.
         Assert.Equal(12, byValue[17_158_387]);
         // Forms with constant or sub-limit scratch (including window-accurate segments).
-        Assert.Equal(84, byValue[int.MaxValue]);
+        Assert.Equal(86, byValue[int.MaxValue]);
         Assert.All(widths, limit => Assert.Equal(limit.Maximum, limit.Value));
         Assert.All(widths.Where(limit => limit.Value != int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Derived, limit.Kind));
         Assert.All(widths.Where(limit => limit.Value == int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Fixed, limit.Kind));
-        Assert.Equal(widestTheilSen, Width(widths, "window.statistics.theil-sen-slope@2"));
+        Assert.Equal(int.MaxValue, Width(widths, "window.statistics.theil-sen-slope@2"));
         Assert.Equal(17_158_387, Width(widths, "window.statistics.pseudomedian@2"));
         Assert.Equal(17_158_387, Width(widths, "window.vector.rank@1"));
         Assert.Equal(2_097_151, Width(widths, "window.statistics.distance-correlation@1"));
@@ -194,16 +192,6 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Equal(["cuda.block-size"], derived.DrivenBy);
         Assert.Equal(256, wide.Single(limit => Named(limit, "cuda.block-size")).Value);
         Assert.Equal(256, wide.Single(limit => Named(limit, "cuda.device-module.dispatcher-block-size")).Value);
-        Assert.Equal(WidestTheilSen(256), Width(wide.Where(limit => Named(limit, "cuda.window.maximum-width")).ToList(), "window.statistics.theil-sen-slope@2"));
-    }
-
-    // The largest width the plan's own formula gives Theil-Sen (source 22) at a block size.
-    private static long WidestTheilSen(int blockSize)
-    {
-        var catalog = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
-        var maximum = catalog.GetMethod(
-            "MaximumWidth", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic, [typeof(int), typeof(int)])!;
-        return (long)maximum.Invoke(null, [22, blockSize])!;
     }
 
     /// <summary>Verifies the records resolve against the given CUDA and domain options.</summary>
