@@ -190,6 +190,17 @@ internal static unsafe class StatisticsModule
     }
 
     [CudaDevice]
+    private static float mathblocks_statistics_energy_squared(
+        [CudaReadOnly] float* left,
+        int left_count,
+        [CudaReadOnly] float* right,
+        int right_count,
+        float scale)
+    {
+        return Supprocom.MathBlocks.MathBlockSortedColumns.EnergySquared(left, left_count, right, right_count, scale);
+    }
+
+    [CudaDevice]
     private static float mathblocks_statistics_sorted_quantile(
         [CudaReadOnly] float* sorted,
         int count,
