@@ -110,9 +110,9 @@ internal static unsafe class MathBlockWindowAccurateSum
         if (chunk > tally[2])
             tally[2] = chunk;
         var wide = (ulong)significand << (shift & 31);
-        long signed = bits < 0 ? -sign : sign;
-        state[chunk] += signed * (long)(uint)wide;
-        state[chunk + 1] += signed * (long)(wide >> 32);
+        long direction = bits < 0 ? -sign : sign;
+        state[chunk] += direction * (long)(uint)wide;
+        state[chunk + 1] += direction * (long)(wide >> 32);
         if (!squares)
             return;
 
@@ -172,7 +172,7 @@ internal static unsafe class MathBlockWindowAccurateSum
         uint* squares = stackalloc uint[19];
         // UGG override: UGG7001
         // Why: S2 lies in chunks 2 low to 2 high + 3.
-        _ = Load(squareChunks, 2 * low, 2 * high + 3, squares);
+        Load(squareChunks, 2 * low, 2 * high + 3, squares);
 
         // N = w S2 - S1^2, never negative: the products of two parts, split into their halves.
         // UGG override: UGG7001
@@ -207,7 +207,7 @@ internal static unsafe class MathBlockWindowAccurateSum
             }
         }
 
-        _ = Load(chunks, first, last, numerator);
+        Load(chunks, first, last, numerator);
         // Statistics 4 and 5 are the standard deviations.
         return Round(numerator, first, last + 1, -298, divisors, false, statistic >= 4, half);
     }
