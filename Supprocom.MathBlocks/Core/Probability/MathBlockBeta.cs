@@ -10,6 +10,8 @@ internal static unsafe class MathBlockBeta
     // The value at a fixed cost. The method's own largest relative error, without the rounding of floats, is 4e-8 for
     // a, b >= 0.5 and 1.6e-5 over a and b from 1e-6 to 300; at the mean of shapes as far apart as 1 and 1e-6 it is 2e-4.
     // Where the result is 1 minus the other side's value, it has only the digits which that difference leaves.
+    // In floats the relative error is at most 1.4e-4 for shapes from 0.5 to 1,000,000, reached by results around 1e-33, and
+    // 2e-2 with a shape near 1e-6 next to the upper end of x.
     public static float Regularized(float x, float a, float b)
     {
         if (x == 0.0f)
