@@ -25,15 +25,19 @@ internal sealed unsafe class MathBlockWindowTheilSenSlopeKernel : MathBlockWindo
             return;
         }
 
-        var scratch = MathBlockWindowScratch.Pairs((int)MathBlockTheilSen.ScratchValues(width));
+        float* held = stackalloc float[MathBlockTheilSen.FloatState];
+        int* tally = stackalloc int[MathBlockTheilSen.IntState];
         fixed (float* x = first)
         fixed (float* y = second)
-        fixed (float* slopes = scratch)
         {
             for (var end = width - 1; end < count; end++)
             {
+                if (end == width - 1)
+                    MathBlockTheilSen.Begin(x, y, end, width, held, tally);
+                else
+                    MathBlockTheilSen.Advance(x, y, end, width, held, tally);
                 var result = 0.0f;
-                var computed = MathBlockTheilSen.Row(x, y, end, width, slopes, &result);
+                var computed = MathBlockTheilSen.Value(x, y, end, width, held, tally, &result);
                 MathBlockWindowSliceKernel.StoreRow(end, computed ? result : float.NaN, fill, values, valid);
             }
         }

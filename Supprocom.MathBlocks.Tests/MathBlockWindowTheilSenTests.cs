@@ -9,7 +9,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>
 /// window.statistics.theil-sen-slope samples pairs at eight fixed distances across each window (all pairs up to width nine).
 /// These tests verify exactness through width nine, overflow and non-finite handling, window independence, zero per-row
-/// allocation, scratch sizing, and largest error against the exact source.
+/// allocation, sliding over long series, and largest error against the exact source.
 /// </summary>
 public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
 {
@@ -119,9 +119,9 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>Checks non-finite values entering and leaving the core mark their windows invalid and match isolated windows once finite.</summary>
+    /// <summary>Checks non-finite values entering and leaving the window mark their windows invalid and match isolated windows once finite.</summary>
     [Fact]
-    public unsafe void NonFiniteValuesEnterAndLeaveTheWindow()
+    public void NonFiniteValuesEnterAndLeaveTheWindow()
     {
         const int Width = 12;
         var (x, y) = Data(0, 200, 7);
@@ -129,53 +129,161 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
         y[80] = float.PositiveInfinity;
         x[120] = float.NegativeInfinity;
         y[121] = float.NaN;
-        var (method, scratchValues) = Core();
-        var scratch = new float[scratchValues(Width)];
-        var value = new float[1];
-        var isolatedValue = new float[1];
-        fixed (float* first = x)
-        fixed (float* second = y)
-        fixed (float* buffer = scratch)
-        fixed (float* result = value)
-        fixed (float* isolated = isolatedValue)
+        var slid = Rows(x, y, Width);
+        for (var end = Width - 1; end < x.Length; end++)
         {
-            for (var end = Width - 1; end < x.Length; end++)
+            var finite = true;
+            for (var index = end - Width + 1; index <= end; index++)
+                finite &= float.IsFinite(x[index]) && float.IsFinite(y[index]);
+            Assert.Equal(finite, slid.Valid[end]);
+            if (finite)
             {
-                var computed = (bool)method.Invoke(
-                    null, [(IntPtr)first, (IntPtr)second, end, Width, (IntPtr)buffer, (IntPtr)result])!;
-                var finite = true;
-                for (var index = end - Width + 1; index <= end; index++)
-                    finite &= float.IsFinite(x[index]) && float.IsFinite(y[index]);
-                Assert.Equal(finite, computed);
-                if (finite)
-                {
-                    var aloneX = x.AsSpan(end - Width + 1, Width).ToArray();
-                    var aloneY = y.AsSpan(end - Width + 1, Width).ToArray();
-                    fixed (float* ax = aloneX)
-                    fixed (float* ay = aloneY)
-                    {
-                        var aloneComputed = (bool)method.Invoke(
-                            null, [(IntPtr)ax, (IntPtr)ay, Width - 1, Width, (IntPtr)buffer, (IntPtr)isolated])!;
-                        Assert.True(aloneComputed);
-                        Assert.Equal(BitConverter.SingleToInt32Bits(isolatedValue[0]), BitConverter.SingleToInt32Bits(value[0]));
-                    }
-                }
+                var alone = Rows(x.AsSpan(end - Width + 1, Width).ToArray(), y.AsSpan(end - Width + 1, Width).ToArray(), Width);
+                Assert.True(alone.Valid[Width - 1]);
+                Assert.Equal(BitConverter.SingleToInt32Bits(alone.Values[Width - 1]), BitConverter.SingleToInt32Bits(slid.Values[end]));
             }
         }
     }
 
-    /// <summary>Verifies the scratch formula is exact up to width nine and linear (5 * width) above it.</summary>
-    [Fact]
-    public void ScratchValuesMatchTheExpectedFormula()
+    /// <summary>
+    /// Checks every row of long series against the median of the window's sampled slopes, collected and sorted: the rows slide one
+    /// state, whose bracket the median leaves on the series that move it fast.
+    /// </summary>
+    [Theory]
+    [InlineData("noise")]
+    [InlineData("steep")]
+    [InlineData("turn")]
+    [InlineData("levels")]
+    [InlineData("constant")]
+    [InlineData("repeated")]
+    [InlineData("jump")]
+    [InlineData("subnormal")]
+    [InlineData("sawtooth")]
+    [InlineData("exponential")]
+    [InlineData("nonfinite")]
+    public void EveryRowOfALongSeriesIsTheMedianOfItsSampledSlopes(string kind)
     {
-        var (_, scratchValues) = Core();
-        Assert.Equal(0L, scratchValues(1));
-        for (var width = 2; width <= 9; width++)
-            Assert.Equal((long)width * (width - 1) / 2, scratchValues(width));
-        for (var width = 10; width <= 500; width++)
-            Assert.Equal(5L * width, scratchValues(width));
-        Assert.Equal(1_000_000L, scratchValues(200_000));
-        Assert.Equal(4_194_300L, scratchValues(838_860));
+        const int Count = 5_000;
+        var (x, y) = LongData(kind, Count);
+        foreach (var width in new[] { 2, 3, 9, 10, 12, 13, 89, 256 })
+        {
+            var slid = Rows(x, y, width);
+            var distances = Distances(width);
+            var slopes = new List<float>();
+            for (var end = width - 1; end < Count; end++)
+            {
+                var (valid, value) = SampledMedian(x, y, end, width, distances, slopes);
+                Assert.True(
+                    valid == slid.Valid[end] && BitConverter.SingleToInt32Bits(valid ? value : Sentinel) == BitConverter.SingleToInt32Bits(slid.Values[end]),
+                    string.Create(CultureInfo.InvariantCulture, $"{kind} w={width} row {end}: {slid.Values[end]:G9} {slid.Valid[end]}, expected {value:G9} {valid}."));
+            }
+        }
+    }
+
+    // The rows of the window form through its CoreCLR kernel, which takes values that are not finite.
+    private static (float[] Values, bool[] Valid) Rows(float[] x, float[] y, int width)
+    {
+        var type = typeof(MathBlockOperation).Assembly.GetType("Supprocom.MathBlocks.MathBlockWindowTheilSenSlopeKernel", throwOnError: true)!;
+        var kernel = Activator.CreateInstance(type, nonPublic: true)!;
+        var run = type.GetMethod("Run", BindingFlags.Instance | BindingFlags.NonPublic)!.CreateDelegate<Kernel>(kernel);
+        var values = new float[x.Length];
+        var valid = new bool[x.Length];
+        run(null, [MathBlockValue.Vector(x), MathBlockValue.Vector(y)], x.Length, width, Sentinel, values, valid);
+        return (values, valid);
+    }
+
+    private delegate void Kernel(
+        object? prepared, IReadOnlyList<MathBlockValue> inputs, int count, int width, float fill, Span<float> values, Span<bool> valid);
+
+    // All distances up to width nine, and above it the eight of the core.
+    private static int[] Distances(int width)
+    {
+        if (width <= 9)
+            return [.. Enumerable.Range(1, width - 1)];
+        var numerators = new[] { 125, 207, 295, 373, 449, 536, 627, 731 };
+        var distances = new int[numerators.Length];
+        var previous = 0;
+        for (var index = 0; index < numerators.Length; index++)
+        {
+            var lag = Math.Max((int)((((long)width * numerators[index]) + 512L) >> 10), previous + 1);
+            if ((lag & 1) != (index & 1) && lag + 1 < width - (numerators.Length - 1 - index))
+                lag++;
+            distances[index] = previous = lag;
+        }
+
+        return distances;
+    }
+
+    private static (bool Valid, float Value) SampledMedian(float[] x, float[] y, int end, int width, int[] distances, List<float> slopes)
+    {
+        var first = end - width + 1;
+        for (var row = first; row <= end; row++)
+        {
+            if (!float.IsFinite(x[row]) || !float.IsFinite(y[row]))
+                return (false, 0f);
+        }
+
+        slopes.Clear();
+        foreach (var lag in distances)
+        {
+            for (var right = first + lag; right <= end; right++)
+            {
+                var difference = x[right] - x[right - lag];
+                if (!float.IsFinite(difference))
+                    return (false, 0f);
+                if (difference == 0f)
+                    continue;
+                var slope = (y[right] - y[right - lag]) / difference;
+                if (!float.IsFinite(slope))
+                    return (false, 0f);
+                slopes.Add(slope + 0f);
+            }
+        }
+
+        if (slopes.Count == 0)
+            return (false, 0f);
+        slopes.Sort();
+        var lower = slopes[(slopes.Count - 1) / 2];
+        var upper = slopes[slopes.Count / 2];
+        var sum = lower + upper;
+        var median = (slopes.Count & 1) != 0 ? lower : float.IsFinite(sum) ? sum * 0.5f : (lower * 0.5f) + (upper * 0.5f);
+        return (float.IsFinite(median), median);
+    }
+
+    private static (float[] X, float[] Y) LongData(string kind, int count)
+    {
+        var random = new Random(61);
+        var x = new float[count];
+        var y = new float[count];
+        for (var row = 0; row < count; row++)
+        {
+            var noise = random.NextSingle() - 0.5f;
+            x[row] = row;
+            y[row] = kind switch
+            {
+                "steep" => (1_000f * row) + noise,
+                "turn" => (Math.Abs(row - (count / 2)) * 3f) + noise,
+                "levels" => random.Next(3),
+                "constant" => 2f,
+                "jump" => row == count / 2 ? 1e30f : noise,
+                "subnormal" => random.Next(-50, 50) * float.Epsilon,
+                "sawtooth" => (row % 97) + noise,
+                "exponential" => MathF.Exp(row * 0.015f),
+                _ => noise
+            };
+            if (string.Equals(kind, "repeated", StringComparison.Ordinal))
+                x[row] = random.Next(3);
+        }
+
+        if (string.Equals(kind, "nonfinite", StringComparison.Ordinal))
+        {
+            y[700] = float.NaN;
+            x[1_500] = float.PositiveInfinity;
+            y[2_600] = float.NegativeInfinity;
+            x[2_601] = float.NaN;
+        }
+
+        return (x, y);
     }
 
     /// <summary>Verifies all four contract CoreCLR overloads match the window form and allocate nothing per row beyond the output buffer.</summary>
@@ -324,13 +432,6 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
         }
 
         return smallest;
-    }
-
-    private static (MethodInfo Row, Func<long, long> ScratchValues) Core()
-    {
-        var core = typeof(MathBlockOperation).Assembly.GetType("Supprocom.MathBlocks.MathBlockTheilSen", throwOnError: true)!;
-        var scratchValues = core.GetMethod("ScratchValues", BindingFlags.Static | BindingFlags.NonPublic)!;
-        return (core.GetMethod("Row", BindingFlags.Static | BindingFlags.Public)!, width => (long)scratchValues.Invoke(null, [width])!);
     }
 
     // Pairs of series: noise, a trend, ties, all slopes equal, two different slopes, slopes that differ in the last bit,
