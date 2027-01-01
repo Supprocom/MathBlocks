@@ -11,7 +11,8 @@ namespace Supprocom.MathBlocks.Tests;
 /// identity fails the test only in the device run. The check reads every string literal of the CUDA test sources that has the shape
 /// of an operation identity (a known family prefix, dotted words, optional <c>@version</c>, optional <c>/case</c> suffix) and requires it to be a
 /// CUDA operation of the device module and an operation of the Standard catalog. A name without a version is version 1, as for
-/// <c>Get(name)</c>. A dictionary key written <c>["name"] = </c> resolves nothing and is not read.
+/// <c>Get(name)</c>. A string written as a dictionary key, <c>["name"] = </c>, is left to the test that
+/// holds the dictionary, whose keys may name an operation without its version.
 /// </summary>
 public sealed partial class MathBlockCudaTestIdentityTests
 {
