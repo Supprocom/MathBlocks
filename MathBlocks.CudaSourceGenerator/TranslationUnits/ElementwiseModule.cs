@@ -328,4 +328,68 @@ internal static unsafe class ElementwiseModule
             (int)Cuda.ThreadIdx.X,
             (int)Cuda.BlockDim.X);
     }
+
+    // One row of a comparison, the selection or a logic operation of the Vector family, by the operation's opcode there:
+    // vector.equal (11), vector.greater-than (15), vector.less-than (20), vector.select (40), boolean-vector.and (51),
+    // boolean-vector.not (53), boolean-vector.or (54) and boolean-vector.xor (57). A flag is a number: 1 for set and 0 for not set in a
+    // result, and an argument that is a flag counts as set when it is not 0, so -0 is not set and a NaN is set.
+    // A comparison gives its flag for every pair of numbers, as the comparison of IEEE 754 does: one with a NaN is a valid 0, and an infinity
+    // compares as the number it is. The selection takes a where the flag is and gives b where it is set and c otherwise; its row is valid when
+    // the chosen number is finite, and the other number is not looked at. A logic operation is always valid.
+    // Writes the value, or the fill for an invalid row or another opcode, and returns the row's validity.
+    [CudaDevice]
+    private static bool mathblocks_vector_row(int opcode, float a, float b, float c, float fill, float* result)
+    {
+        float value = 0.0f;
+        switch (opcode)
+        {
+            case 11:
+                value = a == b ? 1.0f : 0.0f;
+                break;
+            case 15:
+                value = a > b ? 1.0f : 0.0f;
+                break;
+            case 20:
+                value = a < b ? 1.0f : 0.0f;
+                break;
+            case 40:
+                value = a != 0.0f ? b : c;
+                break;
+            case 51:
+                value = a != 0.0f && b != 0.0f ? 1.0f : 0.0f;
+                break;
+            case 53:
+                value = a != 0.0f ? 0.0f : 1.0f;
+                break;
+            case 54:
+                value = a != 0.0f || b != 0.0f ? 1.0f : 0.0f;
+                break;
+            case 57:
+                value = (a != 0.0f) != (b != 0.0f) ? 1.0f : 0.0f;
+                break;
+            default:
+                *result = fill;
+                return false;
+        }
+        bool row_valid = float.IsFinite(value);
+        *result = row_valid ? value : fill;
+        return row_valid;
+    }
+
+    // The public entry point of one row of an operation, named as mathblocks_operation_dispatch names it: by the family and the opcode of
+    // the operation's contract. Family 12 is an elementwise source, and the row is the one mathblocks_elementwise_row gives for the
+    // opcode. Family 10 is the Vector family, whose comparisons, selection and logic operations mathblocks_vector_row computes. Another
+    // family, or an opcode that has no row, writes the fill and returns false. a, b and c are the row's arguments in the order of the
+    // operation's inputs; those it does not take are not read. *result receives the row's value, or the fill when the row is invalid, and
+    // the return value is the row's validity. The function reads and writes nothing but its arguments, so every thread may call it.
+    [CudaDevice(Name = "mathblocks_operation_row")]
+    private static bool mathblocks_operation_row_entry(int family, int opcode, float a, float b, float c, float fill, float* result)
+    {
+        if (family == 12)
+            return mathblocks_elementwise_row_entry(opcode, a, b, c, fill, result);
+        if (family == 10)
+            return mathblocks_vector_row(opcode, a, b, c, fill, result);
+        *result = fill;
+        return false;
+    }
 }
