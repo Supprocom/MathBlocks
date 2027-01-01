@@ -454,9 +454,7 @@ public static partial class MathBlockOpenMath
         return settings;
     }
 
-    private static XmlReaderSettings CreateReaderSettings(
-        int maximumDocumentCharacters,
-        bool async = false) => new()
+    private static XmlReaderSettings CreateReaderSettings(int maximumDocumentCharacters) => new()
         {
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,
@@ -464,8 +462,7 @@ public static partial class MathBlockOpenMath
             IgnoreComments = false,
             IgnoreProcessingInstructions = false,
             IgnoreWhitespace = false,
-            CloseInput = true,
-            Async = async
+            CloseInput = true
         };
 
     // The diagnostic code goes with the message, where the failure is found.

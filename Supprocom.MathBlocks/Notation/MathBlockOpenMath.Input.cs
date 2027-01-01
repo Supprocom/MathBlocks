@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
+using System.Text.Unicode;
 using System.Xml;
 using static Supprocom.MathBlocks.MathBlockInterchangeShapes;
 using Code = Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode;
@@ -10,14 +11,6 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockOpenMath
 {
-    // UGG override: UGG7001
-    // Why: the byte counts of the prefixes that HasPrefix compares; each is the number of bytes it takes.
-    private const int TwoByteLength = 2, ThreeByteLength = 3, FourByteLength = 4;
-
-    // UGG override: UGG7001
-    // Why: XML ends a comment and a CDATA section by one character twice and then '>'.
-    private const int DelimiterRepeat = 2;
-
     private const string DiagnosticLineKey = "MathBlocks.OpenMath.Line";
     private const string DiagnosticCodeKey = "MathBlocks.OpenMath.Code";
     private const string DiagnosticColumnKey = "MathBlocks.OpenMath.Column";
@@ -26,10 +19,6 @@ public static partial class MathBlockOpenMath
     private const string DiagnosticOperationKey = "MathBlocks.OpenMath.Operation";
     private const string DiagnosticDictionaryKey = "MathBlocks.OpenMath.Dictionary";
     private const string DiagnosticSymbolKey = "MathBlocks.OpenMath.Symbol";
-    private const string CommentStart = "<!--";
-    private const string CDataStart = "<![CDATA[";
-    private const string ProcessingInstructionStart = "<?";
-    private const string ProhibitedDtdPrefix = "<!D";
 
     /// <summary>Imports a Profile 1 or Profile 2 document with the specified options.</summary>
     public static MathBlockOpenMathImportResult Import(
@@ -60,17 +49,13 @@ public static partial class MathBlockOpenMath
             throw InvalidFormat(Code.SourceEmpty, "The OpenMath source is empty.");
         if (source.Length > snapshot.MaximumDocumentCharacters)
             throw InvalidFormat(Code.DocumentCharacterLimitExceeded, "The OpenMath source exceeds the character limit.");
-        var result = ImportForward(source, snapshot);
-        if (snapshot.RequireCanonicalSource &&
-            !string.Equals(source, ExportCore(result.Program, result.Profile), StringComparison.Ordinal))
-        {
-            throw InvalidFormat(Code.NoncanonicalSourceRequired, "The OpenMath source must use the canonical form.");
-        }
+        var result = Parse(source, null, false, snapshot, CancellationToken.None);
+        RequireCanonicalText(result, source, snapshot);
         return result;
     }
 
     /// <summary>Imports a Profile 1 or Profile 2 document from contiguous UTF-8 bytes.</summary>
-    public static unsafe MathBlockOpenMathImportResult ImportUtf8(
+    public static MathBlockOpenMathImportResult ImportUtf8(
         ReadOnlySpan<byte> source,
         MathBlockOpenMathImportOptions? options = null)
     {
@@ -79,16 +64,7 @@ public static partial class MathBlockOpenMath
             throw InvalidFormat(Code.SourceEmpty, "The OpenMath source is empty.");
         if (source.Length > snapshot.MaximumDocumentBytes)
             throw InvalidFormat(Code.DocumentByteLimitExceeded, "The OpenMath source exceeds the byte limit.");
-
-        fixed (byte* pointer = source)
-        {
-            using var stream = new UnmanagedMemoryStream(
-                pointer,
-                source.Length,
-                source.Length,
-                FileAccess.Read);
-            return ReadUtf8Core(stream, snapshot, false);
-        }
+        return ImportBytes(source, false, snapshot, CancellationToken.None);
     }
 
     /// <summary>Imports a Profile 1 or Profile 2 document from segmented UTF-8 bytes.</summary>
@@ -113,7 +89,8 @@ public static partial class MathBlockOpenMath
         if (!source.CanRead)
             throw new ArgumentException("The source stream must support reading.", nameof(source));
         var snapshot = CreateOptionsSnapshot(options);
-        return ReadUtf8Core(source, snapshot, false);
+        var (bytes, cut) = MathBlockFormulaInterchange.ReadBytes(source, snapshot.MaximumDocumentBytes);
+        return ImportBytes(bytes, cut, snapshot, CancellationToken.None);
     }
 
     /// <summary>Reads one Profile 1 or Profile 2 UTF-8 document asynchronously.</summary>
@@ -127,23 +104,10 @@ public static partial class MathBlockOpenMath
             throw new ArgumentException("The source stream must support reading.", nameof(source));
         var snapshot = CreateOptionsSnapshot(options);
         cancellationToken.ThrowIfCancellationRequested();
-        try
-        {
-            return await ReadUtf8CoreAsync(source, snapshot, cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (DecoderFallbackException exception)
-        {
-            throw InvalidFormat(Code.InvalidUtf8, "The OpenMath UTF-8 source is invalid.", exception);
-        }
-        catch (OpenMathByteLimitException)
-        {
-            throw InvalidFormat(Code.DocumentByteLimitExceeded, "The OpenMath source exceeds the byte limit.");
-        }
-        catch (OpenMathCharacterLimitException)
-        {
-            throw InvalidFormat(Code.DocumentCharacterLimitExceeded, "The OpenMath source exceeds the character limit.");
-        }
+        var (bytes, cut) = await MathBlockFormulaInterchange
+            .ReadBytesAsync(source, snapshot.MaximumDocumentBytes, cancellationToken)
+            .ConfigureAwait(false);
+        return ImportBytes(bytes, cut, snapshot, cancellationToken);
     }
 
     /// <summary>Reads one Profile 1 or Profile 2 document from a caller-owned character reader.</summary>
@@ -153,18 +117,8 @@ public static partial class MathBlockOpenMath
     {
         ArgumentNullException.ThrowIfNull(source);
         var snapshot = CreateOptionsSnapshot(options);
-        using var limited = new LimitedTextReader(
-            source,
-            snapshot.MaximumDocumentCharacters,
-            false,
-            snapshot.RequireCanonicalSource,
-            default);
-        using var xmlReader = XmlReader.Create(
-            limited,
-            CreateReaderSettings(snapshot.MaximumDocumentCharacters));
-        var result = ReadForward(xmlReader, snapshot, false, () => limited.UnitsRead == 0);
-        RequireCanonicalText(result, limited.CapturedText, snapshot);
-        return result;
+        var (text, cut) = MathBlockFormulaInterchange.ReadCharacters(source, snapshot.MaximumDocumentCharacters);
+        return ImportCharacters(text, cut, snapshot, CancellationToken.None);
     }
 
     /// <summary>Reads one Profile 1 or Profile 2 document asynchronously from a character reader.</summary>
@@ -176,30 +130,10 @@ public static partial class MathBlockOpenMath
         ArgumentNullException.ThrowIfNull(source);
         var snapshot = CreateOptionsSnapshot(options);
         cancellationToken.ThrowIfCancellationRequested();
-        using var limited = new LimitedTextReader(
-            source,
-            snapshot.MaximumDocumentCharacters,
-            true,
-            snapshot.RequireCanonicalSource,
-            cancellationToken);
-        var prefix = await ReadCharacterPrefixAsync(
-                limited,
-                snapshot.MaximumDocumentCharacters,
-                cancellationToken)
+        var (text, cut) = await MathBlockFormulaInterchange
+            .ReadCharactersAsync(source, snapshot.MaximumDocumentCharacters, cancellationToken)
             .ConfigureAwait(false);
-        using var replay = new PrefixReplayTextReader(limited, prefix.Buffer, prefix.Count);
-        using var xmlReader = XmlReader.Create(
-            replay,
-            CreateReaderSettings(snapshot.MaximumDocumentCharacters, true));
-        var result = await ReadForwardAsync(
-                xmlReader,
-                snapshot,
-                false,
-                () => limited.UnitsRead == 0,
-                cancellationToken)
-            .ConfigureAwait(false);
-        RequireCanonicalText(result, limited.CapturedText, snapshot);
-        return result;
+        return ImportCharacters(text, cut, snapshot, cancellationToken);
     }
 
     /// <summary>Attempts to import a Profile 1 or Profile 2 character document.</summary>
@@ -333,36 +267,73 @@ public static partial class MathBlockOpenMath
             MathBlockOpenMathDiagnosticCode.SourceNull,
             "The OpenMath source is null."));
 
-    private static MathBlockOpenMathImportResult ImportForward(
-        string source,
-        OpenMathImportOptionsSnapshot snapshot)
+    private static MathBlockOpenMathImportResult ImportCharacters(
+        string text,
+        bool cut,
+        OpenMathImportOptionsSnapshot snapshot,
+        CancellationToken cancellationToken)
     {
-        using var textReader = new StringReader(source);
-        using var limited = new LimitedTextReader(
-            textReader,
-            snapshot.MaximumDocumentCharacters,
-            false,
-            false,
-            default);
-        using var xmlReader = XmlReader.Create(
-            limited,
-            CreateReaderSettings(snapshot.MaximumDocumentCharacters));
-        return ReadForward(xmlReader, snapshot, false);
+        if (text.Length == 0)
+            throw InvalidFormat(Code.SourceEmpty, "The OpenMath source is empty.");
+        var failureAtEnd = cut ? CharacterLimitExceeded() : null;
+        var result = Parse(text, failureAtEnd, false, snapshot, cancellationToken);
+        RequireCanonicalText(result, text, snapshot);
+        return result;
     }
 
-    private static MathBlockOpenMathImportResult ReadForward(
-        XmlReader reader,
+    // The bytes are the whole source, or its start up to the byte limit when cut.
+    private static MathBlockOpenMathImportResult ImportBytes(
+        ReadOnlySpan<byte> source,
+        bool cut,
         OpenMathImportOptionsSnapshot snapshot,
+        CancellationToken cancellationToken)
+    {
+        if (source.Length == 0)
+            throw InvalidFormat(Code.SourceEmpty, "The OpenMath source is empty.");
+        const string byteLimit = "The OpenMath source exceeds the byte limit.";
+        if (cut && source.Length < EncodingSignatureBytes)
+            throw InvalidFormat(Code.DocumentByteLimitExceeded, byteLimit);
+        var body = SkipByteOrderMark(source);
+        var characters = new char[body.Length];
+        var status = Utf8.ToUtf16(body, characters, out _, out var length, false, !cut);
+        var failureAtEnd = status == OperationStatus.InvalidData
+            ? InvalidFormat(Code.InvalidUtf8, "The OpenMath UTF-8 source is invalid.")
+            : cut ? InvalidFormat(Code.DocumentByteLimitExceeded, byteLimit) : null;
+        if (length > snapshot.MaximumDocumentCharacters)
+        {
+            length = snapshot.MaximumDocumentCharacters;
+            failureAtEnd = CharacterLimitExceeded();
+        }
+
+        var result = Parse(new string(characters, 0, length), failureAtEnd, true, snapshot, cancellationToken);
+        RequireCanonicalUtf8(result, source, snapshot);
+        return result;
+    }
+
+    private static FormatException CharacterLimitExceeded() => InvalidFormat(
+        Code.DocumentCharacterLimitExceeded,
+        "The OpenMath source exceeds the character limit.");
+
+    // Parses the text that was read. A failure at its end is reported when the parser gets there.
+    private static MathBlockOpenMathImportResult Parse(
+        string text,
+        FormatException? failureAtEnd,
         bool byteInput,
-        Func<bool>? sourceIsEmpty = null)
+        OpenMathImportOptionsSnapshot snapshot,
+        CancellationToken cancellationToken)
     {
         var parser = new OpenMathTreeReader(snapshot, byteInput);
-        FormatException? semanticException = null;
+        FormatException? readingFailure = null;
+        using var source = failureAtEnd is null ? new StringReader(text) : new CutReader(text, failureAtEnd);
+        using var reader = XmlReader.Create(
+            source,
+            CreateReaderSettings(snapshot.MaximumDocumentCharacters));
         try
         {
             while (reader.Read())
             {
-                if (semanticException is not null)
+                cancellationToken.ThrowIfCancellationRequested();
+                if (readingFailure is not null)
                     continue;
                 try
                 {
@@ -370,328 +341,91 @@ public static partial class MathBlockOpenMath
                 }
                 catch (FormatException exception)
                 {
-                    semanticException = exception;
+                    readingFailure = exception;
                 }
             }
-            if (sourceIsEmpty?.Invoke() == true)
-                throw InvalidFormat(Code.SourceEmpty, "The OpenMath source is empty.");
-            return parser.Complete(semanticException);
-        }
-        catch (OpenMathCharacterLimitException)
-        {
-            throw InvalidFormat(Code.DocumentCharacterLimitExceeded, "The OpenMath source exceeds the character limit.");
-        }
-        catch (OpenMathByteLimitException)
-        {
-            throw InvalidFormat(Code.DocumentByteLimitExceeded, "The OpenMath source exceeds the byte limit.");
-        }
-        catch (DecoderFallbackException exception)
-        {
-            throw InvalidFormat(Code.InvalidUtf8, "The OpenMath UTF-8 source is invalid.", exception);
         }
         catch (XmlException exception)
         {
-            if (sourceIsEmpty?.Invoke() == true)
-                throw InvalidFormat(Code.SourceEmpty, "The OpenMath source is empty.");
-            if (FindInnerException<OpenMathCharacterLimitException>(exception) is not null)
-                throw InvalidFormat(Code.DocumentCharacterLimitExceeded, "The OpenMath source exceeds the character limit.");
-            if (FindInnerException<OpenMathByteLimitException>(exception) is not null)
-                throw InvalidFormat(Code.DocumentByteLimitExceeded, "The OpenMath source exceeds the byte limit.");
-            if (FindInnerException<DecoderFallbackException>(exception) is { } decoder)
-                throw InvalidFormat(Code.InvalidUtf8, "The OpenMath UTF-8 source is invalid.", decoder);
-            if (FindInnerException<FormatException>(exception) is { } format &&
-                TryReadDiagnostic<MathBlockOpenMathDiagnosticCode>(format, DiagnosticCodeKey, out var reported) &&
-                reported == MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)
-            {
-                throw UnsupportedDocumentContentFormat(exception);
-            }
+            if (IsAtDocumentType(text, exception))
+                throw InvalidFormat(Code.UnsupportedDocumentContent, "The OpenMath document contains unsupported content.");
             throw InvalidFormat(Code.InvalidXml, "The OpenMath source is not valid XML.", exception);
         }
+        return parser.Complete(readingFailure);
     }
 
-    private static async Task<MathBlockOpenMathImportResult> ReadForwardAsync(
-        XmlReader reader,
-        OpenMathImportOptionsSnapshot snapshot,
-        bool byteInput,
-        Func<bool> sourceIsEmpty,
-        CancellationToken cancellationToken)
+    // XmlReader gives the position of a DTD's name inside the root element, and no position outside it.
+    private static bool IsAtDocumentType(string text, XmlException exception)
     {
-        var parser = new OpenMathTreeReader(snapshot, byteInput);
-        FormatException? semanticException = null;
-        try
+        const string start = "<!D";
+        if (exception.LineNumber == 0)
+            return HasDocumentType(text);
+        var lineStart = 0;
+        for (var line = 1; line < exception.LineNumber; line++)
         {
-            while (await reader.ReadAsync().ConfigureAwait(false))
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (semanticException is not null)
-                    continue;
-                try
-                {
-                    var value = reader.NodeType is
-                        XmlNodeType.Text or
-                        XmlNodeType.CDATA or
-                        XmlNodeType.Whitespace or
-                        XmlNodeType.SignificantWhitespace
-                            ? await reader.GetValueAsync().ConfigureAwait(false)
-                            : null;
-                    parser.Accept(reader, value);
-                }
-                catch (FormatException exception)
-                {
-                    semanticException = exception;
-                }
-            }
-            if (sourceIsEmpty())
-                throw InvalidFormat(Code.SourceEmpty, "The OpenMath source is empty.");
-            return parser.Complete(semanticException);
+            lineStart += text.AsSpan(lineStart).IndexOfAny('\r', '\n');
+            lineStart += text.AsSpan(lineStart).StartsWith("\r\n", StringComparison.Ordinal) ? 2 : 1;
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (OpenMathCharacterLimitException)
-        {
-            throw InvalidFormat(Code.DocumentCharacterLimitExceeded, "The OpenMath source exceeds the character limit.");
-        }
-        catch (OpenMathByteLimitException)
-        {
-            throw InvalidFormat(Code.DocumentByteLimitExceeded, "The OpenMath source exceeds the byte limit.");
-        }
-        catch (DecoderFallbackException exception)
-        {
-            throw InvalidFormat(Code.InvalidUtf8, "The OpenMath UTF-8 source is invalid.", exception);
-        }
-        catch (XmlException exception)
-        {
-            if (sourceIsEmpty())
-                throw InvalidFormat(Code.SourceEmpty, "The OpenMath source is empty.");
-            if (FindInnerException<OperationCanceledException>(exception) is { } cancellation)
-                throw cancellation;
-            if (FindInnerException<OpenMathCharacterLimitException>(exception) is not null)
-                throw InvalidFormat(Code.DocumentCharacterLimitExceeded, "The OpenMath source exceeds the character limit.");
-            if (FindInnerException<OpenMathByteLimitException>(exception) is not null)
-                throw InvalidFormat(Code.DocumentByteLimitExceeded, "The OpenMath source exceeds the byte limit.");
-            if (FindInnerException<DecoderFallbackException>(exception) is { } decoder)
-                throw InvalidFormat(Code.InvalidUtf8, "The OpenMath UTF-8 source is invalid.", decoder);
-            if (FindInnerException<FormatException>(exception) is { } format &&
-                TryReadDiagnostic<MathBlockOpenMathDiagnosticCode>(format, DiagnosticCodeKey, out var reported) &&
-                reported == MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)
-            {
-                throw UnsupportedDocumentContentFormat(exception);
-            }
-            throw InvalidFormat(Code.InvalidXml, "The OpenMath source is not valid XML.", exception);
-        }
+        var at = lineStart + exception.LinePosition - start.Length;
+        return at >= 0 && at <= text.Length && text.AsSpan(at).StartsWith(start, StringComparison.Ordinal);
     }
 
-    private static MathBlockOpenMathImportResult ReadUtf8Core(
-        Stream source,
-        OpenMathImportOptionsSnapshot snapshot,
-        bool asyncOnly)
+    // A DTD start that does not stand in a comment, a CDATA section or a processing instruction.
+    private static bool HasDocumentType(string text)
     {
-        try
+        var at = text.IndexOf('<', StringComparison.Ordinal);
+        while (at >= 0)
         {
-            return ReadUtf8CoreUnchecked(source, snapshot, asyncOnly);
+            var rest = text.AsSpan(at);
+            if (rest.StartsWith("<!D", StringComparison.Ordinal))
+                return true;
+            var end = rest.StartsWith("<!--", StringComparison.Ordinal) ? "-->"
+                : rest.StartsWith("<![CDATA[", StringComparison.Ordinal) ? "]]>"
+                : rest.StartsWith("<?", StringComparison.Ordinal) ? "?>"
+                : string.Empty;
+            var close = end.Length == 0 ? at : text.IndexOf(end, at, StringComparison.Ordinal);
+            at = close < 0 ? -1 : text.IndexOf('<', close + 1);
         }
-        catch (DecoderFallbackException exception)
-        {
-            throw InvalidFormat(Code.InvalidUtf8, "The OpenMath UTF-8 source is invalid.", exception);
-        }
-        catch (OpenMathByteLimitException)
-        {
-            throw InvalidFormat(Code.DocumentByteLimitExceeded, "The OpenMath source exceeds the byte limit.");
-        }
-        catch (OpenMathCharacterLimitException)
-        {
-            throw InvalidFormat(Code.DocumentCharacterLimitExceeded, "The OpenMath source exceeds the character limit.");
-        }
+        return false;
     }
 
-    private static MathBlockOpenMathImportResult ReadUtf8CoreUnchecked(
-        Stream source,
-        OpenMathImportOptionsSnapshot snapshot,
-        bool asyncOnly)
+    // The start of a source that is over a limit: the failure comes where the text ends.
+    private sealed class CutReader(string text, FormatException failure) : StringReader(text)
     {
-        using var limitedBytes = new LimitedReadStream(
-            source,
-            snapshot.MaximumDocumentBytes,
-            asyncOnly,
-            snapshot.RequireCanonicalSource,
-            default);
-        var prefix = ReadUtf8Prefix(limitedBytes);
-        using var replay = new PrefixReplayStream(limitedBytes, prefix, asyncOnly);
-        using var utf8Reader = new StreamReader(
-            replay,
-            StrictUtf8,
-            false,
-            ReadBufferSize,
-            false);
-        using var limitedCharacters = new LimitedTextReader(
-            utf8Reader,
-            snapshot.MaximumDocumentCharacters,
-            asyncOnly,
-            false,
-            default);
-        using var xmlReader = XmlReader.Create(
-            limitedCharacters,
-            CreateReaderSettings(snapshot.MaximumDocumentCharacters));
-        var result = ReadForward(
-            xmlReader,
-            snapshot,
-            true,
-            () => limitedBytes.UnitsRead == 0);
-        RequireCanonicalUtf8(result, limitedBytes.CapturedBytes, snapshot);
-        return result;
-    }
-
-    private static async Task<MathBlockOpenMathImportResult> ReadUtf8CoreAsync(
-        Stream source,
-        OpenMathImportOptionsSnapshot snapshot,
-        CancellationToken cancellationToken)
-    {
-        using var limitedBytes = new LimitedReadStream(
-            source,
-            snapshot.MaximumDocumentBytes,
-            true,
-            snapshot.RequireCanonicalSource,
-            cancellationToken);
-        var prefix = await ReadUtf8PrefixAsync(limitedBytes, cancellationToken)
-            .ConfigureAwait(false);
-        using var replay = new PrefixReplayStream(limitedBytes, prefix, true);
-        using var utf8Reader = new StreamReader(
-            replay,
-            StrictUtf8,
-            false,
-            ReadBufferSize,
-            false);
-        using var limitedCharacters = new LimitedTextReader(
-            utf8Reader,
-            snapshot.MaximumDocumentCharacters,
-            true,
-            false,
-            cancellationToken);
-        var characterPrefix = await ReadCharacterPrefixAsync(
-                limitedCharacters,
-                snapshot.MaximumDocumentCharacters,
-                cancellationToken)
-            .ConfigureAwait(false);
-        using var characterReplay = new PrefixReplayTextReader(
-            limitedCharacters,
-            characterPrefix.Buffer,
-            characterPrefix.Count);
-        using var xmlReader = XmlReader.Create(
-            characterReplay,
-            CreateReaderSettings(snapshot.MaximumDocumentCharacters, true));
-        var result = await ReadForwardAsync(
-                xmlReader,
-                snapshot,
-                true,
-                () => limitedBytes.UnitsRead == 0,
-                cancellationToken)
-            .ConfigureAwait(false);
-        RequireCanonicalUtf8(result, limitedBytes.CapturedBytes, snapshot);
-        return result;
+        public override int Read(char[] buffer, int index, int count)
+        {
+            var read = base.Read(buffer, index, count);
+            return read > 0 ? read : throw failure;
+        }
     }
 
     // UGG override: UGG7001
-    // Why: the read buffer size of the OpenMath and formula readers (bytes the UTF-8 decoder reads at once, and characters read ahead of the XML reader); a longer source takes more reads.
+    // Why: the bytes or characters that the OpenMath and formula readers take from their source at once; a longer source takes more reads.
     internal const int ReadBufferSize = 4096;
 
     // UGG override: UGG7001
-    // Why: the longest byte pattern ValidateUtf8Prefix compares: four bytes tell a byte-order mark or a UTF-16/32 or EBCDIC start.
+    // Why: four bytes tell a byte-order mark or a UTF-16/32 or EBCDIC start, so a byte limit below four is met before the encoding.
     private const int EncodingSignatureBytes = 4;
 
-    private static byte[] ReadUtf8Prefix(Stream source)
+    // Refuses the encodings that are not UTF-8 by their first bytes.
+    private static ReadOnlySpan<byte> SkipByteOrderMark(ReadOnlySpan<byte> source)
     {
-        Span<byte> buffer = stackalloc byte[EncodingSignatureBytes];
-        var count = 0;
-        while (count < buffer.Length)
-        {
-            var read = source.Read(buffer[count..]);
-            if (read == 0)
-                break;
-            count += read;
-        }
-        return ValidateUtf8Prefix(buffer[..count]);
-    }
-
-    private static async Task<byte[]> ReadUtf8PrefixAsync(
-        Stream source,
-        CancellationToken cancellationToken)
-    {
-        var buffer = new byte[EncodingSignatureBytes];
-        var count = 0;
-        while (count < buffer.Length)
-        {
-            var read = await source.ReadAsync(buffer.AsMemory(count), cancellationToken)
-                .ConfigureAwait(false);
-            if (read == 0)
-                break;
-            count += read;
-        }
-        return ValidateUtf8Prefix(buffer.AsSpan(0, count));
-    }
-
-    private static async Task<CharacterPrefix> ReadCharacterPrefixAsync(
-        TextReader source,
-        int maximumCharacters,
-        CancellationToken cancellationToken)
-    {
-        var buffer = new char[Math.Min(ReadBufferSize, maximumCharacters)];
-        var count = 0;
-        while (count < buffer.Length)
-        {
-            var read = await source.ReadAsync(buffer.AsMemory(count), cancellationToken)
-                .ConfigureAwait(false);
-            if (read == 0)
-                break;
-            count += read;
-        }
-        return new CharacterPrefix(buffer, count);
-    }
-
-    private static byte[] ValidateUtf8Prefix(ReadOnlySpan<byte> prefix)
-    {
-        if (HasPrefix(prefix, 0xEF, 0xBB, 0xBF))
-            return prefix[3..].ToArray();
-        if (HasPrefix(prefix, 0xFF, 0xFE) ||
-            HasPrefix(prefix, 0xFE, 0xFF) ||
-            HasPrefix(prefix, 0x00, 0x00, 0xFE, 0xFF) ||
-            HasPrefix(prefix, 0xFF, 0xFE, 0x00, 0x00) ||
-            HasPrefix(prefix, 0x00, 0x00, 0x00, 0x3C) ||
-            HasPrefix(prefix, 0x3C, 0x00, 0x00, 0x00) ||
-            HasPrefix(prefix, 0x4C, 0x6F, 0xA7, 0x94) ||
-            HasPrefix(prefix, 0x00, 0x3C) ||
-            HasPrefix(prefix, 0x3C, 0x00))
+        ReadOnlySpan<byte> byteOrderMark = [0xEF, 0xBB, 0xBF];
+        if (source.StartsWith(byteOrderMark))
+            return source[byteOrderMark.Length..];
+        if (source.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xFE]) ||
+            source.StartsWith((ReadOnlySpan<byte>)[0xFE, 0xFF]) ||
+            source.StartsWith((ReadOnlySpan<byte>)[0x00, 0x00, 0xFE, 0xFF]) ||
+            source.StartsWith((ReadOnlySpan<byte>)[0x00, 0x00, 0x00, 0x3C]) ||
+            source.StartsWith((ReadOnlySpan<byte>)[0x3C, 0x00, 0x00, 0x00]) ||
+            source.StartsWith((ReadOnlySpan<byte>)[0x4C, 0x6F, 0xA7, 0x94]) ||
+            source.StartsWith((ReadOnlySpan<byte>)[0x00, 0x3C]) ||
+            source.StartsWith((ReadOnlySpan<byte>)[0x3C, 0x00]))
         {
             throw InvalidFormat(Code.UnsupportedEncoding, "The OpenMath byte source uses an unsupported encoding.");
         }
-        return prefix.ToArray();
+        return source;
     }
-
-    private static bool HasPrefix(ReadOnlySpan<byte> value, byte first, byte second) =>
-        value.Length >= TwoByteLength && value[0] == first && value[1] == second;
-
-    private static bool HasPrefix(
-        ReadOnlySpan<byte> value,
-        byte first,
-        byte second,
-        byte third) =>
-        value.Length >= ThreeByteLength &&
-        value[0] == first &&
-        value[1] == second &&
-        value[2] == third;
-
-    private static bool HasPrefix(
-        ReadOnlySpan<byte> value,
-        byte first,
-        byte second,
-        byte third,
-        byte fourth) =>
-        value.Length >= FourByteLength &&
-        value[0] == first &&
-        value[1] == second &&
-        value[2] == third &&
-        value[3] == fourth;
 
     // Validates import options without importing, for callers that carry them.
     internal static void RequireOptions(MathBlockOpenMathImportOptions? options) =>
@@ -752,13 +486,12 @@ public static partial class MathBlockOpenMath
 
     private static void RequireCanonicalText(
         MathBlockOpenMathImportResult result,
-        string? source,
+        string source,
         OpenMathImportOptionsSnapshot options)
     {
         if (!options.RequireCanonicalSource)
             return;
-        if (source is null ||
-            !string.Equals(source, ExportCore(result.Program, result.Profile), StringComparison.Ordinal))
+        if (!string.Equals(source, ExportCore(result.Program, result.Profile), StringComparison.Ordinal))
         {
             throw InvalidFormat(Code.NoncanonicalSourceRequired, "The OpenMath source must use the canonical form.");
         }
@@ -798,18 +531,6 @@ public static partial class MathBlockOpenMath
             GetDiagnosticReference<string>(exception, DiagnosticDictionaryKey),
             GetDiagnosticReference<string>(exception, DiagnosticSymbolKey));
     }
-
-    private static FormatException UnsupportedDocumentContentFormat(
-        XmlException? exception = null)
-    {
-        var result = InvalidFormat(Code.UnsupportedDocumentContent, "The OpenMath document contains unsupported content.");
-        if (exception?.LineNumber > 0)
-            result.Data[DiagnosticLineKey] = exception.LineNumber;
-        if (exception?.LinePosition > 0)
-            result.Data[DiagnosticColumnKey] = exception.LinePosition;
-        return result;
-    }
-
 
     // Exception.Data is an untyped dictionary; every diagnostic is read from it here.
     [UnnecessaryGuardGuard.GuardBoundary]
@@ -1741,462 +1462,6 @@ public static partial class MathBlockOpenMath
         int Line,
         int Column);
 
-    private sealed class LimitedReadStream(
-        Stream source,
-        int maximumBytes,
-        bool asyncOnly,
-        bool captureSource,
-        CancellationToken cancellationToken) : Stream
-    {
-        private readonly ArrayBufferWriter<byte>? captured =
-            captureSource ? new ArrayBufferWriter<byte>() : null;
-
-        public long UnitsRead { get; private set; }
-        public ReadOnlySpan<byte> CapturedBytes =>
-            captured is null ? ReadOnlySpan<byte>.Empty : captured.WrittenSpan;
-        public override bool CanRead => source.CanRead;
-        public override bool CanSeek => false;
-        public override bool CanWrite => false;
-        public override long Length => throw new NotSupportedException();
-        public override long Position
-        {
-            get => throw new NotSupportedException();
-            set => throw new NotSupportedException();
-        }
-
-        public override int Read(byte[] buffer, int offset, int count) =>
-            Read(buffer.AsSpan(offset, count));
-
-        public override int Read(Span<byte> buffer)
-        {
-            if (asyncOnly)
-                throw new InvalidOperationException("The asynchronous reader used synchronous input.");
-            var allowed = AllowedCount(buffer.Length);
-            var read = source.Read(buffer[..allowed]);
-            Capture(buffer[..read]);
-            AddCount(read);
-            return read;
-        }
-
-        public override Task<int> ReadAsync(
-            byte[] buffer,
-            int offset,
-            int count,
-            CancellationToken token) =>
-            ReadAsync(buffer.AsMemory(offset, count), token).AsTask();
-
-        public override async ValueTask<int> ReadAsync(
-            Memory<byte> buffer,
-            CancellationToken token = default)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var allowed = AllowedCount(buffer.Length);
-            var read = await source.ReadAsync(
-                    buffer[..allowed],
-                    cancellationToken.CanBeCanceled ? cancellationToken : token)
-                .ConfigureAwait(false);
-            Capture(buffer.Span[..read]);
-            AddCount(read);
-            return read;
-        }
-
-        public override int ReadByte()
-        {
-            Span<byte> value = stackalloc byte[sizeof(byte)];
-            return Read(value) == 0 ? -1 : value[0];
-        }
-
-        public override void Flush() => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) =>
-            throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) =>
-            throw new NotSupportedException();
-
-        private int AllowedCount(int requested)
-        {
-            if (requested == 0)
-                return 0;
-            var remaining = maximumBytes - UnitsRead;
-            if (remaining < 0)
-                throw new OpenMathByteLimitException();
-            return (int)Math.Min(requested, remaining + 1);
-        }
-
-        private void AddCount(int count)
-        {
-            UnitsRead += count;
-            if (UnitsRead > maximumBytes)
-                throw new OpenMathByteLimitException();
-        }
-
-        private void Capture(ReadOnlySpan<byte> value)
-        {
-            if (captured is not null)
-                captured.Write(value);
-        }
-    }
-
-    private sealed class PrefixReplayStream(
-        Stream source,
-        byte[] prefix,
-        bool asyncOnly) : Stream
-    {
-        private int prefixOffset;
-
-        public override bool CanRead => true;
-        public override bool CanSeek => false;
-        public override bool CanWrite => false;
-        public override long Length => throw new NotSupportedException();
-        public override long Position
-        {
-            get => throw new NotSupportedException();
-            set => throw new NotSupportedException();
-        }
-
-        public override int Read(byte[] buffer, int offset, int count) =>
-            Read(buffer.AsSpan(offset, count));
-
-        public override int Read(Span<byte> buffer)
-        {
-            if (asyncOnly)
-                throw new InvalidOperationException("The asynchronous reader used synchronous input.");
-            var copied = CopyPrefix(buffer);
-            if (copied == buffer.Length)
-                return copied;
-            return copied + source.Read(buffer[copied..]);
-        }
-
-        public override Task<int> ReadAsync(
-            byte[] buffer,
-            int offset,
-            int count,
-            CancellationToken token) =>
-            ReadAsync(buffer.AsMemory(offset, count), token).AsTask();
-
-        public override async ValueTask<int> ReadAsync(
-            Memory<byte> buffer,
-            CancellationToken token = default)
-        {
-            var copied = CopyPrefix(buffer.Span);
-            if (copied == buffer.Length)
-                return copied;
-            return copied + await source.ReadAsync(buffer[copied..], token).ConfigureAwait(false);
-        }
-
-        public override void Flush() => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) =>
-            throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) =>
-            throw new NotSupportedException();
-
-        private int CopyPrefix(Span<byte> destination)
-        {
-            var count = Math.Min(destination.Length, prefix.Length - prefixOffset);
-            prefix.AsSpan(prefixOffset, count).CopyTo(destination);
-            prefixOffset += count;
-            return count;
-        }
-    }
-
-    private sealed class PrefixReplayTextReader(
-        TextReader source,
-        char[] prefix,
-        int prefixCount) : TextReader
-    {
-        private int prefixOffset;
-
-        public override int Peek()
-        {
-            if (prefixOffset < prefixCount)
-                return prefix[prefixOffset];
-            throw new InvalidOperationException(
-                "The asynchronous reader used synchronous input.");
-        }
-
-        public override int Read()
-        {
-            if (prefixOffset < prefixCount)
-                return prefix[prefixOffset++];
-            throw new InvalidOperationException(
-                "The asynchronous reader used synchronous input.");
-        }
-
-        public override int Read(char[] buffer, int index, int count) =>
-            Read(buffer.AsSpan(index, count));
-
-        public override int Read(Span<char> buffer)
-        {
-            if (prefixOffset >= prefixCount)
-            {
-                throw new InvalidOperationException(
-                    "The asynchronous reader used synchronous input.");
-            }
-            var count = Math.Min(buffer.Length, prefixCount - prefixOffset);
-            prefix.AsSpan(prefixOffset, count).CopyTo(buffer);
-            prefixOffset += count;
-            return count;
-        }
-
-        public override Task<int> ReadAsync(char[] buffer, int index, int count) =>
-            ReadAsync(buffer.AsMemory(index, count)).AsTask();
-
-        public override ValueTask<int> ReadAsync(
-            Memory<char> buffer,
-            CancellationToken cancellationToken = default)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (prefixOffset < prefixCount)
-            {
-                var count = Math.Min(buffer.Length, prefixCount - prefixOffset);
-                prefix.AsMemory(prefixOffset, count).CopyTo(buffer);
-                prefixOffset += count;
-                return ValueTask.FromResult(count);
-            }
-            return source.ReadAsync(buffer, cancellationToken);
-        }
-    }
-
-    private sealed class LimitedTextReader(
-        TextReader source,
-        int maximumCharacters,
-        bool asyncOnly,
-        bool captureSource,
-        CancellationToken cancellationToken) : TextReader
-    {
-        private readonly StringBuilder? captured = captureSource ? new StringBuilder() : null;
-        private int commentStartMatchLength;
-        private int commentEndMatchLength;
-        private int cDataStartMatchLength;
-        private int cDataEndMatchLength;
-        private int processingInstructionStartMatchLength;
-        private int processingInstructionEndMatchLength;
-        private int prohibitedDtdMatchLength;
-        private bool insideComment;
-        private bool insideCData;
-        private bool insideProcessingInstruction;
-
-        public long UnitsRead { get; private set; }
-        public string? CapturedText => captured?.ToString();
-
-        public override int Peek()
-        {
-            if (asyncOnly)
-                throw new InvalidOperationException("The asynchronous reader used synchronous input.");
-            return source.Peek();
-        }
-
-        public override int Read()
-        {
-            if (asyncOnly)
-                throw new InvalidOperationException("The asynchronous reader used synchronous input.");
-            var value = source.Read();
-            if (value >= 0)
-            {
-                captured?.Append((char)value);
-                AddCount(1);
-                RejectProhibitedDtd((char)value);
-            }
-            return value;
-        }
-
-        public override int Read(char[] buffer, int index, int count) =>
-            Read(buffer.AsSpan(index, count));
-
-        public override int Read(Span<char> buffer)
-        {
-            if (asyncOnly)
-                throw new InvalidOperationException("The asynchronous reader used synchronous input.");
-            var allowed = AllowedCount(buffer.Length);
-            var read = source.Read(buffer[..allowed]);
-            captured?.Append(buffer[..read]);
-            AddCount(read);
-            RejectProhibitedDtd(buffer[..read]);
-            return read;
-        }
-
-        public override Task<int> ReadAsync(char[] buffer, int index, int count) =>
-            ReadAsync(buffer.AsMemory(index, count), cancellationToken).AsTask();
-
-        public override async ValueTask<int> ReadAsync(
-            Memory<char> buffer,
-            CancellationToken token = default)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var allowed = AllowedCount(buffer.Length);
-            var read = await source.ReadAsync(
-                    buffer[..allowed],
-                    cancellationToken.CanBeCanceled ? cancellationToken : token)
-                .ConfigureAwait(false);
-            captured?.Append(buffer.Span[..read]);
-            AddCount(read);
-            RejectProhibitedDtd(buffer.Span[..read]);
-            return read;
-        }
-
-        private int AllowedCount(int requested)
-        {
-            if (requested == 0)
-                return 0;
-            var remaining = maximumCharacters - UnitsRead;
-            if (remaining < 0)
-                throw new OpenMathCharacterLimitException();
-            return (int)Math.Min(requested, remaining + 1);
-        }
-
-        private void AddCount(int count)
-        {
-            UnitsRead += count;
-            if (UnitsRead > maximumCharacters)
-                throw new OpenMathCharacterLimitException();
-        }
-
-        private void RejectProhibitedDtd(char value)
-        {
-            if (insideComment)
-            {
-                if (AdvanceDelimitedEnd(value, '-', '>', ref commentEndMatchLength))
-                    insideComment = false;
-                return;
-            }
-
-            if (insideCData)
-            {
-                if (AdvanceDelimitedEnd(value, ']', '>', ref cDataEndMatchLength))
-                    insideCData = false;
-                return;
-            }
-
-            if (insideProcessingInstruction)
-            {
-                if (AdvanceProcessingInstructionEnd(value))
-                    insideProcessingInstruction = false;
-                return;
-            }
-
-            if (AdvanceStart(value, CommentStart, ref commentStartMatchLength))
-            {
-                ResetStartMatches();
-                insideComment = true;
-                return;
-            }
-
-            if (AdvanceStart(
-                    value,
-                    ProcessingInstructionStart,
-                    ref processingInstructionStartMatchLength))
-            {
-                ResetStartMatches();
-                insideProcessingInstruction = true;
-                return;
-            }
-
-            if (AdvanceStart(value, CDataStart, ref cDataStartMatchLength))
-            {
-                ResetStartMatches();
-                insideCData = true;
-                return;
-            }
-
-            if (AdvanceStart(value, ProhibitedDtdPrefix, ref prohibitedDtdMatchLength))
-                throw UnsupportedDocumentContentFormat();
-        }
-
-        private void RejectProhibitedDtd(ReadOnlySpan<char> value)
-        {
-            for (var index = 0; index < value.Length; index++)
-                RejectProhibitedDtd(value[index]);
-        }
-
-        private static bool AdvanceStart(
-            char value,
-            string sequence,
-            ref int matchLength)
-        {
-            if (value == sequence[matchLength])
-            {
-                matchLength++;
-                if (matchLength < sequence.Length)
-                    return false;
-                matchLength = 0;
-                return true;
-            }
-            matchLength = value == sequence[0] ? 1 : 0;
-            return false;
-        }
-
-        private static bool AdvanceDelimitedEnd(
-            char value,
-            char repeated,
-            char terminal,
-            ref int matchLength)
-        {
-            if (value == repeated)
-            {
-                matchLength = Math.Min(matchLength + 1, DelimiterRepeat);
-                return false;
-            }
-            if (value == terminal && matchLength == DelimiterRepeat)
-            {
-                matchLength = 0;
-                return true;
-            }
-            matchLength = 0;
-            return false;
-        }
-
-        private bool AdvanceProcessingInstructionEnd(char value)
-        {
-            if (value == '?')
-            {
-                processingInstructionEndMatchLength = 1;
-                return false;
-            }
-            if (value == '>' && processingInstructionEndMatchLength == 1)
-            {
-                processingInstructionEndMatchLength = 0;
-                return true;
-            }
-            processingInstructionEndMatchLength = 0;
-            return false;
-        }
-
-        private void ResetStartMatches()
-        {
-            commentStartMatchLength = 0;
-            cDataStartMatchLength = 0;
-            processingInstructionStartMatchLength = 0;
-            prohibitedDtdMatchLength = 0;
-        }
-    }
-
-    private sealed class OpenMathByteLimitException : IOException
-    {
-        public OpenMathByteLimitException() { }
-
-        public OpenMathByteLimitException(string message) : base(message) { }
-
-        public OpenMathByteLimitException(string message, Exception innerException)
-            : base(message, innerException) { }
-
-        public OpenMathByteLimitException(string message, int hresult)
-            : base(message, hresult) { }
-    }
-
-    private sealed class OpenMathCharacterLimitException : IOException
-    {
-        public OpenMathCharacterLimitException() { }
-
-        public OpenMathCharacterLimitException(string message) : base(message) { }
-
-        public OpenMathCharacterLimitException(string message, Exception innerException)
-            : base(message, innerException) { }
-
-        public OpenMathCharacterLimitException(string message, int hresult)
-            : base(message, hresult) { }
-    }
-
     private readonly record struct OpenMathImportOptionsSnapshot(
         int MaximumDocumentCharacters,
         int MaximumDocumentBytes,
@@ -2206,6 +1471,4 @@ public static partial class MathBlockOpenMath
         bool RequireCanonicalSource,
         bool CaptureSourceLocations,
         Lazy<MathBlockOpenMathProfileDescriptor>[] Profiles);
-
-    private readonly record struct CharacterPrefix(char[] Buffer, int Count);
 }
