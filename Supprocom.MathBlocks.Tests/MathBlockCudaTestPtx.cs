@@ -10,11 +10,14 @@ namespace Supprocom.MathBlocks.Tests;
 /// Compiles a consumer source after the device module once per distinct compile input, preferring direct CUBIN output for the current device SM architecture
 /// and falling back to PTX when CUBIN extraction is unavailable, and shares compiled binaries across test processes through a disk cache.
 /// When <c>MATHBLOCKS_TEST_PTX_CACHE</c> is set it names the cache directory; otherwise <c>%TEMP%/mathblocks-test-cuda-cache</c> is used.
+/// <c>MATHBLOCKS_TEST_COMPILE_FOR</c>, a compute capability such as 8.6, makes the device tests only compile: each module goes into the cache
+/// for that architecture without a device, and the test then ends with an error that says so.
 /// The file has no test-framework dependency.
 /// </summary>
 internal static class MathBlockCudaTestPtx
 {
     private const string DirectoryVariable = "MATHBLOCKS_TEST_PTX_CACHE";
+    private const string CompileForVariable = "MATHBLOCKS_TEST_COMPILE_FOR";
     private const string DefaultDirectoryName = "mathblocks-test-cuda-cache";
     private const int ComputeCapabilityMajorAttribute = 75;
     private const int ComputeCapabilityMinorAttribute = 76;
@@ -44,6 +47,9 @@ internal static class MathBlockCudaTestPtx
 
     /// <summary>Gets the unmodified full device module PTX compiled for <c>compute_86</c> with <c>--fmad=false</c>, shared across tests in this process.</summary>
     internal static readonly Lazy<string> DefaultUnmodifiedCompute86Ptx = new(CompileDefaultUnmodifiedCompute86Ptx, LazyThreadSafetyMode.ExecutionAndPublication);
+
+    /// <summary>Gets a value indicating whether the modules are only compiled and no device is used.</summary>
+    internal static bool CompilesOnly => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(CompileForVariable));
 
     /// <summary>Resolves the NVRTC exports and device SM architecture on the calling thread before parallel compilation.</summary>
     internal static void PrepareTarget() => _ = Target.Value;
@@ -90,7 +96,8 @@ internal static class MathBlockCudaTestPtx
             (target, composedSource, sourceName, fmadOption));
         try
         {
-            return entry.Value;
+            var binary = entry.Value;
+            return CompilesOnly ? throw new InvalidOperationException($"{CompileForVariable} is set: {sourceName} is compiled and not run.") : binary;
         }
         catch
         {
@@ -163,11 +170,23 @@ internal static class MathBlockCudaTestPtx
             throw new InvalidOperationException($"Failed to retrieve the loaded NVRTC handle for {library}.");
 
         var native = assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!;
-        _ = InvokeStatic(native, "EnsureContext", [0]);
-        var device = (int)InvokeStatic(native, "GetDevice", [0])!;
-        var getAttribute = native.GetMethod("cuDeviceGetAttribute", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!;
-        var major = ReadDeviceAttribute(getAttribute, ComputeCapabilityMajorAttribute, device, "major");
-        var minor = ReadDeviceAttribute(getAttribute, ComputeCapabilityMinorAttribute, device, "minor");
+        int major;
+        int minor;
+        if (CompilesOnly)
+        {
+            var capability = Version.Parse(Environment.GetEnvironmentVariable(CompileForVariable)!);
+            major = capability.Major;
+            minor = capability.Minor;
+        }
+        else
+        {
+            _ = InvokeStatic(native, "EnsureContext", [0]);
+            var device = (int)InvokeStatic(native, "GetDevice", [0])!;
+            var getAttribute = native.GetMethod("cuDeviceGetAttribute", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!;
+            major = ReadDeviceAttribute(getAttribute, ComputeCapabilityMajorAttribute, device, "major");
+            minor = ReadDeviceAttribute(getAttribute, ComputeCapabilityMinorAttribute, device, "minor");
+        }
+
         var architectureOption = native.GetMethod("ArchitectureOption", BindingFlags.Static | BindingFlags.NonPublic)!;
         var formatArchitectureOption = architectureOption.CreateDelegate<Func<string, string>>();
         return new CompilerTarget(handle, library.Major, library.Minor, major, minor, formatArchitectureOption);
