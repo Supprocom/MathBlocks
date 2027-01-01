@@ -1655,8 +1655,9 @@ internal static unsafe class WindowModule
         if (fair_rows < group_rows)
             group_rows = fair_rows > least_rows ? fair_rows : (least_rows < group_rows ? least_rows : group_rows);
         ulong* local_words = stackalloc ulong[18];
-        int* cursor = stackalloc int[4];
-        bool need_counts = kind == 2 || kind == 3 || kind == 4 || first_maximum;
+        // MathBlockOrderStatistic.Cursors, as a literal: the translated array takes its length from the source text.
+        int* cursor = stackalloc int[6];
+        bool need_counts = kind == 3 || kind == 4 || first_maximum;
         for (long first = block * group_rows; first < ends; first += blocks * group_rows)
         {
             int rows = (int)(ends - first < group_rows ? ends - first : group_rows);
