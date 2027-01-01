@@ -207,7 +207,7 @@ internal static class WindowCudaBlockCatalog
     // median, pseudomedian, quantile): a share of its block's sorted group (MathBlockOrderStatistic.ScratchValues). The sources over the block's terms (raw moment,
     // power variation, entropies): a value per thread and width, shared by the block (mathblocks_window_term_rows).
     // Otherwise for one window: the logarithms
-    // (geometric mean), two rows of means (distance correlation), two rank vectors (Spearman), or the sampled pair
+    // (geometric mean), the shared window of a warp (distance correlation, MathBlockDistanceWindow.ScratchValues), two rank vectors (Spearman), or the sampled pair
     // slopes (Theil-Sen). The window-accurate sources (53 .. 58): the held suffix
     // states of one segment, 2 ceil(sqrt(n)) of them for a series of n rows (MathBlockWindowAccurateSegment.ScratchValues).
     internal static long ScratchDoubles(int source, long width) => BlockScratchDoubles(source, width, (int)BlockSize);
@@ -218,6 +218,7 @@ internal static class WindowCudaBlockCatalog
     {
         _ when IsOrderStatistic(UnmaskedSource(source)) => MathBlockOrderStatistic.ScratchValues(rows, width, blockSize),
         >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
+        DistanceCorrelation => MathBlockDistanceWindow.ScratchValues(width, blockSize),
         SpearmanCorrelation => MathBlockRankCounts.ScratchValues(rows, width, blockSize),
         RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or TsallisEntropy or GiniImpurity or BinaryShannonEntropy => width,
         // The planned width may come from a prototype; sized for the series, the scratch holds every width that fits it.
@@ -255,7 +256,7 @@ internal static class WindowCudaBlockCatalog
         return source switch
         {
             GeometricMean => width,
-            DistanceCorrelation or SpearmanCorrelation => width * 2,
+            SpearmanCorrelation => width * 2,
             KendallTauB => 12,
             RecurrenceRate => 4,
             TheilSenSlope => MathBlockTheilSen.ScratchValues(width),
@@ -332,11 +333,10 @@ internal static class WindowCudaBlockCatalog
     }
 
     // Rows each thread evaluates. The order-statistic sources: a block's group over its threads. The window-accurate
-    // sources: a segment of width rows (256 without a plan-time width). Distance correlation and the pseudomedian slide
-    // a state over a block of consecutive rows after adding the width - 1 rows before it, so a block of twice the width
-    // (at least 32 rows) keeps that start-up below half of the work. The other sources evaluate one row per thread. The
+    // sources: a segment of width rows (256 without a plan-time width). Distance correlation: the longest run of rows of one
+    // window, over the threads that share it. The other sources evaluate one row per thread. The
     // block size changes only the speed: every row's bits are those of the sequential pass.
-    internal static long RowsPerThread(int source, long? width)
+    internal static long RowsPerThread(int source, long? width, int blockSize)
     {
         if (IsOrderStatistic(UnmaskedSource(source)))
         {
@@ -361,30 +361,46 @@ internal static class WindowCudaBlockCatalog
         }
         if (source is not DistanceCorrelation)
             return 1;
-        if (width is not { } planned)
-            return 256;
-        // UGG override: UGG7001
-        // Why: the block size only sets how many consecutive rows one thread slides over, so it changes speed and no result bit.
-        return planned * 2 < 32 ? 32 : planned * 2;
+        var run = width is { } planned ? LongestRunWidths * Math.Max(ShortestRun, planned) : UnplannedRun;
+        return RunRowsPerThread(run, blockSize);
     }
 
     // UGG override: UGG7001
-    // Why: 32 blocks of 128 threads, chosen from measured kernel times (RTX 3060 Ti, 23 Dec 2026, widths 89 and 256); it only sets how many consecutive rows one thread takes for speed and changes no result bit.
-    private const long SharedThreads = 4096;
+    // Why: the run of rows of one distance-correlation window without a plan-time width; it changes speed and no result bit.
+    private const long UnplannedRun = 256;
 
-    // The series shared over SharedThreads, held between lower and upper rows per thread.
-    internal static long SharedRows(long rows, long lower, long upper) =>
-        Math.Max(lower, rows / SharedThreads < upper ? rows / SharedThreads : upper);
+    // UGG override: UGG7001
+    // Why: a series is shared over this many runs, so that many windows work at once; it changes speed and no result bit.
+    private const long RunsPerSeries = 512;
 
-    // The rows per thread of a launch over rows rows. A short series takes short runs, so that more threads work at once; a
-    // long one takes long runs, up to RowsPerThread for the order statistics and twice the width for distance correlation,
-    // whose thread first builds its window from all pairs.
-    internal static long PlannedRowsPerThread(int source, long? width, long rows)
+    // UGG override: UGG7001
+    // Why: a run shorter than this leaves most of a batch of 32 rows empty; it changes speed and no result bit.
+    private const long ShortestRun = 32;
+
+    // UGG override: UGG7001
+    // Why: a run of at least width / 2 rows keeps building its first window from all pairs a bounded part of the work; it
+    // changes speed and no result bit.
+    private const long ShortestRunDivisor = 2;
+
+    // UGG override: UGG7001
+    // Why: beyond four widths the first window is a small part of the work and longer runs only leave fewer windows at work;
+    // it changes speed and no result bit.
+    private const long LongestRunWidths = 4;
+
+    // A run rounded up to a multiple of 32, over the threads that share its window (MathBlockDistanceWindow.ScratchValues).
+    private static long RunRowsPerThread(long run, int blockSize) =>
+        (run + 31L) / 32L * 32L / (blockSize % 32 == 0 ? 32 : 1);
+
+    // The rows per thread of a launch over rows rows. A short series takes short runs, so that more windows work at once; a
+    // long one takes long runs, up to RowsPerThread, which for distance correlation grows with the width because a run
+    // first builds its window from all pairs.
+    internal static long PlannedRowsPerThread(int source, long? width, long rows, int blockSize)
     {
-        var upper = RowsPerThread(source, width);
-        if (source is DistanceCorrelation && width is { } planned && planned > 0)
-            return SharedRows(rows, Math.Min(planned, Math.Max(32L, planned / 4)), 2 * planned);
-        return upper;
+        if (source is not DistanceCorrelation || width is not { } planned || planned <= 0)
+            return RowsPerThread(source, width, blockSize);
+        var shortest = Math.Max(ShortestRun, planned / ShortestRunDivisor);
+        var longest = LongestRunWidths * Math.Max(ShortestRun, planned);
+        return RunRowsPerThread(Math.Clamp(rows / RunsPerSeries, shortest, longest), blockSize);
     }
 
     private static Dictionary<string, MathBlockCudaFeature> CreateIndex()

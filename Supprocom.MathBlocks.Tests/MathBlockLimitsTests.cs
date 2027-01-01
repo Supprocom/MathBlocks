@@ -121,8 +121,8 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Equal(6, byValue.Count);
         // A value per thread and width: geometric mean, raw moment, power variation, the four entropies and Gini impurity.
         Assert.Equal(16, byValue[4_194_303]);
-        // Distance correlation: two rows of means per thread.
-        Assert.Equal(2, byValue[2_097_151]);
+        // Distance correlation: the threads of a warp share one window.
+        Assert.Equal(2, byValue[33_554_208]);
         var widestTheilSen = WidestTheilSen(128);
         Assert.Equal(2, byValue[widestTheilSen]);
         // Spearman: a thread's share of its block's shared bit rows.
@@ -137,8 +137,8 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Equal(widestTheilSen, Width(widths, "window.statistics.theil-sen-slope@2"));
         Assert.Equal(17_158_387, Width(widths, "window.statistics.pseudomedian@2"));
         Assert.Equal(17_158_387, Width(widths, "window.vector.rank@1"));
-        Assert.Equal(2_097_151, Width(widths, "window.statistics.distance-correlation@1"));
-        Assert.Equal(2_097_151, Width(widths, "window-valid.statistics.distance-correlation@1"));
+        Assert.Equal(33_554_208, Width(widths, "window.statistics.distance-correlation@1"));
+        Assert.Equal(33_554_208, Width(widths, "window-valid.statistics.distance-correlation@1"));
         Assert.Equal(int.MaxValue, Width(widths, "window-accurate.sum@1"));
     }
 
@@ -187,8 +187,8 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         var narrow = MathBlockLimits.Resolve(new MathBlocksCudaOptions { BlockSize = 64 });
         const string form = "window.statistics.distance-correlation@1";
 
-        Assert.Equal(1_048_575, wide.Single(limit => Is(limit, "cuda.window.maximum-width", form)).Value);
-        Assert.Equal(4_194_303, narrow.Single(limit => Is(limit, "cuda.window.maximum-width", form)).Value);
+        Assert.Equal(16_776_992, wide.Single(limit => Is(limit, "cuda.window.maximum-width", form)).Value);
+        Assert.Equal(67_108_640, narrow.Single(limit => Is(limit, "cuda.window.maximum-width", form)).Value);
         var derived = wide.Single(limit => Is(limit, "cuda.window.maximum-width", form));
         Assert.Equal(MathBlockLimitKind.Derived, derived.Kind);
         Assert.Equal(["cuda.block-size"], derived.DrivenBy);

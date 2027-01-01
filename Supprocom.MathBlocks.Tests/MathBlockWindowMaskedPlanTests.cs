@@ -101,9 +101,9 @@ public sealed class MathBlockWindowMaskedPlanTests
             // MathBlockWindowCudaPlanTests).
             if (source == 2 || source == 21 || IsOrderStatistic(source))
                 continue;
-            Assert.Equal(EarlierRowsPerThread(source, null), (long)rows.Invoke(null, [source, null])!);
-            Assert.Equal(EarlierRowsPerThread(source, 13L), (long)rows.Invoke(null, [source, 13L])!);
-            Assert.Equal(EarlierRowsPerThread(source, 40L), (long)rows.Invoke(null, [source, 40L])!);
+            Assert.Equal(EarlierRowsPerThread(source, null), (long)rows.Invoke(null, [source, null, 128])!);
+            Assert.Equal(EarlierRowsPerThread(source, 13L), (long)rows.Invoke(null, [source, 13L, 128])!);
+            Assert.Equal(EarlierRowsPerThread(source, 40L), (long)rows.Invoke(null, [source, 40L, 128])!);
             foreach (var width in new long[] { 1, 5, 34, 89 })
                 Assert.Equal(EarlierScratch(source, width), (long)scratch.Invoke(null, [source, width])!);
         }
@@ -112,8 +112,8 @@ public sealed class MathBlockWindowMaskedPlanTests
         {
             foreach (var width in new long?[] { null, 13L, 10_000L })
             {
-                var expected = IsOrderStatistic(FrozenSourceMap[index]) ? (long)rows.Invoke(null, [FrozenSourceMap[index], width])! : 1L;
-                Assert.Equal(expected, (long)rows.Invoke(null, [59 + index, width])!);
+                var expected = IsOrderStatistic(FrozenSourceMap[index]) ? (long)rows.Invoke(null, [FrozenSourceMap[index], width, 128])! : 1L;
+                Assert.Equal(expected, (long)rows.Invoke(null, [59 + index, width, 128])!);
             }
         }
     }

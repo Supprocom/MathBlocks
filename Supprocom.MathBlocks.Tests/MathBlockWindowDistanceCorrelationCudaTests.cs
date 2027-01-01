@@ -74,14 +74,48 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
     }
 
+    /// <summary>
+    /// Checks the CoreCLR bits under block sizes whose warps share a window (a multiple of 32) and whose threads have one each.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(7)]
+    [InlineData(32)]
+    [InlineData(256)]
+    public void DeviceRowsHaveTheCoreClrBitsAtEveryBlockSize(int blockSize)
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var worker = new MathBlocksCUDAWorker();
+        var options = new MathBlocksCudaOptions { BlockSize = blockSize };
+        var failures = new List<string>();
+        var formOp = Form(Source);
+        var validOp = Validity(Source);
+        foreach (var width in new[] { 3, 33, 89 })
+        {
+            for (var kind = 0; kind < MathBlockWindowDistanceCorrelationTests.Kinds; kind++)
+            {
+                var (x, y) = MathBlockWindowDistanceCorrelationTests.Data(kind, 3_000, 57 + width + kind);
+                MathBlockValue[] series = [MathBlockValue.Vector(x), MathBlockValue.Vector(y)];
+                var formInputs = FormInputs(series, width, MathBlockValue.Scalar(-7f));
+                var validInputs = ValidityInputs(series, width);
+                var name = $"block {blockSize} w={width} data {kind}";
+                CheckResult(formOp.Evaluate(formInputs), ExecuteGroup(worker, formOp, [formInputs], options)[0], name, failures);
+                CheckResult(validOp.Evaluate(validInputs), ExecuteGroup(worker, validOp, [validInputs], options)[0], $"valid {name}", failures);
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
+    }
+
     private static MathBlockValue[] ExecuteGroup(
         MathBlocksCUDAWorker worker,
         MathBlockOperation operation,
-        MathBlockValue[][] inputsList)
+        MathBlockValue[][] inputsList,
+        MathBlocksCudaOptions? options = null)
     {
         var results = new MathBlockValue[inputsList.Length];
         var firstNamed = Named(inputsList[0]);
-        using var compiled = Compile(worker, operation, firstNamed, inputsList[0]);
+        using var compiled = Compile(worker, operation, firstNamed, inputsList[0], options ?? MathBlocksCudaOptions.Default);
         for (var kind = 0; kind < inputsList.Length; kind++)
         {
             if (kind > 0)
@@ -110,12 +144,12 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
             failures.Add($"{name}: different rows");
     }
 
-    private static MathBlocksCUDAProgram Compile(MathBlocksCUDAWorker worker, MathBlockOperation operation, Dictionary<string, MathBlockValue> named, MathBlockValue[] inputs)
+    private static MathBlocksCUDAProgram Compile(MathBlocksCUDAWorker worker, MathBlockOperation operation, Dictionary<string, MathBlockValue> named, MathBlockValue[] inputs, MathBlocksCudaOptions options)
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var nodes = inputs.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
         var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        return worker.Compile(program, named);
+        return worker.CompileWithOptions(program, options, named);
     }
 
     private static Dictionary<string, MathBlockValue> Named(MathBlockValue[] inputs) =>

@@ -55,7 +55,7 @@ public sealed class MathBlockWindowCudaPlanTests
 
     /// <summary>
     /// Verifies the plan gives each thread the scratch of the planned width and fits all slices of the grid in the
-    /// 256 MiB budget: Theil-Sen w(w - 1)/2 up to width 9 and 5w above it, distance correlation 2w, geometric mean w, Kendall
+    /// 256 MiB budget: Theil-Sen w(w - 1)/2 up to width 9 and 5w above it, distance correlation 4 ceil(w / 32) + 26, geometric mean w, Kendall
     /// tau-b a constant 12, every other source none (except the order statistics and Spearman, which share a block's
     /// group). Distance correlation, the order statistics and Kendall threads take more than one row, so their grid is smaller.
     /// <para>
@@ -78,9 +78,10 @@ public sealed class MathBlockWindowCudaPlanTests
     /// 131,064); 256 floats; 245 blocks: 131,072 x 245 = 32,112,640 bytes.
     /// </para>
     /// <para>
-    /// Distance correlation: a thread holds 2w row sums of 4 bytes and takes n / 4,096 rows, at least min(w, max(32, w/4))
-    /// and at most 2w. n 302,893, w 96: 73 rows, 4,150 threads, 33 blocks of 128 x 768 bytes = 3,244,032 bytes. n 65,536,
-    /// w 256: 64 rows, 1,024 threads, 8 blocks of 128 x 2,048 bytes = 2,097,152 bytes. For the order statistics, n 65,536,
+    /// Distance correlation: the 32 threads of a warp share a run of n / 512 rows, at least max(32, w/2) and at most
+    /// 4 max(32, w), rounded up to a multiple of 32. n 302,893, w 96: 384 rows, 12 a thread, 25,242 threads, 198 blocks of
+    /// 128 x 152 bytes = 3,852,288 bytes. n 65,536, w 256: 128 rows, 4 a thread, 16,384 threads, 128 blocks of
+    /// 128 x 232 bytes = 3,801,088 bytes. For the order statistics, n 65,536,
     /// w 256: 16 rows, 32 blocks of 60,416 bytes = 1,933,312 bytes.
     /// </para>
     /// <para>
@@ -92,8 +93,8 @@ public sealed class MathBlockWindowCudaPlanTests
     [Theory]
     [InlineData("statistics.theil-sen-slope", 302_893, 96, 268_369_920)]
     [InlineData("statistics.pseudomedian", 302_893, 96, 8_486_912)]
-    [InlineData("statistics.distance-correlation", 302_893, 96, 3_244_032)]
-    [InlineData("statistics.distance-correlation", 65_536, 256, 2_097_152)]
+    [InlineData("statistics.distance-correlation", 302_893, 96, 3_852_288)]
+    [InlineData("statistics.distance-correlation", 65_536, 256, 3_801_088)]
     [InlineData("statistics.interquartile-range", 1_000, 17, 28_672)]
     [InlineData("statistics.median-absolute-deviation", 1_000, 17, 28_672)]
     [InlineData("statistics.spearman-correlation", 1_000, 17, 180_224)]
