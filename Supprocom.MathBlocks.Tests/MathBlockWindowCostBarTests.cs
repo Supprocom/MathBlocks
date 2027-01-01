@@ -526,7 +526,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         var random = new Random(20_261_223);
         var result = new MathBlockValue[sample.Count];
         var last = sample.Count - 1;
-        while (sample[last].Type.Kind != MathBlockValueKind.Vector)
+        while (last >= 0 && sample[last].Type.Kind != MathBlockValueKind.Vector)
             last--;
         for (var index = 0; index < sample.Count; index++)
         {
