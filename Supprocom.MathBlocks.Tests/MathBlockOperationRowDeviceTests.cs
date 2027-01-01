@@ -363,6 +363,7 @@ public sealed class MathBlockOperationRowDeviceTests
         private readonly ulong c;
         private readonly ulong values;
         private readonly ulong valid;
+        private IntPtr marks;
         private IntPtr module;
 
         public Card(Rows rows)
@@ -375,6 +376,10 @@ public sealed class MathBlockOperationRowDeviceTests
             c = Upload(rows.C);
             values = Allocate(rows.Count * sizeof(float));
             valid = Allocate(rows.Count * sizeof(int));
+            marks = Marshal.AllocHGlobal(rows.Count * sizeof(uint));
+            var mark = new int[rows.Count];
+            Array.Fill(mark, unchecked((int)0xDEADBEEFu));
+            Marshal.Copy(mark, 0, marks, mark.Length);
         }
 
         // Every row from mathblocks_operation_row, in blocks of the given threads: the values as bits, and the validity.
@@ -397,6 +402,8 @@ public sealed class MathBlockOperationRowDeviceTests
         public void Dispose()
         {
             Release();
+            Marshal.FreeHGlobal(marks);
+            marks = IntPtr.Zero;
             for (var index = 0; index < buffers.Count; index++)
                 _ = Driver.cuMemFree(buffers[index]);
             buffers.Clear();
@@ -408,8 +415,8 @@ public sealed class MathBlockOperationRowDeviceTests
         // The results are filled with a value that is neither a result nor the fill before every launch, so a row that no thread wrote shows.
         private void Launch(string entryPoint, int block, IntPtr[] arguments)
         {
-            Driver.Require(Driver.cuMemsetD32(values, 0xDEADBEEFu, new UIntPtr((uint)rows)), "cuMemsetD32");
-            Driver.Require(Driver.cuMemsetD32(valid, 0xDEADBEEFu, new UIntPtr((uint)rows)), "cuMemsetD32");
+            Driver.Require(Driver.cuMemcpyHtoD(values, marks, new UIntPtr((uint)(rows * sizeof(uint)))), "cuMemcpyHtoD");
+            Driver.Require(Driver.cuMemcpyHtoD(valid, marks, new UIntPtr((uint)(rows * sizeof(uint)))), "cuMemcpyHtoD");
             Driver.Require(Driver.cuModuleGetFunction(out var function, module, entryPoint), "cuModuleGetFunction");
             var parameterArray = Marshal.AllocHGlobal(arguments.Length * IntPtr.Size);
             host.Add(parameterArray);
