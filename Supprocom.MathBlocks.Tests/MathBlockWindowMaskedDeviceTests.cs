@@ -70,6 +70,43 @@ public sealed class MathBlockWindowMaskedDeviceTests
         Assert.Null(Compare(source, inputs, prototype));
     }
 
+    /// <summary>
+    /// Verifies the packing of the present values at its limits, bit for bit: no row absent, every second row absent, one long gap, and the
+    /// first and last rows absent, over series of one row, of one block of threads and of one row more.
+    /// </summary>
+    /// <param name="source">The source identity.</param>
+    [Theory]
+    [Trait("Category", "CudaDevice")]
+    [MemberData(nameof(AdmittedSources))]
+    public void CUDAMatchesCoreCLRAtTheLimitsOfThePacking(string source)
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        const int block = 128;
+        var failures = new List<string>();
+        (string Name, Func<int, int, bool> Present)[] patterns =
+        [
+            ("none-absent", static (_, _) => true),
+            ("every-second-absent", static (slot, _) => slot % 2 == 0),
+            ("long-gap", static (slot, length) => slot < length / 4 || slot >= 3 * length / 4),
+            ("ends-absent", static (slot, length) => slot != 0 && slot != length - 1)
+        ];
+        foreach (var length in new[] { 1, block, block + 1 })
+        {
+            var width = Math.Min(8, length);
+            foreach (var (name, present) in patterns)
+            {
+                var presence = new bool[length];
+                for (var slot = 0; slot < length; slot++)
+                    presence[slot] = present(slot, length);
+                var sourceInputs = CreateSourceInputs(source, length, width, length);
+                var mismatch = Compare(source, MaskedInputs(source, sourceInputs, presence, width, width - 1, Fill, true), null);
+                if (mismatch is not null)
+                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"{source} {name} n{length}: {mismatch}"));
+            }
+        }
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
     // The inputs are those of the source's masked form (series..., presence, params..., width, maxMissing, fill); the sibling takes all but the fill.
     // The plan is sized from valid prototype inputs; an invalid input is uploaded and executed on a program compiled from its valid counterpart,
     // as the elementwise device tests do.

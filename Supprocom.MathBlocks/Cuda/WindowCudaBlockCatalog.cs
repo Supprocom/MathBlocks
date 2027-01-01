@@ -7,7 +7,7 @@ namespace Supprocom.MathBlocks.Cuda;
 // rule below, which mirrors mathblocks_window_scratch_count. The window-masked.* forms and window-masked-valid.* siblings
 // (WindowMaskedMathBlocks.Sources, in that frozen order) take the opcodes 118 + 2 * index + sibling, so their source number
 // opcode / 2 is 59 + index; they are the only entries with a source number of 59 or more. Their rows are one per thread, and
-// their scratch is that of MaskedScratchDoubles. Every rule for the sources 0 to
+// their scratch is that of MaskedScratchDoubles and PackedScratchValues. Every rule for the sources 0 to
 // 58 is unchanged.
 internal static class WindowCudaBlockCatalog
 {
@@ -271,11 +271,20 @@ internal static class WindowCudaBlockCatalog
         or WeightedMean or WeightedPopulationVariance ? 2 : 1;
 
     // Scratch values one thread needs for one masked window of the given width: a term per row for the term sources. Every other
-    // masked row walks its window and keeps nothing. The order statistics have their own rule (BlockScratchDoubles).
+    // masked row keeps nothing of its own: it reads the launch's packed values (PackedScratchValues). The order statistics have
+    // their own rule (BlockScratchDoubles).
     internal static long MaskedScratchDoubles(int maskedIndex, long width) =>
         MaskedSources[maskedIndex] is GeometricMean or RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or
             TsallisEntropy or GiniImpurity or BinaryShannonEntropy
             ? width
+            : 0;
+
+    // The scratch of a masked launch that packs its present values (every masked source but the order statistics and the term
+    // sources), mirroring mathblocks_window_run: one scratch for the whole launch over a series of rows values, with the packed
+    // values of each series, rows + 1 numbers of present rows and the counts of up to 128 threads. 0 for every other source.
+    internal static long PackedScratchValues(int source, long rows) =>
+        source >= FirstMaskedSource && !IsOrderStatisticSource(source) && MaskedScratchDoubles(source - FirstMaskedSource, 1) == 0
+            ? (rows * (1 + SeriesCount(MaskedSources[source - FirstMaskedSource]))) + 1 + BlockSize
             : 0;
 
     private static int[] CreateMaskedSourceNumbers()

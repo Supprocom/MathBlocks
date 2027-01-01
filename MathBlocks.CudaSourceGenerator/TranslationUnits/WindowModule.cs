@@ -36,7 +36,13 @@ internal static unsafe class WindowModule
     private static float mathblocks_statistics_correlation_value(float covariance, float left_variance, float right_variance) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_square_scale(float largest, int high_exponent) => throw new NotSupportedException();
+    private static float mathblocks_compensated_product_sum([CudaReadOnly] float* first, [CudaReadOnly] float* second, int count) => throw new NotSupportedException();
+
+    [CudaExternal]
+    private static float mathblocks_statistics_scale_and_sum([CudaReadOnly] float* values, int count, int high_exponent, float* scale) => throw new NotSupportedException();
+
+    [CudaExternal]
+    private static float mathblocks_statistics_centred_products([CudaReadOnly] float* left, [CudaReadOnly] float* right, int count, float left_scale, float right_scale, float left_mean, float right_mean, float* left_squares, float* right_squares) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_compensated_absolute_sum([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
@@ -358,803 +364,154 @@ internal static unsafe class WindowModule
         return present == null || present[row] != 0;
     }
 
-    // mathblocks_compensated_sum of the present values: an absent row adds 0, which leaves the sum as it is.
+    // The masked sources whose card form takes its own steps on the present values, not those of the unmasked form: the
+    // intercept, slope and covariances of unscaled products, the unscaled weighted forms, and the quadratic variation by
+    // change * change.
     [CudaDevice]
-    private static float mathblocks_window_present_sum(
-        [CudaReadOnly] float* values,
-        [CudaReadOnly] int* present,
-        int count)
+    private static bool mathblocks_window_keeps_own(int source)
     {
-        float sum = 0.0f;
-        float correction = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            if (mathblocks_window_includes(present, index))
-            {
-                float value = values[index];
-                float next = sum + value;
-                correction += MathF.Abs(sum) >= MathF.Abs(value) ? sum - next + value : value - next + sum;
-                sum = next;
-            }
-        }
-        return sum + correction;
+        return source == 5 || source == 7 || source == 10 || source == 18 || source == 23 || source == 24 || source == 29;
     }
 
-    // The window sources whose masked forms walk the window with the presence: sum, mean, the variances, standard deviations,
-    // covariances, correlation and regressions. An absent row contributes nothing and the present rows are counted.
+    // Those sources on the count present values of a window (the weights of the weighted forms are b).
     [CudaDevice]
-    private static bool mathblocks_window_is_reduction(int source)
-    {
-        return source == 5 || source == 6 || source == 7 || source == 9 || source == 10 || source == 13 || source == 14 ||
-            source == 18 || source == 19 || source == 20 || source == 40 || source == 41;
-    }
-
-    // mathblocks_scaled_sum of the present values (present is non-null).
-    [CudaDevice]
-    private static float mathblocks_window_present_scaled_sum(
-        [CudaReadOnly] float* values,
-        [CudaReadOnly] int* present,
-        int count,
-        float scale)
-    {
-        float sum = 0.0f;
-        float correction = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            if (present[index] != 0)
-            {
-                float value = values[index] * scale;
-                float next = sum + value;
-                correction += MathF.Abs(sum) >= MathF.Abs(value) ? sum - next + value : value - next + sum;
-                sum = next;
-            }
-        }
-        return sum + correction;
-    }
-
-    // Square scale and compensated sum of the present values in one pass; only a non-unit scale re-sums the window.
-    [CudaDevice]
-    private static float mathblocks_window_present_scale_and_sum(
-        [CudaReadOnly] float* values,
-        [CudaReadOnly] int* present,
-        int count,
-        int high_exponent,
-        float* scale)
-    {
-        float largest = 0.0f;
-        float sum = 0.0f;
-        float correction = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            if (present[index] != 0)
-            {
-                float value = values[index];
-                float magnitude = MathF.Abs(value);
-                largest = magnitude > largest ? magnitude : largest;
-                float next = sum + value;
-                correction += MathF.Abs(sum) >= magnitude ? sum - next + value : value - next + sum;
-                sum = next;
-            }
-        }
-        *scale = mathblocks_square_scale(largest, high_exponent);
-        return *scale == 1.0f ? sum + correction : mathblocks_window_present_scaled_sum(values, present, count, *scale);
-    }
-
-    // Unscaled compensated sums of both present series in one pass (for covariance).
-    [CudaDevice]
-    private static void mathblocks_window_present_pair_sum(
-        [CudaReadOnly] float* left,
-        [CudaReadOnly] float* right,
-        [CudaReadOnly] int* present,
-        int count,
-        float* left_total,
-        float* right_total)
-    {
-        float left_sum = 0.0f;
-        float left_corr = 0.0f;
-        float right_sum = 0.0f;
-        float right_corr = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            if (present[index] != 0)
-            {
-                float lv = left[index];
-                float lnext = left_sum + lv;
-                left_corr += MathF.Abs(left_sum) >= MathF.Abs(lv) ? left_sum - lnext + lv : lv - lnext + left_sum;
-                left_sum = lnext;
-
-                float rv = right[index];
-                float rnext = right_sum + rv;
-                right_corr += MathF.Abs(right_sum) >= MathF.Abs(rv) ? right_sum - rnext + rv : rv - rnext + right_sum;
-                right_sum = rnext;
-            }
-        }
-        *left_total = left_sum + left_corr;
-        *right_total = right_sum + right_corr;
-    }
-
-    // Square scales and compensated sums of both present series in one pass; only a non-unit scale re-sums its side.
-    [CudaDevice]
-    private static void mathblocks_window_present_pair_scale_and_sum(
-        [CudaReadOnly] float* left,
-        [CudaReadOnly] float* right,
-        [CudaReadOnly] int* present,
-        int count,
-        int high_exponent,
-        float* left_scale,
-        float* right_scale,
-        float* left_total,
-        float* right_total)
-    {
-        float left_largest = 0.0f;
-        float right_largest = 0.0f;
-        float left_sum = 0.0f;
-        float left_corr = 0.0f;
-        float right_sum = 0.0f;
-        float right_corr = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            if (present[index] != 0)
-            {
-                float lv = left[index];
-                float lm = MathF.Abs(lv);
-                left_largest = lm > left_largest ? lm : left_largest;
-                float lnext = left_sum + lv;
-                left_corr += MathF.Abs(left_sum) >= lm ? left_sum - lnext + lv : lv - lnext + left_sum;
-                left_sum = lnext;
-
-                float rv = right[index];
-                float rm = MathF.Abs(rv);
-                right_largest = rm > right_largest ? rm : right_largest;
-                float rnext = right_sum + rv;
-                right_corr += MathF.Abs(right_sum) >= rm ? right_sum - rnext + rv : rv - rnext + right_sum;
-                right_sum = rnext;
-            }
-        }
-        *left_scale = mathblocks_square_scale(left_largest, high_exponent);
-        *right_scale = mathblocks_square_scale(right_largest, high_exponent);
-        *left_total = *left_scale == 1.0f ? left_sum + left_corr : mathblocks_window_present_scaled_sum(left, present, count, *left_scale);
-        *right_total = *right_scale == 1.0f ? right_sum + right_corr : mathblocks_window_present_scaled_sum(right, present, count, *right_scale);
-    }
-
-    // Square scale and compensated sum of left together with the unscaled compensated sum of right in one pass (for slope and intercept).
-    [CudaDevice]
-    private static void mathblocks_window_present_scale_sum_and_sum(
-        [CudaReadOnly] float* left,
-        [CudaReadOnly] float* right,
-        [CudaReadOnly] int* present,
-        int count,
-        int high_exponent,
-        float* left_scale,
-        float* left_total,
-        float* right_total)
-    {
-        float left_largest = 0.0f;
-        float left_sum = 0.0f;
-        float left_corr = 0.0f;
-        float right_sum = 0.0f;
-        float right_corr = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            if (present[index] != 0)
-            {
-                float lv = left[index];
-                float lm = MathF.Abs(lv);
-                left_largest = lm > left_largest ? lm : left_largest;
-                float lnext = left_sum + lv;
-                left_corr += MathF.Abs(left_sum) >= lm ? left_sum - lnext + lv : lv - lnext + left_sum;
-                left_sum = lnext;
-
-                float rv = right[index];
-                float rnext = right_sum + rv;
-                right_corr += MathF.Abs(right_sum) >= MathF.Abs(rv) ? right_sum - rnext + rv : rv - rnext + right_sum;
-                right_sum = rnext;
-            }
-        }
-        *left_scale = mathblocks_square_scale(left_largest, high_exponent);
-        *left_total = *left_scale == 1.0f ? left_sum + left_corr : mathblocks_window_present_scaled_sum(left, present, count, *left_scale);
-        *right_total = right_sum + right_corr;
-    }
-
-    // The unscaled population covariance of the present left and right values.
-    [CudaDevice]
-    private static float mathblocks_window_present_covariance(
-        [CudaReadOnly] float* left,
-        [CudaReadOnly] float* right,
-        [CudaReadOnly] int* present,
-        int count,
-        int rows,
-        float left_mean,
-        float right_mean)
-    {
-        float sum = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            if (present[index] != 0)
-                sum += (left[index] - left_mean) * (right[index] - right_mean);
-        }
-        return sum / rows;
-    }
-
-    // The centred sums of products of the scaled present values in one pass.
-    [CudaDevice]
-    private static float mathblocks_window_present_centred_products(
-        [CudaReadOnly] float* left,
-        [CudaReadOnly] float* right,
-        [CudaReadOnly] int* present,
-        int count,
-        float left_scale,
-        float right_scale,
-        float left_mean,
-        float right_mean,
-        float* left_squares,
-        float* right_squares)
-    {
-        float products = 0.0f;
-        float left_sum = 0.0f;
-        float right_sum = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            if (present[index] != 0)
-            {
-                float left_difference = left[index] * left_scale - left_mean;
-                float right_difference = right[index] * right_scale - right_mean;
-                products += left_difference * right_difference;
-                left_sum += left_difference * left_difference;
-                right_sum += right_difference * right_difference;
-            }
-        }
-        *left_squares = left_sum;
-        *right_squares = right_sum;
-        return products;
-    }
-
-    // The centred sums of products and left squares in one pass with right unscaled (for slope and intercept).
-    [CudaDevice]
-    private static float mathblocks_window_present_centred_products_left(
-        [CudaReadOnly] float* left,
-        [CudaReadOnly] float* right,
-        [CudaReadOnly] int* present,
-        int count,
-        float left_scale,
-        float left_mean,
-        float right_mean,
-        float* left_squares)
-    {
-        float products = 0.0f;
-        float left_sum = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            if (present[index] != 0)
-            {
-                float left_difference = left[index] * left_scale - left_mean;
-                float right_difference = right[index] - right_mean;
-                products += left_difference * right_difference;
-                left_sum += left_difference * left_difference;
-            }
-        }
-        *left_squares = left_sum;
-        return products;
-    }
-
-    // The population variance of the present values times scale.
-    [CudaDevice]
-    private static float mathblocks_window_present_variance(
-        [CudaReadOnly] float* values,
-        [CudaReadOnly] int* present,
-        int count,
-        int rows,
-        float scale,
-        float mean)
-    {
-        float sum = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            if (present[index] != 0)
-            {
-                float difference = values[index] * scale - mean;
-                sum += difference * difference;
-            }
-        }
-        return sum / rows;
-    }
-
-    // A reduction source on the rows present values of a window of count slots, by the source's own steps in its order.
-    [CudaDevice]
-    private static bool mathblocks_window_present_reduction(
+    private static bool mathblocks_window_own_value(
         int source,
         [CudaReadOnly] float* a,
         [CudaReadOnly] float* b,
-        [CudaReadOnly] int* present,
         int count,
-        int rows,
         float* value)
     {
-        if (source == 40 || source == 41)
+        if (source == 29)
         {
-            float sum = mathblocks_window_present_sum(a, present, count);
-            *value = source == 41 ? sum / rows : sum;
-        }
-        else if (source == 13 || source == 14 || source == 19 || source == 20)
-        {
-            float scale = 1.0f;
-            float mean = mathblocks_window_present_scale_and_sum(a, present, count, 16, &scale) / rows;
-            float variance = mathblocks_window_present_variance(a, present, count, rows, scale, mean);
-            if (source == 19 || source == 20)
-                variance = variance * rows / (rows - 1.0f);
-            *value = source == 13 || source == 19
-                ? mathblocks_square_root(variance) / scale
-                : variance / scale / scale;
-        }
-        else if (source == 10 || source == 18)
-        {
-            float left_total = 0.0f;
-            float right_total = 0.0f;
-            mathblocks_window_present_pair_sum(a, b, present, count, &left_total, &right_total);
-            float population = mathblocks_window_present_covariance(
-                a, b, present, count, rows, left_total / rows, right_total / rows);
-            *value = source == 10 ? population : population * rows / (rows - 1.0f);
-        }
-        else if (source == 6 || source == 9)
-        {
-            float left_scale = 1.0f;
-            float right_scale = 1.0f;
-            float left_total = 0.0f;
-            float right_total = 0.0f;
-            mathblocks_window_present_pair_scale_and_sum(
-                a, b, present, count, 16, &left_scale, &right_scale, &left_total, &right_total);
-            float left_squares = 0.0f;
-            float right_squares = 0.0f;
-            float products = mathblocks_window_present_centred_products(
-                a, b, present, count, left_scale, right_scale, left_total / rows, right_total / rows, &left_squares, &right_squares);
-            float pearson = mathblocks_statistics_correlation_value(
-                products / rows, left_squares / rows, right_squares / rows);
-            *value = source == 6 ? pearson * pearson : pearson;
-        }
-        else
-        {
-            float left_scale = 1.0f;
-            float left_total = 0.0f;
-            float right_total = 0.0f;
-            mathblocks_window_present_scale_sum_and_sum(
-                a, b, present, count, 47, &left_scale, &left_total, &right_total);
-            float left_mean = left_total / rows;
-            float right_mean = right_total / rows;
-            float left_squares = 0.0f;
-            float products = mathblocks_window_present_centred_products_left(
-                a, b, present, count, left_scale, left_mean, right_mean, &left_squares);
-            float slope = products / rows / (left_squares / rows);
-            *value = source == 7 ? slope * left_scale : right_mean - slope * left_mean;
-        }
-        return float.IsFinite(*value);
-    }
-
-    // The first present slot at or after index; the caller knows that there is one.
-    [CudaDevice]
-    private static int mathblocks_window_next_present([CudaReadOnly] int* present, int index)
-    {
-        while (present[index] == 0)
-            index++;
-        return index;
-    }
-
-    // mathblocks_l2_norm and mathblocks_root_mean_square of the present values: divisor 1 and rows.
-    // Runs in one pass for ordinary magnitudes, re-summing only when a non-unit scale is required.
-    [CudaDevice]
-    private static float mathblocks_window_present_root_of_squares(
-        [CudaReadOnly] float* values,
-        [CudaReadOnly] int* present,
-        int count,
-        int divisor)
-    {
-        float largest = 0.0f;
-        float sum = 0.0f;
-        float correction = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            if (present[index] != 0)
-            {
-                float current = values[index];
-                float magnitude = MathF.Abs(current);
-                largest = magnitude > largest ? magnitude : largest;
-                float square = current * current;
-                float next = sum + square;
-                correction += MathF.Abs(sum) >= MathF.Abs(square) ? sum - next + square : square - next + sum;
-                sum = next;
-            }
-        }
-        float scale = mathblocks_square_scale(largest, 16);
-        if (scale != 1.0f)
-        {
-            sum = 0.0f;
-            correction = 0.0f;
-            for (int index = 0; index < count; index++)
-            {
-                if (present[index] != 0)
-                {
-                    float scaled = values[index] * scale;
-                    float square = scaled * scaled;
-                    float next = sum + square;
-                    correction += MathF.Abs(sum) >= MathF.Abs(square) ? sum - next + square : square - next + sum;
-                    sum = next;
-                }
-            }
-        }
-        return mathblocks_square_root((sum + correction) / divisor) / scale;
-    }
-
-    // mathblocks_compensated_absolute_sum of the present values.
-    [CudaDevice]
-    private static float mathblocks_window_present_absolute_sum(
-        [CudaReadOnly] float* values,
-        [CudaReadOnly] int* present,
-        int count)
-    {
-        float sum = 0.0f;
-        float correction = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            if (present[index] != 0)
-            {
-                float value = MathF.Abs(values[index]);
-                float next = sum + value;
-                correction += sum >= value ? sum - next + value : value - next + sum;
-                sum = next;
-            }
-        }
-        return sum + correction;
-    }
-
-    // mathblocks_statistics_shape_moment_value of the present values.
-    [CudaDevice]
-    private static float mathblocks_window_present_shape_moment(
-        [CudaReadOnly] float* values,
-        [CudaReadOnly] int* present,
-        int count,
-        int rows,
-        bool kurtosis)
-    {
-        float scale = 1.0f;
-        float mean = mathblocks_window_present_scale_and_sum(values, present, count, 16, &scale) / rows;
-        float second_moment = 0.0f;
-        float higher_moment = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            if (present[index] != 0)
-            {
-                float difference = values[index] * scale - mean;
-                float square = difference * difference;
-                second_moment += square;
-                higher_moment += kurtosis ? square * square : square * difference;
-            }
-        }
-        second_moment /= rows;
-        higher_moment /= rows;
-        return kurtosis
-            ? higher_moment / (second_moment * second_moment) - 3.0f
-            : higher_moment / mathblocks_power(second_moment, 1.5f);
-    }
-
-    // mathblocks_statistics_weighted_value of the present values and weights.
-    [CudaDevice]
-    private static float mathblocks_window_present_weighted(
-        [CudaReadOnly] float* values,
-        [CudaReadOnly] float* weights,
-        [CudaReadOnly] int* present,
-        int count,
-        bool variance)
-    {
-        float weight_total = 0.0f;
-        float weight_corr = 0.0f;
-        float sum = 0.0f;
-        float correction = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            if (present[index] != 0)
-            {
-                float weight = weights[index];
-                float weight_next = weight_total + weight;
-                weight_corr += MathF.Abs(weight_total) >= MathF.Abs(weight)
-                    ? weight_total - weight_next + weight
-                    : weight - weight_next + weight_total;
-                weight_total = weight_next;
-
-                float value = values[index] * weight;
-                float next = sum + value;
-                correction += MathF.Abs(sum) >= MathF.Abs(value) ? sum - next + value : value - next + sum;
-                sum = next;
-            }
-        }
-        float weight_sum = weight_total + weight_corr;
-        float mean = (sum + correction) / weight_sum;
-        if (!variance)
-            return mean;
-        float numerator = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            if (present[index] != 0)
-            {
-                float difference = values[index] - mean;
-                numerator += weights[index] * difference * difference;
-            }
-        }
-        return numerator / weight_sum;
-    }
-
-    // mathblocks_statistics_pearson of the present values against those lag present rows later, for 0 < lag < rows.
-    [CudaDevice]
-    private static float mathblocks_window_present_autocorrelation(
-        [CudaReadOnly] float* values,
-        [CudaReadOnly] int* present,
-        int count,
-        int rows,
-        int lag)
-    {
-        int pairs = rows - lag;
-        int right_start = mathblocks_window_next_present(present, 0);
-        for (int skipped = 0; skipped < lag; skipped++)
-            right_start = mathblocks_window_next_present(present, right_start + 1);
-        int left_end = count;
-        for (int dropped = 0; dropped < lag; left_end--)
-            dropped += present[left_end - 1] != 0 ? 1 : 0;
-        float left_largest = 0.0f;
-        float right_largest = 0.0f;
-        float left_sum = 0.0f;
-        float left_corr = 0.0f;
-        float right_sum = 0.0f;
-        float right_corr = 0.0f;
-        int later = right_start;
-        for (int index = 0; index < left_end; index++)
-        {
-            if (present[index] != 0)
-            {
-                later = mathblocks_window_next_present(present, later);
-                float left_value = values[index];
-                float left_mag = MathF.Abs(left_value);
-                left_largest = left_mag > left_largest ? left_mag : left_largest;
-                float left_next = left_sum + left_value;
-                left_corr += MathF.Abs(left_sum) >= left_mag ? left_sum - left_next + left_value : left_value - left_next + left_sum;
-                left_sum = left_next;
-
-                float right_value = values[later];
-                float right_mag = MathF.Abs(right_value);
-                right_largest = right_mag > right_largest ? right_mag : right_largest;
-                float right_next = right_sum + right_value;
-                right_corr += MathF.Abs(right_sum) >= right_mag ? right_sum - right_next + right_value : right_value - right_next + right_sum;
-                right_sum = right_next;
-                later++;
-            }
-        }
-        float left_scale = mathblocks_square_scale(left_largest, 16);
-        float right_scale = mathblocks_square_scale(right_largest, 16);
-        float left_mean = (left_scale == 1.0f
-            ? left_sum + left_corr
-            : mathblocks_window_present_scaled_sum(values, present, left_end, left_scale)) / pairs;
-        float right_mean = (right_scale == 1.0f
-            ? right_sum + right_corr
-            : mathblocks_window_present_scaled_sum(values + right_start, present + right_start, count - right_start, right_scale)) / pairs;
-        float covariance = 0.0f;
-        float left_squares = 0.0f;
-        float right_squares = 0.0f;
-        later = right_start;
-        for (int index = 0; index < left_end; index++)
-        {
-            if (present[index] != 0)
-            {
-                later = mathblocks_window_next_present(present, later);
-                float left_difference = values[index] * left_scale - left_mean;
-                float right_difference = values[later] * right_scale - right_mean;
-                covariance += left_difference * right_difference;
-                left_squares += left_difference * left_difference;
-                right_squares += right_difference * right_difference;
-                later++;
-            }
-        }
-        return mathblocks_statistics_correlation_value(covariance / pairs, left_squares / pairs, right_squares / pairs);
-    }
-
-    // A walked source on the rows present values of a window of count slots, by the source's own steps in its order. A
-    // step over neighbouring values takes neighbouring present ones.
-    [CudaDevice]
-    private static bool mathblocks_window_present_value(
-        int source,
-        [CudaReadOnly] float* a,
-        [CudaReadOnly] float* b,
-        [CudaReadOnly] CudaInt32* flags,
-        [CudaReadOnly] int* present,
-        int count,
-        int rows,
-        [CudaReadOnly] MathBlockSlot* first_parameter,
-        float* value)
-    {
-        if (mathblocks_window_is_reduction(source))
-            return mathblocks_window_present_reduction(source, a, b, present, count, rows, value);
-        if (source == 0)
-        {
-            int lag = 0;
-            if (!mathblocks_sequence_positive_integer(first_parameter->scalar_value, &lag) || lag >= rows)
-                return false;
-            *value = mathblocks_window_present_autocorrelation(a, present, count, rows, lag);
-        }
-        else if (source == 11 || source == 12)
-        {
-            *value = mathblocks_window_present_shape_moment(a, present, count, rows, source == 11);
-        }
-        else if (source == 17 || source == 46)
-        {
-            *value = mathblocks_window_present_root_of_squares(a, present, count, source == 17 ? rows : 1);
-        }
-        else if (source == 23 || source == 24)
-        {
-            *value = mathblocks_window_present_weighted(a, b, present, count, source == 24);
-        }
-        else if (source == 25)
-        {
-            int maximum = 0;
-            int current = 0;
-            for (int index = 0; index < count; index++)
-            {
-                if (present[index] != 0)
-                {
-                    current = flags[index] ? current + 1 : 0;
-                    maximum = maximum > current ? maximum : current;
-                }
-            }
-            *value = (float)maximum;
-            return true;
-        }
-        else if (source == 26 || source == 29 || source == 31)
-        {
-            int first = mathblocks_window_next_present(present, 0);
-            float previous = a[first];
-            float peak = previous;
             float total = 0.0f;
-            for (int index = first + 1; index < count; index++)
+            for (int index = 1; index < count; index++)
             {
-                if (present[index] != 0)
-                {
-                    if (source == 26)
-                    {
-                        peak = mathblocks_maximum(peak, a[index]);
-                        total = mathblocks_maximum(total, peak - a[index]);
-                    }
-                    else
-                    {
-                        float change = MathF.Abs(a[index] - previous);
-                        total += source == 31 ? change : change * change;
-                        previous = a[index];
-                    }
-                }
+                float change = MathF.Abs(a[index] - a[index - 1]);
+                total += change * change;
             }
             *value = total;
         }
-        else if (source == 32 || source == 33)
+        else if (source == 10 || source == 18)
         {
-            int changes = 0;
-            int sign = 0;
-            float previous = 0.0f;
-            bool differenced = source == 32;
-            bool started = false;
+            float left_mean = mathblocks_compensated_sum(a, count) / count;
+            float right_mean = mathblocks_compensated_sum(b, count) / count;
+            float sum = 0.0f;
             for (int index = 0; index < count; index++)
-            {
-                if (present[index] != 0)
-                {
-                    float difference = differenced ? a[index] - previous : a[index];
-                    int next = difference > 0.0f ? 1 : difference < 0.0f ? -1 : 0;
-                    if ((started || !differenced) && next != 0)
-                    {
-                        if (sign != 0 && next != sign)
-                            changes++;
-                        sign = next;
-                    }
-                    previous = a[index];
-                    started = true;
-                }
-            }
-            *value = (float)changes;
-            return true;
+                sum += (a[index] - left_mean) * (b[index] - right_mean);
+            float population = sum / count;
+            *value = source == 10 ? population : population * count / (count - 1.0f);
         }
-        else if (source == 42 || source == 43 || source == 49 || source == 50)
+        else if (source == 23 || source == 24)
         {
-            // The plain forms' walk: the extreme by the owned order, a position as the first strictly better slot of the window.
-            int selected = mathblocks_window_next_present(present, 0);
-            float extreme = a[selected];
-            for (int index = selected + 1; index < count; index++)
+            float weight_sum = mathblocks_compensated_sum(b, count);
+            float mean = mathblocks_compensated_product_sum(a, b, count) / weight_sum;
+            *value = mean;
+            if (source == 24)
             {
-                if (present[index] != 0)
+                float numerator = 0.0f;
+                for (int index = 0; index < count; index++)
                 {
-                    if (source == 42)
-                        extreme = mathblocks_minimum(extreme, a[index]);
-                    else if (source == 43)
-                        extreme = mathblocks_maximum(extreme, a[index]);
-                    else if (source == 49 ? a[index] > a[selected] : a[index] < a[selected])
-                        selected = index;
+                    float difference = a[index] - mean;
+                    numerator += b[index] * difference * difference;
                 }
+                *value = numerator / weight_sum;
             }
-            *value = source == 49 || source == 50 ? (float)selected : extreme;
-            return true;
-        }
-        else if (source == 45)
-        {
-            *value = mathblocks_window_present_absolute_sum(a, present, count);
-        }
-        else if (source == 51)
-        {
-            // The last slot of a computed window is present: its rank among the present values.
-            float last = a[count - 1];
-            int less = 0;
-            int equal = 0;
-            for (int index = 0; index < count; index++)
-            {
-                if (present[index] != 0)
-                {
-                    less += a[index] < last ? 1 : 0;
-                    equal += a[index] == last ? 1 : 0;
-                }
-            }
-            *value = less + (equal + 1.0f) / 2.0f;
         }
         else
         {
-            // Source 52, standardize: fused scale+sum, then variance and largest numerator in one pass (matching StandardizedFinite).
             float scale = 1.0f;
-            float mean = mathblocks_window_present_scale_and_sum(a, present, count, 16, &scale) / rows;
-            float sum = 0.0f;
-            float max_numerator = 0.0f;
-            for (int index = 0; index < count; index++)
-            {
-                if (present[index] != 0)
-                {
-                    float difference = a[index] * scale - mean;
-                    sum += difference * difference;
-                    float magnitude = MathF.Abs(difference);
-                    if (magnitude > max_numerator)
-                        max_numerator = magnitude;
-                }
-            }
-            float deviation = mathblocks_square_root(sum / rows);
-            *value = (a[count - 1] * scale - mean) / deviation;
-            return float.IsFinite(max_numerator / deviation);
+            float left_mean = mathblocks_statistics_scale_and_sum(a, count, 47, &scale) / count;
+            float right_mean = mathblocks_compensated_sum(b, count) / count;
+            float left_squares = 0.0f;
+            float right_squares = 0.0f;
+            float products = mathblocks_statistics_centred_products(
+                a, b, count, scale, 1.0f, left_mean, right_mean, &left_squares, &right_squares);
+            float slope = products / count / (left_squares / count);
+            *value = source == 7 ? slope * scale : right_mean - slope * left_mean;
         }
         return float.IsFinite(*value);
     }
 
-    // Evaluates the source on one window of count rows: a and b are the series windows (b is null for a single
-    // series), flags is the Boolean series window of path.longest-true-run, and the parameters are the source's
-    // scalar inputs. The validity rules are those of the source's dispatcher case. Returns whether the result is
-    // valid; value holds the result.
+    // The present values of each series packed in order, and before[row], the number of present rows before row, for every
+    // row and one more entry at the end. Every thread of the block takes part: each counts the present rows of its share,
+    // the counts are added up between two barriers, and each writes its share. packed holds count values for each series,
+    // then the count + 1 entries of before and the counts of up to 128 threads. path.longest-true-run packs its flags.
+    [CudaDevice]
+    private static void mathblocks_window_pack(
+        int source,
+        [CudaReadOnly] float* a,
+        [CudaReadOnly] float* b,
+        [CudaReadOnly] int* present,
+        int count,
+        float* packed,
+        int* before,
+        int lane,
+        int lanes)
+    {
+        int* counts = before + count + 1;
+        int packers = lanes < 128 ? lanes : 128;
+        int share = (int)(((long)count + packers - 1) / packers);
+        long begin = (long)lane * share;
+        int first = begin < count ? (int)begin : count;
+        int last = count - first < share ? count : first + share;
+        int held = 0;
+        for (int row = first; row < last; row++)
+            held += present[row] != 0 ? 1 : 0;
+        if (lane < packers)
+            counts[lane] = held;
+        Cuda.SyncThreads();
+        int at = 0;
+        for (int other = 0; other < lane && other < packers; other++)
+            at += counts[other];
+        for (int row = first; row < last; row++)
+        {
+            before[row] = at;
+            if (present[row] == 0)
+                continue;
+            if (source == 25)
+                ((CudaInt32*)packed)[at] = ((CudaInt32*)a)[row];
+            else
+                packed[at] = a[row];
+            if (b != null)
+                packed[count + at] = b[row];
+            at++;
+        }
+        if (first < count && last == count)
+            before[count] = at;
+        Cuda.SyncThreads();
+    }
+
     // window.statistics.central-moment: the power is taken per window and value, by the multiplications of the integer
     // power of the source, chosen once for the window.
     [CudaDevice]
     private static bool mathblocks_window_central_moment(
         [CudaReadOnly] float* values,
-        [CudaReadOnly] int* present,
         int count,
-        int rows,
         float order_value,
         float* value)
     {
         int order = 0;
-        if (rows <= 0 || !mathblocks_nonnegative_integer(order_value, &order))
+        if (count <= 0 || !mathblocks_nonnegative_integer(order_value, &order))
             return false;
-        float mean = mathblocks_window_present_sum(values, present, count) / rows;
+        float mean = mathblocks_compensated_sum(values, count) / count;
         float sum = 0.0f;
         if (order == 0)
         {
             for (int index = 0; index < count; index++)
-                sum += mathblocks_window_includes(present, index) ? 1.0f : 0.0f;
+                sum += 1.0f;
         }
         else if (order == 1)
         {
             for (int index = 0; index < count; index++)
-                sum += mathblocks_window_includes(present, index) ? values[index] - mean : 0.0f;
+                sum += values[index] - mean;
         }
         else if (order == 2)
         {
             for (int index = 0; index < count; index++)
             {
                 float change = values[index] - mean;
-                sum += mathblocks_window_includes(present, index) ? change * change : 0.0f;
+                sum += change * change;
             }
         }
         else if (order == 3)
@@ -1162,7 +519,7 @@ internal static unsafe class WindowModule
             for (int index = 0; index < count; index++)
             {
                 float change = values[index] - mean;
-                sum += mathblocks_window_includes(present, index) ? change * (change * change) : 0.0f;
+                sum += change * (change * change);
             }
         }
         else if (order == 4)
@@ -1171,15 +528,13 @@ internal static unsafe class WindowModule
             {
                 float change = values[index] - mean;
                 float square = change * change;
-                sum += mathblocks_window_includes(present, index) ? square * square : 0.0f;
+                sum += square * square;
             }
         }
         else
         {
             for (int index = 0; index < count; index++)
             {
-                if (!mathblocks_window_includes(present, index))
-                    continue;
                 float power_base = values[index] - mean;
                 float result = 1.0f;
                 for (int remaining = order; remaining != 0; remaining >>= 1)
@@ -1192,7 +547,7 @@ internal static unsafe class WindowModule
                 sum += result;
             }
         }
-        *value = sum / rows;
+        *value = sum / count;
         return float.IsFinite(*value);
     }
 
@@ -1202,24 +557,16 @@ internal static unsafe class WindowModule
     [CudaDevice]
     private static bool mathblocks_window_relative_decline(
         [CudaReadOnly] float* values,
-        [CudaReadOnly] int* present,
         int count,
         float* value)
     {
         if (count <= 0)
             return false;
-        int head = 0;
-        while (head < count && !mathblocks_window_includes(present, head))
-            head++;
-        if (head >= count)
-            return false;
-        float maximum = values[head];
+        float maximum = values[0];
         float lowest = maximum;
         float decline = 0.0f;
-        for (int index = head + 1; index < count; index++)
+        for (int index = 1; index < count; index++)
         {
-            if (!mathblocks_window_includes(present, index))
-                continue;
             float current = values[index];
             if (current > maximum)
             {
@@ -1252,6 +599,10 @@ internal static unsafe class WindowModule
         return float.IsFinite(decline);
     }
 
+    // Evaluates the source on one window of count rows: a and b are the series windows (b is null for a single
+    // series), flags is the Boolean series window of path.longest-true-run, and the parameters are the source's
+    // scalar inputs. The validity rules are those of the source's dispatcher case. Returns whether the result is
+    // valid; value holds the result.
     [CudaDevice]
     private static bool mathblocks_window_value(
         int source,
@@ -1259,16 +610,11 @@ internal static unsafe class WindowModule
         [CudaReadOnly] float* b,
         [CudaReadOnly] CudaInt32* flags,
         int count,
-        [CudaReadOnly] int* present,
-        int rows,
         [CudaReadOnly] MathBlockSlot* first_parameter,
         [CudaReadOnly] MathBlockSlot* second_parameter,
         float* scratch,
         float* value)
     {
-        // A masked walk: the plain forms pass no presence. Central moment and relative decline take it below.
-        if (present != null && source != 1 && source != 27)
-            return mathblocks_window_present_value(source, a, b, flags, present, count, rows, first_parameter, value);
         switch (source)
         {
             case 0:
@@ -1280,7 +626,7 @@ internal static unsafe class WindowModule
                 break;
             }
             case 1:
-                return mathblocks_window_central_moment(a, present, count, rows, first_parameter->scalar_value, value);
+                return mathblocks_window_central_moment(a, count, first_parameter->scalar_value, value);
             case 5:
             case 6:
             case 7:
@@ -1342,7 +688,7 @@ internal static unsafe class WindowModule
             case 26:
                 return mathblocks_sequence_decline_value(a, count, false, value);
             case 27:
-                return mathblocks_window_relative_decline(a, present, count, value);
+                return mathblocks_window_relative_decline(a, count, value);
             case 29:
                 return mathblocks_sequence_variation_value(a, count, 2.0f, false, value);
             case 31:
@@ -2540,6 +1886,8 @@ internal static unsafe class WindowModule
             valid = false;
         bool order = mathblocks_window_is_order(source);
         bool terms = mathblocks_window_has_terms(source);
+        // The other masked sources run on the present values, packed once for the launch in one scratch shared by all rows.
+        bool packs = masked && !order && !terms;
         long required = 0;
         if (valid)
             required = order
@@ -2548,13 +1896,23 @@ internal static unsafe class WindowModule
                     ? Supprocom.MathBlocks.MathBlockRankCounts.ScratchValues(count, width, (int)Cuda.BlockDim.X)
                     : (terms
                         ? width
-                        : (masked ? 0L : mathblocks_window_scratch_count(source, width))));
+                        : (packs ? (long)count * (1 + series) + 129 : mathblocks_window_scratch_count(source, width))));
         long capacity = scratch_capacity < 0 ? required : scratch_capacity;
         if (required > capacity || (required > 0 && output->scratch_pointer == 0))
             valid = false;
         if (phase != 2)
             mathblocks_window_publish(output, valid, count, thread);
-        if (!valid || phase == 1)
+        if (!valid)
+            return;
+        float* a = (float*)first->data_pointer;
+        float* b = second == null ? null : (float*)second->data_pointer;
+        int* present = presence == null ? null : (int*)presence->data_pointer;
+        float* packed = (float*)output->scratch_pointer;
+        int* before = packs ? (int*)(packed + (long)count * series) : null;
+        // The block of the header packs (phase 0 and 1); the rows of a launch in two nodes read what the head wrote.
+        if (packs && phase != 2)
+            mathblocks_window_pack(source, a, b, present, count, packed, before, thread, threads);
+        if (phase == 1)
             return;
         // Every thread reaches this barrier (valid and phase are the same for all of them): the write of valid by
         // thread 0 precedes every clear below. In phase 2 the head node has already completed.
@@ -2563,13 +1921,10 @@ internal static unsafe class WindowModule
 
         int missing = (int)missing_value;
         float fill = sibling ? 0.0f : fill_input->scalar_value;
-        float* a = (float*)first->data_pointer;
         CudaInt32* flags = (CudaInt32*)first->data_pointer;
-        float* b = second == null ? null : (float*)second->data_pointer;
-        int* present = presence == null ? null : (int*)presence->data_pointer;
         float* result = (float*)output->data_pointer;
         CudaInt32* boolean_result = (CudaInt32*)output->data_pointer;
-        float* scratch = (float*)output->scratch_pointer + thread * (int)capacity;
+        float* scratch = (float*)output->scratch_pointer + thread * capacity;
         if (order)
         {
             int lanes = (int)Cuda.BlockDim.X;
@@ -2711,33 +2066,43 @@ internal static unsafe class WindowModule
             if (end >= width - 1)
             {
                 int start = end - width + 1;
-                int window_count = width;
-                int rows = width;
-                if (masked)
+                // A masked window is the present values of its slots, packed from before[start] on.
+                int from = masked ? before[start] : start;
+                int rows = masked ? before[end + 1] - from : width;
+                if (!masked || (present[end] != 0 && width - rows <= missing))
                 {
-                    rows = 0;
-                    for (int index = start; index <= end; index++)
-                        rows += present[index] != 0 ? 1 : 0;
-                    if (present[end] == 0 || width - rows > missing)
-                        window_count = -1;
-                }
-                if (window_count >= 0)
-                {
-                    float* window_a = a + start;
-                    float* window_b = b == null ? a : b + start;
-                    CudaInt32* window_flags = flags + start;
-                    row_valid = mathblocks_window_value(
-                        source,
-                        window_a,
-                        window_b,
-                        window_flags,
-                        window_count,
-                        masked ? present + start : null,
-                        rows,
-                        first_parameter,
-                        second_parameter,
-                        scratch,
-                        &value);
+                    float* window_a = (packs ? packed : a) + from;
+                    float* window_b = b == null ? window_a : (packs ? packed + count : b) + from;
+                    CudaInt32* window_flags = (packs ? (CudaInt32*)packed : flags) + from;
+                    row_valid = masked && mathblocks_window_keeps_own(source)
+                        ? mathblocks_window_own_value(source, window_a, window_b, rows, &value)
+                        : mathblocks_window_value(
+                            source,
+                            window_a,
+                            window_b,
+                            window_flags,
+                            rows,
+                            first_parameter,
+                            second_parameter,
+                            scratch,
+                            &value);
+                    // A position (vector.arg-maximum and arg-minimum) is a slot of the window: that of the present value
+                    // found, the last slot with at most from + value present rows before it.
+                    if (row_valid && masked && (source == 49 || source == 50))
+                    {
+                        int found = from + (int)value;
+                        int low = start;
+                        int high = end;
+                        while (low < high)
+                        {
+                            int middle = low + (high - low) / 2;
+                            if (before[middle + 1] > found)
+                                high = middle;
+                            else
+                                low = middle + 1;
+                        }
+                        value = (float)(low - start);
+                    }
                 }
             }
             // path.longest-true-run (source 25) reads Boolean flags, which have no finiteness.
