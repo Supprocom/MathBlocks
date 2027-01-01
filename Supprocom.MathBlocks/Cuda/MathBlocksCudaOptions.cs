@@ -32,7 +32,7 @@ public sealed class MathBlocksCudaOptions
     // Why: the documented default of this configurable option; a caller sets another.
     public int FusedMaximumBlocks { get; init; } = 4_096;
 
-    /// <summary>Gets the number of rows one CoreCLR task evaluates in a fused expression.</summary>
+    /// <summary>Gets the most rows one CoreCLR task evaluates in a fused expression.</summary>
     /// <remarks>At least 1. Every row is independent and the invalid masks combine by bitwise or, so the value changes only the speed of <see cref="MathBlockFusedExpression.EvaluateCoreCLR(System.Collections.Generic.IReadOnlyDictionary{string, MathBlockValue}, System.Collections.Generic.IReadOnlyDictionary{string, MathBlockValue}?, MathBlockDomainOptions, MathBlocksCudaOptions)"/>.</remarks>
     // UGG override: UGG7001
     // Why: the documented default of this configurable option; a caller sets another.

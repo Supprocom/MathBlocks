@@ -11,14 +11,6 @@ public sealed class MathBlocksCoreCLRWorker
         LazyThreadSafetyMode.ExecutionAndPublication);
     private const int SequentialConcurrency = 1;
 
-    // UGG override: UGG7001
-    // Why: the rows of a chunk of a program that calls a function for each row: enough work to be worth a task.
-    private const int EachRowChunkRows = 1024;
-
-    // UGG override: UGG7001
-    // Why: the fewest rows of a chunk of a program with a function that iterates: below it, a task costs more than its rows.
-    private const int IteratingChunkRows = 64;
-
     private readonly ParallelOptions parallelOptions;
     private readonly MathBlockDomainOptions domainOptions;
 
@@ -208,7 +200,6 @@ public sealed class MathBlocksCoreCLRWorker
         var rowProgram = new MathBlockRowProgram();
         // What the steps read and write, by node: the results of earlier steps and the sources.
         var rowValues = new Dictionary<int, MathBlockRowValue>();
-        var heaviest = MathBlockRowWork.Block;
         foreach (var state in group)
         {
             var nodeIndex = state.Index;
@@ -222,8 +213,6 @@ public sealed class MathBlocksCoreCLRWorker
             // UGG override: UGG4003
             // Why: a node of a row program has an entry in the table of row operations.
             var operation = program.RowOperation(nodeIndex)!;
-            if (operation.Work > heaviest)
-                heaviest = operation.Work;
             MathBlockElementwiseForm? lift = null;
             var context = MathBlockDomainContext.Default;
             if (operation.IsElementwise)
@@ -248,20 +237,7 @@ public sealed class MathBlocksCoreCLRWorker
             state.Result = result;
         }
 
-        // The heaviest step sets the chunk: the row block, less where a function is called for each row, and one chunk for
-        // each processor, of 64 rows at least, where a function iterates.
-        var chunkRows = MathBlocksCudaOptions.Default.FusedRowBlock;
-        if (heaviest == MathBlockRowWork.EachRow)
-        {
-            chunkRows = Math.Min(chunkRows, EachRowChunkRows);
-        }
-        else if (heaviest == MathBlockRowWork.Iterating)
-        {
-            var processors = MaximumConcurrency < 0 ? Environment.ProcessorCount : MaximumConcurrency;
-            chunkRows = Math.Min(chunkRows, Math.Max(IteratingChunkRows, (int)(((long)rows + processors - 1) / processors)));
-        }
-
-        var failedSteps = rowProgram.Run(rows, chunkRows, MaximumConcurrency);
+        var failedSteps = rowProgram.Run(rows, MathBlocksCudaOptions.Default.FusedRowBlock, MaximumConcurrency);
         for (var step = 0; step < failedSteps.Length; step++)
             group[step].Failed = failedSteps[step];
     }

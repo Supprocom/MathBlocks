@@ -264,7 +264,7 @@ public sealed class MathBlockFusedExpression
     /// <param name="inputs">The program inputs by name. Vector inputs that are valid have one common length.</param>
     /// <param name="validity">BooleanVector validity inputs, keyed by vector input name, each as long as the vector inputs, or null for none.</param>
     /// <param name="domainOptions">The domain limits (null for the defaults) of the elementwise rows, the options <see cref="MathBlockCudaDeviceModule.GetSource(MathBlockDomainOptions)"/> compiles into the device source.</param>
-    /// <param name="options">The launch options (null for the defaults); <see cref="MathBlocksCudaOptions.FusedRowBlock"/> is the number of rows one CoreCLR task evaluates.</param>
+    /// <param name="options">The launch options (null for the defaults); <see cref="MathBlocksCudaOptions.FusedRowBlock"/> is the most rows one CoreCLR task evaluates.</param>
     /// <returns>The outputs and each output's row validity; <see cref="MathBlockFusedResult.NonConvergedEvaluations"/> counts the non-converged rows by operation identity.</returns>
     /// <exception cref="ArgumentOutOfRangeException">An option is outside the range its limit allows.</exception>
     public MathBlockFusedResult EvaluateCoreCLR(
