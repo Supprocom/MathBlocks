@@ -185,7 +185,7 @@ internal static unsafe class MathBlockOrderStatistic
     }
 
     // The member of the cursor's side, walked to the place-th smallest of the width members.
-    private static int Seek(ulong* words, int* cursor, int side, int place, int width)
+    internal static int Seek(ulong* words, int* cursor, int side, int place, int width)
     {
         var rank = cursor[side];
         var below = cursor[3 + side];

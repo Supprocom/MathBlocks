@@ -15,7 +15,7 @@ internal static unsafe class MathBlockTheilSen
 {
     // UGG override: UGG7001
     // Why: windows wider than ExactWidthLimit sample 8 fixed lags spanning roughly 12% to 71% of the window width.
-    private const int DistanceCount = 8;
+    internal const int DistanceCount = 8;
     // UGG override: UGG7001
     // Why: up to width 9 there are at most 8 lags (at most 36 pairs), so all pairs are evaluated exactly without sampling.
     private const int ExactWidthLimit = 9;
@@ -45,9 +45,9 @@ internal static unsafe class MathBlockTheilSen
     private const int Lags = Capacity + 6;
 
     // The kinds of a pair.
-    private const int Counted = 0;
+    internal const int Counted = 0;
     private const int NotCounted = 1;
-    private const int Bad = 2;
+    internal const int Bad = 2;
 
     // The ordinal of the largest finite float.
     private const int LargestOrdinal = 0x7f7fffff;
@@ -136,12 +136,12 @@ internal static unsafe class MathBlockTheilSen
         return true;
     }
 
-    private static int LagCount(int width) => width <= ExactWidthLimit ? width - 1 : DistanceCount;
+    internal static int LagCount(int width) => width <= ExactWidthLimit ? width - 1 : DistanceCount;
 
-    private static int BadRow(float* x, float* y, int row) => float.IsFinite(x[row]) && float.IsFinite(y[row]) ? 0 : 1;
+    internal static int BadRow(float* x, float* y, int row) => float.IsFinite(x[row]) && float.IsFinite(y[row]) ? 0 : 1;
 
     // The kind of a pair and, where it is counted, its slope: the same for a pair that enters and one that leaves.
-    private static int Classify(float* x, float* y, int left, int right, float* slope)
+    internal static int Classify(float* x, float* y, int left, int right, float* slope)
     {
         float difference = x[right] - x[left];
         if (!float.IsFinite(difference))
@@ -393,7 +393,7 @@ internal static unsafe class MathBlockTheilSen
 
     // Eight lags spanning roughly 12% to 71% of width, alternating parity so half are odd and half are even at every
     // width >= 10, avoiding resonance on periodic series and bounding total pairs below 5 * width.
-    private static int NextLag(int width, int index, int previous)
+    internal static int NextLag(int width, int index, int previous)
     {
         if (width <= ExactWidthLimit)
             return index + 1;
