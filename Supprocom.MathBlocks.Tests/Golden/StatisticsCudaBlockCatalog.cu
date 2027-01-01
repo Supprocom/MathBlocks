@@ -725,7 +725,7 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_Correlation_f
 #line 145 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_Covariance_8796d262954e2488(const float* x, const float* y, int count);
 
-#line 430 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 431 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ExactPairShift_bbfd5cda6778ebfc(const float* x, const float* y, int count, int stride, float xMean, float yMean);
 
 #line 204 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
@@ -737,7 +737,7 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_Intercept_c4c
 #line 60 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_LargestAndSum_0102421f4497bf87(const float* values, int count, float* largest, float* smallest, float* sum);
 
-#line 483 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_Lost_4f5ee9b48a97e21b(float value, float scale);
 
 #line 104 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
@@ -749,10 +749,10 @@ __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_MeanHolds_fefb
 #line 84 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_Mean_6d8207aee4786374(const float* values, int count, float largest, float sum);
 
-#line 486 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 487 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_Normal_9ff3121d30f88d52(float value, int power);
 
-#line 454 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_PairShift_0b04861a921000fb(int exponent);
 
 #line 129 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
@@ -778,7 +778,7 @@ __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_QuotientHolds_
 #line 258 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ResultHolds_d67e671bdbf75bde(float value, int power);
 
-#line 459 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 460 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ScalePairProduct_efcf7809f5ce32b4(float first, float second, int shift);
 
 #line 354 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
@@ -824,7 +824,7 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ShiftedCovari
     int* shift,
     float* xSquares);
 
-#line 498 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 499 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ShiftedHolds_5f0ae1cc2d76380c(float value, int power, float covariance, int xPower, int yPower);
 
 #line 155 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
@@ -1438,146 +1438,146 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_Covariance_87
 #line 146 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 }
 
-#line 430 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-__device__ int cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ExactPairShift_bbfd5cda6778ebfc(const float* x, const float* y, int count, int stride, float xMean, float yMean)
 #line 431 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+__device__ int cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ExactPairShift_bbfd5cda6778ebfc(const float* x, const float* y, int count, int stride, float xMean, float yMean)
+#line 432 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 {
     bool hasProduct = false;
     int most = 0;
     {
-#line 434 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 435 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         int index = 0;
-#line 434 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 435 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         while (true)
-#line 434 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 435 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         {
-#line 434 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 435 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
             if (!(((index) < (count))))
-#line 434 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 435 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 break;
             {
                 float csharp2cuda_temp_1 = (x)[csharp2cuda_i32_mul(index, stride)];
-#line 436 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 437 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 float xDeviation = __fsub_rn(csharp2cuda_temp_1, xMean);
                 float csharp2cuda_temp_2 = (y)[csharp2cuda_i32_mul(index, stride)];
-#line 437 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 438 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 float yDeviation = __fsub_rn(csharp2cuda_temp_2, yMean);
                 bool csharp2cuda_temp_3;
-#line 438 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 if (!((!(isfinite(xDeviation)))))
-#line 438 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 {
-#line 438 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                     csharp2cuda_temp_3 = (!(isfinite(yDeviation)));
-#line 438 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 }
-#line 438 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 else
-#line 438 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 {
-#line 438 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                     csharp2cuda_temp_3 = true;
-#line 438 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 }
-#line 438 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 if (csharp2cuda_temp_3)
-#line 438 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 {
                     return 0;
-#line 438 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 439 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 }
-#line 440 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 441 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 bool csharp2cuda_temp_4;
-#line 440 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 441 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 if (!(((xDeviation) == (0.0f))))
-#line 440 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 441 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 {
-#line 440 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 441 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                     csharp2cuda_temp_4 = ((yDeviation) == (0.0f));
-#line 440 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 441 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 }
-#line 440 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 441 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 else
-#line 440 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 441 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 {
-#line 440 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 441 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                     csharp2cuda_temp_4 = true;
-#line 440 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 441 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 }
-#line 440 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 441 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 if (csharp2cuda_temp_4)
-#line 440 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 441 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 {
                     goto csharp2cuda_for_continue_0;
-#line 440 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 441 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 }
-#line 442 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 443 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 int csharp2cuda_temp_5 = cs2cuda_Supprocom_MathBlocks_MathBlockBits32_ILogB_c8a9f3d829733dbc(xDeviation);
-#line 442 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 443 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 int csharp2cuda_temp_6 = cs2cuda_Supprocom_MathBlocks_MathBlockBits32_ILogB_c8a9f3d829733dbc(yDeviation);
-#line 442 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 443 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 int exponent = csharp2cuda_i32_add(csharp2cuda_temp_5, csharp2cuda_temp_6);
                 bool csharp2cuda_temp_7;
-#line 443 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 if (!((!(hasProduct))))
-#line 443 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 {
-#line 443 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                     csharp2cuda_temp_7 = ((exponent) > (most));
-#line 443 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 }
-#line 443 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 else
-#line 443 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 {
-#line 443 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                     csharp2cuda_temp_7 = true;
-#line 443 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 }
-#line 443 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 444 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 if (csharp2cuda_temp_7)
                 {
                     int* csharp2cuda_temp_8 = &(most);
-#line 445 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 446 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                     (*(csharp2cuda_temp_8) = exponent);
                     bool* csharp2cuda_temp_9 = &(hasProduct);
-#line 446 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 447 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                     (*(csharp2cuda_temp_9) = true);
-#line 444 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 445 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
                 }
-#line 435 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 436 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
             }
-#line 434 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 435 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
             csharp2cuda_for_continue_0:
-#line 434 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 435 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
             int* csharp2cuda_temp_0 = &(index);
-#line 434 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 435 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 434 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 435 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         }
-#line 434 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 435 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 450 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 451 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     int csharp2cuda_temp_10;
-#line 450 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 451 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     if (hasProduct)
-#line 450 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 451 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 450 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 451 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_10 = cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_PairShift_0b04861a921000fb(most);
-#line 450 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 451 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 450 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 451 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     else
-#line 450 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 451 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 450 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 451 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_10 = 0;
-#line 450 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 451 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 450 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 451 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     return csharp2cuda_temp_10;
-#line 431 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 432 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 }
 
 #line 204 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
@@ -1838,31 +1838,31 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_LargestAndSum_
 #line 61 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 }
 
-#line 483 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_Lost_4f5ee9b48a97e21b(float value, float scale)
-#line 483 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 {
-#line 483 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     bool csharp2cuda_temp_0;
-#line 483 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     if (((value) != (0.0f)))
-#line 483 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 483 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_0 = ((fabsf(__fmul_rn(value, scale))) < (5.551115E-17f));
-#line 483 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 483 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     else
-#line 483 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 483 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_0 = false;
-#line 483 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 483 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     return csharp2cuda_temp_0;
-#line 483 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 484 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 }
 
 #line 104 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
@@ -2054,107 +2054,107 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_Mean_6d8207ae
 #line 85 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 }
 
-#line 486 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-__device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_Normal_9ff3121d30f88d52(float value, int power)
 #line 487 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+__device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_Normal_9ff3121d30f88d52(float value, int power)
+#line 488 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 {
     if (((value) == (0.0f)))
-#line 488 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 489 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
         return true;
-#line 488 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 489 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 490 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 491 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     if ((!(isfinite(value))))
-#line 490 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 491 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
         return false;
-#line 490 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 491 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 492 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     int exponent = cs2cuda_Supprocom_MathBlocks_MathBlockBits32_ILogB_c8a9f3d829733dbc(value);
     bool csharp2cuda_temp_0;
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     if (((exponent) >= (-125)))
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_0 = ((csharp2cuda_i32_add(exponent, power)) >= (-125));
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     else
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_0 = false;
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     bool csharp2cuda_temp_1;
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     if (csharp2cuda_temp_0)
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_1 = ((csharp2cuda_i32_add(exponent, power)) <= (127));
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     else
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_1 = false;
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 493 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     return csharp2cuda_temp_1;
-#line 487 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 488 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 }
 
-#line 454 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_PairShift_0b04861a921000fb(int exponent)
-#line 454 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 {
     int csharp2cuda_temp_0;
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     if (((exponent) >= (93)))
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_0 = csharp2cuda_i32_sub(93, exponent);
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     else
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         int csharp2cuda_temp_1;
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         if (((exponent) < (-14)))
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         {
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
             csharp2cuda_temp_1 = csharp2cuda_i32_neg(exponent);
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         }
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         else
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         {
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
             csharp2cuda_temp_1 = 0;
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         }
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_0 = csharp2cuda_temp_1;
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 456 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     return csharp2cuda_temp_0;
-#line 454 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 455 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 }
 
 #line 129 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
@@ -2559,135 +2559,135 @@ __device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ResultHolds_d6
 #line 259 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 }
 
-#line 459 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ScalePairProduct_efcf7809f5ce32b4(float first, float second, int shift)
 #line 460 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ScalePairProduct_efcf7809f5ce32b4(float first, float second, int shift)
+#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 {
     bool csharp2cuda_temp_0;
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     if (!(((shift) == (0))))
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_0 = ((first) == (0.0f));
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     else
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_0 = true;
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     bool csharp2cuda_temp_1;
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     if (!(csharp2cuda_temp_0))
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_1 = ((second) == (0.0f));
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     else
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_1 = true;
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     if (csharp2cuda_temp_1)
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
         return __fmul_rn(first, second);
-#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 462 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 463 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 464 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     if (((fabsf(first)) < (fabsf(second))))
     {
         float swap = first;
         float* csharp2cuda_temp_2 = &(first);
-#line 466 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 467 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         (*(csharp2cuda_temp_2) = second);
         float* csharp2cuda_temp_3 = &(second);
-#line 467 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 468 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         (*(csharp2cuda_temp_3) = swap);
-#line 464 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 465 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 470 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 471 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     if (((shift) > (0)))
     {
         int csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockBits32_ILogB_c8a9f3d829733dbc(first);
-#line 472 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 473 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         int headroom = csharp2cuda_i32_sub(126, csharp2cuda_temp_4);
         int csharp2cuda_temp_5;
-#line 473 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         if (((shift) < (headroom)))
-#line 473 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         {
-#line 473 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
             csharp2cuda_temp_5 = shift;
-#line 473 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         }
-#line 473 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         else
-#line 473 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         {
-#line 473 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
             csharp2cuda_temp_5 = headroom;
-#line 473 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         }
-#line 473 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         int firstShift = csharp2cuda_temp_5;
         int* csharp2cuda_temp_6 = &(firstShift);
-#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 475 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         int csharp2cuda_temp_7;
-#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 475 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         if (((firstShift) < (0)))
-#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 475 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         {
-#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 475 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
             csharp2cuda_temp_7 = 0;
-#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 475 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         }
-#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 475 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         else
-#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 475 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         {
-#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 475 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
             csharp2cuda_temp_7 = firstShift;
-#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 475 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         }
-#line 474 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 475 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         (*(csharp2cuda_temp_6) = csharp2cuda_temp_7);
         return __fmul_rn(cs2cuda_Supprocom_MathBlocks_MathBlockScale_ScaleByPowerOfTwo_a49b225c6d04ced6(first, firstShift), cs2cuda_Supprocom_MathBlocks_MathBlockScale_ScaleByPowerOfTwo_a49b225c6d04ced6(second, csharp2cuda_i32_sub(shift, firstShift)));
-#line 471 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 472 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 478 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 479 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     int csharp2cuda_temp_8;
-#line 478 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 479 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     if (((shift) > (csharp2cuda_i32_neg(126))))
-#line 478 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 479 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 478 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 479 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_8 = shift;
-#line 478 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 479 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 478 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 479 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     else
-#line 478 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 479 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 478 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 479 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_8 = csharp2cuda_i32_neg(126);
-#line 478 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 479 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 478 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 479 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     int downFirst = csharp2cuda_temp_8;
     return __fmul_rn(cs2cuda_Supprocom_MathBlocks_MathBlockScale_ScaleByPowerOfTwo_a49b225c6d04ced6(first, downFirst), cs2cuda_Supprocom_MathBlocks_MathBlockScale_ScaleByPowerOfTwo_a49b225c6d04ced6(second, csharp2cuda_i32_sub(shift, downFirst)));
-#line 460 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 461 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 }
 
 #line 354 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
@@ -3211,111 +3211,106 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ShiftedCovari
 #line 412 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     bool settled = csharp2cuda_temp_9;
 #line 414 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-    int csharp2cuda_temp_10;
+    int* csharp2cuda_temp_10 = shift;
 #line 414 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-    if (settled)
-#line 414 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-    {
-#line 414 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-        csharp2cuda_temp_10 = 0;
-#line 414 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-    }
-#line 414 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-    else
-#line 414 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-    {
-#line 414 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-        csharp2cuda_temp_10 = cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ExactPairShift_bbfd5cda6778ebfc(x, y, count, stride, xMean, yMean);
-#line 414 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-    }
-#line 414 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-    int selected = csharp2cuda_temp_10;
-    int* csharp2cuda_temp_11 = shift;
+    (*(csharp2cuda_temp_10) = 0);
+    float* csharp2cuda_temp_11 = xSquares;
 #line 415 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-    (*(csharp2cuda_temp_11) = selected);
-    float* csharp2cuda_temp_12 = xSquares;
+    (*(csharp2cuda_temp_11) = squares);
+    if (settled)
 #line 416 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-    (*(csharp2cuda_temp_12) = squares);
-    if (((selected) != (0)))
     {
-        float* csharp2cuda_temp_13 = &(sum);
-#line 419 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-        (*(csharp2cuda_temp_13) = 0.0f);
-        {
-#line 420 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-            int index = 0;
-#line 420 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-            while (true)
-#line 420 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-            {
-#line 420 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-                if (!(((index) < (count))))
-#line 420 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-                    break;
-                float* csharp2cuda_temp_15 = &(sum);
-#line 421 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-                float csharp2cuda_temp_16 = *(csharp2cuda_temp_15);
-#line 421 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-                float csharp2cuda_temp_17 = (x)[csharp2cuda_i32_mul(index, stride)];
-#line 421 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-                float csharp2cuda_temp_18 = (y)[csharp2cuda_i32_mul(index, stride)];
-#line 421 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-                float csharp2cuda_temp_19 = cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ScalePairProduct_efcf7809f5ce32b4(__fsub_rn(csharp2cuda_temp_17, xMean), __fsub_rn(csharp2cuda_temp_18, yMean), selected);
-#line 421 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-                (*(csharp2cuda_temp_15) = __fadd_rn(csharp2cuda_temp_16, csharp2cuda_temp_19));
-#line 420 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-                int* csharp2cuda_temp_14 = &(index);
-#line 420 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_14));
-#line 420 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-            }
-#line 420 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-        }
-#line 418 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+        return __fdiv_rn(sum, ((float)(count)));
+#line 416 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
+#line 418 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+    int selected = cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ExactPairShift_bbfd5cda6778ebfc(x, y, count, stride, xMean, yMean);
+    if (((selected) == (0)))
+#line 419 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+    {
+        return __fdiv_rn(sum, ((float)(count)));
+#line 419 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+    }
+#line 421 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+    int* csharp2cuda_temp_12 = shift;
+#line 421 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+    (*(csharp2cuda_temp_12) = selected);
+    float* csharp2cuda_temp_13 = &(sum);
+#line 422 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+    (*(csharp2cuda_temp_13) = 0.0f);
+    {
+#line 423 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+        int index = 0;
+#line 423 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+        while (true)
+#line 423 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+        {
+#line 423 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+            if (!(((index) < (count))))
+#line 423 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+                break;
+            float* csharp2cuda_temp_15 = &(sum);
 #line 424 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+            float csharp2cuda_temp_16 = *(csharp2cuda_temp_15);
+#line 424 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+            float csharp2cuda_temp_17 = (x)[csharp2cuda_i32_mul(index, stride)];
+#line 424 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+            float csharp2cuda_temp_18 = (y)[csharp2cuda_i32_mul(index, stride)];
+#line 424 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+            float csharp2cuda_temp_19 = cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ScalePairProduct_efcf7809f5ce32b4(__fsub_rn(csharp2cuda_temp_17, xMean), __fsub_rn(csharp2cuda_temp_18, yMean), selected);
+#line 424 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+            (*(csharp2cuda_temp_15) = __fadd_rn(csharp2cuda_temp_16, csharp2cuda_temp_19));
+#line 423 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+            int* csharp2cuda_temp_14 = &(index);
+#line 423 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_14));
+#line 423 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+        }
+#line 423 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+    }
+#line 425 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     return __fdiv_rn(sum, ((float)(count)));
 #line 395 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 }
 
-#line 498 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
-__device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ShiftedHolds_5f0ae1cc2d76380c(float value, int power, float covariance, int xPower, int yPower)
 #line 499 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+__device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_ShiftedHolds_5f0ae1cc2d76380c(float value, int power, float covariance, int xPower, int yPower)
+#line 500 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 {
     if (((value) == (0.0f)))
-#line 500 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 501 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
         return true;
-#line 500 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 501 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 503 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 504 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     int lowest = cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_PairShift_0b04861a921000fb(csharp2cuda_i32_sub(csharp2cuda_i32_sub(4, xPower), yPower));
     int csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockBits32_ILogB_c8a9f3d829733dbc(covariance);
-#line 504 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 505 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     int highest = cs2cuda_Supprocom_MathBlocks_MathBlockPairMoments_PairShift_0b04861a921000fb(csharp2cuda_i32_sub(csharp2cuda_i32_sub(csharp2cuda_i32_sub(csharp2cuda_temp_0, xPower), yPower), 2));
     int csharp2cuda_temp_1 = cs2cuda_Supprocom_MathBlocks_MathBlockBits32_ILogB_c8a9f3d829733dbc(value);
-#line 505 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 506 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     int exponent = csharp2cuda_i32_add(csharp2cuda_temp_1, power);
     bool csharp2cuda_temp_2;
-#line 506 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 507 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     if (((csharp2cuda_i32_add(exponent, lowest)) >= (-125)))
-#line 506 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 507 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 506 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 507 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_2 = ((csharp2cuda_i32_add(exponent, highest)) < (127));
-#line 506 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 507 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 506 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 507 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     else
-#line 506 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 507 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     {
-#line 506 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 507 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
         csharp2cuda_temp_2 = false;
-#line 506 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 507 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     }
-#line 506 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 507 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
     return csharp2cuda_temp_2;
-#line 499 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
+#line 500 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
 }
 
 #line 155 "../../Supprocom.MathBlocks/Core/Statistics/MathBlockPairMoments.cs"
