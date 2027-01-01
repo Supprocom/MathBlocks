@@ -49,7 +49,16 @@ internal sealed class MathBlockRowProgram
     // Why: the rows of one register: 4 KB of numbers, so the registers of a chain stay in the first-level cache.
     private const int BlockRows = 1024;
 
+    // UGG override: UGG7001
+    // Why: the rows of a chunk of a program that calls a function for each row: enough work to be worth a task.
+    private const int EachRowChunkRows = 1024;
+
+    // UGG override: UGG7001
+    // Why: the fewest rows of a chunk of a program with a function that iterates: below it, a task costs more than its rows.
+    private const int IteratingChunkRows = 64;
+
     private readonly List<Step> steps = [];
+    private MathBlockRowWork heaviest = MathBlockRowWork.Block;
     private int numberRegisters;
     private int flagRegisters;
 
@@ -63,6 +72,8 @@ internal sealed class MathBlockRowProgram
         MathBlockRowValue? computed,
         MathBlockDomainContext domain)
     {
+        if (operation.Work > heaviest)
+            heaviest = operation.Work;
         var flagResult = operation.Result == MathBlockFusedKind.Flag;
         if (lift is null)
         {
@@ -99,9 +110,22 @@ internal sealed class MathBlockRowProgram
     }
 
     // Runs the steps over the rows and returns, for each step, whether it failed: its kernel did not compute every row.
-    // An elementwise form never fails, because it writes its fill.
-    internal bool[] Run(int rows, int chunkRows, int maximumConcurrency)
+    // An elementwise form never fails, because it writes its fill. The heaviest step sets the chunk: the largest chunk,
+    // less where a function is called for each row, and one chunk for each processor, of 64 rows at least, where a
+    // function iterates. A negative maximum concurrency stands for no limit.
+    internal bool[] Run(int rows, int largestChunk, int maximumConcurrency)
     {
+        var chunkRows = largestChunk;
+        if (heaviest == MathBlockRowWork.EachRow)
+        {
+            chunkRows = Math.Min(chunkRows, EachRowChunkRows);
+        }
+        else if (heaviest == MathBlockRowWork.Iterating)
+        {
+            var processors = maximumConcurrency < 0 ? Environment.ProcessorCount : maximumConcurrency;
+            chunkRows = Math.Min(chunkRows, Math.Max(IteratingChunkRows, (int)(((long)rows + processors - 1) / processors)));
+        }
+
         AssignRegisters();
         var failed = new bool[steps.Count];
         var chunks = (int)(((long)rows + chunkRows - 1) / chunkRows);
