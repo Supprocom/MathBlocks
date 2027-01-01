@@ -215,7 +215,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
 
     private static readonly int[] DeviceRows = [1 << 16, 1_000_000];
 
-    private static readonly string[] Classes = ["noise", "trend", "ties", "constant", "heavy-tailed", "mixed", "subnormal", "extreme"];
+    private static readonly string[] Classes = ["noise", "trend", "ties", "constant", "heavy-tailed", "mixed", "subnormal", "extreme", "alternating"];
 
     /// <summary>Measures the processor time per row of every window operation against the window mean.</summary>
     [Fact]
@@ -552,6 +552,8 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         "trend" => 1f + (row * 0.001f) + (random.NextSingle() * 0.01f),
         "ties" => 0.5f * (1 + random.Next(4)),
         "constant" => 1.25f,
+        // Signs alternate, so the median of an odd window jumps between two levels from row to row.
+        "alternating" => (row % 2 == 0 ? 1f : -1f) * (1f + (random.NextSingle() * 0.01f)),
         "heavy-tailed" => MathF.Pow(1f - random.NextSingle(), -1.5f),
         "mixed" => random.Next(8) == 0
             ? 0f
@@ -591,6 +593,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
                 "trend" => index + 1f,
                 "ties" => 1 + random.Next(4),
                 "constant" => 1f,
+                "alternating" => index % 2 == 0 ? 2f : 1f,
                 "heavy-tailed" => MathF.Pow(1f - random.NextSingle(), -1.5f),
                 "mixed" => random.Next(4) == 0 ? 0f : MathF.Pow(10f, (random.NextSingle() * 6f) - 3f),
                 "subnormal" => index % 2 == 0 ? 1f : 0f,
