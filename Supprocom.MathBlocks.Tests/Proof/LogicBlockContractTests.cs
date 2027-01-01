@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Reflection;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
 
@@ -11,17 +10,6 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// </summary>
 public sealed class LogicBlockContractTests
 {
-    private const string Architecture = "compute_86";
-    private const string CacheDirectoryVariable = "MATHBLOCKS_TEST_PTX_CACHE";
-    private const string DefaultCacheDirectoryName = "mathblocks-test-cuda-cache";
-
-    private static readonly MethodInfo Compile = typeof(MathBlockCatalog).Assembly
-        .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-        .GetMethod(
-            "CompilePtxWithoutDevice",
-            BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
-            [typeof(string), typeof(string), typeof(string), typeof(bool)])!;
-
     /// <summary>Verifies every logic block has a device contract and a catalog entry, and that greater-or-equal, less-or-equal and not-equal exist as scalar blocks.</summary>
     [Fact]
     public void EveryLogicBlockHasAContractAndACatalogEntry()
@@ -112,57 +100,8 @@ public sealed class LogicBlockContractTests
 
         kernel.Append("        default: break;\n    }\n}\n");
         var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(MathBlockCudaDeviceModule.ComposeSource(kernel.ToString(), MathBlockDomainOptions.Default));
-        var ptx = CompileCachedPtx(composed, "mathblocks-logic-consumer.cu");
+        var ptx = MathBlockCudaTestPtx.CompilePtxWithoutDevice(composed, "mathblocks-logic-consumer.cu");
 
         Assert.Contains(".entry logic_dispatch", ptx, StringComparison.Ordinal);
-    }
-
-    private static string CompileCachedPtx(string composedSource, string sourceName)
-    {
-        var library = MathBlockCudaNvrtcLibrary.Current;
-        string[] keyOptions =
-        [
-            string.Create(CultureInfo.InvariantCulture, $"nvrtc={library.Major}.{library.Minor}"),
-            "architecture=" + Architecture,
-            "extension=.ptx",
-            "--fmad=false",
-            "--prec-div=true",
-            "--prec-sqrt=true",
-            "without-device=true"
-        ];
-        var key = MathBlockCudaTestModuleCache.Key(composedSource, sourceName, keyOptions);
-        var directory = Environment.GetEnvironmentVariable(CacheDirectoryVariable);
-        if (string.IsNullOrEmpty(directory))
-            directory = Path.Combine(Path.GetTempPath(), DefaultCacheDirectoryName);
-
-        _ = Directory.CreateDirectory(directory);
-        var path = Path.Combine(directory, key + ".ptx");
-        using var held = FileLock.Acquire(Path.Combine(directory, key + ".lock"));
-        if (File.Exists(path))
-            return Encoding.UTF8.GetString(File.ReadAllBytes(path));
-
-        byte[] bytes;
-        try
-        {
-            bytes = (byte[])Compile.Invoke(null, [composedSource, sourceName, Architecture, false])!;
-        }
-        catch (TargetInvocationException exception) when (exception.InnerException is not null)
-        {
-            throw new InvalidOperationException(exception.InnerException.Message, exception.InnerException);
-        }
-
-        var temporary = Path.Combine(directory, key + "." + Guid.NewGuid().ToString("N") + ".tmp");
-        try
-        {
-            File.WriteAllBytes(temporary, bytes);
-            File.Move(temporary, path, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporary))
-                File.Delete(temporary);
-        }
-
-        return Encoding.UTF8.GetString(bytes);
     }
 }

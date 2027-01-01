@@ -214,11 +214,16 @@ internal static class MathBlockCudaTestPtx
         return text;
     }
 
-    private static string CompileDefaultUnmodifiedCompute86Ptx()
+    private static string CompileDefaultUnmodifiedCompute86Ptx() =>
+        CompilePtxWithoutDevice(MathBlockCudaDeviceModule.Source, "mathblocks.cu");
+
+    /// <summary>
+    /// Gets the PTX of the composed source compiled for <c>compute_86</c> with <c>--fmad=false</c>, through the disk cache. Needs NVRTC and no device.
+    /// A failed compile throws <see cref="InvalidOperationException"/> with the compiler's message.
+    /// </summary>
+    internal static string CompilePtxWithoutDevice(string composedSource, string sourceName)
     {
         var library = MathBlockCudaNvrtcLibrary.Current;
-        var source = MathBlockCudaDeviceModule.Source;
-        const string sourceName = "mathblocks.cu";
         const string architecture = "compute_86";
         string[] keyOptions =
         [
@@ -228,9 +233,9 @@ internal static class MathBlockCudaTestPtx
             "--fmad=false",
             "--prec-div=true",
             "--prec-sqrt=true",
-            "units=unmodified"
+            "without-device=true"
         ];
-        var key = MathBlockCudaTestModuleCache.Key(source, sourceName, keyOptions);
+        var key = MathBlockCudaTestModuleCache.Key(composedSource, sourceName, keyOptions);
         var bytes = ReadOrCompile(
             key,
             ".ptx",
@@ -242,7 +247,14 @@ internal static class MathBlockCudaTestPtx
                         "CompilePtxWithoutDevice",
                         BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
                         [typeof(string), typeof(string), typeof(string)])!;
-                return (byte[])compile.Invoke(null, [source, sourceName, architecture])!;
+                try
+                {
+                    return (byte[])compile.Invoke(null, [composedSource, sourceName, architecture])!;
+                }
+                catch (TargetInvocationException exception) when (exception.InnerException is not null)
+                {
+                    throw new InvalidOperationException(exception.InnerException.Message, exception.InnerException);
+                }
             });
         return Encoding.UTF8.GetString(bytes).TrimEnd('\0');
     }

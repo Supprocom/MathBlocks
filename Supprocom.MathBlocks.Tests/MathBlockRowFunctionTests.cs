@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Reflection;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
 
@@ -12,10 +11,6 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 public sealed class MathBlockRowFunctionTests
 {
-    private const string Architecture = "compute_86";
-    private const string CacheDirectoryVariable = "MATHBLOCKS_TEST_PTX_CACHE";
-    private const string DefaultCacheDirectoryName = "mathblocks-test-cuda-cache";
-
     private static readonly Lazy<(string Ptx, string? Error)[]> CompiledRowFunctions = new(
         CompileRowFunctionCases,
         LazyThreadSafetyMode.ExecutionAndPublication);
@@ -26,13 +21,6 @@ public sealed class MathBlockRowFunctionTests
     [
         new("add", 2, 0), new("subtract", 2, 1), new("multiply", 2, 2), new("divide", 2, 3), new("absolute", 1, 5), new("square_root", 1, 14)
     ];
-
-    private static readonly MethodInfo Compile = typeof(MathBlockCatalog).Assembly
-        .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-        .GetMethod(
-            "CompilePtxWithoutDevice",
-            BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
-            [typeof(string), typeof(string), typeof(string)])!;
 
     // NVRTC ignores source line endings; these are not fingerprinted fixtures.
 #pragma warning disable MA0136
@@ -121,7 +109,7 @@ public sealed class MathBlockRowFunctionTests
     {
         var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(MathBlockCudaDeviceModule.ComposeSource(MathBlockRowFunctionDeviceTests.Kernel()));
 
-        var ptx = CompileCachedPtx(composed, "mathblocks-row-dispatch.cu");
+        var ptx = MathBlockCudaTestPtx.CompilePtxWithoutDevice(composed, "mathblocks-row-dispatch.cu");
 
         Assert.Contains(".entry row_vs_dispatch", ptx, StringComparison.Ordinal);
     }
@@ -134,7 +122,7 @@ public sealed class MathBlockRowFunctionTests
         var baseSource = MathBlockFusedNvrtcTests.PruneToScalarUnit(MathBlockCudaDeviceModule.Source);
         var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(baseSource + "\n" + InlineKernel);
 
-        var ptx = CompileCachedPtx(composed, "mathblocks-row-inline.cu");
+        var ptx = MathBlockCudaTestPtx.CompilePtxWithoutDevice(composed, "mathblocks-row-inline.cu");
 
         var start = ptx.IndexOf(".entry mathblocks_row_inline", StringComparison.Ordinal);
         Assert.True(start >= 0);
@@ -180,7 +168,7 @@ public sealed class MathBlockRowFunctionTests
                 var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(baseSource + "\n" + consumer);
                 try
                 {
-                    results[index] = (CompileCachedPtx(composed, "mathblocks-row-functions.cu"), null);
+                    results[index] = (MathBlockCudaTestPtx.CompilePtxWithoutDevice(composed, "mathblocks-row-functions.cu"), null);
                 }
                 catch (InvalidOperationException exception)
                 {
@@ -188,55 +176,6 @@ public sealed class MathBlockRowFunctionTests
                 }
             });
         return results;
-    }
-
-    private static string CompileCachedPtx(string composedSource, string sourceName)
-    {
-        var library = MathBlockCudaNvrtcLibrary.Current;
-        string[] keyOptions =
-        [
-            string.Create(CultureInfo.InvariantCulture, $"nvrtc={library.Major}.{library.Minor}"),
-            "architecture=" + Architecture,
-            "extension=.ptx",
-            "--fmad=false",
-            "--prec-div=true",
-            "--prec-sqrt=true",
-            "without-device=true"
-        ];
-        var key = MathBlockCudaTestModuleCache.Key(composedSource, sourceName, keyOptions);
-        var directory = Environment.GetEnvironmentVariable(CacheDirectoryVariable);
-        if (string.IsNullOrEmpty(directory))
-            directory = Path.Combine(Path.GetTempPath(), DefaultCacheDirectoryName);
-
-        _ = Directory.CreateDirectory(directory);
-        var path = Path.Combine(directory, key + ".ptx");
-        using var held = FileLock.Acquire(Path.Combine(directory, key + ".lock"));
-        if (File.Exists(path))
-            return Encoding.UTF8.GetString(File.ReadAllBytes(path));
-
-        byte[] bytes;
-        try
-        {
-            bytes = (byte[])Compile.Invoke(null, [composedSource, sourceName, Architecture])!;
-        }
-        catch (TargetInvocationException exception) when (exception.InnerException is not null)
-        {
-            throw new InvalidOperationException(exception.InnerException.Message, exception.InnerException);
-        }
-
-        var temporary = Path.Combine(directory, key + "." + Guid.NewGuid().ToString("N") + ".tmp");
-        try
-        {
-            File.WriteAllBytes(temporary, bytes);
-            File.Move(temporary, path, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporary))
-                File.Delete(temporary);
-        }
-
-        return Encoding.UTF8.GetString(bytes);
     }
 
     private static string Extract(string text, string start, string end)
