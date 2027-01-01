@@ -58,6 +58,33 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
         }
     }
 
+    // The distance correlation of two whole columns of one length: that of the one window of their length, as the device
+    // computes it (mathblocks_window_distance_whole). NaN for empty and for constant columns and for a value that is not finite.
+    internal static unsafe float Column(ReadOnlySpan<float> first, ReadOnlySpan<float> second)
+    {
+        var width = first.Length;
+        if (width == 0)
+            return float.NaN;
+        // UGG override: UGG7001
+        // Why: each holds two arrays of width values: the places q and r, and the row sums a and b.
+        var places = new int[2L * width];
+        // UGG override: UGG7001
+        // Why: as above.
+        var sums = new uint[2L * width];
+        var held = stackalloc long[Held];
+        var totals = stackalloc long[MathBlockDistanceWindow.Totals];
+        held[0] = 0L;
+        fixed (float* x = first, y = second)
+        fixed (int* q = places)
+        fixed (uint* a = sums)
+        {
+            var value = Row(x, y, width - 1, width, MathBlockDistanceWindow.Bits(width), held, q, a, totals)
+                ? Correlation(totals, width)
+                : float.NaN;
+            return value + MathBlockSortedColumns.Zero(x, width) + MathBlockSortedColumns.Zero(y, width);
+        }
+    }
+
     // The window x[end - width + 1 .. end] and y, with bits from MathBlockDistanceWindow.Bits(width). q and a each hold
     // 2 * width values: q those of q and r, a those of a and b. held[0] is 0, or held, q and a hold the window that ended
     // one row earlier. Returns whether the window has distances (a constant series has none), and then gives its totals.

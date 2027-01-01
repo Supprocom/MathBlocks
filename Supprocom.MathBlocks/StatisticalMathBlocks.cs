@@ -1,31 +1,5 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockStatistics
-{
-
-    private static void CenterDistanceMatrix(float[] values, float[] result)
-    {
-        var count = values.Length;
-        var rowMeans = new float[count];
-        var totalMean = 0f;
-        for (var row = 0; row < count; row++)
-        {
-            for (var column = 0; column < count; column++)
-            {
-                var distance = Math.Abs(values[row] - values[column]);
-                result[row * count + column] = distance;
-                rowMeans[row] += distance;
-                totalMean += distance;
-            }
-            rowMeans[row] /= count;
-        }
-        totalMean /= count * count;
-        for (var row = 0; row < count; row++)
-            for (var column = 0; column < count; column++)
-                result[row * count + column] -= rowMeans[row] + rowMeans[column] - totalMean;
-    }
-}
-
 internal static partial class StatisticalMathBlocks
 {
     private static readonly MathBlockValue ascending = MathBlockValue.Vector([1f, 2f, 3f, 4f]);

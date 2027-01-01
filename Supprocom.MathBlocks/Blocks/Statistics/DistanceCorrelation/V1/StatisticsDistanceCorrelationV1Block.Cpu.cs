@@ -8,30 +8,6 @@ public static partial class MathBlockStatistics
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
         MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
-        var count = left.Count;
-        var leftDistances = new float[count * count];
-        var rightDistances = new float[count * count];
-        // Each side has its own scale, and the ratio does not depend on either.
-        var leftScaled = new float[count];
-        var rightScaled = new float[count];
-        _ = MathBlockSquareScale.Apply(MathBlockSpans.AsSpan(left), leftScaled);
-        _ = MathBlockSquareScale.Apply(MathBlockSpans.AsSpanSecond(right), rightScaled);
-        CenterDistanceMatrix(leftScaled, leftDistances);
-        CenterDistanceMatrix(rightScaled, rightDistances);
-        var covarianceSquare = 0f;
-        var leftVarianceSquare = 0f;
-        var rightVarianceSquare = 0f;
-        for (var index = 0; index < leftDistances.Length; index++)
-        {
-            covarianceSquare += leftDistances[index] * rightDistances[index];
-            leftVarianceSquare += leftDistances[index] * leftDistances[index];
-            rightVarianceSquare += rightDistances[index] * rightDistances[index];
-        }
-
-        covarianceSquare /= count * count;
-        leftVarianceSquare /= count * count;
-        rightVarianceSquare /= count * count;
-        var denominator = Math.Sqrt(leftVarianceSquare * rightVarianceSquare);
-        return Math.Sqrt(covarianceSquare / denominator);
+        return MathBlockWindowDistanceCorrelationKernel.Column(MathBlockSpans.AsSpan(left), MathBlockSpans.AsSpanSecond(right));
     }
 }

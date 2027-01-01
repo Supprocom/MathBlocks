@@ -72,7 +72,7 @@ internal static unsafe class MathBlockSortedColumns
     }
 
     // 0 for finite values and NaN where one of them is not finite.
-    private static float Zero([CudaReadOnly] float* values, int count)
+    public static float Zero([CudaReadOnly] float* values, int count)
     {
         float zero = 0.0f;
         for (int index = 0; index < count; index++)

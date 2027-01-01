@@ -154,6 +154,18 @@ internal static unsafe class MathBlockDistanceWindow
         return true;
     }
 
+    // The most threads that share one window.
+    // UGG override: UGG7001
+    // Why: the threads of a warp.
+    public const int WarpLanes = 32;
+
+    // The 4-byte values of scratch a whole column of count values needs: one window of that width, shared by a warp. A
+    // block whose threads do not share it needs less.
+    public static long ColumnScratchValues(long count)
+    {
+        return WarpLanes * ScratchValues(count, WarpLanes);
+    }
+
     // The threads that share one window: the 32 of a warp when the block size is a multiple of 32, and one otherwise.
     public static int Lanes(int blockSize)
     {

@@ -108,6 +108,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
         "__device__ float mathblocks_scaled_sum(const float* values, int count, float scale);\n" +
         "// Defined in the Window unit.\n" +
         "__device__ float mathblocks_pseudomedian_of_sorted(float* sorted, int count);\n" +
+        "__device__ void mathblocks_window_distance_whole(float* x, float* y, int width, float* scratch);\n" +
         "__device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_FromSingle_b6df1c6fa35ace59(unsigned int f);\n" +
         "__device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_Add_f9aee319a006c9b4(unsigned long long a, unsigned long long b);\n" +
         "__device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_Sub_987abd19fac8cf55(unsigned long long a, unsigned long long b);\n" +

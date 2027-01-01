@@ -166,6 +166,8 @@ public sealed partial class MathBlocksCUDAProgram
         // A count of scratch units (ScratchUnitBytes each), not bytes: 8 units per row for the hull's keys and indices.
         "geometry.convex-hull@1" => checked(n * 8),
         "topology.zero-dimensional-persistence@1" => checked(n * (n - 1) * 2 + n * 2),
+        // The 4-byte values of one window of n rows, two to a unit.
+        "statistics.distance-correlation@1" => MathBlockDistanceWindow.ColumnScratchValues(n) / MathBlockSampleSizes.Pair,
         _ => null
     };
 
@@ -246,7 +248,6 @@ public sealed partial class MathBlocksCUDAProgram
             "statistics.covariance-matrix@1" => columns,
             // Both sorted columns, each with the other array of its merge.
             "transport.energy-distance@1" => checked(firstCount + inputCapacities[1]),
-            "statistics.distance-correlation@1" => checked(firstCount * firstCount * 2 + firstCount),
             // Two rank vectors and the two index arrays of their sort, in units that hold a Double rank.
             "statistics.spearman-correlation@1" => checked(firstCount * 3),
             "geometry.delaunay-graph@1" => checked(firstCount * firstCount + firstCount),

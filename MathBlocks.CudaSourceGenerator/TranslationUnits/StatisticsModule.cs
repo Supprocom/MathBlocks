@@ -140,16 +140,9 @@ internal static unsafe class StatisticsModule
         return Supprocom.MathBlocks.MathBlockPairMoments.Intercept(x, y, count);
     }
 
-    // The distance correlation from the three moments.
-    [CudaDevice]
-    private static float mathblocks_statistics_distance_correlation_value(
-        float covariance_square,
-        float left_variance_square,
-        float right_variance_square)
-    {
-        float denominator = mathblocks_square_root(left_variance_square * right_variance_square);
-        return mathblocks_square_root(covariance_square / denominator);
-    }
+    // Defined in the Window unit: the distance correlation of two whole columns into scratch[0].
+    [CudaExternal]
+    private static void mathblocks_window_distance_whole(float* x, float* y, int width, float* scratch) => throw new NotSupportedException();
 
     [CudaDevice]
     private static float mathblocks_statistics_pearson(
@@ -198,6 +191,13 @@ internal static unsafe class StatisticsModule
         float scale)
     {
         return Supprocom.MathBlocks.MathBlockSortedColumns.EnergySquared(left, left_count, right, right_count, scale);
+    }
+
+    // 0 for finite values and NaN where one of them is not finite.
+    [CudaDevice]
+    private static float mathblocks_statistics_zero([CudaReadOnly] float* values, int count)
+    {
+        return Supprocom.MathBlocks.MathBlockSortedColumns.Zero(values, count);
     }
 
     [CudaDevice]
@@ -802,94 +802,12 @@ internal static unsafe class StatisticsModule
         float* result = (float*)output->data_pointer;
         float* scratch = (float*)output->scratch_pointer;
 
-        // Distance correlation: the block builds both distance matrices by rows, then centres them. Every sum keeps the
-        // order of the one thread: a row sum runs over its row's columns, each of the two matrix totals and each of
-        // the three moments is one serial sum over the matrix in index order by a single thread. The totals and the
-        // moments are handed between threads through output->scalar_value and the scratch, between barriers.
-        // The condition is the one of the case below.
-        bool distance_parallel = opcode == 3 && first->count > 0 && first->count == second->count && scratch != null;
-        if (distance_parallel)
+        // Distance correlation: the window operation's sums over one window of the column's length, shared by a warp. The
+        // condition is the one of the case below.
+        if (opcode == 3 && first->count > 0 && first->count == second->count && scratch != null)
         {
-            int distance_count = first->count;
-            int distance_cells = distance_count * distance_count;
-            float* left_distances = scratch;
-            float* right_distances = scratch + distance_cells;
-            float* row_means = right_distances + distance_cells;
-            int second_owner = 1 % Cuda.BlockDim.X;
-            int third_owner = 2 % Cuda.BlockDim.X;
-            // Each side has its own scale, as in MathBlockStatistics.DistanceCorrelation; every thread finds both.
-            float left_scale = mathblocks_square_values_scale(a, distance_count, 16);
-            float right_scale = mathblocks_square_values_scale(b, distance_count, 16);
-            for (int row = thread; row < distance_count; row += Cuda.BlockDim.X)
-            {
-                row_means[row] = 0.0f;
-                for (int column = 0; column < distance_count; column++)
-                {
-                    float distance = MathF.Abs(a[row] * left_scale - a[column] * left_scale);
-                    left_distances[row * distance_count + column] = distance;
-                    row_means[row] += distance;
-                    right_distances[row * distance_count + column] = MathF.Abs(b[row] * right_scale - b[column] * right_scale);
-                }
-                row_means[row] /= distance_count;
-            }
-            Cuda.SyncThreads();
-            float left_total = 0.0f;
-            float right_total = 0.0f;
-            if (thread == 0)
-            {
-                for (int index = 0; index < distance_cells; index++)
-                    left_total += left_distances[index];
-                left_total /= distance_count * distance_count;
-                output->scalar_value = left_total;
-            }
-            if (thread == second_owner)
-            {
-                for (int index = 0; index < distance_cells; index++)
-                    right_total += right_distances[index];
-                right_total /= distance_count * distance_count;
-            }
-            Cuda.SyncThreads();
-            float left_mean = output->scalar_value;
-            for (int row = thread; row < distance_count; row += Cuda.BlockDim.X)
-                for (int column = 0; column < distance_count; column++)
-                    left_distances[row * distance_count + column] -=
-                        row_means[row] + row_means[column] - left_mean;
-            Cuda.SyncThreads();
-            if (thread == second_owner)
-                output->scalar_value = right_total;
-            for (int row = thread; row < distance_count; row += Cuda.BlockDim.X)
-            {
-                row_means[row] = 0.0f;
-                for (int column = 0; column < distance_count; column++)
-                    row_means[row] += right_distances[row * distance_count + column];
-                row_means[row] /= distance_count;
-            }
-            Cuda.SyncThreads();
-            float right_mean = output->scalar_value;
-            for (int row = thread; row < distance_count; row += Cuda.BlockDim.X)
-                for (int column = 0; column < distance_count; column++)
-                    right_distances[row * distance_count + column] -=
-                        row_means[row] + row_means[column] - right_mean;
-            Cuda.SyncThreads();
-            float covariance_moment = 0.0f;
-            float left_moment = 0.0f;
-            float right_moment = 0.0f;
-            if (thread == 0)
-                for (int index = 0; index < distance_cells; index++)
-                    covariance_moment += left_distances[index] * right_distances[index];
-            if (thread == second_owner)
-                for (int index = 0; index < distance_cells; index++)
-                    left_moment += left_distances[index] * left_distances[index];
-            if (thread == third_owner)
-                for (int index = 0; index < distance_cells; index++)
-                    right_moment += right_distances[index] * right_distances[index];
-            Cuda.SyncThreads();
-            if (thread == 0)
-                scratch[0] = covariance_moment;
-            if (thread == second_owner)
-                scratch[1] = left_moment;
-            if (thread == third_owner)
-                scratch[2] = right_moment;
+            mathblocks_window_distance_whole(
+                (float*)first->data_pointer, (float*)second->data_pointer, first->count, scratch);
             Cuda.SyncThreads();
         }
 
@@ -954,14 +872,8 @@ internal static unsafe class StatisticsModule
                         output->valid = 0;
                         break;
                     }
-                    float covariance_square = scratch[0];
-                    float left_variance_square = scratch[1];
-                    float right_variance_square = scratch[2];
-                    covariance_square /= count * count;
-                    left_variance_square /= count * count;
-                    right_variance_square /= count * count;
-                    output->scalar_value = mathblocks_statistics_distance_correlation_value(
-                        covariance_square, left_variance_square, right_variance_square);
+                    // A value that is not finite makes the result NaN and it is invalid.
+                    output->scalar_value = scratch[0] + mathblocks_statistics_zero(a, count) + mathblocks_statistics_zero(b, count);
                     break;
                 }
                 case 4:
