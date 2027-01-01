@@ -14,7 +14,7 @@ public static partial class MathBlockStatistics
             return PopulationCovarianceSpan(leftSpan, rightSpan);
         var leftMean = MathBlockSquareScale.Mean(leftSpan);
         var rightMean = MathBlockSquareScale.Mean(rightSpan);
-        return MathBlockSquareScale.ScaleByPowerOfTwo(PairwiseCovariance(leftSpan, rightSpan, leftMean, rightMean, out var shift), -shift);
+        return MathBlockSquareScale.ScaleByPowerOfTwo(PairwiseCovariance(leftSpan, rightSpan, leftMean, rightMean, out var shift, out _), -shift);
     }
 
     // The covariance over the first argument's length where the second is longer. The second mean is that of the whole
@@ -31,19 +31,31 @@ public static partial class MathBlockStatistics
 
     // Computes mean((left[i] - leftMean) * (right[i] - rightMean) * 2^shift) over leftSpan.Length pairs. The power of two follows the largest
     // nonzero pair product and goes onto the larger operand of each pair, keeping tiny pairs intact when other pairs have a zero operand.
-    internal static float PairwiseCovariance(ReadOnlySpan<float> leftSpan, ReadOnlySpan<float> rightSpan, float leftMean, float rightMean, out int shift)
+    // The plain products are summed while the shift is chosen; only a shift other than 0 reads the values again. leftSquares receives the
+    // sum of the squared left deviations.
+    internal static float PairwiseCovariance(
+        ReadOnlySpan<float> leftSpan,
+        ReadOnlySpan<float> rightSpan,
+        float leftMean,
+        float rightMean,
+        out int shift,
+        out float leftSquares)
     {
         var hasProduct = false;
         var maxProductExponent = int.MinValue;
         var allFinite = true;
+        var sum = 0f;
+        var squares = 0f;
         for (var index = 0; index < leftSpan.Length; index++)
         {
             var leftDeviation = leftSpan[index] - leftMean;
             var rightDeviation = rightSpan[index] - rightMean;
+            sum += leftDeviation * rightDeviation;
+            squares += leftDeviation * leftDeviation;
             if (!float.IsFinite(leftDeviation) || !float.IsFinite(rightDeviation))
             {
                 allFinite = false;
-                break;
+                continue;
             }
 
             if (leftDeviation == 0f || rightDeviation == 0f)
@@ -57,18 +69,24 @@ public static partial class MathBlockStatistics
         }
 
         shift = allFinite && hasProduct ? MathBlockSquareScale.PairProductShift(maxProductExponent) : 0;
-        var sum = 0f;
-        for (var index = 0; index < leftSpan.Length; index++)
-            sum += MathBlockSquareScale.ScalePairProduct(leftSpan[index] - leftMean, rightSpan[index] - rightMean, shift);
+        leftSquares = squares;
+        if (shift != 0)
+        {
+            sum = 0f;
+            for (var index = 0; index < leftSpan.Length; index++)
+                sum += MathBlockSquareScale.ScalePairProduct(leftSpan[index] - leftMean, rightSpan[index] - rightMean, shift);
+        }
+
         return sum / leftSpan.Length;
     }
 
     internal static float PopulationCovarianceSpan(ReadOnlySpan<float> leftSpan, ReadOnlySpan<float> rightSpan)
     {
         var rightSlice = rightSpan[..leftSpan.Length];
-        var leftMean = MathBlockSquareScale.Mean(leftSpan);
-        var rightMean = MathBlockSquareScale.Mean(rightSlice);
-        return MathBlockSquareScale.ScaleByPowerOfTwo(PairwiseCovariance(leftSpan, rightSlice, leftMean, rightMean, out var shift), -shift);
+        MathBlockSquareScale.LargestAndSums(leftSpan, rightSlice, out var leftLargest, out var rightLargest, out var leftSum, out var rightSum);
+        var leftMean = MathBlockSquareScale.Mean(leftSpan, leftLargest, leftSum);
+        var rightMean = MathBlockSquareScale.Mean(rightSlice, rightLargest, rightSum);
+        return MathBlockSquareScale.ScaleByPowerOfTwo(PairwiseCovariance(leftSpan, rightSlice, leftMean, rightMean, out var shift, out _), -shift);
     }
 
     // The population covariance of the left values times leftScale and the right values times rightScale. The covariance

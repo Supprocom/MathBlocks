@@ -10,23 +10,23 @@ public static partial class MathBlockStatistics
         MathBlockGuard.RequireAtLeast(y.Count, x.Count, nameof(y));
         var xSpan = MathBlockSpans.AsSpan(x);
         var ySpan = MathBlockSpans.AsSpanSecond(y);
-        if (ySpan.Length == xSpan.Length)
-            return LinearSlopeSpan(xSpan, ySpan);
-        return PairwiseLinearSlope(xSpan, ySpan, MathBlockSquareScale.Mean(xSpan), MathBlockSquareScale.Mean(ySpan));
+        return PairwiseLinearSlope(xSpan, ySpan);
     }
 
-    // The span form of LinearSlope, shared with the window kernels: pairwise-scaled covariance over variance of the scaled x, with both scales taken out.
-    internal static float LinearSlopeSpan(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
-    {
-        var ySlice = y[..x.Length];
-        return PairwiseLinearSlope(x, ySlice, MathBlockSquareScale.Mean(x), MathBlockSquareScale.Mean(ySlice));
-    }
+    // The span form of LinearSlope, shared with the window kernels.
+    internal static float LinearSlopeSpan(ReadOnlySpan<float> x, ReadOnlySpan<float> y) => PairwiseLinearSlope(x, y[..x.Length]);
 
-    private static float PairwiseLinearSlope(ReadOnlySpan<float> x, ReadOnlySpan<float> y, float xMean, float yMean)
+    // Pairwise-scaled covariance over variance of the scaled x, with both scales taken out. The mean of a longer y is that of the whole y.
+    private static float PairwiseLinearSlope(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
     {
-        var xScale = MathBlockSquareScale.Of(x, MathBlockSquareScale.SlopeHighExponent);
-        var covariance = PairwiseCovariance(x, y, xMean, yMean, out var shift);
-        var variance = ScaledPopulationVariance(x, xScale);
+        MathBlockSquareScale.LargestAndSums(x, y[..x.Length], out var xLargest, out var yLargest, out var xSum, out var ySum);
+        var xScale = MathBlockSquareScale.Of(xLargest, MathBlockSquareScale.SlopeHighExponent);
+        var xMean = MathBlockSquareScale.Mean(x, xLargest, xSum);
+        var yMean = y.Length == x.Length ? MathBlockSquareScale.Mean(y, yLargest, ySum) : MathBlockSquareScale.Mean(y);
+        var covariance = PairwiseCovariance(x, y, xMean, yMean, out var shift, out var xSquares);
+        // A scale of 1 means the largest |x| is below 2^47 (or not finite), so xMean is the plain mean and the squares summed with the
+        // covariance are those of the variance.
+        var variance = xScale == 1f ? xSquares / x.Length : ScaledPopulationVariance(x, xScale);
         return MathBlockSquareScale.ScaleByPowerOfTwo(covariance / variance, 2 * MathBlockSquareScale.ExponentOf(xScale) - shift);
     }
 }
