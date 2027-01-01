@@ -726,6 +726,12 @@ __device__ int mathblocks_elementwise_source_arity(int source);
 #line 47 "ElementwiseModule.cs"
 __device__ int mathblocks_elementwise_source_opcode(int source);
 
+#line 385 "ElementwiseModule.cs"
+__device__ bool mathblocks_operation_row(int family, int opcode, float a, float b, float c, float fill, float* result);
+
+#line 340 "ElementwiseModule.cs"
+__device__ bool mathblocks_vector_row(int opcode, float a, float b, float c, float fill, float* result);
+
 #line 148 "ElementwiseModule.cs"
 __device__ float mathblocks_elementwise_argument(const MathBlockSlot* slot, bool vector, int row)
 #line 150 "ElementwiseModule.cs"
@@ -1843,4 +1849,332 @@ __device__ int mathblocks_elementwise_source_opcode(int source)
 #line 50 "ElementwiseModule.cs"
     }
 #line 49 "ElementwiseModule.cs"
+}
+
+#line 385 "ElementwiseModule.cs"
+__device__ bool mathblocks_operation_row(int family, int opcode, float a, float b, float c, float fill, float* result)
+#line 387 "ElementwiseModule.cs"
+{
+    if (((family) == (12)))
+#line 388 "ElementwiseModule.cs"
+    {
+        return mathblocks_elementwise_row(opcode, a, b, c, fill, result);
+#line 388 "ElementwiseModule.cs"
+    }
+#line 390 "ElementwiseModule.cs"
+    if (((family) == (10)))
+#line 390 "ElementwiseModule.cs"
+    {
+        return mathblocks_vector_row(opcode, a, b, c, fill, result);
+#line 390 "ElementwiseModule.cs"
+    }
+#line 392 "ElementwiseModule.cs"
+    float* csharp2cuda_temp_0 = result;
+#line 392 "ElementwiseModule.cs"
+    (*(csharp2cuda_temp_0) = fill);
+    return false;
+#line 387 "ElementwiseModule.cs"
+}
+
+#line 340 "ElementwiseModule.cs"
+__device__ bool mathblocks_vector_row(int opcode, float a, float b, float c, float fill, float* result)
+#line 342 "ElementwiseModule.cs"
+{
+    float value = 0.0f;
+    switch (opcode)
+#line 344 "ElementwiseModule.cs"
+    {
+#line 346 "ElementwiseModule.cs"
+        case 11:
+#line 346 "ElementwiseModule.cs"
+            {
+                float* csharp2cuda_temp_0 = &(value);
+#line 347 "ElementwiseModule.cs"
+                float csharp2cuda_temp_1;
+#line 347 "ElementwiseModule.cs"
+                if (((a) == (b)))
+#line 347 "ElementwiseModule.cs"
+                {
+#line 347 "ElementwiseModule.cs"
+                    csharp2cuda_temp_1 = 1.0f;
+#line 347 "ElementwiseModule.cs"
+                }
+#line 347 "ElementwiseModule.cs"
+                else
+#line 347 "ElementwiseModule.cs"
+                {
+#line 347 "ElementwiseModule.cs"
+                    csharp2cuda_temp_1 = 0.0f;
+#line 347 "ElementwiseModule.cs"
+                }
+#line 347 "ElementwiseModule.cs"
+                (*(csharp2cuda_temp_0) = csharp2cuda_temp_1);
+                break;
+#line 346 "ElementwiseModule.cs"
+            }
+#line 349 "ElementwiseModule.cs"
+        case 15:
+#line 349 "ElementwiseModule.cs"
+            {
+                float* csharp2cuda_temp_2 = &(value);
+#line 350 "ElementwiseModule.cs"
+                float csharp2cuda_temp_3;
+#line 350 "ElementwiseModule.cs"
+                if (((a) > (b)))
+#line 350 "ElementwiseModule.cs"
+                {
+#line 350 "ElementwiseModule.cs"
+                    csharp2cuda_temp_3 = 1.0f;
+#line 350 "ElementwiseModule.cs"
+                }
+#line 350 "ElementwiseModule.cs"
+                else
+#line 350 "ElementwiseModule.cs"
+                {
+#line 350 "ElementwiseModule.cs"
+                    csharp2cuda_temp_3 = 0.0f;
+#line 350 "ElementwiseModule.cs"
+                }
+#line 350 "ElementwiseModule.cs"
+                (*(csharp2cuda_temp_2) = csharp2cuda_temp_3);
+                break;
+#line 349 "ElementwiseModule.cs"
+            }
+#line 352 "ElementwiseModule.cs"
+        case 20:
+#line 352 "ElementwiseModule.cs"
+            {
+                float* csharp2cuda_temp_4 = &(value);
+#line 353 "ElementwiseModule.cs"
+                float csharp2cuda_temp_5;
+#line 353 "ElementwiseModule.cs"
+                if (((a) < (b)))
+#line 353 "ElementwiseModule.cs"
+                {
+#line 353 "ElementwiseModule.cs"
+                    csharp2cuda_temp_5 = 1.0f;
+#line 353 "ElementwiseModule.cs"
+                }
+#line 353 "ElementwiseModule.cs"
+                else
+#line 353 "ElementwiseModule.cs"
+                {
+#line 353 "ElementwiseModule.cs"
+                    csharp2cuda_temp_5 = 0.0f;
+#line 353 "ElementwiseModule.cs"
+                }
+#line 353 "ElementwiseModule.cs"
+                (*(csharp2cuda_temp_4) = csharp2cuda_temp_5);
+                break;
+#line 352 "ElementwiseModule.cs"
+            }
+#line 355 "ElementwiseModule.cs"
+        case 40:
+#line 355 "ElementwiseModule.cs"
+            {
+                float* csharp2cuda_temp_6 = &(value);
+#line 356 "ElementwiseModule.cs"
+                float csharp2cuda_temp_7;
+#line 356 "ElementwiseModule.cs"
+                if (((a) != (0.0f)))
+#line 356 "ElementwiseModule.cs"
+                {
+#line 356 "ElementwiseModule.cs"
+                    csharp2cuda_temp_7 = b;
+#line 356 "ElementwiseModule.cs"
+                }
+#line 356 "ElementwiseModule.cs"
+                else
+#line 356 "ElementwiseModule.cs"
+                {
+#line 356 "ElementwiseModule.cs"
+                    csharp2cuda_temp_7 = c;
+#line 356 "ElementwiseModule.cs"
+                }
+#line 356 "ElementwiseModule.cs"
+                (*(csharp2cuda_temp_6) = csharp2cuda_temp_7);
+                break;
+#line 355 "ElementwiseModule.cs"
+            }
+#line 358 "ElementwiseModule.cs"
+        case 51:
+#line 358 "ElementwiseModule.cs"
+            {
+                float* csharp2cuda_temp_8 = &(value);
+#line 359 "ElementwiseModule.cs"
+                bool csharp2cuda_temp_9;
+#line 359 "ElementwiseModule.cs"
+                if (((a) != (0.0f)))
+#line 359 "ElementwiseModule.cs"
+                {
+#line 359 "ElementwiseModule.cs"
+                    csharp2cuda_temp_9 = ((b) != (0.0f));
+#line 359 "ElementwiseModule.cs"
+                }
+#line 359 "ElementwiseModule.cs"
+                else
+#line 359 "ElementwiseModule.cs"
+                {
+#line 359 "ElementwiseModule.cs"
+                    csharp2cuda_temp_9 = false;
+#line 359 "ElementwiseModule.cs"
+                }
+#line 359 "ElementwiseModule.cs"
+                float csharp2cuda_temp_10;
+#line 359 "ElementwiseModule.cs"
+                if (csharp2cuda_temp_9)
+#line 359 "ElementwiseModule.cs"
+                {
+#line 359 "ElementwiseModule.cs"
+                    csharp2cuda_temp_10 = 1.0f;
+#line 359 "ElementwiseModule.cs"
+                }
+#line 359 "ElementwiseModule.cs"
+                else
+#line 359 "ElementwiseModule.cs"
+                {
+#line 359 "ElementwiseModule.cs"
+                    csharp2cuda_temp_10 = 0.0f;
+#line 359 "ElementwiseModule.cs"
+                }
+#line 359 "ElementwiseModule.cs"
+                (*(csharp2cuda_temp_8) = csharp2cuda_temp_10);
+                break;
+#line 358 "ElementwiseModule.cs"
+            }
+#line 361 "ElementwiseModule.cs"
+        case 53:
+#line 361 "ElementwiseModule.cs"
+            {
+                float* csharp2cuda_temp_11 = &(value);
+#line 362 "ElementwiseModule.cs"
+                float csharp2cuda_temp_12;
+#line 362 "ElementwiseModule.cs"
+                if (((a) != (0.0f)))
+#line 362 "ElementwiseModule.cs"
+                {
+#line 362 "ElementwiseModule.cs"
+                    csharp2cuda_temp_12 = 0.0f;
+#line 362 "ElementwiseModule.cs"
+                }
+#line 362 "ElementwiseModule.cs"
+                else
+#line 362 "ElementwiseModule.cs"
+                {
+#line 362 "ElementwiseModule.cs"
+                    csharp2cuda_temp_12 = 1.0f;
+#line 362 "ElementwiseModule.cs"
+                }
+#line 362 "ElementwiseModule.cs"
+                (*(csharp2cuda_temp_11) = csharp2cuda_temp_12);
+                break;
+#line 361 "ElementwiseModule.cs"
+            }
+#line 364 "ElementwiseModule.cs"
+        case 54:
+#line 364 "ElementwiseModule.cs"
+            {
+                float* csharp2cuda_temp_13 = &(value);
+#line 365 "ElementwiseModule.cs"
+                bool csharp2cuda_temp_14;
+#line 365 "ElementwiseModule.cs"
+                if (!(((a) != (0.0f))))
+#line 365 "ElementwiseModule.cs"
+                {
+#line 365 "ElementwiseModule.cs"
+                    csharp2cuda_temp_14 = ((b) != (0.0f));
+#line 365 "ElementwiseModule.cs"
+                }
+#line 365 "ElementwiseModule.cs"
+                else
+#line 365 "ElementwiseModule.cs"
+                {
+#line 365 "ElementwiseModule.cs"
+                    csharp2cuda_temp_14 = true;
+#line 365 "ElementwiseModule.cs"
+                }
+#line 365 "ElementwiseModule.cs"
+                float csharp2cuda_temp_15;
+#line 365 "ElementwiseModule.cs"
+                if (csharp2cuda_temp_14)
+#line 365 "ElementwiseModule.cs"
+                {
+#line 365 "ElementwiseModule.cs"
+                    csharp2cuda_temp_15 = 1.0f;
+#line 365 "ElementwiseModule.cs"
+                }
+#line 365 "ElementwiseModule.cs"
+                else
+#line 365 "ElementwiseModule.cs"
+                {
+#line 365 "ElementwiseModule.cs"
+                    csharp2cuda_temp_15 = 0.0f;
+#line 365 "ElementwiseModule.cs"
+                }
+#line 365 "ElementwiseModule.cs"
+                (*(csharp2cuda_temp_13) = csharp2cuda_temp_15);
+                break;
+#line 364 "ElementwiseModule.cs"
+            }
+#line 367 "ElementwiseModule.cs"
+        case 57:
+#line 367 "ElementwiseModule.cs"
+            {
+                float* csharp2cuda_temp_16 = &(value);
+#line 368 "ElementwiseModule.cs"
+                float csharp2cuda_temp_17;
+#line 368 "ElementwiseModule.cs"
+                if (((((a) != (0.0f))) != (((b) != (0.0f)))))
+#line 368 "ElementwiseModule.cs"
+                {
+#line 368 "ElementwiseModule.cs"
+                    csharp2cuda_temp_17 = 1.0f;
+#line 368 "ElementwiseModule.cs"
+                }
+#line 368 "ElementwiseModule.cs"
+                else
+#line 368 "ElementwiseModule.cs"
+                {
+#line 368 "ElementwiseModule.cs"
+                    csharp2cuda_temp_17 = 0.0f;
+#line 368 "ElementwiseModule.cs"
+                }
+#line 368 "ElementwiseModule.cs"
+                (*(csharp2cuda_temp_16) = csharp2cuda_temp_17);
+                break;
+#line 367 "ElementwiseModule.cs"
+            }
+#line 370 "ElementwiseModule.cs"
+        default:
+            float* csharp2cuda_temp_18 = result;
+#line 371 "ElementwiseModule.cs"
+            (*(csharp2cuda_temp_18) = fill);
+            return false;
+#line 344 "ElementwiseModule.cs"
+    }
+#line 374 "ElementwiseModule.cs"
+    bool row_valid = isfinite(value);
+    float* csharp2cuda_temp_19 = result;
+#line 375 "ElementwiseModule.cs"
+    float csharp2cuda_temp_20;
+#line 375 "ElementwiseModule.cs"
+    if (row_valid)
+#line 375 "ElementwiseModule.cs"
+    {
+#line 375 "ElementwiseModule.cs"
+        csharp2cuda_temp_20 = value;
+#line 375 "ElementwiseModule.cs"
+    }
+#line 375 "ElementwiseModule.cs"
+    else
+#line 375 "ElementwiseModule.cs"
+    {
+#line 375 "ElementwiseModule.cs"
+        csharp2cuda_temp_20 = fill;
+#line 375 "ElementwiseModule.cs"
+    }
+#line 375 "ElementwiseModule.cs"
+    (*(csharp2cuda_temp_19) = csharp2cuda_temp_20);
+    return row_valid;
+#line 342 "ElementwiseModule.cs"
 }
