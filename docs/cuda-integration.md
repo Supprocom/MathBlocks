@@ -20,12 +20,13 @@ same checked shape, capacity, and scratch authority used by CUDA execution.
 A `PlanCUDA` plan is made for its prototype inputs: their shapes, the input values that set a size (such as a window width or a count) and the block size. Plan again
 before you launch with others, and allocate at least the planned `ScratchBytes`.
 
-When a result needs more elements than its slot was planned with, CoreCLR computes it and `MathBlockCudaValueCodec.ReadValue` throws an
-`InvalidOperationException`. Plan with prototype inputs that cover the largest shapes you launch.
+When a result needs more elements than its slot was planned with, or the dispatcher finds that a slot holds less working memory than its
+operation needs, `MathBlockCudaValueCodec.ReadValue` throws an `InvalidOperationException` that says which, with the needed and the planned
+size. Plan with prototype inputs that cover the largest shapes you launch.
 
 ## Slot and value ABI
 
-`MathBlockCudaSlotDescriptor` defines the 48-byte host and device slot. The `valid` flag is at offset 4, and offset 28 is
+`MathBlockCudaSlotDescriptor` defines the 56-byte host and device slot. The `valid` flag is at offset 4, and offset 28 is
 reserved: a host writes 0 there and the dispatcher writes 0 there in every output. A kernel and a host from different
 MathBlocks versions therefore refuse each other: every result is invalid, and `ReadValue` says so in the reason text.
 `MathBlockCudaValueCodec` writes and reads every supported value kind without
