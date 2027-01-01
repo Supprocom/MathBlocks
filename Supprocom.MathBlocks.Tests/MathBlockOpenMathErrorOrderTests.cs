@@ -44,6 +44,8 @@ public sealed class MathBlockOpenMathErrorOrderTests
     [InlineData("name=\"scalar\"|name=\"other\"", MathBlockOpenMathDiagnosticCode.InvalidValueKind)]
     [InlineData("<OMI>0</OMI><OMI>1</OMI>|<OMI>00</OMI><OMI>1</OMI>", MathBlockOpenMathDiagnosticCode.InvalidValue)]
     [InlineData("hex=\"3FF0000000000000\"|hex=\"3ff0000000000000\"", MathBlockOpenMathDiagnosticCode.InvalidBinary64)]
+    [InlineData("hex=\"3FF0000000000000\"|hex=\"7FF0000000000000\"", MathBlockOpenMathDiagnosticCode.NonfiniteBinary64)]
+    [InlineData("hex=\"3FF0000000000000\"|hex=\"7FEFFFFFFFFFFFFF\"", MathBlockOpenMathDiagnosticCode.NonfiniteBinary64)]
     [InlineData(Truncated, MathBlockOpenMathDiagnosticCode.InvalidXml)]
     public void ADocumentErrorGivesItsCode(string change, MathBlockOpenMathDiagnosticCode code) =>
         AssertCode(Change(CreateDocument(), change), code);

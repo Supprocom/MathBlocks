@@ -8,6 +8,9 @@ internal interface IMathBlockValueSource<TItem>
     /// <summary>The start of an error message about this form.</summary>
     string Subject { get; }
 
+    /// <summary>The error for a part of this form that is invalid.</summary>
+    FormatException Invalid(string noun) => new($"{Subject} {noun} is invalid.");
+
     /// <summary>Reads a float.</summary>
     float Number(TItem item);
 
@@ -88,7 +91,7 @@ internal static class MathBlockValueReader
         where TSource : struct, IMathBlockValueSource<TItem>
     {
         if (children.Length < GraphHeadCount)
-            throw new FormatException($"{source.Subject} graph is invalid.");
+            throw source.Invalid("graph");
         var vertexCount = source.Integer(children[1]);
         var edges = new MathBlockGraphEdge[children.Length - 2];
         for (var index = 0; index < edges.Length; index++)
