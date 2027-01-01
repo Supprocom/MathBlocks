@@ -16,8 +16,9 @@ public static partial class MathBlockStatistics
         fixed (float* first = xSpan, second = ySpan)
         {
             float largest;
+            float smallest;
             float sum;
-            MathBlockPairMoments.LargestAndSum(first, xSpan.Length, &largest, &sum);
+            MathBlockPairMoments.LargestAndSum(first, xSpan.Length, &largest, &smallest, &sum);
             return MathBlockPairMoments.ScaledIntercept(first, second, xSpan.Length, largest, sum, MathBlockPairMoments.Mean(second, ySpan.Length));
         }
     }
