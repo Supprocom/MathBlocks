@@ -92,9 +92,10 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests(ITestOutputHelper ou
                 ? MathBlockOpenMathValueText(result)
                 : "invalid: " + result.InvalidReason;
         }
-        catch (AggregateException exception) when (AreExpectedEvaluationExceptions(exception))
+        // A parallel run that throws counts only when the sequential one fails too, whose failure is then the outcome.
+        catch (AggregateException exception) when (AreExpectedEvaluationExceptions(exception) && SequentialFailure(program, values) is { } failure)
         {
-            return SequentialFailureOutcome(program, values, exception);
+            return failure;
         }
         catch (Exception exception) when (IsExpectedEvaluationException(exception))
         {
@@ -121,10 +122,7 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests(ITestOutputHelper ou
     private static string FormatEvaluationException(Exception exception) =>
         exception.GetType().Name + ": " + exception.Message;
 
-    private static string SequentialFailureOutcome(
-        MathBlockProgram program,
-        Dictionary<string, MathBlockValue> values,
-        AggregateException parallelException)
+    private static string? SequentialFailure(MathBlockProgram program, Dictionary<string, MathBlockValue> values)
     {
         try
         {
@@ -135,10 +133,7 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests(ITestOutputHelper ou
             return FormatEvaluationException(exception);
         }
 
-        var inner = parallelException.Flatten().InnerExceptions;
-        return string.Join(
-            "; ",
-            inner.Select(FormatEvaluationException).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+        return null;
     }
 
     // The canonical export of a constant holds every bit of a value of any kind.

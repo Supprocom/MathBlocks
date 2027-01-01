@@ -14,7 +14,10 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockCudaOptionsTests
 {
     private const float Fill = -1f;
-    internal const string SlidingSource = "statistics.theil-sen-slope";
+    internal const string SlidingSource = "vector.median";
+
+    // A form whose thread owns the same scratch at every block size.
+    private const string PerThreadSource = "statistics.kendall-tau-b";
 
     private static readonly Assembly Library = typeof(MathBlockCudaDeviceModule).Assembly;
 
@@ -204,8 +207,9 @@ public sealed class MathBlockCudaOptionsTests
     [Fact]
     public void CompileKeepsAWindowFormOverTheDefaultBudgetOnOneBlock()
     {
-        // The Theil-Sen slope at width 200,000 needs 512,000,000 bytes for one block of 128 threads: over the default budget, under int.MaxValue.
-        var (program, inputs) = WindowProgram("statistics.theil-sen-slope", 200_100, 200_000);
+        // The window median of 12,000,100 rows at width 3,000,000 needs some 300,000,000 bytes for one block of 128 threads: over the
+        // default budget, under int.MaxValue.
+        var (program, inputs) = WindowProgram(SlidingSource, 12_000_100, 3_000_000);
 
         var plan = Plan(program, inputs, MathBlocksCudaOptions.Default, enforce: false);
         var launch = Assert.Single(plan.Launches);
@@ -240,7 +244,7 @@ public sealed class MathBlockCudaOptionsTests
     [Fact]
     public void WindowLaunchesReportTheBlocksTheRowsCallForAndTheClampThatCutThem()
     {
-        var (program, inputs) = WindowProgram(SlidingSource, 1_000, 96);
+        var (program, inputs) = WindowProgram(SlidingSource, 16_000, 96);
         var oneBlock = Assert.Single(Plan(program, inputs, new MathBlocksCudaOptions { WindowScratchBudgetBytes = int.MaxValue }, enforce: true).Launches);
         var blockBytes = oneBlock.ScratchBytesPerBlock;
 
@@ -268,14 +272,15 @@ public sealed class MathBlockCudaOptionsTests
     [InlineData(1_024)]
     public void TheWindowScratchOfOneBlockIsOneSlicePerThread(int blockSize)
     {
-        var (program, inputs) = WindowProgram(SlidingSource, 1_000, 96);
+        var (program, inputs) = WindowProgram(PerThreadSource, 1_000, 96);
         var reference = Assert.Single(Plan(program, inputs, new MathBlocksCudaOptions { BlockSize = 1, WindowScratchBudgetBytes = int.MaxValue }, enforce: true).Launches);
 
         var launch = Assert.Single(Plan(program, inputs, new MathBlocksCudaOptions { BlockSize = blockSize, WindowScratchBudgetBytes = int.MaxValue }, enforce: true).Launches);
 
         Assert.Equal(reference.ScratchBytesPerBlock * blockSize, launch.ScratchBytesPerBlock);
         Assert.Equal(blockSize, launch.ThreadsPerBlock);
-        Assert.Equal((1_000L + blockSize - 1) / blockSize, launch.WantedBlocks);
+        // Four rows a thread: 250 threads.
+        Assert.Equal((250L + blockSize - 1) / blockSize, launch.WantedBlocks);
     }
 
     /// <summary>Verifies a family kernel is one block of the block size, the scalar family one thread, and the default is 128.</summary>
@@ -323,15 +328,17 @@ public sealed class MathBlockCudaOptionsTests
     [InlineData(1_024)]
     public void TheLargestWindowWidthFollowsTheBlockSize(int blockSize)
     {
-        var maximumWidth = ReflectMaximumWidth("statistics.theil-sen-slope", blockSize);
+        var maximumWidth = ReflectMaximumWidth(SlidingSource, blockSize);
         var options = new MathBlocksCudaOptions { BlockSize = blockSize, WindowScratchBudgetBytes = int.MaxValue };
         // The largest width is where one block's scratch, by the plan's own formula, still fits int byte offsets.
-        Assert.True(ReflectScratchPerThreadBytes("statistics.theil-sen-slope", maximumWidth) * blockSize <= int.MaxValue);
-        Assert.True(ReflectScratchPerThreadBytes("statistics.theil-sen-slope", maximumWidth + 1) * blockSize > int.MaxValue);
-        Assert.True(maximumWidth < ReflectMaximumWidth("statistics.theil-sen-slope", blockSize / 2));
+        Assert.True(ReflectScratchPerThreadBytes(SlidingSource, maximumWidth, blockSize) * blockSize <= int.MaxValue);
+        Assert.True(ReflectScratchPerThreadBytes(SlidingSource, maximumWidth + 1, blockSize) * blockSize > int.MaxValue);
+        Assert.True(maximumWidth < ReflectMaximumWidth(SlidingSource, blockSize / 2));
 
-        var (accepted, acceptedInputs) = WindowProgram("statistics.theil-sen-slope", (int)maximumWidth + 2, (int)maximumWidth);
-        var (rejected, rejectedInputs) = WindowProgram("statistics.theil-sen-slope", (int)maximumWidth + 2, (int)maximumWidth + 1);
+        // A group of rows is as long as four windows; a shorter series would need less scratch than the limit allows for.
+        MathBlockValue[] series = [MathBlockValue.Vector(new float[5 * ((int)maximumWidth + 1)])];
+        var (accepted, acceptedInputs) = WindowProgram(SlidingSource, series, (int)maximumWidth);
+        var (rejected, rejectedInputs) = WindowProgram(SlidingSource, series, (int)maximumWidth + 1);
         _ = Plan(accepted, acceptedInputs, options, enforce: true);
         var exception = Assert.Throws<TargetInvocationException>(() => Plan(rejected, rejectedInputs, options, enforce: true));
 
@@ -373,9 +380,9 @@ public sealed class MathBlockCudaOptionsTests
     [Fact]
     public void PlanCUDASizesTheWindowScratchForTheBlockSizeAndNothingElse()
     {
-        var series = CreateSourceInputs(SlidingSource, 1_000, 96, 11);
-        var inputs = FormInputs(series, 96, FillFor(SlidingSource, series));
-        var contract = MathBlockCudaDeviceModule.GetOperation($"window.{SlidingSource}@{WindowFormVersion(SlidingSource)}");
+        var series = CreateSourceInputs(PerThreadSource, 1_000, 96, 11);
+        var inputs = FormInputs(series, 96, FillFor(PerThreadSource, series));
+        var contract = MathBlockCudaDeviceModule.GetOperation($"window.{PerThreadSource}@{WindowFormVersion(PerThreadSource)}");
 
         var plan128 = contract.PlanCUDA(inputs);
         var explicit128 = contract.PlanCUDA(inputs, MathBlockDomainOptions.Default, 128);
@@ -383,9 +390,9 @@ public sealed class MathBlockCudaOptionsTests
         var plan1 = contract.PlanCUDA(inputs, MathBlockDomainOptions.Default, 1);
 
         Assert.Equal(plan128, explicit128);
-        var perThreadBytes = ReflectScratchPerThreadBytes(SlidingSource, 96);
-        Assert.Equal(perThreadBytes * 256 * 4, plan256.ScratchBytes);
-        Assert.Equal(perThreadBytes * 1 * 1_000, plan1.ScratchBytes);
+        var perThreadBytes = ReflectScratchPerThreadBytes(PerThreadSource, 96);
+        Assert.Equal(perThreadBytes * 256, plan256.ScratchBytes);
+        Assert.Equal(perThreadBytes * 250, plan1.ScratchBytes);
 
         var x = MathBlockValue.Vector(Enumerable.Range(0, 300).Select(index => (index * 37 % 101) * 0.5f).ToArray());
         var median = MathBlockCudaDeviceModule.GetOperation("sequence.rolling-median@1");
@@ -445,8 +452,10 @@ public sealed class MathBlockCudaOptionsTests
     }
 
     internal static (MathBlockProgram Program, Dictionary<string, MathBlockValue> Inputs) WindowProgram(string source, int count, int width)
+        => WindowProgram(source, CreateSourceInputs(source, count, width, 11), width);
+
+    private static (MathBlockProgram Program, Dictionary<string, MathBlockValue> Inputs) WindowProgram(string source, MathBlockValue[] series, int width)
     {
-        var series = CreateSourceInputs(source, count, width, 11);
         var values = FormInputs(series, width, FillFor(source, series));
         var builder = new MathBlockProgramBuilder(Windowed);
         var form = Form(source);
@@ -529,13 +538,14 @@ public sealed class MathBlockCudaOptionsTests
         return (long)maximum.Invoke(null, [opcode / 2, blockSize])!;
     }
 
-    // The doubles of scratch one thread of a window form owns for a width, times 8.
-    private static long ReflectScratchPerThreadBytes(string source, long width)
+    // The 4-byte values of scratch one thread of a window form owns for a width and a block size, in bytes.
+    private static long ReflectScratchPerThreadBytes(string source, long width, int blockSize = 128)
     {
         var catalog = Library.GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
         var resolve = catalog.GetMethod("Resolve", BindingFlags.Static | BindingFlags.NonPublic)!;
         var opcode = Opcode(resolve.Invoke(null, [$"window.{source}@{WindowFormVersion(source)}"])!);
-        var doubles = (long)catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [opcode / 2, width])!;
+        var doubles = (long)catalog.GetMethod("BlockScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!
+            .Invoke(null, [opcode / 2, width, blockSize, long.MaxValue])!;
         return doubles * sizeof(float);
     }
 

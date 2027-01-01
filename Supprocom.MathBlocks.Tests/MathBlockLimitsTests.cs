@@ -118,25 +118,26 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         // 59 window sources, each with a window and a window-valid form.
         Assert.Equal(118, widths.Count);
         var byValue = widths.GroupBy(limit => limit.Value!.Value).ToDictionary(group => group.Key, group => group.Count());
-        Assert.Equal(5, byValue.Count);
+        Assert.Equal(6, byValue.Count);
         // A block's tile of 127 + width terms: geometric mean, raw moment, power variation, the four entropies and Gini impurity.
         Assert.Equal(16, byValue[536_870_657]);
-        // Distance correlation: the threads of a warp share one window.
-        Assert.Equal(2, byValue[33_554_208]);
-        // Spearman: the threads of a warp share one window, two values a slot.
-        Assert.Equal(2, byValue[67_108_832]);
+        // Distance correlation, Spearman and the Theil-Sen slope: where their arithmetic ends.
+        Assert.Equal(2, byValue[65_536]);
+        Assert.Equal(2, byValue[3_024_616]);
+        Assert.Equal(2, byValue[453_500_362]);
         // The order statistics: a thread's share of its block's sorted group.
         Assert.Equal(12, byValue[17_158_387]);
         // Forms with constant or sub-limit scratch (including window-accurate segments).
-        Assert.Equal(86, byValue[int.MaxValue]);
+        Assert.Equal(84, byValue[int.MaxValue]);
         Assert.All(widths, limit => Assert.Equal(limit.Maximum, limit.Value));
-        Assert.All(widths.Where(limit => limit.Value != int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Derived, limit.Kind));
-        Assert.All(widths.Where(limit => limit.Value == int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Fixed, limit.Kind));
-        Assert.Equal(int.MaxValue, Width(widths, "window.statistics.theil-sen-slope@2"));
+        long[] fixedWidths = [65_536, 3_024_616, 453_500_362, int.MaxValue];
+        Assert.All(widths, limit => Assert.Equal(
+            fixedWidths.Contains(limit.Value!.Value) ? MathBlockLimitKind.Fixed : MathBlockLimitKind.Derived, limit.Kind));
+        Assert.Equal(453_500_362, Width(widths, "window.statistics.theil-sen-slope@2"));
         Assert.Equal(17_158_387, Width(widths, "window.statistics.pseudomedian@2"));
         Assert.Equal(17_158_387, Width(widths, "window.vector.rank@1"));
-        Assert.Equal(33_554_208, Width(widths, "window.statistics.distance-correlation@1"));
-        Assert.Equal(33_554_208, Width(widths, "window-valid.statistics.distance-correlation@1"));
+        Assert.Equal(65_536, Width(widths, "window.statistics.distance-correlation@1"));
+        Assert.Equal(65_536, Width(widths, "window-valid.statistics.distance-correlation@1"));
         Assert.Equal(int.MaxValue, Width(widths, "window-accurate.sum@1"));
     }
 
@@ -189,10 +190,10 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
     {
         var wide = MathBlockLimits.Resolve(new MathBlocksCudaOptions { BlockSize = 256 });
         var narrow = MathBlockLimits.Resolve(new MathBlocksCudaOptions { BlockSize = 64 });
-        const string form = "window.statistics.distance-correlation@1";
+        const string form = "window.vector.geometric-mean@1";
 
-        Assert.Equal(16_776_992, wide.Single(limit => Is(limit, "cuda.window.maximum-width", form)).Value);
-        Assert.Equal(67_108_640, narrow.Single(limit => Is(limit, "cuda.window.maximum-width", form)).Value);
+        Assert.Equal(536_870_401, wide.Single(limit => Is(limit, "cuda.window.maximum-width", form)).Value);
+        Assert.Equal(536_870_721, narrow.Single(limit => Is(limit, "cuda.window.maximum-width", form)).Value);
         var derived = wide.Single(limit => Is(limit, "cuda.window.maximum-width", form));
         Assert.Equal(MathBlockLimitKind.Derived, derived.Kind);
         Assert.Equal(["cuda.block-size"], derived.DrivenBy);

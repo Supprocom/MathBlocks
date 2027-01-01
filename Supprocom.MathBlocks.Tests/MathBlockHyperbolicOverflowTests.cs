@@ -138,6 +138,8 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
 
         var expected = (float)(cosine ? Math.Cosh(pos) : Math.Sinh(pos));
         var expectedBits = BitConverter.SingleToInt32Bits(expected);
+        // The hyperbolic cosine is never below 1.
+        Assert.False(cosine && actualPos < 1f, $"{name}({pos:R}) is below 1: {actualPos:R}");
         Assert.True(
             WithinOneUlpNonNegative(actualPosBits, expectedBits, out var ulp),
             $"{name}({pos:R}): actual {actualPos:R} (0x{actualPosBits:X8}), expected {expected:R} (0x{expectedBits:X8}), ulp {ulp}");
@@ -195,7 +197,8 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
         {
             var posBits = BitConverter.SingleToInt32Bits(MathBlockScalar.HyperbolicCosine(xPos));
             var negBits = BitConverter.SingleToInt32Bits(MathBlockScalar.HyperbolicCosine(xNeg));
-            if (negBits == posBits && WithinOneUlpNonNegative(posBits, refCoshBits, out var ulp))
+            // The hyperbolic cosine is never below 1.
+            if (negBits == posBits && BitConverter.Int32BitsToSingle(posBits) >= 1f && WithinOneUlpNonNegative(posBits, refCoshBits, out var ulp))
             {
                 if (ulp > coshMaxUlp)
                     coshMaxUlp = ulp;

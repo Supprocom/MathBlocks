@@ -15,7 +15,7 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
 {
     // UGG override: UGG7001
     // Why: flush interval in slots so partial double sums stay exact before folding into 64-bit integer totals.
-    private const int ExactSlots = 4096;
+    private const int ExactSlots = 512;
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal override void Run(
@@ -29,6 +29,12 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
     {
         var first = inputs[0].AsVector().Span;
         var second = inputs[1].AsVector().Span;
+        if (width > MathBlockWindowWidth.SpearmanCorrelation)
+        {
+            MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
+            return;
+        }
+
         var lanes = Vector256<float>.Count;
         var slots = checked((width + lanes - 1) / lanes * lanes);
         var ring = ArrayPool<float>.Shared.Rent(checked(2 * slots));
@@ -133,7 +139,7 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
             xy += (xLow * yLow) + (xHigh * yHigh);
             xx += (xLow * xLow) + (xHigh * xHigh);
             yy += (yLow * yLow) + (yHigh * yHigh);
-            // The products of this many slots are exact in double below a width of a million; the whole sums are in long.
+            // The products of this many slots are exact in double up to the largest width; the whole sums are in long.
             if ((index + lanes) % ExactSlots == 0 || index + lanes == slots)
             {
                 xySum += (long)Vector256.Sum(xy);

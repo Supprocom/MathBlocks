@@ -35,7 +35,8 @@ public sealed class MathBlockTanhLogGammaFixTests(ITestOutputHelper output)
         if ((actualBits ^ expectedBits) < 0)
             return false;
         var actualMag = actualBits & MagnitudeMask;
-        if (actualMag >= InfinityBits)
+        // The hyperbolic tangent is never past 1.
+        if (actualMag > OneBits)
             return false;
         var expectedMag = expectedBits & MagnitudeMask;
         return Math.Abs(actualMag - expectedMag) <= 1;
