@@ -385,9 +385,13 @@ internal static class MathBlockSingleElementaryVector
             }
         }
 
-        return exponent < 0
+        var result = exponent < 0
             ? Vector128.Narrow(Vector128<double>.One / lowerResult, Vector128<double>.One / upperResult)
             : Vector128.Narrow(lowerResult, upperResult);
+        // The scalar square keeps the bits of a NaN argument; every other scalar power of a NaN has the bits of one NaN.
+        return exponent == 2
+            ? result
+            : Pick(Vector128.Equals(result, result), result, All(MathBlockSingleElementary.QuietNaN()));
     }
 
     // The whole-vector form of the one-argument source operation with this identity, or null where rows are evaluated one by one.
