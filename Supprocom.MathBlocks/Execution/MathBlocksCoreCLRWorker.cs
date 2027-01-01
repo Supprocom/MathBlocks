@@ -15,6 +15,10 @@ public sealed class MathBlocksCoreCLRWorker
     // Why: the rows of a chunk of a program that calls a function for each row: enough work to be worth a task.
     private const int EachRowChunkRows = 1024;
 
+    // UGG override: UGG7001
+    // Why: the fewest rows of a chunk of a program with a function that iterates: below it, a task costs more than its rows.
+    private const int IteratingChunkRows = 64;
+
     private readonly ParallelOptions parallelOptions;
     private readonly MathBlockDomainOptions domainOptions;
 
@@ -245,7 +249,7 @@ public sealed class MathBlocksCoreCLRWorker
         }
 
         // The heaviest step sets the chunk: the row block, less where a function is called for each row, and one chunk for
-        // each processor where a function iterates.
+        // each processor, of 64 rows at least, where a function iterates.
         var chunkRows = MathBlocksCudaOptions.Default.FusedRowBlock;
         if (heaviest == MathBlockRowWork.EachRow)
         {
@@ -254,7 +258,7 @@ public sealed class MathBlocksCoreCLRWorker
         else if (heaviest == MathBlockRowWork.Iterating)
         {
             var processors = MaximumConcurrency < 0 ? Environment.ProcessorCount : MaximumConcurrency;
-            chunkRows = Math.Max(1, Math.Min(chunkRows, (int)(((long)rows + processors - 1) / processors)));
+            chunkRows = Math.Min(chunkRows, Math.Max(IteratingChunkRows, (int)(((long)rows + processors - 1) / processors)));
         }
 
         var failedSteps = rowProgram.Run(rows, chunkRows, MaximumConcurrency);

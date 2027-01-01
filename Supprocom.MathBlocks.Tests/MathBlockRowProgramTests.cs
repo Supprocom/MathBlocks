@@ -255,7 +255,8 @@ public sealed class MathBlockRowProgramTests
     [Trait("Category", "Performance")]
     public void AFormulaOverAShortColumnCostsNoMoreThanItsOperations()
     {
-        var worker = new MathBlocksCoreCLRWorker(1);
+        // All processors, so that a short column cut into tasks shows.
+        var worker = new MathBlocksCoreCLRWorker();
         var slow = new List<string>();
         foreach (var (kind, formulaSteps) in new[] { ("block", ElementwiseSteps), ("row by row", EachRowSteps) })
         foreach (var rows in new[] { 10, 100, 1000 })
