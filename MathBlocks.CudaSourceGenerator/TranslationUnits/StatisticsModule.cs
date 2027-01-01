@@ -617,7 +617,7 @@ internal static unsafe class StatisticsModule
         [CudaReadOnly] float* b_kept,
         float* values)
     {
-        Supprocom.MathBlocks.MathBlockPairSums sums = default;
+        Supprocom.MathBlocks.MathBlockPairMoments.MathBlockPairSums sums = default;
         sums.XLargest = a_kept[0];
         sums.XSmallest = a_kept[1];
         sums.XSum = a_kept[2];
@@ -637,7 +637,7 @@ internal static unsafe class StatisticsModule
         values[5] = Supprocom.MathBlocks.MathBlockPairMoments.Intercept(a, b, count, &sums);
 
         // The same sums with the series exchanged. The conditions on them do not depend on the order.
-        Supprocom.MathBlocks.MathBlockPairSums exchanged = default;
+        Supprocom.MathBlocks.MathBlockPairMoments.MathBlockPairSums exchanged = default;
         exchanged.XLargest = sums.YLargest;
         exchanged.XSmallest = sums.YSmallest;
         exchanged.XSum = sums.YSum;

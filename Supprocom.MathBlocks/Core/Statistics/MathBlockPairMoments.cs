@@ -1,25 +1,5 @@
 namespace Supprocom.MathBlocks;
 
-// What the two passes find about two series: each one's largest and smallest nonzero magnitude, compensated sum, mean and
-// power of two, the second pass's covariance and variances, and whether the conditions that every statistic asks for hold.
-internal struct MathBlockPairSums
-{
-    public float XLargest;
-    public float YLargest;
-    public float XSmallest;
-    public float YSmallest;
-    public float XSum;
-    public float YSum;
-    public float XMean;
-    public float YMean;
-    public int XPower;
-    public int YPower;
-    public float Covariance;
-    public float XVariance;
-    public float YVariance;
-    public bool Holds;
-}
-
 // The two-series statistics (sums, mean, covariance, slope, intercept and correlation), one source for CoreCLR and the
 // device. Plain static methods over pointers; the scaling that one-series statistics use as well is
 // MathBlockScale.
@@ -33,6 +13,26 @@ internal struct MathBlockPairSums
 // alone give as 0.
 internal static unsafe class MathBlockPairMoments
 {
+    // What the two passes find about two series: each one's largest and smallest nonzero magnitude, compensated sum, mean and
+    // power of two, the second pass's covariance and variances, and whether the conditions that every statistic asks for hold.
+    public struct MathBlockPairSums
+    {
+        public float XLargest;
+        public float YLargest;
+        public float XSmallest;
+        public float YSmallest;
+        public float XSum;
+        public float YSum;
+        public float XMean;
+        public float YMean;
+        public int XPower;
+        public int YPower;
+        public float Covariance;
+        public float XVariance;
+        public float YVariance;
+        public bool Holds;
+    }
+
     // UGG override: UGG7001
     // Why: the upper limit of regression slope x (enters squared only): at exponent e spacing is 2^(e - 23), so |slope| < 2^(151 - e) and
     // slope * 2^(e - 46) stays below 2^105 for e >= 47; below 47 the scale is 1 and fewer than 2^31 squared deviations below 2^48 fit.

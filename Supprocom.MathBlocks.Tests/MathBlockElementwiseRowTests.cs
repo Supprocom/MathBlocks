@@ -40,19 +40,20 @@ public sealed class MathBlockElementwiseRowTests
         """;
 #pragma warning restore MA0136
 
-    /// <summary>Verifies the device source declares and defines each row function exactly as its public signature says, under the defaults and a configured domain.</summary>
+    /// <summary>Verifies the device source declares and defines each public function exactly as its signature says, line breaks and spaces aside, under the defaults and a configured domain.</summary>
     [Theory]
     [Trait("Category", "NvrtcInteropContract")]
+    [InlineData(MathBlockCudaDeviceModule.DispatchSignature)]
     [InlineData(MathBlockCudaDeviceModule.ElementwiseRowSignature)]
     [InlineData(MathBlockCudaDeviceModule.OperationRowSignature)]
-    public void TheModuleSourceContainsTheRowSignatureVerbatim(string signature)
+    public void TheModuleSourceDeclaresAndDefinesTheSignature(string signature)
     {
-        var configured = MathBlockCudaDeviceModule.GetSource(Configured());
-
-        Assert.Contains(signature + ";", MathBlockCudaDeviceModule.Source, StringComparison.Ordinal);
-        Assert.Contains(signature + "\n", MathBlockCudaDeviceModule.Source, StringComparison.Ordinal);
-        Assert.Contains(signature + ";", configured, StringComparison.Ordinal);
-        Assert.Contains(signature + "\n", configured, StringComparison.Ordinal);
+        foreach (var source in new[] { MathBlockCudaDeviceModule.Source, MathBlockCudaDeviceModule.GetSource(Configured()) })
+        {
+            var code = WithoutWhiteSpace(source);
+            Assert.Contains(WithoutWhiteSpace(signature) + ";", code, StringComparison.Ordinal);
+            Assert.Contains(WithoutWhiteSpace(signature) + "{", code, StringComparison.Ordinal);
+        }
     }
 
     /// <summary>Verifies a consumer-owned kernel that calls the row function compiles with NVRTC after the device source of the defaults and of a configured domain.</summary>
@@ -66,6 +67,8 @@ public sealed class MathBlockElementwiseRowTests
         Assert.True(result.Error is null, result.Error);
         Assert.Contains(".entry mathblocks_row_probe", result.Ptx, StringComparison.Ordinal);
     }
+
+    private static string WithoutWhiteSpace(string text) => string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
 
     private static (string Ptx, string? Error)[] CompileBoth()
     {
