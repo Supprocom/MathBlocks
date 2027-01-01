@@ -10,7 +10,7 @@ internal static class MathBlockSequenceShift
     // Why: the fill value of the operation's own sample case, test data and no bound.
     private const float SampleFill = -1f;
 
-    internal static MathBlockOperation Create(string identifier, bool lead, bool validity, MathBlockCausalityInfo causality)
+    internal static MathBlockOperation Create(string identifier, bool lead, bool validity)
     {
         MathBlockTypeResolver resolver = types => ResolveType(types, validity);
         var sample = CreateSample(validity);
@@ -23,7 +23,7 @@ internal static class MathBlockSequenceShift
             CreateExpected(lead, validity),
             2e-6f,
             64,
-            causality);
+            MathBlockCausalityInfo.Expanding);
         return operation;
     }
 

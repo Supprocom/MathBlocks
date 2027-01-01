@@ -44,12 +44,10 @@ internal static class MathBlockInterchangeProfiles
             throw new InvalidOperationException("An embedded OpenMath profile artifact is missing.");
         XNamespace dictionary = "http://www.openmath.org/OpenMathCD";
         var result = new List<MathBlockOperation>(Profile1OperationCount);
-        foreach (var definition in XDocument.Load(stream).Root!.Elements(dictionary + "CDDefinition"))
+        foreach (var name in XDocument.Load(stream).Descendants(dictionary + "CDDefinition").Elements(dictionary + "Name"))
         {
-            _ = TryParseOperationSymbolName(
-                definition.Element(dictionary + "Name")!.Value,
-                out var identifier,
-                out var version);
+            if (!TryParseOperationSymbolName(name.Value, out var identifier, out var version))
+                throw new InvalidOperationException($"The OpenMath profile names '{name.Value}', which is not an operation symbol.");
             var identity = $"{identifier}@{version}";
             if (byIdentity.TryGetValue(identity, out var operation))
             {

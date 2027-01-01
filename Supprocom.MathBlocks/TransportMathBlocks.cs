@@ -54,7 +54,7 @@ internal static partial class TransportMathBlocks
         MathBlockTypeRules.RequireCompatibleShape(weights, support);
     }
 
-    private static bool IsDistribution(IReadOnlyList<float> values) =>
+    private static bool IsDistribution(MathBlockVector values) =>
         values.Count > 0 && MathBlockCollectionPrimitives.All(values, value => value >= 0f) &&
         Math.Abs(MathBlockVectorMath.Sum(values) - 1f) <= MathBlockPrimitives.DistributionSumTolerance;
 }

@@ -1,27 +1,5 @@
 namespace Supprocom.MathBlocks;
 
-/// <summary>The parts of one output form that a constant value is written from.</summary>
-internal interface IMathBlockValueSink
-{
-    /// <summary>Opens the application of a value symbol.</summary>
-    void Start(string symbol);
-
-    /// <summary>Closes the open application.</summary>
-    void End();
-
-    /// <summary>Writes a float.</summary>
-    void Float(float value);
-
-    /// <summary>Writes an integer.</summary>
-    void Integer(int value);
-
-    /// <summary>Writes a Boolean.</summary>
-    void Boolean(bool value);
-
-    /// <summary>Writes the shape of a matrix, in a form that holds it among the values.</summary>
-    void Shape(int rows, int columns);
-}
-
 /// <summary>Walks a constant value for the OpenMath and formula writers.</summary>
 internal static class MathBlockValueWriter
 {
@@ -85,32 +63,10 @@ internal static class MathBlockValueWriter
                 sink.End();
                 break;
             case MathBlockValueKind.Graph:
-                var graph = value.AsGraph();
-                sink.Start("graph");
-                sink.Integer(graph.VertexCount);
-                for (var index = 0; index < graph.Count; index++)
-                {
-                    var edge = graph[index];
-                    sink.Start("edge");
-                    sink.Integer(edge.From);
-                    sink.Integer(edge.To);
-                    sink.Float(edge.Weight);
-                    sink.End();
-                }
-                sink.End();
+                WriteGraph(ref sink, value.AsGraph());
                 break;
             case MathBlockValueKind.RunSet:
-                var runs = value.AsRunSet();
-                sink.Start("run-set");
-                for (var index = 0; index < runs.Count; index++)
-                {
-                    sink.Start("run");
-                    sink.Integer(runs[index].Start);
-                    sink.Integer(runs[index].Length);
-                    sink.Float(runs[index].Value);
-                    sink.End();
-                }
-                sink.End();
+                WriteRuns(ref sink, value.AsRunSet());
                 break;
             case MathBlockValueKind.BooleanVector:
                 var booleans = value.AsBooleanVector();
@@ -123,6 +79,38 @@ internal static class MathBlockValueWriter
                 return false;
         }
         return true;
+    }
+
+    private static void WriteGraph<TSink>(ref TSink sink, MathBlockGraph graph)
+        where TSink : struct, IMathBlockValueSink
+    {
+        sink.Start("graph");
+        sink.Integer(graph.VertexCount);
+        for (var index = 0; index < graph.Count; index++)
+        {
+            var edge = graph[index];
+            sink.Start("edge");
+            sink.Integer(edge.From);
+            sink.Integer(edge.To);
+            sink.Float(edge.Weight);
+            sink.End();
+        }
+        sink.End();
+    }
+
+    private static void WriteRuns<TSink>(ref TSink sink, MathBlockRunSet runs)
+        where TSink : struct, IMathBlockValueSink
+    {
+        sink.Start("run-set");
+        for (var index = 0; index < runs.Count; index++)
+        {
+            sink.Start("run");
+            sink.Integer(runs[index].Start);
+            sink.Integer(runs[index].Length);
+            sink.Float(runs[index].Value);
+            sink.End();
+        }
+        sink.End();
     }
 
     private static void WriteComplex<TSink>(ref TSink sink, MathBlockComplexValue value)

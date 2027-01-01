@@ -17,11 +17,7 @@ public static partial class MathBlockAdvanced
     internal static void ShapeEnvelopeSpan(ReadOnlySpan<float> values, Span<int> hull, Span<float> output, bool concave)
     {
         if (values.Length == MathBlockSampleSizes.Single)
-        {
             output[0] = 0f;
-            return;
-        }
-
         var hullCount = 0;
         for (var index = 0; index < values.Length; index++)
         {

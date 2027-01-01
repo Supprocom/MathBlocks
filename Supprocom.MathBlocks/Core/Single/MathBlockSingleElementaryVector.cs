@@ -362,6 +362,7 @@ internal static class MathBlockSingleElementaryVector
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static Lane IntegerPowerLanes(Lane value, int exponent)
     {
+        const int Square = 2;
         var lower = Vector128.WidenLower(value);
         var upper = Vector128.WidenUpper(value);
         var remaining = exponent < 0 ? -exponent : exponent;
@@ -389,7 +390,7 @@ internal static class MathBlockSingleElementaryVector
             ? Vector128.Narrow(Vector128<double>.One / lowerResult, Vector128<double>.One / upperResult)
             : Vector128.Narrow(lowerResult, upperResult);
         // The scalar square keeps the bits of a NaN argument; every other scalar power of a NaN has the bits of one NaN.
-        return exponent == 2
+        return exponent == Square
             ? result
             : Pick(Vector128.Equals(result, result), result, All(MathBlockSingleElementary.QuietNaN()));
     }
