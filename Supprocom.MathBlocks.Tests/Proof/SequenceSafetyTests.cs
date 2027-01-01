@@ -5,7 +5,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// <summary>
 /// The safety proof of the six sequence operations and their -valid siblings on CoreCLR, in the normal suite: every row's value bits and validity against an independent
 /// evaluation of the design over the input-class matrix (the seven base classes, Mixed, the all-false predicate and the spoof market columns), four counts classes
-/// and the configured parameter range; the output length; the causality label; and the whole-call-invalid inputs.
+/// and the configured parameter range for lead and lag (the offset operations are in <see cref="SequenceEquivalenceTests"/>); the output length; the causality label; and the whole-call-invalid inputs.
 /// </summary>
 public sealed class SequenceSafetyTests
 {
@@ -21,22 +21,6 @@ public sealed class SequenceSafetyTests
         Sweep("lead");
         Sweep(SequenceOps.Lag);
     }
-
-    /// <summary>Verifies first-true-offset, with its sibling, against the oracle for every class, counts class and offset range.</summary>
-    [Fact]
-    public void FirstTrueOffsetMatchesTheDesignOverTheClassMatrix() => Sweep(SequenceOps.FirstTrue);
-
-    /// <summary>Verifies sum-over-offsets and maximum-over-offsets, with their siblings, against the oracle for every class, counts class and offset range.</summary>
-    [Fact]
-    public void SumAndMaximumOverOffsetsMatchTheDesignOverTheClassMatrix()
-    {
-        Sweep("sum-over-offsets");
-        Sweep("maximum-over-offsets");
-    }
-
-    /// <summary>Verifies the prefix difference over offsets, with its sibling, against the oracle for every class, counts class and offset range.</summary>
-    [Fact]
-    public void PrefixDifferenceMatchesTheDesignOverTheClassMatrix() => Sweep("prefix-difference-over-offsets");
 
     /// <summary>Verifies every operation and sibling returns exactly as many rows as the series has, also when the parameter reaches past the series.</summary>
     [Fact]
