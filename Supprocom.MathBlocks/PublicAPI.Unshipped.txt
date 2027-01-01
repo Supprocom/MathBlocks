@@ -99,11 +99,7 @@
 *REMOVED*Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.WindowScratchBudgetBytes.init -> void
 *REMOVED*Supprocom.MathBlocks.MathBlockFusedExpression.EvaluateCoreCLR(System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>! inputs, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>? validity, Supprocom.MathBlocks.MathBlockDomainOptions? domainOptions, Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions? options) -> Supprocom.MathBlocks.MathBlockFusedResult!
 *REMOVED*Supprocom.MathBlocks.MathBlockFusedResult.Launch.get -> Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch?
-*REMOVED*Supprocom.MathBlocks.MathBlockLimitKind.Derived = 2 -> Supprocom.MathBlocks.MathBlockLimitKind
-*REMOVED*Supprocom.MathBlocks.MathBlockLimitKind.Domain = 4 -> Supprocom.MathBlocks.MathBlockLimitKind
-*REMOVED*Supprocom.MathBlocks.MathBlockLimitKind.Fixed = 3 -> Supprocom.MathBlocks.MathBlockLimitKind
 *REMOVED*Supprocom.MathBlocks.MathBlockLimitKind.Launch = 0 -> Supprocom.MathBlocks.MathBlockLimitKind
-*REMOVED*Supprocom.MathBlocks.MathBlockLimitKind.Option = 1 -> Supprocom.MathBlocks.MathBlockLimitKind
 *REMOVED*const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.AbiVersion = 3 -> int
 *REMOVED*const Supprocom.MathBlocks.Cuda.MathBlockCudaSlotLayout.Size = 48 -> int
 *REMOVED*const Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.SchemaDefinition = "byte-order=little-endian\nslot=scalar:f32,valid:i32,data:u64,scratch:u64,boolean:i32,reserved:i32,rows:i32,columns:i32,count:i32,capacity:i32\ninvalid=valid:0,count:0,payload:none\nscalar=slot.scalar:f32,payload:none,count:0,rows:0,columns:0\nboolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0\ncomplex=payload:[real:f32,imaginary:f32],count:1,rows:0,columns:0,capacity:at-least-1\nvector=payload:f32[count],rows:count,columns:1\nboolean-vector=payload:i32[count],rows:count,columns:1\nmatrix=payload:f32[rows*columns],count:rows*columns\ncomplex-vector=payload:[real:f32,imaginary:f32][count],rows:count,columns:1\ncomplex-matrix=payload:[real:f32,imaginary:f32][rows*columns],count:rows*columns\npoint-set=payload:[x:f32,y:f32][count],rows:count,columns:0\ngraph=payload:graph-edge[count],rows:vertex-count,columns:0\nrun-set=payload:run[count],rows:count,columns:0\nheader-count=static-matrix-product|complex-one|declared-capacity\nread-validity=valid-zero-is-invalid\ncapacity=count-must-not-exceed-capacity" -> string!
@@ -137,10 +133,6 @@ Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.ScratchBytesOffset.get -> int
 Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.ScratchBytesOffset.init -> void
 Supprocom.MathBlocks.Cuda.MathBlockCudaSlotDescriptor.ScratchBytes -> int
 Supprocom.MathBlocks.MathBlockFusedExpression.EvaluateCoreCLR(System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>! inputs, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>? validity, Supprocom.MathBlocks.MathBlockDomainOptions? domainOptions) -> Supprocom.MathBlocks.MathBlockFusedResult!
-Supprocom.MathBlocks.MathBlockLimitKind.Derived = 1 -> Supprocom.MathBlocks.MathBlockLimitKind
-Supprocom.MathBlocks.MathBlockLimitKind.Domain = 3 -> Supprocom.MathBlocks.MathBlockLimitKind
-Supprocom.MathBlocks.MathBlockLimitKind.Fixed = 2 -> Supprocom.MathBlocks.MathBlockLimitKind
-Supprocom.MathBlocks.MathBlockLimitKind.Option = 0 -> Supprocom.MathBlocks.MathBlockLimitKind
 Supprocom.MathBlocks.MathBlockTypeRuleKind.MaskedWindowForm = 4 -> Supprocom.MathBlocks.MathBlockTypeRuleKind
 const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.AbiVersion = 4 -> int
 const Supprocom.MathBlocks.Cuda.MathBlockCudaSlotLayout.ScratchBytesOffset = 48 -> int
