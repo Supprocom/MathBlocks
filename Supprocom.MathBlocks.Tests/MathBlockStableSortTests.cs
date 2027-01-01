@@ -118,18 +118,20 @@ public sealed class MathBlockStableSortTests
     public void CUDAWindowPlanRejectsWidthsAboveTheScratchLimitWithAClearMessage()
     {
         var program = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram", throwOnError: true)!;
-        var operation = MathBlockWindowTestSupport.Windowed.Get("window.statistics.theil-sen-slope", 2);
+        var operation = MathBlockWindowTestSupport.Windowed.Get("window.vector.median", 1);
         var sample = operation.RegressionCases[0].Inputs.ToArray();
         var catalog = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
         var maximum = (int)(long)catalog.GetMethod("MaximumWidth", BindingFlags.Static | BindingFlags.NonPublic, [typeof(int), typeof(int)])!
-            .Invoke(null, [22, 128])!;
+            .Invoke(null, [47, 128])!;
+        // A group of rows is as long as four windows; a shorter series would need less scratch than the limit allows for.
+        var rows = 5 * (maximum + 1);
         MathBlockProgram Build(int width)
         {
             var builder = new MathBlockProgramBuilder(MathBlockWindowTestSupport.Windowed);
-            var nodes = sample.Select((input, index) => index == 2
+            var nodes = sample.Select((input, index) => index == 1
                 ? builder.Constant(MathBlockValue.Scalar(width, input.Type.Unit))
-                : builder.Input($"input-{index}", input.Type.Kind == MathBlockValueKind.Vector ? MathBlockType.Vector(input.Type.Unit, maximum + 2) : input.Type)).ToArray();
-            return builder.Output("result", builder.Apply("window.statistics.theil-sen-slope", 2, nodes)).Build();
+                : builder.Input($"input-{index}", input.Type.Kind == MathBlockValueKind.Vector ? MathBlockType.Vector(input.Type.Unit, rows) : input.Type)).ToArray();
+            return builder.Output("result", builder.Apply("window.vector.median", 1, nodes)).Build();
         }
 
         void Plan(int width)
@@ -152,7 +154,7 @@ public sealed class MathBlockStableSortTests
         Assert.Equal(
             string.Create(
                 System.Globalization.CultureInfo.InvariantCulture,
-                $"window.statistics.theil-sen-slope@2: CUDA supports widths of at most {maximum:N0} for this operation (scratch byte count); got {maximum + 1:N0}."),
+                $"window.vector.median@1: CUDA supports widths of at most {maximum:N0} for this operation (scratch byte count); got {maximum + 1:N0}."),
             rejected.Message);
     }
 
