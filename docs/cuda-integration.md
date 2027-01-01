@@ -152,8 +152,10 @@ and the same capacity. It writes twelve numbers:
 | 11 | `statistics.weighted-population-variance` of `b`, with `a` as the weights |
 
 Each number has the bits of the window operation on that window, and is NaN
-where the operation gives no valid result. All twelve are NaN if the capacity is
-too small or `count` is below 1.
+where the operation gives no valid result. There is one exception: the operations
+scale very large and very small numbers, and this function doesn't. Where a sum
+or product leaves the range of a `float`, it gives NaN or a less accurate number.
+All twelve are NaN if the capacity is too small or `count` is below 1.
 
 ## Consumer transaction ownership
 

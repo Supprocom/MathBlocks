@@ -1,5 +1,25 @@
 namespace Supprocom.MathBlocks;
 
+// What the two passes find about two series: each one's largest and smallest nonzero magnitude, compensated sum, mean and
+// power of two, the second pass's covariance and variances, and whether the conditions that every statistic asks for hold.
+internal struct MathBlockPairSums
+{
+    public float XLargest;
+    public float YLargest;
+    public float XSmallest;
+    public float YSmallest;
+    public float XSum;
+    public float YSum;
+    public float XMean;
+    public float YMean;
+    public int XPower;
+    public int YPower;
+    public float Covariance;
+    public float XVariance;
+    public float YVariance;
+    public bool Holds;
+}
+
 // The two-series statistics (sums, mean, covariance, slope, intercept and correlation), one source for CoreCLR and the
 // device. Plain static methods over pointers; the scaling that one-series statistics use as well is
 // MathBlockScale.
@@ -13,26 +33,6 @@ namespace Supprocom.MathBlocks;
 // alone give as 0.
 internal static unsafe class MathBlockPairMoments
 {
-    // What the two passes find about two series: each one's largest and smallest nonzero magnitude, compensated sum, mean and
-    // power of two, the second pass's covariance and variances, and whether the conditions that every statistic asks for hold.
-    public struct MathBlockPairSums
-    {
-        public float XLargest;
-        public float YLargest;
-        public float XSmallest;
-        public float YSmallest;
-        public float XSum;
-        public float YSum;
-        public float XMean;
-        public float YMean;
-        public int XPower;
-        public int YPower;
-        public float Covariance;
-        public float XVariance;
-        public float YVariance;
-        public bool Holds;
-    }
-
     // UGG override: UGG7001
     // Why: the upper limit of regression slope x (enters squared only): at exponent e spacing is 2^(e - 23), so |slope| < 2^(151 - e) and
     // slope * 2^(e - 46) stays below 2^105 for e >= 47; below 47 the scale is 1 and fewer than 2^31 squared deviations below 2^48 fit.
@@ -133,77 +133,55 @@ internal static unsafe class MathBlockPairMoments
         LargestAndSum(y, count, &sums.YLargest, &sums.YSmallest, &sums.YSum);
         sums.XMean = Mean(x, count, sums.XLargest, sums.XSum);
         sums.YMean = Mean(y, count, sums.YLargest, sums.YSum);
-        AddSecondPass(x, y, count, &sums);
+        sums.XPower = FramePower(sums.XLargest);
+        sums.YPower = FramePower(sums.YLargest);
+        sums.Holds = SecondPass(x, y, count, sums.XMean, sums.YMean, sums.XPower, sums.YPower, &sums.Covariance, &sums.XVariance,
+                &sums.YVariance)
+            && MeanHolds(sums.XSum, sums.XMean) && MeanHolds(sums.YSum, sums.YMean);
         return sums;
-    }
-
-    // Completes sums, which hold what the first pass finds of each series and the two means.
-    public static void AddSecondPass([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count, MathBlockPairSums* sums)
-    {
-        sums->XPower = FramePower(sums->XLargest);
-        sums->YPower = FramePower(sums->YLargest);
-        sums->Holds = SecondPass(x, y, count, sums->XMean, sums->YMean, sums->XPower, sums->YPower, &sums->Covariance, &sums->XVariance,
-                &sums->YVariance)
-            && MeanHolds(sums->XSum, sums->XMean) && MeanHolds(sums->YSum, sums->YMean);
     }
 
     // The population covariance of count pairs.
     public static float Covariance([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count)
     {
         MathBlockPairSums sums = Passes(x, y, count);
-        return Covariance(x, y, count, &sums);
-    }
-
-    // The same from the sums of both passes, as in the three statistics below.
-    public static float Covariance([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count, [CudaReadOnly] MathBlockPairSums* sums)
-    {
-        int power = -sums->XPower - sums->YPower;
-        if (sums->Holds && ResultHolds(sums->Covariance, power))
-            return MathBlockScale.ScaleByPowerOfTwo(sums->Covariance, power);
-        return ScaledCovarianceAbout(x, y, count, 1, sums->XMean, sums->YMean);
+        int power = -sums.XPower - sums.YPower;
+        if (sums.Holds && ResultHolds(sums.Covariance, power))
+            return MathBlockScale.ScaleByPowerOfTwo(sums.Covariance, power);
+        return ScaledCovarianceAbout(x, y, count, 1, sums.XMean, sums.YMean);
     }
 
     // The slope of the regression of y on x over count pairs.
     public static float Slope([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count)
     {
         MathBlockPairSums sums = Passes(x, y, count);
-        return Slope(x, y, count, &sums);
-    }
-
-    public static float Slope([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count, [CudaReadOnly] MathBlockPairSums* sums)
-    {
-        if (sums->Holds)
+        if (sums.Holds)
         {
-            float quotient = sums->Covariance / sums->XVariance;
-            int power = sums->XPower - sums->YPower;
-            if (QuotientHolds(quotient, sums->Covariance, sums->XVariance, sums->XLargest, sums->XPower, sums->YPower)
+            float quotient = sums.Covariance / sums.XVariance;
+            int power = sums.XPower - sums.YPower;
+            if (QuotientHolds(quotient, sums.Covariance, sums.XVariance, sums.XLargest, sums.XPower, sums.YPower)
                 && ResultHolds(quotient, power))
                 return MathBlockScale.ScaleByPowerOfTwo(quotient, power);
         }
 
-        return ScaledSlope(x, y, count, sums->XLargest, sums->XSum, sums->YMean);
+        return ScaledSlope(x, y, count, sums.XLargest, sums.XSum, sums.YMean);
     }
 
     // The intercept of the regression of y on x over count pairs.
     public static float Intercept([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count)
     {
         MathBlockPairSums sums = Passes(x, y, count);
-        return Intercept(x, y, count, &sums);
-    }
-
-    public static float Intercept([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count, [CudaReadOnly] MathBlockPairSums* sums)
-    {
-        if (sums->Holds)
+        if (sums.Holds)
         {
-            float quotient = sums->Covariance / sums->XVariance;
-            float mean = MathBlockScale.ScaleByPowerOfTwo(sums->XMean, sums->XPower);
+            float quotient = sums.Covariance / sums.XVariance;
+            float mean = MathBlockScale.ScaleByPowerOfTwo(sums.XMean, sums.XPower);
             float product = quotient * mean;
-            if (QuotientHolds(quotient, sums->Covariance, sums->XVariance, sums->XLargest, sums->XPower, sums->YPower)
-                && ProductHolds(product, quotient, mean, sums->XMean, sums->Covariance, sums->XLargest, sums->XPower, sums->YPower))
-                return sums->YMean - MathBlockScale.ScaleByPowerOfTwo(product, -sums->YPower);
+            if (QuotientHolds(quotient, sums.Covariance, sums.XVariance, sums.XLargest, sums.XPower, sums.YPower)
+                && ProductHolds(product, quotient, mean, sums.XMean, sums.Covariance, sums.XLargest, sums.XPower, sums.YPower))
+                return sums.YMean - MathBlockScale.ScaleByPowerOfTwo(product, -sums.YPower);
         }
 
-        return ScaledIntercept(x, y, count, sums->XLargest, sums->XSum, sums->YMean);
+        return ScaledIntercept(x, y, count, sums.XLargest, sums.XSum, sums.YMean);
     }
 
     // The Pearson correlation of count pairs. Each side has its own scale, and the ratio does not depend on either. Its
@@ -211,20 +189,15 @@ internal static unsafe class MathBlockPairMoments
     public static float Correlation([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count)
     {
         MathBlockPairSums sums = Passes(x, y, count);
-        return Correlation(x, y, count, &sums);
-    }
-
-    public static float Correlation([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count, [CudaReadOnly] MathBlockPairSums* sums)
-    {
-        if (sums->Holds && !Lost(sums->XSmallest, PowerOfTwo(sums->XPower)) && !Lost(sums->YSmallest, PowerOfTwo(sums->YPower)))
+        if (sums.Holds && !Lost(sums.XSmallest, PowerOfTwo(sums.XPower)) && !Lost(sums.YSmallest, PowerOfTwo(sums.YPower)))
         {
-            float correlation = sums->Covariance / (MathBlockSquareRoot.Of(sums->XVariance) * MathBlockSquareRoot.Of(sums->YVariance));
-            if (CorrelationHolds(correlation, sums->Covariance, sums->XVariance, sums->YVariance, sums->XLargest, sums->YLargest, sums->XPower,
-                    sums->YPower))
+            float correlation = sums.Covariance / (MathBlockSquareRoot.Of(sums.XVariance) * MathBlockSquareRoot.Of(sums.YVariance));
+            if (CorrelationHolds(correlation, sums.Covariance, sums.XVariance, sums.YVariance, sums.XLargest, sums.YLargest, sums.XPower,
+                    sums.YPower))
                 return correlation;
         }
 
-        return ScaledCorrelation(x, y, count, sums->XLargest, sums->YLargest, sums->XSum, sums->YSum);
+        return ScaledCorrelation(x, y, count, sums.XLargest, sums.YLargest, sums.XSum, sums.YSum);
     }
 
     // The power of two that puts a largest magnitude into [1, 2), kept such that the scale is a normal number.
@@ -438,17 +411,16 @@ internal static unsafe class MathBlockPairMoments
         // finite has a shift of 0 as well.
         bool settled = largest >= System.BitConverter.Int32BitsToSingle((127 + PairLowExponent + 1) << 23)
             && largest < System.BitConverter.Int32BitsToSingle((127 + PairHighExponent) << 23);
-        *shift = 0;
-        *xSquares = squares;
-        if (settled)
-            return sum / count;
-        int selected = ExactPairShift(x, y, count, stride, xMean, yMean);
-        if (selected == 0)
-            return sum / count;
+        int selected = settled ? 0 : ExactPairShift(x, y, count, stride, xMean, yMean);
         *shift = selected;
-        sum = 0.0f;
-        for (int index = 0; index < count; index++)
-            sum += ScalePairProduct(x[index * stride] - xMean, y[index * stride] - yMean, selected);
+        *xSquares = squares;
+        if (selected != 0)
+        {
+            sum = 0.0f;
+            for (int index = 0; index < count; index++)
+                sum += ScalePairProduct(x[index * stride] - xMean, y[index * stride] - yMean, selected);
+        }
+
         return sum / count;
     }
 

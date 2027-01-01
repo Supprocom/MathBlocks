@@ -9,9 +9,10 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>
 /// Calls <c>mathblocks_window_pair_series</c> and <c>mathblocks_window_pair_values</c> from a consumer-owned kernel, as a caller has to: it asks
 /// how many numbers a series keeps, makes its memory from the answer, fills it once a window, and tells both functions that room. Each of the
-/// twelve values is compared, bit for bit, with the window operation it stands for: with <c>mathblocks_window_value</c> for the source in the
-/// same kernel, with the operation on CoreCLR, and with the operation as <see cref="MathBlocksCUDAWorker"/> runs it. A statistic without a
-/// valid result has to be the quiet NaN 0x7fc00000.
+/// twelve values of every window is compared, bit for bit, with the plain sums computed in this test. Where all numbers lie in the usual range
+/// (<see cref="PlainValues"/>) it is also compared with the window operation it stands for: with <c>mathblocks_window_value</c> for the source
+/// in the same kernel, with the operation on CoreCLR, and with the operation as <see cref="MathBlocksCUDAWorker"/> runs it. Elsewhere the
+/// operations scale the numbers and the pair function does not. A statistic without a valid result has to be the quiet NaN 0x7fc00000.
 /// </summary>
 public sealed class MathBlockWindowPairValuesDeviceTests
 {
@@ -219,8 +220,11 @@ public sealed class MathBlockWindowPairValuesDeviceTests
     {
         var with = new int[Statistics.Length];
         var without = new int[Statistics.Length];
+        var usual = 0;
         for (var window = 0; window < windows.Count; window++)
         {
+            var plain = windows.Plain(window);
+            usual += plain.Usual ? 1 : 0;
             for (var index = 0; index < Statistics.Length; index++)
             {
                 var value = together[(12 * window) + index];
@@ -228,11 +232,14 @@ public sealed class MathBlockWindowPairValuesDeviceTests
                     without[index]++;
                 else
                     with[index]++;
-                if (value != alone[(12 * window) + index])
+                if (value != plain.Bits[index])
+                    differences.Add("the plain sums", windows, window, index, value, plain.Bits[index]);
+                if (plain.Usual && value != alone[(12 * window) + index])
                     differences.Add("mathblocks_window_value", windows, window, index, value, alone[(12 * window) + index]);
             }
         }
 
+        Assert.True(usual >= 10_000, $"Only {usual} of {windows.Count} windows lie in the usual range.");
         return (with, without);
     }
 
@@ -505,13 +512,14 @@ public sealed class MathBlockWindowPairValuesDeviceTests
         return windows.AddSeries(width, a, b);
     }
 
-    // Each case on CoreCLR: the operation on the window's rows alone; its last row is the window's value and the sibling's last row says whether
-    // there is one. A vector cannot hold a number that is not finite, and no operation has a window of fewer rows than one, so such a window has
-    // no operation to compare with: every value has to be without a result.
+    // Each case in the usual range on CoreCLR: the operation on the window's rows alone; its last row is the window's value and the sibling's
+    // last row says whether there is one. No operation has a window of fewer rows than one: every value has to be without a result.
     private static void CompareCasesWithCoreCLR(Windows windows, uint[] together, Differences differences)
     {
         for (var window = 0; window < windows.CaseCount; window++)
         {
+            if (!windows.Plain(window).Usual)
+                continue;
             var width = windows.Width[window];
             var a = width < 1 ? [] : windows.Rows(windows.First[window], width);
             var b = width < 1 ? [] : windows.Rows(windows.Second[window], width);
@@ -584,6 +592,8 @@ public sealed class MathBlockWindowPairValuesDeviceTests
                 for (var row = series.Width - 1; row < SeriesRows; row++)
                 {
                     var window = first + row - (series.Width - 1);
+                    if (!windows.Plain(window).Usual)
+                        continue;
                     var actual = together[(12 * window) + index];
                     var onCoreCLR = coreclr[valid].AsBooleanVector()[row] ? BitConverter.SingleToUInt32Bits(coreclr[form].AsVector()[row]) : NoValue;
                     var onCuda = cuda[valid].AsBooleanVector()[row] ? BitConverter.SingleToUInt32Bits(cuda[form].AsVector()[row]) : NoValue;
@@ -750,6 +760,105 @@ public sealed class MathBlockWindowPairValuesDeviceTests
         }
     }
 
+    // The twelve values of one window from the plain sums, as bits, and whether the window lies in the usual range: every number is 0 or has a
+    // magnitude from 2^-20 to 2^20, and no product or sum of the two passes overflows or underflows.
+    private sealed class PlainValues
+    {
+        private bool usual = true;
+
+        public PlainValues(ReadOnlySpan<float> a, ReadOnlySpan<float> b)
+        {
+            Bits = new uint[Statistics.Length];
+            Array.Fill(Bits, NoValue);
+            var count = a.Length;
+            if (count < 1)
+                return;
+            foreach (var value in a)
+                usual &= InUsualRange(value);
+            foreach (var value in b)
+                usual &= InUsualRange(value);
+            var (aSum, aVariance) = Kept(a);
+            var (bSum, bVariance) = Kept(b);
+            var aMean = aSum / count;
+            var bMean = bSum / count;
+            var centred = 0f;
+            var sum = 0f;
+            var correction = 0f;
+            for (var row = 0; row < count; row++)
+            {
+                centred = Held(centred + Product(a[row] - aMean, b[row] - bMean));
+                AddCompensated(Product(a[row], b[row]), ref sum, ref correction);
+            }
+
+            var covariance = centred / count;
+            var aWeighted = (sum + correction) / bSum;
+            var bWeighted = (sum + correction) / aSum;
+            var aNumerator = 0f;
+            var bNumerator = 0f;
+            for (var row = 0; row < count; row++)
+            {
+                var aDifference = a[row] - aWeighted;
+                var bDifference = b[row] - bWeighted;
+                aNumerator += Product(Product(b[row], aDifference), aDifference);
+                bNumerator += Product(Product(a[row], bDifference), bDifference);
+            }
+
+            _ = Held(aNumerator);
+            _ = Held(bNumerator);
+            var deviations = MathF.Sqrt(aVariance) * MathF.Sqrt(bVariance);
+            var correlation = float.IsFinite(deviations) ? covariance / deviations : float.NaN;
+            var aSlope = float.IsFinite(aVariance) ? covariance / aVariance : float.NaN;
+            var bSlope = float.IsFinite(bVariance) ? covariance / bVariance : float.NaN;
+            float[] values =
+            [
+                correlation, correlation * correlation, covariance, covariance * count / (count - 1f), aSlope, bMean - (aSlope * aMean),
+                aWeighted, aNumerator / bSum, bSlope, aMean - (bSlope * bMean), bWeighted, bNumerator / aSum
+            ];
+            for (var index = 0; index < values.Length; index++)
+                Bits[index] = float.IsFinite(values[index]) ? BitConverter.SingleToUInt32Bits(values[index]) : NoValue;
+        }
+
+        public uint[] Bits { get; }
+
+        public bool Usual => usual;
+
+        private static bool InUsualRange(float value) => value == 0f || (MathF.Abs(value) >= 1f / (1 << 20) && MathF.Abs(value) <= 1 << 20);
+
+        private static void AddCompensated(float value, ref float sum, ref float correction)
+        {
+            var next = sum + value;
+            correction += MathF.Abs(sum) >= MathF.Abs(value) ? sum - next + value : value - next + sum;
+            sum = next;
+        }
+
+        private (float Sum, float Variance) Kept(ReadOnlySpan<float> values)
+        {
+            var sum = 0f;
+            var correction = 0f;
+            foreach (var value in values)
+                AddCompensated(value, ref sum, ref correction);
+            var total = sum + correction;
+            var mean = total / values.Length;
+            var squares = 0f;
+            foreach (var value in values)
+                squares += Product(value - mean, value - mean);
+            return (total, Held(squares / values.Length));
+        }
+
+        private float Product(float left, float right)
+        {
+            var product = left * right;
+            usual &= product != 0f || left == 0f || right == 0f;
+            return Held(product);
+        }
+
+        private float Held(float value)
+        {
+            usual &= value == 0f || (float.IsFinite(value) && MathF.Abs(value) >= 1.17549435e-38f);
+            return value;
+        }
+    }
+
     private sealed record Series(int Width, float[] A, float[] B, int First, int FirstSame);
 
     // The values that differ: how many against each reference, and the first twelve of each in words.
@@ -800,6 +909,14 @@ public sealed class MathBlockWindowPairValuesDeviceTests
         public int Count => Width.Count;
 
         public float[] Rows(int start, int width) => Data.GetRange(start, width).ToArray();
+
+        // The plain values of a window; a count below 1 has no rows.
+        public PlainValues Plain(int window)
+        {
+            var width = Math.Max(Width[window], 0);
+            var data = CollectionsMarshal.AsSpan(Data);
+            return new PlainValues(data.Slice(First[window], width), data.Slice(Second[window], width));
+        }
 
         public void AddCase(string kind, int width, float[] a, float[] b)
         {

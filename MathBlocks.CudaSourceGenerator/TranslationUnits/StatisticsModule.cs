@@ -535,10 +535,8 @@ internal static unsafe class StatisticsModule
         return float.IsFinite(*value);
     }
 
-    // How many numbers mathblocks_window_pair_series keeps of one window of one series: its largest and its smallest nonzero magnitude, its
-    // compensated sum, its mean, and with the scale of the weighted statistics the sum of its values, that scale, or 0 if the scaled sums
-    // do not serve the series, its variance, and the square of how much larger the scale of a part of the series can be.
-    private const int WindowPairKeptCount = 8;
+    // How many numbers mathblocks_window_pair_series keeps of one window of one series: its compensated sum and its variance.
+    private const int WindowPairKeptCount = 2;
 
     // What mathblocks_window_pair_values needs of one series in one window of count rows. Returns how many numbers that is, and writes
     // them to kept if capacity, the room of kept in numbers, is at least that many. With less room nothing is written.
@@ -553,39 +551,23 @@ internal static unsafe class StatisticsModule
     {
         if (capacity >= WindowPairKeptCount)
         {
-            float largest = 0.0f;
-            float smallest = 0.0f;
-            float sum = 0.0f;
-            Supprocom.MathBlocks.MathBlockPairMoments.LargestAndSum(values, count, &largest, &smallest, &sum);
-            float scale = mathblocks_square_scale(largest, Supprocom.MathBlocks.MathBlockScale.WeightedHighExponent);
-            kept[0] = largest;
-            kept[1] = smallest;
-            kept[2] = sum;
-            kept[3] = Supprocom.MathBlocks.MathBlockPairMoments.Mean(values, count, largest, sum);
-            kept[4] = scale == 1.0f ? sum : mathblocks_scaled_sum(values, count, scale);
-            float mean = kept[3] * scale;
+            float sum = mathblocks_compensated_sum(values, count);
+            float mean = sum / count;
             float squares = 0.0f;
             for (int index = 0; index < count; index++)
             {
-                float deviation = values[index] * scale - mean;
+                float deviation = values[index] - mean;
                 squares += deviation * deviation;
             }
-            float variance = squares / count;
-            float scaled_smallest = smallest * scale;
-            bool fits = largest >= WindowPairSmallestLargest && largest < WindowPairLargest
-                && scaled_smallest >= WindowPairSmallest && scaled_smallest >= largest * scale * WindowPairSpread
-                && mathblocks_statistics_zero_or_from(mean, WindowPairSmallest)
-                && mathblocks_statistics_zero_or_from(variance, WindowPairSmallestMoment);
-            float growth = mathblocks_square_scale(smallest, Supprocom.MathBlocks.MathBlockScale.WeightedHighExponent) / scale;
-            kept[5] = fits ? scale : 0.0f;
-            kept[6] = variance;
-            kept[7] = growth * growth;
+            kept[0] = sum;
+            kept[1] = squares / count;
         }
         return WindowPairKeptCount;
     }
 
-    // The twelve two-series statistics of one window of count rows. Each is the value, bit for bit, that
-    // mathblocks_window_value gives for its source on the same window, and NaN where mathblocks_window_value gives no valid result.
+    // The twelve two-series statistics of one window of count rows, in two passes over the rows, from the plain sums. Where no sum and no
+    // product leaves the range of a float, each is the value, bit for bit, that mathblocks_window_value gives for its source on the same
+    // window. mathblocks_window_value scales the numbers where one does; here the value is then NaN or less accurate.
     // a_kept and b_kept are the numbers that mathblocks_window_pair_series wrote for the window of each series, and capacity is the room,
     // in numbers, that both were filled with. If that room is less than mathblocks_window_pair_series needs, or count is below 1, all
     // twelve are NaN and neither a_kept nor b_kept is read. A capacity larger than the room they were filled with cannot be noticed here.
@@ -618,239 +600,60 @@ internal static unsafe class StatisticsModule
                 values[index] = mathblocks_quiet_nan();
             return;
         }
-        if (!mathblocks_statistics_pair_scaled(a, b, count, a_kept, b_kept, values))
-        {
-            mathblocks_statistics_pair_moments(a, b, count, a_kept, b_kept, values);
-            mathblocks_statistics_pair_weighted(a, b, count, a_kept, b_kept, values);
-        }
-        for (int index = 0; index < 12; index++)
-            if (!float.IsFinite(values[index]))
-                values[index] = mathblocks_quiet_nan();
-    }
-
-    // UGG override: UGG7001
-    // Why: 2^-40 and 2^87: the scale of a largest magnitude in between, its inverse and the squares of both are normal numbers.
-    private const float WindowPairSmallestLargest = 9.09494702e-13f, WindowPairLargest = 1.54742505e26f;
-
-    // UGG override: UGG7001
-    // Why: 2^-26 and 2^-50. With every scaled nonzero value, mean and weighted mean from 2^-26 up, a deviation is 0 or at least 2^-49, so a
-    // product of two of them and one with a weight are normal numbers of at least 2^-124. 2^-50 keeps the smallest value of a series whole
-    // in the scales of the single statistics too.
-    private const float WindowPairSmallest = 1.49011612e-08f, WindowPairSpread = 8.8817842e-16f;
-
-    // UGG override: UGG7001
-    // Why: 2^-60 and 2^-125. Quotients of variances and covariances from 2^-60 up are normal numbers here and in the scales of the single
-    // statistics, and a rounded number of at least 2^-125 was rounded as a normal one.
-    private const float WindowPairSmallestMoment = 8.67361738e-19f, WindowPairSmallestResult = 2.3509887e-38f;
-
-    // UGG override: UGG7001
-    // Why: 2^90: 2^31 products of a weight and the square of a deviation from a weighted mean below this add up to less than 2^126.
-    private const float WindowPairRoom = 1.23794004e27f;
-
-    // Whether value is 0 or has at least the magnitude smallest.
-    [CudaDevice]
-    private static bool mathblocks_statistics_zero_or_from(float value, float smallest) => value == 0.0f || MathF.Abs(value) >= smallest;
-
-    // Whether result, which is 0 only if source is, is finite and was rounded as a normal number.
-    [CudaDevice]
-    private static bool mathblocks_statistics_result_holds(float result, float source) =>
-        source == 0.0f || (MathF.Abs(result) >= WindowPairSmallestResult && float.IsFinite(result));
-
-    // Whether a weighted mean at the scale of its series holds, and leaves room for the squares of the deviations from it. If a weight of 0
-    // leaves the largest values out, the single statistic scales by the largest of the others: growth is the square of the most that this adds.
-    [CudaDevice]
-    private static bool mathblocks_statistics_weighted_mean_holds(float mean, float largest_weight, float growth) =>
-        mathblocks_statistics_zero_or_from(mean, WindowPairSmallest) && largest_weight * mean * mean * growth < WindowPairRoom;
-
-    // The twelve values in two passes, each series times its scale. Returns false where a number lies outside the ranges above; the
-    // values are then not the ones to use. The powers of two come out at the end and change no other bit.
-    [CudaDevice]
-    private static bool mathblocks_statistics_pair_scaled(
-        [CudaReadOnly] float* a,
-        [CudaReadOnly] float* b,
-        int count,
-        [CudaReadOnly] float* a_kept,
-        [CudaReadOnly] float* b_kept,
-        float* values)
-    {
-        float a_scale = a_kept[5];
-        float b_scale = b_kept[5];
-        if (a_scale == 0.0f || b_scale == 0.0f)
-            return false;
-        float a_mean = a_kept[3] * a_scale;
-        float b_mean = b_kept[3] * b_scale;
-        float a_sum = a_kept[4];
-        float b_sum = b_kept[4];
-        float a_variance = a_kept[6];
-        float b_variance = b_kept[6];
+        float a_sum = a_kept[0];
+        float a_variance = a_kept[1];
+        float b_sum = b_kept[0];
+        float b_variance = b_kept[1];
+        float a_mean = a_sum / count;
+        float b_mean = b_sum / count;
         // The first pass: the centred products of the covariance, and the compensated sum of the products, which both weighted means divide.
         float centred = 0.0f;
         float sum = 0.0f;
         float correction = 0.0f;
         for (int index = 0; index < count; index++)
         {
-            float left = a[index] * a_scale;
-            float right = b[index] * b_scale;
-            centred += (left - a_mean) * (right - b_mean);
-            float product = left * right;
+            centred += (a[index] - a_mean) * (b[index] - b_mean);
+            float product = a[index] * b[index];
             float next = sum + product;
-            correction += MathF.Abs(sum) >= MathF.Abs(product) ? sum - next + product : product - next + sum;
+            correction += MathF.Abs(sum) >= MathF.Abs(product)
+                ? sum - next + product
+                : product - next + sum;
             sum = next;
         }
         float covariance = centred / count;
-        float a_weighted_mean = (sum + correction) / b_sum;
-        float b_weighted_mean = (sum + correction) / a_sum;
-        // Weights that add up to 0 give no weighted mean and no weighted variance on any way.
-        if (!(mathblocks_statistics_zero_or_from(covariance, WindowPairSmallestMoment)
-            && (b_sum == 0.0f || mathblocks_statistics_weighted_mean_holds(a_weighted_mean, b_kept[0] * b_scale, a_kept[7]))
-            && (a_sum == 0.0f || mathblocks_statistics_weighted_mean_holds(b_weighted_mean, a_kept[0] * a_scale, b_kept[7]))))
-            return false;
+        float product_sum = sum + correction;
+        float a_weighted_mean = product_sum / b_sum;
+        float b_weighted_mean = product_sum / a_sum;
         // The second pass: each weighted variance needs its weighted mean.
         float a_numerator = 0.0f;
         float b_numerator = 0.0f;
         for (int index = 0; index < count; index++)
         {
-            float left = a[index] * a_scale;
-            float right = b[index] * b_scale;
-            float a_difference = left - a_weighted_mean;
-            float b_difference = right - b_weighted_mean;
-            a_numerator += right * a_difference * a_difference;
-            b_numerator += left * b_difference * b_difference;
+            float a_difference = a[index] - a_weighted_mean;
+            float b_difference = b[index] - b_weighted_mean;
+            a_numerator += b[index] * a_difference * a_difference;
+            b_numerator += a[index] * b_difference * b_difference;
         }
-        float a_inverse = 1.0f / a_scale;
-        float b_inverse = 1.0f / b_scale;
-        float a_slope = covariance / a_variance;
-        float b_slope = covariance / b_variance;
-        float a_product = a_slope * a_mean;
-        float b_product = b_slope * b_mean;
-        float a_rise = a_product * b_inverse;
-        float b_rise = b_product * a_inverse;
-        float correlation = covariance / (mathblocks_square_root(a_variance) * mathblocks_square_root(b_variance));
-        values[0] = correlation;
-        values[1] = correlation * correlation;
-        values[2] = covariance * a_inverse * b_inverse;
-        values[3] = values[2] * count / (count - 1.0f);
-        values[4] = a_slope * (a_scale * b_inverse);
-        values[5] = b_kept[3] - a_rise;
-        values[6] = a_weighted_mean * a_inverse;
-        values[7] = a_numerator / b_sum * a_inverse * a_inverse;
-        values[8] = b_slope * (b_scale * a_inverse);
-        values[9] = a_kept[3] - b_rise;
-        values[10] = b_weighted_mean * b_inverse;
-        values[11] = b_numerator / a_sum * b_inverse * b_inverse;
-        // A series without deviations has no slope and no correlation on any way.
-        return mathblocks_statistics_result_holds(values[2], covariance)
-            && (b_sum == 0.0f || mathblocks_statistics_result_holds(values[7], a_numerator))
-            && (a_sum == 0.0f || mathblocks_statistics_result_holds(values[11], b_numerator))
-            && (a_variance == 0.0f || (mathblocks_statistics_result_holds(values[4], covariance)
-                && (a_mean == 0.0f || (mathblocks_statistics_result_holds(a_product, covariance) && mathblocks_statistics_result_holds(a_rise, covariance)))))
-            && (b_variance == 0.0f || (mathblocks_statistics_result_holds(values[8], covariance)
-                && (b_mean == 0.0f || (mathblocks_statistics_result_holds(b_product, covariance) && mathblocks_statistics_result_holds(b_rise, covariance)))));
-    }
-
-    // The values 0 to 5, 8 and 9: the kept numbers stand for the first pass over each series, and one second pass serves all eight.
-    [CudaDevice]
-    private static void mathblocks_statistics_pair_moments(
-        [CudaReadOnly] float* a,
-        [CudaReadOnly] float* b,
-        int count,
-        [CudaReadOnly] float* a_kept,
-        [CudaReadOnly] float* b_kept,
-        float* values)
-    {
-        Supprocom.MathBlocks.MathBlockPairMoments.MathBlockPairSums sums = default;
-        sums.XLargest = a_kept[0];
-        sums.XSmallest = a_kept[1];
-        sums.XSum = a_kept[2];
-        sums.XMean = a_kept[3];
-        sums.YLargest = b_kept[0];
-        sums.YSmallest = b_kept[1];
-        sums.YSum = b_kept[2];
-        sums.YMean = b_kept[3];
-        Supprocom.MathBlocks.MathBlockPairMoments.AddSecondPass(a, b, count, &sums);
-        float correlation = Supprocom.MathBlocks.MathBlockPairMoments.Correlation(a, b, count, &sums);
-        float covariance = Supprocom.MathBlocks.MathBlockPairMoments.Covariance(a, b, count, &sums);
+        // Dividing by a variance or a product of deviations that overflowed would give a finite zero.
+        float deviations = mathblocks_square_root(a_variance) * mathblocks_square_root(b_variance);
+        float correlation = float.IsFinite(deviations) ? covariance / deviations : mathblocks_quiet_nan();
+        float a_slope = float.IsFinite(a_variance) ? covariance / a_variance : mathblocks_quiet_nan();
+        float b_slope = float.IsFinite(b_variance) ? covariance / b_variance : mathblocks_quiet_nan();
         values[0] = correlation;
         values[1] = correlation * correlation;
         values[2] = covariance;
         values[3] = covariance * count / (count - 1.0f);
-        values[4] = Supprocom.MathBlocks.MathBlockPairMoments.Slope(a, b, count, &sums);
-        values[5] = Supprocom.MathBlocks.MathBlockPairMoments.Intercept(a, b, count, &sums);
-
-        // The same sums with the series exchanged. The conditions on them do not depend on the order.
-        Supprocom.MathBlocks.MathBlockPairMoments.MathBlockPairSums exchanged = default;
-        exchanged.XLargest = sums.YLargest;
-        exchanged.XSmallest = sums.YSmallest;
-        exchanged.XSum = sums.YSum;
-        exchanged.XMean = sums.YMean;
-        exchanged.XPower = sums.YPower;
-        exchanged.XVariance = sums.YVariance;
-        exchanged.YLargest = sums.XLargest;
-        exchanged.YSmallest = sums.XSmallest;
-        exchanged.YSum = sums.XSum;
-        exchanged.YMean = sums.XMean;
-        exchanged.YPower = sums.XPower;
-        exchanged.YVariance = sums.XVariance;
-        exchanged.Covariance = sums.Covariance;
-        exchanged.Holds = sums.Holds;
-        values[8] = Supprocom.MathBlocks.MathBlockPairMoments.Slope(b, a, count, &exchanged);
-        values[9] = Supprocom.MathBlocks.MathBlockPairMoments.Intercept(b, a, count, &exchanged);
-    }
-
-    // The values 6, 7, 10 and 11, as mathblocks_statistics_weighted_value gives them: one pass for both means and one for both variances.
-    // The scale of the values follows the largest one with a weight. It is the scale of the whole series, which the kept numbers give,
-    // unless a weight of 0 leaves the larger values out. Then, or where a sum is not finite, each mean takes a pass of its own.
-    [CudaDevice]
-    private static void mathblocks_statistics_pair_weighted(
-        [CudaReadOnly] float* a,
-        [CudaReadOnly] float* b,
-        int count,
-        [CudaReadOnly] float* a_kept,
-        [CudaReadOnly] float* b_kept,
-        float* values)
-    {
-        float a_scale = mathblocks_square_scale(a_kept[0], Supprocom.MathBlocks.MathBlockScale.WeightedHighExponent);
-        float b_scale = mathblocks_square_scale(b_kept[0], Supprocom.MathBlocks.MathBlockScale.WeightedHighExponent);
-        float a_sum = a_kept[4];
-        float b_sum = b_kept[4];
-        float a_largest = 0.0f;
-        float b_largest = 0.0f;
-        float sum = 0.0f;
-        float correction = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            float a_magnitude = MathF.Abs(a[index]);
-            float b_magnitude = MathF.Abs(b[index]);
-            a_largest = b[index] != 0.0f && a_magnitude > a_largest ? a_magnitude : a_largest;
-            b_largest = a[index] != 0.0f && b_magnitude > b_largest ? b_magnitude : b_largest;
-            float product = a[index] * a_scale * (b[index] * b_scale);
-            float next = sum + product;
-            correction += MathF.Abs(sum) >= MathF.Abs(product) ? sum - next + product : product - next + sum;
-            sum = next;
-        }
-        // The products are the same in both orders, and a zero adds nothing; a number that is not finite would, times a weight of 0.
-        float a_value_scale = mathblocks_square_scale(a_largest, Supprocom.MathBlocks.MathBlockScale.WeightedHighExponent);
-        float b_value_scale = mathblocks_square_scale(b_largest, Supprocom.MathBlocks.MathBlockScale.WeightedHighExponent);
-        bool shared = a_value_scale == a_scale && b_value_scale == b_scale && float.IsFinite(a_sum) && float.IsFinite(b_sum);
-        float a_mean = shared
-            ? (sum + correction) / b_sum
-            : mathblocks_statistics_scaled_weighted_mean(a, b, count, a_value_scale, b_scale, b_sum);
-        float b_mean = shared
-            ? (sum + correction) / a_sum
-            : mathblocks_statistics_scaled_weighted_mean(b, a, count, b_value_scale, a_scale, a_sum);
-        float a_numerator = 0.0f;
-        float b_numerator = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            float a_difference = a[index] * a_value_scale - a_mean;
-            float b_difference = b[index] * b_value_scale - b_mean;
-            a_numerator += b[index] != 0.0f ? b[index] * b_scale * a_difference * a_difference : 0.0f;
-            b_numerator += a[index] != 0.0f ? a[index] * a_scale * b_difference * b_difference : 0.0f;
-        }
-        values[6] = a_mean / a_value_scale;
-        values[7] = a_numerator / b_sum / a_value_scale / a_value_scale;
-        values[10] = b_mean / b_value_scale;
-        values[11] = b_numerator / a_sum / b_value_scale / b_value_scale;
+        values[4] = a_slope;
+        values[5] = b_mean - a_slope * a_mean;
+        values[6] = a_weighted_mean;
+        values[7] = a_numerator / b_sum;
+        values[8] = b_slope;
+        values[9] = a_mean - b_slope * b_mean;
+        values[10] = b_weighted_mean;
+        values[11] = b_numerator / a_sum;
+        for (int index = 0; index < 12; index++)
+            if (!float.IsFinite(values[index]))
+                values[index] = mathblocks_quiet_nan();
     }
 
     // statistics.pseudomedian: the values sorted with zeros held as +0, the merge sort's buffer the second half of the
