@@ -11,5 +11,5 @@ internal static partial class StructuralMathBlocks
         return MathBlockType.Vector();
     }
 
-    private static MathBlockOperation CreateTrueIndices() => MathBlockOperationFactory.CreateKernel("boolean-vector.true-indices", 1, TrueIndicesType, [MathBlockValue.BooleanVector([false, true, false, true])], MathBlockValue.Vector([1f, 3f]), performanceIterations: 16);
+    private static MathBlockOperation CreateTrueIndices() => MathBlockOperationFactory.CreateKernel("boolean-vector.true-indices", TrueIndicesType, [MathBlockValue.BooleanVector([false, true, false, true])], MathBlockValue.Vector([1f, 3f]), performanceIterations: 16);
 }

@@ -5,7 +5,7 @@ internal static partial class AdvancedMathBlocks
     internal static readonly MathBlockFeature ComplexMatrixPickV1 = new(
         "complex-matrix.pick@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Complex, 18,
         () => CreatePickMatrix());
-    private static MathBlockOperation CreatePickMatrix() => MathBlockOperationFactory.Create("complex-matrix.pick", 2, PickMatrixType, inputs => inputs[0].AsComplexVector().Count > 0 &&
+    private static MathBlockOperation CreatePickMatrix() => MathBlockOperationFactory.Create("complex-matrix.pick", PickMatrixType, inputs => inputs[0].AsComplexVector().Count > 0 &&
                  inputs[0].AsComplexVector().Count == inputs[1].AsComplexVector().Count &&
                  MathBlockCollectionPrimitives.All(
                      inputs[0].AsComplexVector(),

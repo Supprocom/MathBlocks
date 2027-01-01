@@ -123,7 +123,7 @@ public sealed class MathBlockRowProgramCudaTests
                 _ => throw new InvalidOperationException($"No argument of kind {arguments[index]}.")
             };
             // A selection takes its numbers from other columns than its condition compares.
-            if (!elementwise && arguments[index] == "Flag" && arguments.Contains("Number"))
+            if (!elementwise && string.Equals(arguments[index], "Flag", StringComparison.Ordinal) && arguments.Contains("Number"))
                 numbers = 1;
         }
 

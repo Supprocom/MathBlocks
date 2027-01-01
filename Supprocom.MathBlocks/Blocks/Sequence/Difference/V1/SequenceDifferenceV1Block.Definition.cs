@@ -5,6 +5,6 @@ internal static partial class VectorMathBlocks
     internal static readonly MathBlockFeature SequenceDifferenceV1 = new(
         "sequence.difference@1", MathBlockCausalityInfo.Expanding, MathBlockCudaFamily.SequencePath, 1,
         () => CreateDifference());
-    private static MathBlockOperation CreateDifference() => WithConstantWindowLength(MathBlockOperationFactory.CreateKernel("sequence.difference", 2, VectorScalarVectorType,
+    private static MathBlockOperation CreateDifference() => WithConstantWindowLength(MathBlockOperationFactory.CreateKernel("sequence.difference", VectorScalarVectorType,
         [sampleVector, MathBlockValue.Scalar(1f)], MathBlockValue.Vector([1f, 1f, 1f]), performanceIterations: 64), retainedRows: 0);
 }

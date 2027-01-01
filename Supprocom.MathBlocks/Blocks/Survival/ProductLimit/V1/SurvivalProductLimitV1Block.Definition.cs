@@ -5,7 +5,7 @@ internal static partial class AdvancedMathBlocks
     internal static readonly MathBlockFeature SurvivalProductLimitV1 = new(
         "survival.product-limit@1", MathBlockCausalityInfo.Expanding, MathBlockCudaFamily.Advanced, 18,
         () => CreateProductLimit());
-    private static MathBlockOperation CreateProductLimit() => MathBlockOperationFactory.CreateKernel("survival.product-limit", 2, ProductLimitType,
+    private static MathBlockOperation CreateProductLimit() => MathBlockOperationFactory.CreateKernel("survival.product-limit", ProductLimitType,
         [MathBlockValue.Vector([1f, 1f]), MathBlockValue.Vector([4f, 3f])],
         MathBlockValue.Vector([0.75f, 0.5f]),
         performanceIterations: 8);

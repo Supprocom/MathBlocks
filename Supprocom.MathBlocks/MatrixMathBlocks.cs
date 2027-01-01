@@ -225,7 +225,7 @@ internal static partial class MatrixMathBlocks
         MathBlockMatrix expected,
         MathBlockTypeResolver resolver,
         MathBlockValue? sample = null) => MathBlockOperationFactory.Create(
-        identifier, 1, resolver,
+        identifier, resolver,
         (inputs, type, _) => MathBlockValue.Matrix(function(inputs[0].AsMatrix()), type.Unit),
         [sample ?? matrixA], MathBlockValue.Matrix(expected), 3e-5f, 8);
 
@@ -235,7 +235,7 @@ internal static partial class MatrixMathBlocks
         MathBlockMatrix expected,
         MathBlockTypeResolver resolver,
         bool sameShape = true) => MathBlockOperationFactory.Create(
-        identifier, 2, resolver,
+        identifier, resolver,
         (inputs, type, _) =>
         {
             var left = inputs[0].AsMatrix();
@@ -255,7 +255,7 @@ internal static partial class MatrixMathBlocks
         MathBlockValue sample,
         float expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
-        identifier, 1, resolver,
+        identifier, resolver,
         (inputs, type, domain) =>
         {
             if (!MathBlockGuard.IsSquare(inputs[0].AsMatrix()))
@@ -274,7 +274,7 @@ internal static partial class MatrixMathBlocks
         float expected,
         MathBlockTypeResolver resolver,
         bool square = false) => MathBlockOperationFactory.Create(
-        identifier, 1, resolver,
+        identifier, resolver,
         (inputs, type, _) =>
         {
             if (square && !MathBlockGuard.IsSquare(inputs[0].AsMatrix()))
@@ -288,7 +288,7 @@ internal static partial class MatrixMathBlocks
         Func<MathBlockMatrix, bool> function,
         MathBlockValue sample,
         bool expected) => MathBlockOperationFactory.Create(
-        identifier, 1,
+        identifier,
         types => { MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix); return MathBlockType.Boolean; },
         inputs => MathBlockValue.Boolean(function(inputs[0].AsMatrix())),
         [sample], MathBlockValue.Boolean(expected), performanceIterations: 8);

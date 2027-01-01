@@ -5,7 +5,7 @@ internal static partial class AdvancedMathBlocks
     internal static readonly MathBlockFeature PolynomialBernsteinEvaluateV1 = new(
         "polynomial.bernstein-evaluate@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Probability, 17,
         () => CreateBernstein());
-    private static MathBlockOperation CreateBernstein() => MathBlockOperationFactory.Create("polynomial.bernstein-evaluate", 2, types =>
+    private static MathBlockOperation CreateBernstein() => MathBlockOperationFactory.Create("polynomial.bernstein-evaluate", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
         MathBlockGuard.RequireDimensionlessScalar(types[1]);

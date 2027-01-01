@@ -314,14 +314,14 @@ internal static partial class MathBlockSpanKernels
                     First = first,
                     Second = second,
                     Third = third,
+                    // UGG override: UGG7001
+                    // Why: this is the elementwise form, which writes its fill.
                     IsForm = true,
                     Fill = inputs[arity].AsScalar(),
                     Numbers = output[..count],
                     Flags = flags,
                     Domain = context
                 });
-                // UGG override: UGG7001
-                // Why: a form is valid as a whole; its row validity says which rows are computed.
                 return Result(true, count, context);
             }
 
@@ -334,6 +334,8 @@ internal static partial class MathBlockSpanKernels
                     First = first.Slice(start, length),
                     Second = arity > MathBlockSampleSizes.Single ? second.Slice(start, length) : default,
                     Third = arity > MathBlockSampleSizes.Pair ? third.Slice(start, length) : default,
+                    // UGG override: UGG7001
+                    // Why: this is the elementwise form, which writes its fill.
                     IsForm = true,
                     Flags = run[..length],
                     Domain = context
@@ -342,8 +344,6 @@ internal static partial class MathBlockSpanKernels
                     output[start + row] = run[row] ? 1f : 0f;
             }
 
-            // UGG override: UGG7001
-            // Why: a form is valid as a whole; its row validity says which rows are computed.
             return Result(true, count, context);
         };
     }

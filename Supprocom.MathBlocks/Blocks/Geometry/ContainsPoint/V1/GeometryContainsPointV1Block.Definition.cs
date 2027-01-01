@@ -17,7 +17,7 @@ internal static partial class GeometryMathBlocks
         }
     }
 
-    private static MathBlockOperation CreateContains() => MathBlockOperationFactory.Create("geometry.contains-point", 2, types =>
+    private static MathBlockOperation CreateContains() => MathBlockOperationFactory.Create("geometry.contains-point", types =>
     {
         PointPairLengthType(types);
         return MathBlockType.Boolean;

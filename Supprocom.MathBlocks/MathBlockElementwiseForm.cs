@@ -269,6 +269,8 @@ internal sealed class MathBlockElementwiseForm
             First = Argument(v0, c0),
             Second = Argument(v1, c1),
             Third = Argument(v2, c2),
+            // UGG override: UGG7001
+            // Why: this is the elementwise form, which writes its fill.
             IsForm = true,
             Fill = fill,
             Numbers = values,

@@ -12,5 +12,5 @@ internal static partial class StructuralMathBlocks
         return MathBlockType.Vector(types[0].Unit, length);
     }
 
-    private static MathBlockOperation CreateDiagonal() => MathBlockOperationFactory.CreateKernel("matrix.diagonal", 1, DiagonalType, [matrix], MathBlockValue.Vector([1f, 4f]), performanceIterations: 32);
+    private static MathBlockOperation CreateDiagonal() => MathBlockOperationFactory.CreateKernel("matrix.diagonal", DiagonalType, [matrix], MathBlockValue.Vector([1f, 4f]), performanceIterations: 32);
 }

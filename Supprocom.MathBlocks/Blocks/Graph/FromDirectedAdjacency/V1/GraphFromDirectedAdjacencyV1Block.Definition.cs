@@ -5,7 +5,7 @@ internal static partial class StructuralMathBlocks
     internal static readonly MathBlockFeature GraphFromDirectedAdjacencyV1 = new(
         "graph.from-directed-adjacency@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Graph, 4,
         () => CreateGraphFromAdjacency());
-    private static MathBlockOperation CreateGraphFromAdjacency() => MathBlockOperationFactory.Create("graph.from-directed-adjacency", 1, types =>
+    private static MathBlockOperation CreateGraphFromAdjacency() => MathBlockOperationFactory.Create("graph.from-directed-adjacency", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
         if (types[0].Rows != 0 && types[0].Columns != 0 && types[0].Rows != types[0].Columns)

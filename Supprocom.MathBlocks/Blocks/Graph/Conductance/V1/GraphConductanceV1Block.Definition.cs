@@ -5,7 +5,7 @@ internal static partial class GraphMathBlocks
     internal static readonly MathBlockFeature GraphConductanceV1 = new(
         "graph.conductance@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Graph, 1,
         () => CreateConductance());
-    private static MathBlockOperation CreateConductance() => MathBlockOperationFactory.Create("graph.conductance", 2, types =>
+    private static MathBlockOperation CreateConductance() => MathBlockOperationFactory.Create("graph.conductance", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Graph);
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.BooleanVector);

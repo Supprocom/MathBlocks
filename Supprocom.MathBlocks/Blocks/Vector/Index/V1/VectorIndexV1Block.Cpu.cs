@@ -5,7 +5,7 @@ internal static partial class VectorMathBlocks
     internal static class VectorIndexV1BlockCpu
     {
         internal static MathBlockOperation Create() => CreateIndex();
-        private static MathBlockOperation CreateIndex() => MathBlockOperationFactory.Create("vector.index", 2, VectorScalarReductionType, inputs =>
+        private static MathBlockOperation CreateIndex() => MathBlockOperationFactory.Create("vector.index", VectorScalarReductionType, inputs =>
         {
             var index = RequireNonnegativeInteger(inputs[1].AsScalar());
             var values = inputs[0].AsVector();

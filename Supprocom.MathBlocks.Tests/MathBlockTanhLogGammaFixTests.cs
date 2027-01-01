@@ -13,7 +13,6 @@ public sealed class MathBlockTanhLogGammaFixTests(ITestOutputHelper output)
     private const int TenBits = 0x4120_0000;
     private const int TwentyBits = 0x41a0_0000;
     private const int MagnitudeMask = 0x7fff_ffff;
-    private const int InfinityBits = 0x7f80_0000;
 
     /// <summary>
     /// Verifies the hyperbolic tangent stays within 1 ULP of <see cref="Math.Tanh(double)"/> with exact odd symmetry for every float in +-[9, 88.7]

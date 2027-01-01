@@ -8,7 +8,7 @@ internal static partial class PathMathBlocks
     private static MathBlockOperation CreateSignatureTwo()
     {
         var sample = MathBlockValue.Matrix(new MathBlockMatrix(3, 2, [0f, 0f, 1f, 0f, 1f, 2f]));
-        return MathBlockOperationFactory.Create("path.signature-level-two", 1, types =>
+        return MathBlockOperationFactory.Create("path.signature-level-two", types =>
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
             return MathBlockType.Matrix(types[0].Unit.Pow(new MathRational(2)), types[0].Columns, types[0].Columns);

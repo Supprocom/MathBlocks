@@ -37,7 +37,7 @@ internal static class ProfileArtifactWriter
         DictionaryContext context,
         string name,
         string description,
-        IReadOnlyList<SymbolDefinition> definitions) =>
+        SymbolDefinition[] definitions) =>
         CreateArtifact(string.Concat(name, ".ocd"), writer =>
         {
             writer.WriteStartElement("CD", ContentDictionaryNamespace);
@@ -56,7 +56,7 @@ internal static class ProfileArtifactWriter
             WriteElement(writer, ContentDictionaryNamespace, "CDRevision", "0");
             WriteElement(writer, ContentDictionaryNamespace, "Description", description);
 
-            for (var index = 0; index < definitions.Count; index++)
+            for (var index = 0; index < definitions.Length; index++)
             {
                 var definition = definitions[index];
                 writer.WriteStartElement("CDDefinition", ContentDictionaryNamespace);

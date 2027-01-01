@@ -10,7 +10,7 @@ internal static partial class AdvancedMathBlocks
         MathBlockValue sample,
         float[] expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.CreateKernel(
-        identifier, 1, resolver,
+        identifier, resolver,
         [sample], MathBlockValue.Vector(expected), 1e-4f, 8);
 
     private static MathBlockOperation CreateVectorScalar(
@@ -28,7 +28,7 @@ internal static partial class AdvancedMathBlocks
         MathBlockValue sample,
         float expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.CreateVersioned(
-        identifier, version, 1, resolver,
+        identifier, version, resolver,
         (inputs, type, _) =>
             inputs[0].AsVector().Count > 0
                 ? MathBlockValue.Scalar(function(inputs[0].AsVector()), type.Unit)
@@ -41,7 +41,7 @@ internal static partial class AdvancedMathBlocks
         MathBlockValue first,
         MathBlockValue second,
         MathBlockMatrix expected) => MathBlockOperationFactory.Create(
-        identifier, 2,
+        identifier,
         StructuredMatrixType,
         inputs => inputs[0].AsVector().Count > 0 && inputs[1].AsVector().Count > 0 &&
                   (string.Equals(identifier, "matrix.hankel"
@@ -64,7 +64,7 @@ internal static partial class AdvancedMathBlocks
         string identifier,
         Func<MathBlockMatrix, MathBlockMatrix, MathBlockMatrix> function,
         MathBlockMatrix expected) => MathBlockOperationFactory.Create(
-        identifier, 2, AdditiveMatrixProductType,
+        identifier, AdditiveMatrixProductType,
         inputs => inputs[0].AsMatrix().Columns != inputs[1].AsMatrix().Rows
             ? MathBlockOperationFactory.Invalid(AdditiveMatrixProductType, inputs, "The inner matrix dimensions must be equal.")
             : MathBlockValue.Matrix(function(inputs[0].AsMatrix(), inputs[1].AsMatrix()), inputs[0].Type.Unit),
@@ -77,7 +77,7 @@ internal static partial class AdvancedMathBlocks
         Func<IReadOnlyList<float>, bool> function,
         MathBlockValue sample,
         bool expected) => MathBlockOperationFactory.Create(
-        identifier, 1,
+        identifier,
         types => { MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector); return MathBlockType.Boolean; },
         inputs => MathBlockValue.Boolean(function(inputs[0].AsVector())),
         [sample], MathBlockValue.Boolean(expected), performanceIterations: 8);
@@ -85,7 +85,7 @@ internal static partial class AdvancedMathBlocks
     private static MathBlockOperation CreateLipschitzExtension(
         string identifier) =>
         MathBlockOperationFactory.CreateKernel(
-            identifier, 4, LipschitzType,
+            identifier, LipschitzType,
             [MathBlockValue.Vector([0f, 2f]), MathBlockValue.Vector([0f, 2f]),
              MathBlockValue.Vector([1f]), MathBlockValue.Scalar(1f)],
             MathBlockValue.Vector([1f]), performanceIterations: 8);
@@ -97,7 +97,7 @@ internal static partial class AdvancedMathBlocks
         MathBlockValue right,
         float expected,
         bool distribution) => MathBlockOperationFactory.Create(
-        identifier, 2,
+        identifier,
         types =>
         {
             MathBlockTypeRules.SameBinary(types, MathBlockValueKind.Vector);
@@ -115,7 +115,7 @@ internal static partial class AdvancedMathBlocks
         int count)
     {
         var operation = MathBlockOperationFactory.Create(
-            identifier, 2, MathBlockTypeRules.DimensionlessBinaryScalar,
+            identifier, MathBlockTypeRules.DimensionlessBinaryScalar,
             inputs => TryInteger(inputs[1].AsScalar(), out var requested) && requested >= 0 && inputs[0].AsScalar() >= 0f
                 ? MathBlockValue.Scalar(function(inputs[0].AsScalar(), requested))
                 : MathBlockValue.Invalid(MathBlockType.Scalar(), "The inputs are outside the operation domain."),
@@ -129,7 +129,7 @@ internal static partial class AdvancedMathBlocks
         string identifier,
         Func<IReadOnlyList<float>, int, float> function,
         float expected) => MathBlockOperationFactory.Create(
-        identifier, 2,
+        identifier,
         types =>
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);

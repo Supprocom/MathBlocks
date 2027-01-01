@@ -127,7 +127,6 @@ internal static class WindowMaskedMathBlocks
         var regression = entry.FormOperation.RegressionCases[0];
         var operation = MathBlockOperationFactory.Create(
             $"{FormFamily}.{entry.Form.Source.Identifier}",
-            form.FormArity,
             form.FormTypeResolver,
             evaluate,
             sample,
@@ -145,7 +144,6 @@ internal static class WindowMaskedMathBlocks
         var sample = CreateSample(entry, withFill: false);
         var operation = MathBlockOperationFactory.Create(
             $"{ValidityFamily}.{entry.Form.Source.Identifier}",
-            form.ValidityArity,
             form.ValidityTypeResolver,
             evaluate,
             sample,

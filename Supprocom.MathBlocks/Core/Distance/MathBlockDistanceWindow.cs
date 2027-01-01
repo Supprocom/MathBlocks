@@ -298,6 +298,8 @@ internal static unsafe class MathBlockDistanceWindow
         totals[2] = (long)(((ulong)width * (ulong)running[6]) - ((ulong)running[5] * (ulong)running[5]));
         totals[3] = running[1];
         totals[4] = running[2];
+        // UGG override: UGG7001
+        // Why: three sums of products: a b, a a and b b.
         for (int sum = 0; sum < 3; sum++)
         {
             ulong low = (ulong)pass[3 + sum];

@@ -5,7 +5,7 @@ internal static partial class PathMathBlocks
     internal static readonly MathBlockFeature PathLongestTrueRunV1 = new(
         "path.longest-true-run@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.SequencePath, 18,
         () => CreateLongestRun());
-    private static MathBlockOperation CreateLongestRun() => MathBlockOperationFactory.Create("path.longest-true-run", 1, types =>
+    private static MathBlockOperation CreateLongestRun() => MathBlockOperationFactory.Create("path.longest-true-run", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.BooleanVector);
         return MathBlockType.Scalar();

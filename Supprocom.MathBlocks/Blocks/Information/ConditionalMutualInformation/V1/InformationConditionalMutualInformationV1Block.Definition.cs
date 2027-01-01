@@ -12,7 +12,7 @@ internal static partial class ProbabilityMathBlocks
     private static MathBlockOperation CreateConditionalMutualInformation()
     {
         var joint = MathBlockValue.Vector([0.25f, 0.25f, 0.25f, 0.25f]);
-        return MathBlockOperationFactory.Create("information.conditional-mutual-information", InputCount, types =>
+        return MathBlockOperationFactory.Create("information.conditional-mutual-information", types =>
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
             MathBlockTypeRules.RequireDimensionless(types[0]);

@@ -20,28 +20,46 @@ internal static unsafe class MathBlockTheilSen
     // Why: up to width 9 there are at most 8 lags (at most 36 pairs), so all pairs are evaluated exactly without sampling.
     private const int ExactWidthLimit = 9;
 
-    // The distinct slopes a bracket holds: 32 on each side of a pivot after a pass over the window. A move of one row changes
-    // at most 16 slopes, so the median stays inside for many rows, and the state stays small enough for a thread's stack.
     // UGG override: UGG7001
     // Why: the bracket's size only sets how often a pass collects it again, so it changes speed and no result bit.
+    // The distinct slopes a bracket holds: 32 on each side of a pivot after a pass over the window. A move of one row changes
+    // at most 16 slopes, so the median stays inside for many rows, and the state stays small enough for a thread's stack.
     private const int Capacity = 64;
 
+    // UGG override: UGG7001
+    // Why: a place in the state, whose layout is this list.
     // The floats and the ints of one thread's state.
     internal const int FloatState = Capacity + 2;
+    // UGG override: UGG7001
+    // Why: a place in the state, whose layout is this list.
     internal const int IntState = Capacity + 6 + DistanceCount;
 
     // Places in the float state after the held slopes.
     private const int Low = Capacity;
+    // UGG override: UGG7001
+    // Why: a place in the state, whose layout is this list.
     private const int High = Capacity + 1;
 
     // Places in the int state after the copies: the slopes <= low, the held slopes, the sum of their copies, all slopes of the
     // window, its rows with a value that is not finite, its pairs without a finite difference or slope, and the distances.
     private const int Below = Capacity;
+    // UGG override: UGG7001
+    // Why: a place in the state, whose layout is this list.
     private const int Held = Capacity + 1;
+    // UGG override: UGG7001
+    // Why: a place in the state, whose layout is this list.
     private const int Inside = Capacity + 2;
+    // UGG override: UGG7001
+    // Why: a place in the state, whose layout is this list.
     private const int Slopes = Capacity + 3;
+    // UGG override: UGG7001
+    // Why: a place in the state, whose layout is this list.
     private const int BadRows = Capacity + 4;
+    // UGG override: UGG7001
+    // Why: a place in the state, whose layout is this list.
     private const int BadSlopes = Capacity + 5;
+    // UGG override: UGG7001
+    // Why: a place in the state, whose layout is this list.
     private const int Lags = Capacity + 6;
 
     // The kinds of a pair.
@@ -49,6 +67,8 @@ internal static unsafe class MathBlockTheilSen
     private const int NotCounted = 1;
     private const int Bad = 2;
 
+    // UGG override: UGG7001
+    // Why: the bits of the largest finite IEEE 754 single.
     // The ordinal of the largest finite float.
     private const int LargestOrdinal = 0x7f7fffff;
 
@@ -216,6 +236,8 @@ internal static unsafe class MathBlockTheilSen
             else
             {
                 full = count == Capacity;
+                // UGG override: UGG7001
+                // Why: the median lies in the upper half when twice its place is not below the count.
                 top = 2 * (((tally[Slopes] - 1) >> 1) - tally[Below]) < tally[Inside];
             }
 
@@ -312,6 +334,8 @@ internal static unsafe class MathBlockTheilSen
         bool above = lower >= 0;
         int missing = above ? upper - tally[Inside] + 1 : -lower;
         float pivot = above ? held[High] : held[Low];
+        // UGG override: UGG7001
+        // Why: the median comes to lie a quarter of the capacity inside the bracket; it changes speed and no result bit.
         if (missing > Capacity / 4)
         {
             int count = tally[Held];
@@ -373,6 +397,8 @@ internal static unsafe class MathBlockTheilSen
             }
 
             int distance = notAbove - 1 - target;
+            // UGG override: UGG7001
+            // Why: the median comes to lie a quarter of the capacity inside the bracket; it changes speed and no result bit.
             if (distance >= -(Capacity / 4) && distance <= Capacity / 4)
                 return trial;
             if (notAbove > target)

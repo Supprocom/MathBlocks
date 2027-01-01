@@ -11,5 +11,5 @@ internal static partial class ProbabilityMathBlocks
         return MathBlockType.Vector(types[0].Unit);
     }
 
-    private static MathBlockOperation CreateSubsetSums() => MathBlockOperationFactory.CreateKernel("combinatorics.nonempty-subset-sums", 1, SubsetSumsType, [MathBlockValue.Vector([1f, 2f])], MathBlockValue.Vector([1f, 2f, 3f]), performanceIterations: 4);
+    private static MathBlockOperation CreateSubsetSums() => MathBlockOperationFactory.CreateKernel("combinatorics.nonempty-subset-sums", SubsetSumsType, [MathBlockValue.Vector([1f, 2f])], MathBlockValue.Vector([1f, 2f, 3f]), performanceIterations: 4);
 }

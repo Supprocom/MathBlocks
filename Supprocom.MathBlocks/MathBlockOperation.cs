@@ -20,7 +20,7 @@ public sealed class MathBlockOperation
         MathBlockEvaluator evaluator,
         IEnumerable<MathBlockRegressionCase> regressionCases,
         MathBlockPerformanceCase performanceCase)
-        : this(identifier, version, arity, typeResolver, Resolved(evaluator), regressionCases, performanceCase, null, false)
+        : this(identifier, version, arity, typeResolver, Resolved(evaluator), regressionCases, performanceCase, null)
     {
     }
 
@@ -34,8 +34,9 @@ public sealed class MathBlockOperation
         IEnumerable<MathBlockRegressionCase> regressionCases,
         MathBlockPerformanceCase performanceCase,
         MathBlockCausalityInfo causality)
-        : this(identifier, version, arity, typeResolver, Resolved(evaluator), regressionCases, performanceCase, causality, true)
+        : this(identifier, version, arity, typeResolver, Resolved(evaluator), regressionCases, performanceCase, causality)
     {
+        ArgumentNullException.ThrowIfNull(causality);
         if (causality.WidthInputIndex is { } widthInputIndex && widthInputIndex >= arity)
             throw new ArgumentException("The width input index is outside the operation arity.", nameof(causality));
     }
@@ -48,8 +49,7 @@ public sealed class MathBlockOperation
         MathBlockResolvedEvaluator evaluator,
         IEnumerable<MathBlockRegressionCase> regressionCases,
         MathBlockPerformanceCase performanceCase,
-        MathBlockCausalityInfo? causality,
-        bool requireCausality)
+        MathBlockCausalityInfo? causality)
     {
         Identifier = RequireIdentifier(identifier);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(version);
@@ -66,8 +66,6 @@ public sealed class MathBlockOperation
         if (RegressionCases.Count == 0)
             throw new ArgumentException("Each operation requires regression evidence.", nameof(regressionCases));
         PerformanceCase = performanceCase;
-        if (requireCausality)
-            ArgumentNullException.ThrowIfNull(causality);
         this.causality = causality;
         typeSignature = new Lazy<MathBlockTypeSignature?>(
             () => TypeSignatureFactory?.Invoke() ?? MathBlockTypeSignatureCatalog.Create(Identity),

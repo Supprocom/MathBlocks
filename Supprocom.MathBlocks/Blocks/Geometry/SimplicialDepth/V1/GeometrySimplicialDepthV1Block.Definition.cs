@@ -5,7 +5,7 @@ internal static partial class AdvancedMathBlocks
     internal static readonly MathBlockFeature GeometrySimplicialDepthV1 = new(
         "geometry.simplicial-depth@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Geometry, 18,
         () => CreateSimplicialDepth());
-    private static MathBlockOperation CreateSimplicialDepth() => MathBlockOperationFactory.Create("geometry.simplicial-depth", 2, types =>
+    private static MathBlockOperation CreateSimplicialDepth() => MathBlockOperationFactory.Create("geometry.simplicial-depth", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.PointSet);
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.PointSet);

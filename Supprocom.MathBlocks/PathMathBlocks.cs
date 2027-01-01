@@ -26,7 +26,7 @@ internal static partial class PathMathBlocks
         MathBlockValue sample,
         float expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
-        identifier, 1, resolver,
+        identifier, resolver,
         (inputs, type, _) =>
             inputs[0].AsVector().Count > 0
                 ? MathBlockValue.Scalar(function(inputs[0].AsVector()), type.Unit)
@@ -38,13 +38,13 @@ internal static partial class PathMathBlocks
         MathBlockValue sample,
         float[] expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.CreateKernel(
-        identifier, 1, resolver,
+        identifier, resolver,
         [sample], MathBlockValue.Vector(expected), 3e-5f, 16);
 
     private static MathBlockOperation CreateComplexProjection(
         string identifier,
         float[] expected) => MathBlockOperationFactory.CreateKernel(
-        identifier, 1,
+        identifier,
         ComplexProjectionType,
         [MathBlockValue.ComplexVector([new(1f, 2f), new(3f, 4f)])], MathBlockValue.Vector(expected),
         3e-5f, 16);

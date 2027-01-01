@@ -26,7 +26,7 @@ internal static partial class ComplexMathBlocks
         Complex sample,
         Complex expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
-        identifier, 1, resolver,
+        identifier, resolver,
         (inputs, type, _) => MathBlockValue.Complex(function(inputs[0].AsComplex()), type.Unit),
         [MathBlockValue.Complex(sample)], MathBlockValue.Complex(expected), 3e-5f, 256);
 
@@ -37,7 +37,7 @@ internal static partial class ComplexMathBlocks
         Complex right,
         Complex expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
-        identifier, 2, resolver,
+        identifier, resolver,
         (inputs, type, _) => MathBlockValue.Complex(function(inputs[0].AsComplex(), inputs[1].AsComplex()), type.Unit),
         [MathBlockValue.Complex(left), MathBlockValue.Complex(right)], MathBlockValue.Complex(expected), 3e-5f, 256);
 

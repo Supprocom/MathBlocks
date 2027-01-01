@@ -101,9 +101,7 @@ public sealed class MathBlockBitsDeviceTests
         var differences = operands.Zip(results)
             .Where(pair => pair.Second != MathBlockBitsSweep.Evaluate32(function, pair.First))
             .Take(ReportedDifferences)
-            .Select(pair => string.Create(
-                CultureInfo.InvariantCulture,
-                $"input {pair.First:x8} device {pair.Second:x8} CoreCLR {MathBlockBitsSweep.Evaluate32(function, pair.First):x8}"))
+            .Select(pair => $"input {pair.First:x8} device {pair.Second:x8} CoreCLR {MathBlockBitsSweep.Evaluate32(function, pair.First):x8}")
             .ToArray();
         return differences.Length == 0 ? "no probed operand differs" : string.Join(", ", differences);
     }

@@ -5,7 +5,7 @@ internal static partial class PathMathBlocks
     internal static readonly MathBlockFeature PathRecurrenceRateV1 = new(
         "path.recurrence-rate@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.SequencePath, 23,
         () => CreateRecurrenceRate());
-    private static MathBlockOperation CreateRecurrenceRate() => MathBlockOperationFactory.Create("path.recurrence-rate", 2, types =>
+    private static MathBlockOperation CreateRecurrenceRate() => MathBlockOperationFactory.Create("path.recurrence-rate", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Scalar);

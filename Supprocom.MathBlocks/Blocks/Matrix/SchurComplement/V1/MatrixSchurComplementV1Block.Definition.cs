@@ -5,7 +5,7 @@ internal static partial class AdvancedMathBlocks
     internal static readonly MathBlockFeature MatrixSchurComplementV1 = new(
         "matrix.schur-complement@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Matrix, 39,
         () => CreateSchurComplement());
-    private static MathBlockOperation CreateSchurComplement() => MathBlockOperationFactory.Create("matrix.schur-complement", 2, types =>
+    private static MathBlockOperation CreateSchurComplement() => MathBlockOperationFactory.Create("matrix.schur-complement", types =>
     {
         MathBlockGuard.RequireSquareMatrix(types[0]);
         MathBlockGuard.RequireDimensionlessScalar(types[1]);

@@ -5,7 +5,7 @@ internal static partial class GeometryMathBlocks
     internal static readonly MathBlockFeature GeometryHalfspaceDepthV1 = new(
         "geometry.halfspace-depth@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Geometry, 11,
         () => CreateHalfspaceDepth());
-    private static MathBlockOperation CreateHalfspaceDepth() => MathBlockOperationFactory.Create("geometry.halfspace-depth", 2, types =>
+    private static MathBlockOperation CreateHalfspaceDepth() => MathBlockOperationFactory.Create("geometry.halfspace-depth", types =>
     {
         PointPairLengthType(types);
         return MathBlockType.Scalar();

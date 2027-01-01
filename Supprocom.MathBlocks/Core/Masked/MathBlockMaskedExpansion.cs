@@ -154,7 +154,6 @@ internal static unsafe class MathBlockMaskedExpansion
         var sample = CreateSample(kind, validity);
         return MathBlockOperationFactory.Create(
             identifier,
-            sample.Length,
             resolver,
             inputs => Evaluate(inputs, resolver, kind, validity),
             sample,

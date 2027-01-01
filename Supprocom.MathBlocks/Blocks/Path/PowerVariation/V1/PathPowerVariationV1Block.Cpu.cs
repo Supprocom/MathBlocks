@@ -5,7 +5,7 @@ internal static partial class PathMathBlocks
     internal static class PathPowerVariationV1BlockCpu
     {
         internal static MathBlockOperation Create() => CreatePowerVariation();
-        private static MathBlockOperation CreatePowerVariation() => MathBlockOperationFactory.Create("path.power-variation", 2, types =>
+        private static MathBlockOperation CreatePowerVariation() => MathBlockOperationFactory.Create("path.power-variation", types =>
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
             MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Scalar);

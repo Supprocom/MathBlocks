@@ -1164,6 +1164,8 @@ public static partial class MathBlockOpenMath
         private void StartElement(XmlReader reader)
         {
             var element = ReadElement(reader);
+            // UGG override: UGG3105
+            // Why: nothing is passed over: only the root element names the profile, and every element goes on below.
             if (frames.Count == 0)
                 profile = SelectRootProfile(element, options.Profiles);
 

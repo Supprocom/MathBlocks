@@ -5,7 +5,7 @@ internal static partial class AdvancedMathBlocks
     internal static readonly MathBlockFeature MatrixMaximalMinorsV1 = new(
         "matrix.maximal-minors@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Matrix, 34,
         () => CreateMaximalMinors());
-    private static MathBlockOperation CreateMaximalMinors() => MathBlockOperationFactory.CreateKernel("matrix.maximal-minors", 1, MaximalMinorsType, [MathBlockValue.Matrix(new MathBlockMatrix(2, 3, [1f, 0f, 1f, 0f, 1f, 1f]))], MathBlockValue.Vector([1f, 1f, -1f]), performanceIterations: 4);
+    private static MathBlockOperation CreateMaximalMinors() => MathBlockOperationFactory.CreateKernel("matrix.maximal-minors", MaximalMinorsType, [MathBlockValue.Matrix(new MathBlockMatrix(2, 3, [1f, 0f, 1f, 0f, 1f, 1f]))], MathBlockValue.Vector([1f, 1f, -1f]), performanceIterations: 4);
 
     private static MathBlockType MaximalMinorsType(IReadOnlyList<MathBlockType> types)
     {

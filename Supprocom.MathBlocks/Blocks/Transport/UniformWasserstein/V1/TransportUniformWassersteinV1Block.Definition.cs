@@ -5,7 +5,7 @@ internal static partial class TransportMathBlocks
     internal static readonly MathBlockFeature TransportUniformWassersteinV1 = new(
         "transport.uniform-wasserstein@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Transport, 7,
         () => CreateUniformWasserstein());
-    private static MathBlockOperation CreateUniformWasserstein() => MathBlockOperationFactory.Create("transport.uniform-wasserstein", 3, types =>
+    private static MathBlockOperation CreateUniformWasserstein() => MathBlockOperationFactory.Create("transport.uniform-wasserstein", types =>
     {
         SameSupportPair(types[0], types[1]);
         MathBlockTypeRules.RequireKind(types[2], MathBlockValueKind.Scalar);

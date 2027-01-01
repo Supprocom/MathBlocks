@@ -14,5 +14,5 @@ internal static partial class PathMathBlocks
         return types[0];
     }
 
-    private static MathBlockOperation CreateCumulativeDeviation() => MathBlockOperationFactory.CreateKernel("path.cumulative-deviation", 2, CumulativeDeviationType, [MathBlockValue.Vector([2f, 3f, 1f]), MathBlockValue.Scalar(2f)], MathBlockValue.Vector([0f, 1f, 0f]), performanceIterations: 16);
+    private static MathBlockOperation CreateCumulativeDeviation() => MathBlockOperationFactory.CreateKernel("path.cumulative-deviation", CumulativeDeviationType, [MathBlockValue.Vector([2f, 3f, 1f]), MathBlockValue.Scalar(2f)], MathBlockValue.Vector([0f, 1f, 0f]), performanceIterations: 16);
 }

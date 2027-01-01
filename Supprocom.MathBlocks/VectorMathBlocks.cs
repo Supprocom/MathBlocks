@@ -110,7 +110,7 @@ internal static partial class VectorMathBlocks
         MathBlockValue[] sample,
         float[] expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.CreateKernel(
-        identifier, sample.Length, resolver,
+        identifier, resolver,
         sample, MathBlockValue.Vector(expected), 3e-5f, 64);
 
     private static MathBlockOperation CreateReduction(
@@ -118,7 +118,7 @@ internal static partial class VectorMathBlocks
         Func<IReadOnlyList<float>, float> function,
         float expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
-        identifier, 1, resolver,
+        identifier, resolver,
         (inputs, type, _) => MathBlockValue.Scalar(function(inputs[0].AsVector()), type.Unit),
         [sampleVector], MathBlockValue.Scalar(expected), 3e-5f, 64);
 
@@ -130,7 +130,7 @@ internal static partial class VectorMathBlocks
     {
         MathBlockTypeResolver resolver = squaredOutput ? VectorScalarSquaredVectorType : VectorScalarVectorType;
         return WithConstantWindowLength(MathBlockOperationFactory.Create(
-            identifier, 2, resolver,
+            identifier, resolver,
             inputs =>
             {
                 var width = RequirePositiveInteger(inputs[1].AsScalar());
@@ -166,13 +166,13 @@ internal static partial class VectorMathBlocks
     private static MathBlockOperation CreateVectorComparison(
         string identifier,
         bool[] expected) => MathBlockOperationFactory.CreateKernel(
-        identifier, 2, VectorComparisonType,
+        identifier, VectorComparisonType,
         [sampleVector, secondVector], MathBlockValue.BooleanVector(expected), performanceIterations: 64);
 
     private static MathBlockOperation CreateBooleanVectorBinary(
         string identifier,
         bool[] expected) => MathBlockOperationFactory.CreateKernel(
-        identifier, 2, BooleanVectorBinaryType,
+        identifier, BooleanVectorBinaryType,
         [MathBlockValue.BooleanVector([true, false, true]), MathBlockValue.BooleanVector([false, false, true])],
         MathBlockValue.BooleanVector(expected), performanceIterations: 64);
 

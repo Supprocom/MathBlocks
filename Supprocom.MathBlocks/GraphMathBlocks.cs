@@ -47,7 +47,7 @@ internal static partial class GraphMathBlocks
         MathBlockValue sample,
         float expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
-        identifier, 1, resolver,
+        identifier, resolver,
         (inputs, type, _) => MathBlockValue.Scalar(function(inputs[0].AsGraph()), type.Unit),
         [sample], MathBlockValue.Scalar(expected), 1e-4f, 4);
 
@@ -58,7 +58,7 @@ internal static partial class GraphMathBlocks
         MathBlockValue sample,
         float expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
-        identifier, 1, resolver,
+        identifier, resolver,
         (inputs, type, domain) =>
             function(inputs[0].AsGraph(), domain) is { } value
                 ? MathBlockValue.Scalar(value, type.Unit)
@@ -70,7 +70,7 @@ internal static partial class GraphMathBlocks
         MathBlockValue sample,
         float[] expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.CreateKernel(
-        identifier, 1, resolver,
+        identifier, resolver,
         [sample], MathBlockValue.Vector(expected), 1e-4f, 4);
 
     private static MathBlockOperation CreateMatrix(
@@ -78,7 +78,7 @@ internal static partial class GraphMathBlocks
         Func<MathBlockGraph, MathBlockMatrix> function,
         MathBlockValue sample,
         MathBlockMatrix expected) => MathBlockOperationFactory.Create(
-        identifier, 1, WeightedGraphMatrix,
+        identifier, WeightedGraphMatrix,
         inputs => MathBlockValue.Matrix(function(inputs[0].AsGraph()), inputs[0].Type.Unit),
         [sample], MathBlockValue.Matrix(expected), 3e-5f, 4);
 

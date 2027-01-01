@@ -5,7 +5,7 @@ internal static partial class StructuralMathBlocks
     internal static readonly MathBlockFeature ComplexVectorCreateV1 = new(
         "complex-vector.create@1", MathBlockCausalityInfo.Pointwise, MathBlockCudaFamily.Complex, 14,
         () => CreateComplexVector());
-    private static MathBlockOperation CreateComplexVector() => MathBlockOperationFactory.Create("complex-vector.create", 2, ComplexVectorType, inputs => inputs[0].AsVector().Count == inputs[1].AsVector().Count ? MathBlockValue.ComplexVector(MathBlockStructure.ComplexVector(inputs[0].AsVector(), inputs[1].AsVector()), inputs[0].Type.Unit, true) : MathBlockOperationFactory.Invalid(ComplexVectorType, inputs, MathBlockTypeRules.UnequalLengths), [MathBlockValue.Vector([1f, 3f]), MathBlockValue.Vector([2f, 4f])], MathBlockValue.ComplexVector([new Complex(1f, 2f), new Complex(3f, 4f)]), performanceIterations: 16);
+    private static MathBlockOperation CreateComplexVector() => MathBlockOperationFactory.Create("complex-vector.create", ComplexVectorType, inputs => inputs[0].AsVector().Count == inputs[1].AsVector().Count ? MathBlockValue.ComplexVector(MathBlockStructure.ComplexVector(inputs[0].AsVector(), inputs[1].AsVector()), inputs[0].Type.Unit, true) : MathBlockOperationFactory.Invalid(ComplexVectorType, inputs, MathBlockTypeRules.UnequalLengths), [MathBlockValue.Vector([1f, 3f]), MathBlockValue.Vector([2f, 4f])], MathBlockValue.ComplexVector([new Complex(1f, 2f), new Complex(3f, 4f)]), performanceIterations: 16);
 
     private static MathBlockType ComplexVectorType(IReadOnlyList<MathBlockType> types)
     {

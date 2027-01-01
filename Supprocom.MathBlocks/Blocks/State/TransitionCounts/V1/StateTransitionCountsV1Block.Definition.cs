@@ -5,7 +5,7 @@ internal static partial class PathMathBlocks
     internal static readonly MathBlockFeature StateTransitionCountsV1 = new(
         "state.transition-counts@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.SequencePath, 32,
         () => CreateTransitionCounts());
-    private static MathBlockOperation CreateTransitionCounts() => MathBlockOperationFactory.Create("state.transition-counts", 2, types =>
+    private static MathBlockOperation CreateTransitionCounts() => MathBlockOperationFactory.Create("state.transition-counts", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
         MathBlockTypeRules.RequireDimensionless(types[0]);

@@ -77,6 +77,7 @@ public sealed class MathBlockRowKernelTests
     [MemberData(nameof(Sources))]
     public void ElementwiseRowsMatchTheScalarOperation(string name)
     {
+        ArgumentNullException.ThrowIfNull(name);
         var source = MathBlockCatalog.Standard.Get(name);
         var function = Function(source, out var cheap);
         var bounded = !cheap && (name.Contains("combinatorics", StringComparison.Ordinal)
@@ -121,7 +122,7 @@ public sealed class MathBlockRowKernelTests
     public void VectorRowsMatchTheScalarFunction(string name)
     {
         var operation = MathBlockCatalog.Standard.Get(name);
-        var takesNumber = name is "vector.scale" or "vector.add-scalar" or "vector.power";
+        var takesNumber = TakesNumber.Contains(name);
         var random = new Random(23);
         var left = Finite.SelectMany(x => Finite.Select(_ => x)).Concat(RandomColumn(random)).ToArray();
         var right = Finite.SelectMany(_ => Finite).Concat(RandomColumn(random)).ToArray();
@@ -175,18 +176,24 @@ public sealed class MathBlockRowKernelTests
         return column;
     }
 
+    private static readonly HashSet<string> Cheap = new(StringComparer.Ordinal)
+    {
+        "scalar.absolute", "scalar.negate", "scalar.positive-part", "scalar.reciprocal", "scalar.square", "scalar.square-root",
+        "scalar.add", "scalar.subtract", "scalar.multiply", "scalar.divide", "scalar.minimum", "scalar.maximum", "scalar.power",
+        "scalar.exponential", "scalar.natural-logarithm", "scalar.hyperbolic-tangent", "scalar.hyperbolic-sine",
+        "scalar.inverse-hyperbolic-sine", "scalar.inverse-hyperbolic-cosine", "scalar.inverse-hyperbolic-tangent",
+        "scalar.log-one-plus", "scalar.logit", "scalar.logistic", "scalar.softplus"
+    };
+
+    private static readonly HashSet<string> TakesNumber = new(StringComparer.Ordinal) { "vector.scale", "vector.add-scalar", "vector.power" };
+
     // The scalar operation on one row. A cheap one is called as its function; the others through the operation.
     private static Func<float[], (bool Computed, float Value)> Function(MathBlockOperation source, out bool cheap)
     {
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;
         var unary = (Func<float, float>?)typeof(MathBlockOperation).GetProperty("UnaryKernel", flags)!.GetValue(source);
         var binary = (Func<float, float, float>?)typeof(MathBlockOperation).GetProperty("BinaryKernel", flags)!.GetValue(source);
-        cheap = source.Identifier is "scalar.absolute" or "scalar.negate" or "scalar.positive-part" or "scalar.reciprocal"
-            or "scalar.square" or "scalar.square-root" or "scalar.add" or "scalar.subtract" or "scalar.multiply" or "scalar.divide"
-            or "scalar.minimum" or "scalar.maximum" or "scalar.power" or "scalar.exponential" or "scalar.natural-logarithm"
-            or "scalar.hyperbolic-tangent" or "scalar.hyperbolic-sine" or "scalar.inverse-hyperbolic-sine"
-            or "scalar.inverse-hyperbolic-cosine" or "scalar.inverse-hyperbolic-tangent" or "scalar.log-one-plus"
-            or "scalar.logit" or "scalar.logistic" or "scalar.softplus";
+        cheap = Cheap.Contains(source.Identifier);
         if (cheap)
         {
             return row =>

@@ -5,7 +5,7 @@ internal static partial class GraphMathBlocks
     internal static readonly MathBlockFeature GraphMinimumSpanningForestV1 = new(
         "graph.minimum-spanning-forest@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Graph, 8,
         () => CreateMinimumSpanningForest());
-    private static MathBlockOperation CreateMinimumSpanningForest() => MathBlockOperationFactory.Create("graph.minimum-spanning-forest", 1, types =>
+    private static MathBlockOperation CreateMinimumSpanningForest() => MathBlockOperationFactory.Create("graph.minimum-spanning-forest", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Graph);
         return types[0];

@@ -86,7 +86,7 @@ internal static partial class ProbabilityMathBlocks
     {
         MathBlockTypeResolver resolver = types => DimensionlessVectorType(types, requireDimensionlessInput);
         return MathBlockOperationFactory.CreateKernel(
-            identifier, 1, resolver,
+            identifier, resolver,
             [sample], MathBlockValue.Vector(expected), 3e-5f, 32);
     }
 
@@ -96,7 +96,7 @@ internal static partial class ProbabilityMathBlocks
         MathBlockValue sample,
         float expected,
         bool requireDistribution = true) => MathBlockOperationFactory.Create(
-        identifier, 1, DimensionlessScalarType,
+        identifier, DimensionlessScalarType,
         inputs =>
         {
             var values = inputs[0].AsVector();
@@ -113,7 +113,7 @@ internal static partial class ProbabilityMathBlocks
         MathBlockValue right,
         float expected,
         bool requireReferenceSupport = false) => MathBlockOperationFactory.Create(
-        identifier, 2, DistributionPairType,
+        identifier, DistributionPairType,
         inputs =>
         {
             var leftValues = inputs[0].AsVector();
@@ -135,7 +135,7 @@ internal static partial class ProbabilityMathBlocks
         Func<IReadOnlyList<float>, float, float> function,
         float order,
         float expected) => MathBlockOperationFactory.Create(
-        identifier, 2, DistributionOrderType,
+        identifier, DistributionOrderType,
         inputs =>
         {
             var probabilities = inputs[0].AsVector();

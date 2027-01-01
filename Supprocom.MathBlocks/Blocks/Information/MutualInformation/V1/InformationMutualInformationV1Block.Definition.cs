@@ -8,7 +8,7 @@ internal static partial class ProbabilityMathBlocks
     private static MathBlockOperation CreateMutualInformation()
     {
         var independent = new MathBlockMatrix(2, 2, [0.25f, 0.25f, 0.25f, 0.25f]);
-        return MathBlockOperationFactory.Create("information.mutual-information", 1, types =>
+        return MathBlockOperationFactory.Create("information.mutual-information", types =>
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
             MathBlockTypeRules.RequireDimensionless(types[0]);

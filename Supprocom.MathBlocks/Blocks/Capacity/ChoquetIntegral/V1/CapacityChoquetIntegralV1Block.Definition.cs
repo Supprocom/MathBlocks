@@ -5,7 +5,7 @@ internal static partial class AdvancedMathBlocks
     internal static readonly MathBlockFeature CapacityChoquetIntegralV1 = new(
         "capacity.choquet-integral@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Advanced, 0,
         () => CreateChoquet());
-    private static MathBlockOperation CreateChoquet() => MathBlockOperationFactory.Create("capacity.choquet-integral", 2, types =>
+    private static MathBlockOperation CreateChoquet() => MathBlockOperationFactory.Create("capacity.choquet-integral", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Vector);

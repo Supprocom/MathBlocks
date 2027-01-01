@@ -5,7 +5,7 @@ internal static partial class ProbabilityMathBlocks
     internal static readonly MathBlockFeature PolynomialElementarySymmetricV1 = new(
         "polynomial.elementary-symmetric@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Probability, 20,
         () => CreateElementarySymmetric());
-    private static MathBlockOperation CreateElementarySymmetric() => MathBlockOperationFactory.Create("polynomial.elementary-symmetric", 2, types =>
+    private static MathBlockOperation CreateElementarySymmetric() => MathBlockOperationFactory.Create("polynomial.elementary-symmetric", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
         MathBlockTypeRules.RequireDimensionless(types[0]);

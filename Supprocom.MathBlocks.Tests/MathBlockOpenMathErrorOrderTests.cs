@@ -51,8 +51,11 @@ public sealed class MathBlockOpenMathErrorOrderTests
     [InlineData("<OMSTR>x|\r\n<!DOCTYPE a><OMSTR>x", MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)]
     [InlineData("</OMOBJ>|</OMOBJ><!DOCTYPE a>", MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)]
     [InlineData("<OMOBJ |<!-- <!D --><OMOBJ ", MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)]
-    public void ADocumentErrorGivesItsCode(string change, MathBlockOpenMathDiagnosticCode code) =>
+    public void ADocumentErrorGivesItsCode(string change, MathBlockOpenMathDiagnosticCode code)
+    {
+        ArgumentNullException.ThrowIfNull(change);
         AssertCode(Change(CreateDocument(), change), code);
+    }
 
     /// <summary>Verifies which of an early and a late error a document reports.</summary>
     [Theory]
@@ -72,8 +75,12 @@ public sealed class MathBlockOpenMathErrorOrderTests
     [InlineData(OutputsHead, OutputReference, MathBlockOpenMathDiagnosticCode.InvalidValue)]
     [InlineData("<!DOCTYPE OMOBJ>", Truncated, MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)]
     [InlineData("cdgroup=\"|cdgroup=<", "</OMA></OMOBJ>|<!DOCTYPE a></OMA></OMOBJ>", MathBlockOpenMathDiagnosticCode.InvalidXml)]
-    public void TwoErrorsReportOneCode(string first, string second, MathBlockOpenMathDiagnosticCode code) =>
+    public void TwoErrorsReportOneCode(string first, string second, MathBlockOpenMathDiagnosticCode code)
+    {
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
         AssertCode(Change(Change(CreateDocument(), first), second), code);
+    }
 
     /// <summary>Verifies each size and count limit, and a count limit beside a node error.</summary>
     [Fact]

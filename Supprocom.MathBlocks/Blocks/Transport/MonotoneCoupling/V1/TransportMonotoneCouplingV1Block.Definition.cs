@@ -5,7 +5,7 @@ internal static partial class TransportMathBlocks
     internal static readonly MathBlockFeature TransportMonotoneCouplingV1 = new(
         "transport.monotone-coupling@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Transport, 4,
         () => CreateMonotoneCoupling());
-    private static MathBlockOperation CreateMonotoneCoupling() => MathBlockOperationFactory.Create("transport.monotone-coupling", 2, MonotoneCouplingType, inputs => IsDistribution(inputs[0].AsVector()) && IsDistribution(inputs[1].AsVector()) ? MathBlockValue.Matrix(MathBlockTransport.MonotoneCoupling(inputs[0].AsVector(), inputs[1].AsVector())) : MathBlockOperationFactory.Invalid(MonotoneCouplingType, inputs, "An input is not a distribution."), [fair, fair], MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [0.5f, 0f, 0f, 0.5f])), performanceIterations: 8);
+    private static MathBlockOperation CreateMonotoneCoupling() => MathBlockOperationFactory.Create("transport.monotone-coupling", MonotoneCouplingType, inputs => IsDistribution(inputs[0].AsVector()) && IsDistribution(inputs[1].AsVector()) ? MathBlockValue.Matrix(MathBlockTransport.MonotoneCoupling(inputs[0].AsVector(), inputs[1].AsVector())) : MathBlockOperationFactory.Invalid(MonotoneCouplingType, inputs, "An input is not a distribution."), [fair, fair], MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [0.5f, 0f, 0f, 0.5f])), performanceIterations: 8);
 
     private static MathBlockType MonotoneCouplingType(IReadOnlyList<MathBlockType> types)
     {

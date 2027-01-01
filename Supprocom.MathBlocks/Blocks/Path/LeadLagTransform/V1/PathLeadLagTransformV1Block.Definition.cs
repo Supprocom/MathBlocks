@@ -5,7 +5,7 @@ internal static partial class PathMathBlocks
     internal static readonly MathBlockFeature PathLeadLagTransformV1 = new(
         "path.lead-lag-transform@1", MathBlockCausalityInfo.Forward, MathBlockCudaFamily.SequencePath, 17,
         () => CreateLeadLag());
-    private static MathBlockOperation CreateLeadLag() => MathBlockOperationFactory.Create("path.lead-lag-transform", 1, types =>
+    private static MathBlockOperation CreateLeadLag() => MathBlockOperationFactory.Create("path.lead-lag-transform", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
         return MathBlockType.Matrix(types[0].Unit, columns: 2);

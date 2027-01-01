@@ -5,7 +5,7 @@ internal static partial class TransportMathBlocks
     internal static readonly MathBlockFeature TransportEnergyDistanceV1 = new(
         "transport.energy-distance@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Transport, 2,
         () => CreateEnergyDistance());
-    private static MathBlockOperation CreateEnergyDistance() => MathBlockOperationFactory.Create("transport.energy-distance", 2, types =>
+    private static MathBlockOperation CreateEnergyDistance() => MathBlockOperationFactory.Create("transport.energy-distance", types =>
     {
         SameSupportPair(types[0], types[1], requireEqualLength: false);
         return MathBlockType.Scalar(types[0].Unit.Pow(new MathRational(1, 2)));

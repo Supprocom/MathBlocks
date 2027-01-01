@@ -5,7 +5,7 @@ internal static partial class GraphMathBlocks
     internal static readonly MathBlockFeature GraphIsConnectedV1 = new(
         "graph.is-connected@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Graph, 7,
         () => CreateBoolean("graph.is-connected", MathBlockGraphMath.IsConnected, path, true));
-    private static MathBlockOperation CreateBoolean(string identifier, Func<MathBlockGraph, bool> function, MathBlockValue sample, bool expected) => MathBlockOperationFactory.Create(identifier, 1, types =>
+    private static MathBlockOperation CreateBoolean(string identifier, Func<MathBlockGraph, bool> function, MathBlockValue sample, bool expected) => MathBlockOperationFactory.Create(identifier, types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Graph);
         return MathBlockType.Boolean;

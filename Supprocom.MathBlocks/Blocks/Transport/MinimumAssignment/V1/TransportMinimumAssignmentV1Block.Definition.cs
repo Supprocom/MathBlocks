@@ -5,7 +5,7 @@ internal static partial class TransportMathBlocks
     internal static readonly MathBlockFeature TransportMinimumAssignmentV1 = new(
         "transport.minimum-assignment@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Transport, 3,
         () => CreateMinimumAssignment());
-    private static MathBlockOperation CreateMinimumAssignment() => MathBlockOperationFactory.CreateKernel("transport.minimum-assignment", 1, MinimumAssignmentType, [MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [3f, 1f, 1f, 3f]))], MathBlockValue.Vector([1f, 0f]), performanceIterations: 2);
+    private static MathBlockOperation CreateMinimumAssignment() => MathBlockOperationFactory.CreateKernel("transport.minimum-assignment", MinimumAssignmentType, [MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [3f, 1f, 1f, 3f]))], MathBlockValue.Vector([1f, 0f]), performanceIterations: 2);
 
     private static MathBlockType MinimumAssignmentType(IReadOnlyList<MathBlockType> types)
     {

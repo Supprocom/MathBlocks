@@ -11,5 +11,5 @@ internal static partial class StructuralMathBlocks
         return MathBlockType.Vector(scalar.Unit, 2);
     }
 
-    private static MathBlockOperation CreatePair() => MathBlockOperationFactory.CreateKernel("vector.pair", 2, PairType, [MathBlockValue.Scalar(1f), MathBlockValue.Scalar(2f)], MathBlockValue.Vector([1f, 2f]), performanceIterations: 64);
+    private static MathBlockOperation CreatePair() => MathBlockOperationFactory.CreateKernel("vector.pair", PairType, [MathBlockValue.Scalar(1f), MathBlockValue.Scalar(2f)], MathBlockValue.Vector([1f, 2f]), performanceIterations: 64);
 }

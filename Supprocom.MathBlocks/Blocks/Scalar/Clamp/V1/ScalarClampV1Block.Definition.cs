@@ -13,7 +13,7 @@ internal static partial class ScalarMathBlocks
 
     private static MathBlockOperation CreateClamp()
     {
-        var operation = MathBlockOperationFactory.Create("scalar.clamp", 3, types =>
+        var operation = MathBlockOperationFactory.Create("scalar.clamp", types =>
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Scalar);
             MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Scalar);

@@ -5,7 +5,7 @@ internal static partial class StructuralMathBlocks
     internal static readonly MathBlockFeature MatrixAppendRowV1 = new(
         "matrix.append-row@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Matrix, 1,
         () => CreateAppendRow());
-    private static MathBlockOperation CreateAppendRow() => MathBlockOperationFactory.Create("matrix.append-row", 2, types =>
+    private static MathBlockOperation CreateAppendRow() => MathBlockOperationFactory.Create("matrix.append-row", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Vector);

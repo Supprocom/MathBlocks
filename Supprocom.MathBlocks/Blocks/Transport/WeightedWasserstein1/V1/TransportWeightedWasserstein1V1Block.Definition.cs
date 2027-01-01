@@ -5,7 +5,7 @@ internal static partial class TransportMathBlocks
     internal static readonly MathBlockFeature TransportWeightedWasserstein1V1 = new(
         "transport.weighted-wasserstein-1@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Transport, 8,
         () => CreateWeightedWasserstein());
-    private static MathBlockOperation CreateWeightedWasserstein() => MathBlockOperationFactory.Create("transport.weighted-wasserstein-1", 4, types =>
+    private static MathBlockOperation CreateWeightedWasserstein() => MathBlockOperationFactory.Create("transport.weighted-wasserstein-1", types =>
     {
         SameSupportPair(types[0], types[2]);
         RequireWeights(types[1], types[0]);

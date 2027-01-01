@@ -5,7 +5,7 @@ internal static partial class StatisticalMathBlocks
     internal static readonly MathBlockFeature StatisticsAutocorrelationV1 = new(
         "statistics.autocorrelation@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Statistics, 0,
         () => CreateAutocorrelation());
-    private static MathBlockOperation CreateAutocorrelation() => MathBlockOperationFactory.Create("statistics.autocorrelation", 2, types =>
+    private static MathBlockOperation CreateAutocorrelation() => MathBlockOperationFactory.Create("statistics.autocorrelation", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Scalar);

@@ -5,7 +5,7 @@ internal static partial class AdvancedMathBlocks
     internal static readonly MathBlockFeature CapacityIsSubmodularV1 = new(
         "capacity.is-submodular@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Advanced, 1,
         () => CreateSetFunctionBoolean("capacity.is-submodular", MathBlockAdvanced.IsSubmodular, true));
-    private static MathBlockOperation CreateSetFunctionBoolean(string identifier, Func<IReadOnlyList<float>, bool> function, bool expected) => MathBlockOperationFactory.Create(identifier, 1, types =>
+    private static MathBlockOperation CreateSetFunctionBoolean(string identifier, Func<IReadOnlyList<float>, bool> function, bool expected) => MathBlockOperationFactory.Create(identifier, types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
         return MathBlockType.Boolean;

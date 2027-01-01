@@ -5,7 +5,7 @@ internal static partial class AdvancedMathBlocks
     internal static readonly MathBlockFeature MatrixIsTotallyNonnegativeV1 = new(
         "matrix.is-totally-nonnegative@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Matrix, 32,
         () => CreateMatrixBoolean("matrix.is-totally-nonnegative", MathBlockAdvanced.IsTotallyNonnegative, MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [1f, 1f, 1f, 2f])), true));
-    private static MathBlockOperation CreateMatrixBoolean(string identifier, Func<MathBlockMatrix, bool> function, MathBlockValue sample, bool expected) => MathBlockOperationFactory.Create(identifier, 1, types =>
+    private static MathBlockOperation CreateMatrixBoolean(string identifier, Func<MathBlockMatrix, bool> function, MathBlockValue sample, bool expected) => MathBlockOperationFactory.Create(identifier, types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
         return MathBlockType.Boolean;

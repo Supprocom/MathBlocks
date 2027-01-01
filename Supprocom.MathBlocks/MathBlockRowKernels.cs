@@ -22,6 +22,8 @@ internal static class MathBlockRowKernels
         return identity switch
         {
             "scalar.cube-root@1" or "special.regularized-incomplete-beta@1" => MathBlockRowWork.Iterating,
+            // UGG override: UGG3103
+            // Why: every other operation calls its function once for each row; it changes the chunks and no result bit.
             _ => MathBlockRowWork.EachRow
         };
     }

@@ -5,7 +5,7 @@ internal static partial class StructuralMathBlocks
     internal static class BooleanVectorTrueCountV1BlockCpu
     {
         internal static MathBlockOperation Create() => CreateBooleanCount();
-        private static MathBlockOperation CreateBooleanCount() => MathBlockOperationFactory.Create("boolean-vector.true-count", 1, types =>
+        private static MathBlockOperation CreateBooleanCount() => MathBlockOperationFactory.Create("boolean-vector.true-count", types =>
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.BooleanVector);
             return MathBlockType.Scalar();

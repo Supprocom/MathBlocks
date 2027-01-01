@@ -5,7 +5,7 @@ internal static partial class GraphMathBlocks
     internal static readonly MathBlockFeature GraphHodgeResidualNormV1 = new(
         "graph.hodge-residual-norm@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Graph, 6,
         () => CreateHodgeResidual());
-    private static MathBlockOperation CreateHodgeResidual() => MathBlockOperationFactory.Create("graph.hodge-residual-norm", 2, types =>
+    private static MathBlockOperation CreateHodgeResidual() => MathBlockOperationFactory.Create("graph.hodge-residual-norm", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Graph);
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Vector);

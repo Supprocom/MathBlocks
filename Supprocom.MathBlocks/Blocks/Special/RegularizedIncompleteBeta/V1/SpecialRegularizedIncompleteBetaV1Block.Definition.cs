@@ -7,7 +7,7 @@ internal static partial class ProbabilityMathBlocks
         () => CreateIncompleteBeta());
     private static MathBlockOperation CreateIncompleteBeta()
     {
-        var operation = MathBlockOperationFactory.Create("special.regularized-incomplete-beta", 3, types =>
+        var operation = MathBlockOperationFactory.Create("special.regularized-incomplete-beta", types =>
         {
             foreach (var type in types)
             {

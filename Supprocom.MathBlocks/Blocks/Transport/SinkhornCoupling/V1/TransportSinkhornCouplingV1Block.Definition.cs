@@ -8,7 +8,7 @@ internal static partial class TransportMathBlocks
     private static MathBlockOperation CreateSinkhorn()
     {
         var cost = MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [0f, 1f, 1f, 0f]));
-        return MathBlockOperationFactory.Create("transport.sinkhorn-coupling", 5, SinkhornType, (inputs, _, domain) =>
+        return MathBlockOperationFactory.Create("transport.sinkhorn-coupling", SinkhornType, (inputs, _, domain) =>
         {
             var regularization = inputs[3].AsScalar();
             var iterations = inputs[4].AsScalar();

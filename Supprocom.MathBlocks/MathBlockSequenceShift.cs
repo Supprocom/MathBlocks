@@ -16,7 +16,6 @@ internal static class MathBlockSequenceShift
         var sample = CreateSample(validity);
         var operation = MathBlockOperationFactory.CreateKernel(
             identifier,
-            sample.Length,
             resolver,
             sample,
             CreateExpected(lead, validity),

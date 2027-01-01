@@ -5,7 +5,7 @@ internal static partial class AdvancedMathBlocks
     internal static readonly MathBlockFeature MatrixExponentialV1 = new(
         "matrix.exponential@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Matrix, 27,
         () => CreateMatrixExponential());
-    private static MathBlockOperation CreateMatrixExponential() => MathBlockOperationFactory.Create("matrix.exponential", 1, types =>
+    private static MathBlockOperation CreateMatrixExponential() => MathBlockOperationFactory.Create("matrix.exponential", types =>
     {
         MathBlockGuard.RequireSquareMatrix(types[0]);
         MathBlockTypeRules.RequireDimensionless(types[0]);

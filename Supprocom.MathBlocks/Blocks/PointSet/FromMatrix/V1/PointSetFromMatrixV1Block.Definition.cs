@@ -5,7 +5,7 @@ internal static partial class StructuralMathBlocks
     internal static readonly MathBlockFeature PointSetFromMatrixV1 = new(
         "point-set.from-matrix@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Geometry, 19,
         () => CreatePointSetFromMatrix());
-    private static MathBlockOperation CreatePointSetFromMatrix() => MathBlockOperationFactory.Create("point-set.from-matrix", 1, types =>
+    private static MathBlockOperation CreatePointSetFromMatrix() => MathBlockOperationFactory.Create("point-set.from-matrix", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
         if (types[0].Columns is not 0 and not MathBlockSampleSizes.PlaneCoordinates)

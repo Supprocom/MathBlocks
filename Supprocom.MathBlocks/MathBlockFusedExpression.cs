@@ -31,6 +31,8 @@ public sealed class MathBlockFusedExpression
 {
     private const int RowOperandCount = 3;
 
+    // UGG override: UGG7001
+    // Why: the number that the parallel loop of .NET takes for no limit.
     // The value of ParallelOptions.MaxDegreeOfParallelism that sets no limit.
     private const int UnlimitedConcurrency = -1;
 

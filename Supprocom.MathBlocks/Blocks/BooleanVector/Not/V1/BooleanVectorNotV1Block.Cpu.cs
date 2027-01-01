@@ -10,7 +10,6 @@ internal static partial class VectorMathBlocks
 
         private static MathBlockOperation CreateBooleanVectorNot() => MathBlockOperationFactory.CreateKernel(
             "boolean-vector.not",
-            1,
             BooleanVectorNotType,
             [MathBlockValue.BooleanVector([true, false])],
             MathBlockValue.BooleanVector([false, true]),

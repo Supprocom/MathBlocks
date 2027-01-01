@@ -155,7 +155,7 @@ internal static partial class ScalarMathBlocks
         bool left,
         bool right,
         bool expected) => MathBlockOperationFactory.Create(
-        identifier, 2,
+        identifier,
         types => MathBlockTypeRules.SameBinary(types, MathBlockValueKind.Boolean),
         inputs => MathBlockValue.Boolean(function(inputs[0].AsBoolean(), inputs[1].AsBoolean())),
         [MathBlockValue.Boolean(left), MathBlockValue.Boolean(right)],

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
@@ -176,7 +175,7 @@ public sealed unsafe class MathBlockPrimitiveBitsTests
         {
             _ = Interlocked.CompareExchange(
                 ref difference,
-                string.Create(CultureInfo.InvariantCulture, $"{name}({first:x8}, {second:x8}): library {actual:x8}, reference {expected:x8}, base library {independent:x8}"),
+                $"{name}({first:x8}, {second:x8}): library {actual:x8}, reference {expected:x8}, base library {independent:x8}",
                 null);
         }
     }

@@ -119,12 +119,16 @@ internal static unsafe class MathBlockOrderStatistic
                     while ((word & 255) == 0 && before + counts[word >> 8] <= place)
                     {
                         before += counts[word >> 8];
+                        // UGG override: UGG7001
+                        // Why: a coarse block is 256 words.
                         word += 256;
                     }
                     var blocks = counts + MathBlockRankSet.CoarseLength(capacity);
                     while ((word & 7) == 0 && before + blocks[word >> 3] <= place)
                     {
                         before += blocks[word >> 3];
+                        // UGG override: UGG7001
+                        // Why: a block is 8 words.
                         word += 8;
                     }
                 }
@@ -148,6 +152,8 @@ internal static unsafe class MathBlockOrderStatistic
 
     internal static void Start(int kind, ulong* words, int* counts, int capacity, int width, float probability, int* cursor)
     {
+        // UGG override: UGG7001
+        // Why: half of the numbers are ranks and half are places.
         for (var side = 0; side < Cursors / 2; side++)
         {
             var rank = -1;
@@ -179,6 +185,8 @@ internal static unsafe class MathBlockOrderStatistic
         {
             var lower = (width - 1) / 2;
             var from = (width - 1 - lower) / 2;
+            // UGG override: UGG7001
+            // Why: side 1 is the first member of the run and side 2 the last.
             return side == 1 ? from : from + lower;
         }
         var at = kind == Quantile ? probability : (kind == InterquartileRange ? (side == 0 ? 0.25f : 0.75f) : 0.5f);
@@ -304,6 +312,8 @@ internal static unsafe class MathBlockOrderStatistic
             ? MathBlockRankSet.Kth(words, counts, capacity, place)
             : MathBlockRankSet.Advance(words, capacity, member, step - 1);
 
+    // The two walks change the same ten numbers, so they stay in one function.
+#pragma warning disable MA0051
     // The median of |v - median|. The lower + 1 members nearest to the median are neighbours in the sorted order, the places
     // from .. from + lower, held by cursors 1 and 2. The run starts at the last row's place and moves down while the member
     // under it is nearer than its last one, then up while the member over it is not farther than its first one. A NaN member
@@ -364,6 +374,8 @@ internal static unsafe class MathBlockOrderStatistic
                 }
             }
             growing = false;
+            // UGG override: UGG7001
+            // Why: the step halves after the first one that is too long.
             step >>= 1;
         }
         step = 1;
@@ -395,6 +407,8 @@ internal static unsafe class MathBlockOrderStatistic
                 }
             }
             growing = false;
+            // UGG override: UGG7001
+            // Why: the step halves after the first one that is too long.
             step >>= 1;
         }
         cursor[1] = first;
@@ -411,4 +425,5 @@ internal static unsafe class MathBlockOrderStatistic
         }
         return lowerValue * (1.0f - weight) + upperValue * weight;
     }
+#pragma warning restore MA0051
 }

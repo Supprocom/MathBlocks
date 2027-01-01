@@ -5,7 +5,7 @@ internal static partial class StructuralMathBlocks
     internal static readonly MathBlockFeature MatrixReshapeV1 = new(
         "matrix.reshape@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Matrix, 17,
         () => CreateReshape());
-    private static MathBlockOperation CreateReshape() => MathBlockOperationFactory.Create("matrix.reshape", 3, types =>
+    private static MathBlockOperation CreateReshape() => MathBlockOperationFactory.Create("matrix.reshape", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
         MathBlockGuard.RequireDimensionlessScalar(types[1]);

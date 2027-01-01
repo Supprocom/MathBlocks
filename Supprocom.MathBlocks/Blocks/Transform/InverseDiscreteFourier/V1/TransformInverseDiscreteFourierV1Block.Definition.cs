@@ -5,7 +5,7 @@ internal static partial class PathMathBlocks
     internal static readonly MathBlockFeature TransformInverseDiscreteFourierV1 = new(
         "transform.inverse-discrete-fourier@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Complex, 20,
         () => CreateInverseDft());
-    private static MathBlockOperation CreateInverseDft() => MathBlockOperationFactory.Create("transform.inverse-discrete-fourier", 1, types =>
+    private static MathBlockOperation CreateInverseDft() => MathBlockOperationFactory.Create("transform.inverse-discrete-fourier", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.ComplexVector);
         return types[0];

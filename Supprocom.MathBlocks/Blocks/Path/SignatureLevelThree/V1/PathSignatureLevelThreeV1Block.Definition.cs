@@ -12,5 +12,5 @@ internal static partial class AdvancedMathBlocks
         return MathBlockType.Vector(types[0].Unit.Pow(new MathRational(3)), length);
     }
 
-    private static MathBlockOperation CreateSignatureLevelThree() => MathBlockOperationFactory.CreateKernel("path.signature-level-three", 1, SignatureLevelThreeType, [MathBlockValue.Matrix(new MathBlockMatrix(2, 1, [0f, 2f]))], MathBlockValue.Vector([4f / 3f]), performanceIterations: 4);
+    private static MathBlockOperation CreateSignatureLevelThree() => MathBlockOperationFactory.CreateKernel("path.signature-level-three", SignatureLevelThreeType, [MathBlockValue.Matrix(new MathBlockMatrix(2, 1, [0f, 2f]))], MathBlockValue.Vector([4f / 3f]), performanceIterations: 4);
 }

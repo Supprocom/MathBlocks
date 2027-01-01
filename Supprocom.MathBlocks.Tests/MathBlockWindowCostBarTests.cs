@@ -227,7 +227,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
     /// <summary>Verifies every listed name is an operation of the catalog.</summary>
     [Fact]
     public void EveryListedNameIsAnOperationOfTheCatalog() => Assert.Empty(
-        SlowOnCoreCLR.Keys.Concat(SlowOnTheDevice.Keys).Except(MathBlockCatalog.Standard.Operations.Select(operation => operation.Identifier)));
+        SlowOnCoreCLR.Keys.Concat(SlowOnTheDevice.Keys).Except(MathBlockCatalog.Standard.Operations.Select(operation => operation.Identifier), StringComparer.Ordinal));
 
     /// <summary>Measures the processor time per row of every window operation against the window mean.</summary>
     [Fact]
@@ -300,7 +300,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
                 if (classes != Classes && listed.ContainsKey(operation.Identifier))
                     continue;
                 // The wide window runs the code that the narrower ones compiled, and 80 calls of it would take long.
-                if (route == CoreCLR && classes == Classes)
+                if (string.Equals(route, CoreCLR, StringComparison.Ordinal) && classes == Classes)
                     Compile(mean, operation, width);
                 foreach (var length in lengths)
                 {

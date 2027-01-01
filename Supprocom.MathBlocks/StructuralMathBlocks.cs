@@ -62,7 +62,7 @@ internal static partial class StructuralMathBlocks
     }
 
     private static MathBlockOperation CreateAppend(string identifier, bool prepend) => MathBlockOperationFactory.CreateKernel(
-        identifier, 2,
+        identifier,
         AppendType,
         [MathBlockValue.Vector([1f, 2f]), MathBlockValue.Scalar(3f)],
         MathBlockValue.Vector(prepend ? [3f, 1f, 2f] : [1f, 2f, 3f]), performanceIterations: 32);
@@ -76,7 +76,7 @@ internal static partial class StructuralMathBlocks
             return MathBlockType.Vector(types[0].Unit, row ? types[0].Columns : types[0].Rows);
         };
         return MathBlockOperationFactory.CreateKernel(
-            identifier, 2,
+            identifier,
             resolver,
             [matrix, MathBlockValue.Scalar(1f)], MathBlockValue.Vector(row ? [3f, 4f] : [2f, 4f]),
             performanceIterations: 32);
@@ -93,7 +93,7 @@ internal static partial class StructuralMathBlocks
             return MathBlockType.Vector(types[0].Unit, rows ? types[0].Rows : types[0].Columns);
         };
         return MathBlockOperationFactory.CreateKernel(
-            identifier, 1, resolver,
+            identifier, resolver,
             [matrix], MathBlockValue.Vector(expected), performanceIterations: 16);
     }
 
@@ -101,7 +101,7 @@ internal static partial class StructuralMathBlocks
         string identifier,
         Func<IReadOnlyList<bool>, bool> function,
         bool expected) => MathBlockOperationFactory.Create(
-        identifier, 1,
+        identifier,
         types =>
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.BooleanVector);

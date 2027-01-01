@@ -5,7 +5,7 @@ internal static partial class ScalarMathBlocks
     internal static class ScalarSelectV1BlockCpu
     {
         internal static MathBlockOperation Create() => CreateSelect();
-        private static MathBlockOperation CreateSelect() => MathBlockOperationFactory.Create("scalar.select", 3, types =>
+        private static MathBlockOperation CreateSelect() => MathBlockOperationFactory.Create("scalar.select", types =>
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Boolean);
             return MathBlockTypeRules.SameBinary([types[1], types[2]], MathBlockValueKind.Scalar);

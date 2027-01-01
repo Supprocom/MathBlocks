@@ -57,6 +57,8 @@ internal static class MathBlockWindowSource
     internal const int ArgMinimum = 50;
     internal const int Rank = 51;
     internal const int Standardize = 52;
+    // UGG override: UGG7001
+    // Why: a number of the list, which the generated device table uses too.
     internal const int AccurateSum = 53;
     internal const int AccurateMean = 54;
     internal const int AccuratePopulationVariance = 55;
@@ -64,6 +66,8 @@ internal static class MathBlockWindowSource
     internal const int AccuratePopulationStandardDeviation = 57;
     internal const int AccurateSampleStandardDeviation = 58;
 
+    // UGG override: UGG7001
+    // Why: a number of the list, which the generated device table uses too.
     // The number of the first window-masked form in the opcodes, after the sources above.
     internal const int FirstMasked = 59;
 

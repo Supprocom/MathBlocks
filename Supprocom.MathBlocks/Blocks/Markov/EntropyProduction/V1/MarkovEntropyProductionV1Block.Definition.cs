@@ -5,7 +5,7 @@ internal static partial class AdvancedMathBlocks
     internal static readonly MathBlockFeature MarkovEntropyProductionV1 = new(
         "markov.entropy-production@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Advanced, 8,
         () => CreateEntropyProduction());
-    private static MathBlockOperation CreateEntropyProduction() => MathBlockOperationFactory.Create("markov.entropy-production", 2, types =>
+    private static MathBlockOperation CreateEntropyProduction() => MathBlockOperationFactory.Create("markov.entropy-production", types =>
     {
         MathBlockGuard.RequireSquareMatrix(types[0]);
         MathBlockTypeRules.RequireDimensionless(types[0]);

@@ -5,7 +5,7 @@ internal static partial class TransportMathBlocks
     internal static readonly MathBlockFeature TransportCouplingCostV1 = new(
         "transport.coupling-cost@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Transport, 1,
         () => CreateCouplingCost());
-    private static MathBlockOperation CreateCouplingCost() => MathBlockOperationFactory.Create("transport.coupling-cost", 2, types =>
+    private static MathBlockOperation CreateCouplingCost() => MathBlockOperationFactory.Create("transport.coupling-cost", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Matrix);

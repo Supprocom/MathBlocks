@@ -5,7 +5,7 @@ internal static partial class PathMathBlocks
     internal static readonly MathBlockFeature PathDynamicTimeWarpingV1 = new(
         "path.dynamic-time-warping@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.SequencePath, 14,
         () => CreateDynamicTimeWarping());
-    private static MathBlockOperation CreateDynamicTimeWarping() => MathBlockOperationFactory.Create("path.dynamic-time-warping", 2, types =>
+    private static MathBlockOperation CreateDynamicTimeWarping() => MathBlockOperationFactory.Create("path.dynamic-time-warping", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Vector);

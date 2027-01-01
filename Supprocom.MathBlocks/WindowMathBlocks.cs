@@ -332,7 +332,6 @@ internal static class WindowMathBlocks
         var operation = MathBlockOperationFactory.CreateVersioned(
             $"{FormFamily}.{form.Source.Identifier}",
             version,
-            form.FormArity,
             form.FormTypeResolver,
             (inputs, _, _) => form.EvaluateForm(inputs),
             sample,
@@ -360,7 +359,6 @@ internal static class WindowMathBlocks
         var operation = MathBlockOperationFactory.CreateVersioned(
             $"{ValidityFamily}.{form.Source.Identifier}",
             version,
-            form.ValidityArity,
             form.ValidityTypeResolver,
             (inputs, _, _) => form.EvaluateValidity(inputs),
             sample,

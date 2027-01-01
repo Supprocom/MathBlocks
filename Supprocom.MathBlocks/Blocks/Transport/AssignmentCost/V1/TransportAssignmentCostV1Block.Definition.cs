@@ -5,7 +5,7 @@ internal static partial class TransportMathBlocks
     internal static readonly MathBlockFeature TransportAssignmentCostV1 = new(
         "transport.assignment-cost@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Transport, 0,
         () => CreateAssignmentCost());
-    private static MathBlockOperation CreateAssignmentCost() => MathBlockOperationFactory.Create("transport.assignment-cost", 2, types =>
+    private static MathBlockOperation CreateAssignmentCost() => MathBlockOperationFactory.Create("transport.assignment-cost", types =>
     {
         MathBlockGuard.RequireSquareMatrix(types[0]);
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Vector);

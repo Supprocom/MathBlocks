@@ -44,7 +44,7 @@ internal static partial class StatisticalMathBlocks
         MathBlockValue sample,
         float expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
-        identifier, 1, resolver,
+        identifier, resolver,
         (inputs, type, _) => MathBlockValue.Scalar(function(inputs[0].AsVector()), type.Unit),
         [sample], MathBlockValue.Scalar(expected), 3e-5f, 32);
 
@@ -62,7 +62,7 @@ internal static partial class StatisticalMathBlocks
         MathBlockValue right,
         float expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
-        identifier, 2, resolver,
+        identifier, resolver,
         (inputs, type, _) =>
         {
             if (inputs[0].AsVector().Count != inputs[1].AsVector().Count)
@@ -76,7 +76,7 @@ internal static partial class StatisticalMathBlocks
         Func<IReadOnlyList<float>, IReadOnlyList<float>, float> function,
         float expected,
         MathBlockTypeResolver outputResolver) => MathBlockOperationFactory.Create(
-        identifier, 2, WeightedType(outputResolver),
+        identifier, WeightedType(outputResolver),
         (inputs, type, _) =>
         {
             if (inputs[0].AsVector().Count != inputs[1].AsVector().Count)

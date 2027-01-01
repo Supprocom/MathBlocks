@@ -5,7 +5,7 @@ internal static partial class StructuralMathBlocks
     internal static readonly MathBlockFeature MatrixKroneckerProductV1 = new(
         "matrix.kronecker-product@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Matrix, 13,
         () => CreateKronecker());
-    private static MathBlockOperation CreateKronecker() => MathBlockOperationFactory.Create("matrix.kronecker-product", 2, types =>
+    private static MathBlockOperation CreateKronecker() => MathBlockOperationFactory.Create("matrix.kronecker-product", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Matrix);

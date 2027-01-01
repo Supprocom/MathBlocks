@@ -5,7 +5,7 @@ internal static partial class VectorMathBlocks
     internal static readonly MathBlockFeature SequenceRollingQuantileV1 = new(
         "sequence.rolling-quantile@1", MathBlockCausalityInfo.Trailing(1), MathBlockCudaFamily.SequencePath, 7,
         () => CreateRollingQuantile());
-    private static MathBlockOperation CreateRollingQuantile() => WithConstantWindowLength(MathBlockOperationFactory.Create("sequence.rolling-quantile", 3, VectorTwoScalarVectorType, inputs =>
+    private static MathBlockOperation CreateRollingQuantile() => WithConstantWindowLength(MathBlockOperationFactory.Create("sequence.rolling-quantile", VectorTwoScalarVectorType, inputs =>
     {
         var width = RequirePositiveInteger(inputs[1].AsScalar());
         var probability = inputs[2].AsScalar();

@@ -5,7 +5,7 @@ internal static partial class MatrixMathBlocks
     internal static readonly MathBlockFeature PolynomialCubicRootsV1 = new(
         "polynomial.cubic-roots@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Probability, 18,
         () => CreateCubicRoots());
-    private static MathBlockOperation CreateCubicRoots() => MathBlockOperationFactory.Create("polynomial.cubic-roots", 1, types =>
+    private static MathBlockOperation CreateCubicRoots() => MathBlockOperationFactory.Create("polynomial.cubic-roots", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
         MathBlockTypeRules.RequireDimensionless(types[0]);

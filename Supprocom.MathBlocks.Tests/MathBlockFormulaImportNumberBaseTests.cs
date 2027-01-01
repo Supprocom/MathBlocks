@@ -547,7 +547,7 @@ public sealed class MathBlockFormulaImportNumberBaseTests
         var bitIndex = (8 - (digits.Length & 7)) & 7;
         var byteIndex = 0;
         var current = 0;
-        foreach (var character in digits)
+        foreach (ref readonly var character in digits)
         {
             current = (current << 1) | (character - '0');
             bitIndex++;
@@ -581,7 +581,7 @@ public sealed class MathBlockFormulaImportNumberBaseTests
     {
         var value = 0UL;
         var factor = (ulong)radix;
-        foreach (var character in digits)
+        foreach (ref readonly var character in digits)
             value = (value * factor) + (ulong)DigitValue(character);
         return value;
     }

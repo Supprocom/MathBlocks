@@ -14,5 +14,5 @@ internal static partial class StatisticalMathBlocks
         return MathBlockType.Vector();
     }
 
-    private static MathBlockOperation CreateHistogram() => MathBlockOperationFactory.CreateKernel("statistics.histogram", 2, HistogramType, [ascending, MathBlockValue.Vector([1.5f, 3.5f])], MathBlockValue.Vector([1f, 2f, 1f]), performanceIterations: 16);
+    private static MathBlockOperation CreateHistogram() => MathBlockOperationFactory.CreateKernel("statistics.histogram", HistogramType, [ascending, MathBlockValue.Vector([1.5f, 3.5f])], MathBlockValue.Vector([1f, 2f, 1f]), performanceIterations: 16);
 }

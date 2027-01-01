@@ -72,7 +72,6 @@ internal static partial class VectorMathBlocks
         MathBlockValue[] sample,
         MathBlockValue expected) => MathBlockOperationFactory.Create(
         validity ? identifier + "-valid" : identifier,
-        sample.Length,
         types => OffsetType(types, kind, validity),
         inputs => EvaluateOffsets(inputs, kind, validity),
         sample,

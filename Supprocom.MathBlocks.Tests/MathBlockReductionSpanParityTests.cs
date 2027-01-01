@@ -130,7 +130,7 @@ public sealed class MathBlockReductionSpanParityTests
             foreach (var (kind, container) in Containers(values, finite))
             {
                 // An empty list has no maximum or minimum: each container throws what its own indexer throws.
-                var expected = values.Length == 0 && name is "Maximum" or "Minimum" ? Outcome(items => items[0], container) : ofArray;
+                var expected = values.Length == 0 && (string.Equals(name, "Maximum", StringComparison.Ordinal) || string.Equals(name, "Minimum", StringComparison.Ordinal)) ? Outcome(items => items[0], container) : ofArray;
                 Assert.True(string.Equals(expected, Outcome(function, container), StringComparison.Ordinal), $"{name} on {kind} {context}");
             }
         }

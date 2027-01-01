@@ -11,7 +11,7 @@ internal static partial class ProbabilityMathBlocks
     private const int LargestSingleFactorial = 34;
     private static MathBlockOperation CreateIntegerUnary(string identifier, Func<int, float> function, int sample, float expected)
     {
-        var operation = MathBlockOperationFactory.Create(identifier, 1, MathBlockTypeRules.DimensionlessScalar, inputs => TryInteger(inputs[0].AsScalar(), out var value) && value >= 0 && value <= LargestSingleFactorial ? MathBlockValue.Scalar(function(value)) : MathBlockValue.Invalid(MathBlockType.Scalar(), "The input is not a supported integer."), [MathBlockValue.Scalar(sample)], MathBlockValue.Scalar(expected), performanceIterations: 128);
+        var operation = MathBlockOperationFactory.Create(identifier, MathBlockTypeRules.DimensionlessScalar, inputs => TryInteger(inputs[0].AsScalar(), out var value) && value >= 0 && value <= LargestSingleFactorial ? MathBlockValue.Scalar(function(value)) : MathBlockValue.Invalid(MathBlockType.Scalar(), "The input is not a supported integer."), [MathBlockValue.Scalar(sample)], MathBlockValue.Scalar(expected), performanceIterations: 128);
         operation.UnaryKernel = value => TryInteger(value, out var integer) && integer >= 0 && integer <= LargestSingleFactorial ? function(integer) : float.NaN;
         return operation;
     }

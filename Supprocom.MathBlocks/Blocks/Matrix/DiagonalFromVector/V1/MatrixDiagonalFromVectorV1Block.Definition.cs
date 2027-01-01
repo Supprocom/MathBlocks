@@ -5,7 +5,7 @@ internal static partial class StructuralMathBlocks
     internal static readonly MathBlockFeature MatrixDiagonalFromVectorV1 = new(
         "matrix.diagonal-from-vector@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Matrix, 5,
         () => CreateDiagonalMatrix());
-    private static MathBlockOperation CreateDiagonalMatrix() => MathBlockOperationFactory.Create("matrix.diagonal-from-vector", 1, types =>
+    private static MathBlockOperation CreateDiagonalMatrix() => MathBlockOperationFactory.Create("matrix.diagonal-from-vector", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
         return MathBlockType.Matrix(types[0].Unit, types[0].Rows, types[0].Rows);

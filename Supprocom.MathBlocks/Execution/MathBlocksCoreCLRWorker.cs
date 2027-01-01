@@ -211,7 +211,7 @@ public sealed class MathBlocksCoreCLRWorker
         var rowProgram = new MathBlockRowProgram();
         // What the steps read and write, by node: the results of earlier steps and the sources.
         var rowValues = new Dictionary<int, MathBlockRowValue>();
-        foreach (var state in CollectionsMarshal.AsSpan(group))
+        foreach (ref readonly var state in CollectionsMarshal.AsSpan(group))
         {
             var nodeIndex = state.Index;
             var node = program.Nodes[nodeIndex];

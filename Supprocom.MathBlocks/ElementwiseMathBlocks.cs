@@ -161,7 +161,6 @@ internal static class ElementwiseMathBlocks
         sample[^1] = MathBlockValue.Scalar(SampleFill, outputUnit);
         var operation = MathBlockOperationFactory.Create(
             $"{FormFamily}.{form.Source.Identifier}",
-            form.FormArity,
             form.FormTypeResolver,
             (inputs, _, context) => form.EvaluateForm(inputs, context),
             sample,
@@ -183,7 +182,6 @@ internal static class ElementwiseMathBlocks
             expected[index] = !float.IsNaN(definition.Expected[index]);
         var operation = MathBlockOperationFactory.Create(
             $"{ValidityFamily}.{form.Source.Identifier}",
-            form.ValidityArity,
             form.ValidityTypeResolver,
             (inputs, _, context) => form.EvaluateValidity(inputs, context),
             definition.Sample,

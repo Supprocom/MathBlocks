@@ -5,7 +5,7 @@ internal static partial class AdvancedMathBlocks
     internal static readonly MathBlockFeature MatrixSpectralNormV1 = new(
         "matrix.spectral-norm@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Matrix, 42,
         () => CreateSpectralNorm());
-    private static MathBlockOperation CreateSpectralNorm() => MathBlockOperationFactory.Create("matrix.spectral-norm", 2, PerronValueType, Evaluate, [MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [3f, 0f, 0f, 2f])), MathBlockValue.Scalar(32f)], MathBlockValue.Scalar(3f), 1e-4f, 2);
+    private static MathBlockOperation CreateSpectralNorm() => MathBlockOperationFactory.Create("matrix.spectral-norm", PerronValueType, Evaluate, [MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [3f, 0f, 0f, 2f])), MathBlockValue.Scalar(32f)], MathBlockValue.Scalar(3f), 1e-4f, 2);
 
     private static MathBlockValue Evaluate(IReadOnlyList<MathBlockValue> inputs, MathBlockType type, MathBlockDomainContext domain)
     {

@@ -78,7 +78,6 @@ internal static class WindowAccurateMathBlocks
         }
         var operation = MathBlockOperationFactory.Create(
             $"{FormFamily}.{definition.Name}",
-            form.FormArity,
             form.FormTypeResolver,
             form.EvaluateForm,
             [Level, MathBlockValue.Scalar(WindowMathBlocks.SampleWidth), MathBlockValue.Scalar(WindowMathBlocks.SampleFill, unit)],
@@ -97,7 +96,6 @@ internal static class WindowAccurateMathBlocks
             expected[index] = !float.IsNaN(definition.Expected[index]);
         var operation = MathBlockOperationFactory.Create(
             $"{ValidityFamily}.{definition.Name}",
-            form.ValidityArity,
             form.ValidityTypeResolver,
             form.EvaluateValidity,
             [Level, MathBlockValue.Scalar(WindowMathBlocks.SampleWidth)],

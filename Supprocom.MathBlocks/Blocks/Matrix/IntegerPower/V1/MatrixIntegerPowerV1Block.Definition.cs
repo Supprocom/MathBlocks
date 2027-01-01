@@ -5,7 +5,7 @@ internal static partial class AdvancedMathBlocks
     internal static readonly MathBlockFeature MatrixIntegerPowerV1 = new(
         "matrix.integer-power@1", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Matrix, 28,
         () => CreateMatrixPower());
-    private static MathBlockOperation CreateMatrixPower() => MathBlockOperationFactory.Create("matrix.integer-power", 2, types =>
+    private static MathBlockOperation CreateMatrixPower() => MathBlockOperationFactory.Create("matrix.integer-power", types =>
     {
         MathBlockGuard.RequireSquareMatrix(types[0]);
         MathBlockTypeRules.RequireDimensionless(types[0]);

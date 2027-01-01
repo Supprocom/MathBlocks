@@ -300,43 +300,45 @@ public sealed class MathBlockRowProgramTests
         var worker = new MathBlocksCoreCLRWorker();
         var slow = new List<string>();
         foreach (var (kind, formulaSteps) in new[] { ("block", ElementwiseSteps), ("row by row", EachRowSteps) })
-        foreach (var rows in new[] { 10, 100, 1000 })
         {
-            var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
+            foreach (var rows in new[] { 10, 100, 1000 })
             {
-                ["x"] = MathBlockValue.Vector(Enumerable.Range(0, rows).Select(row => 1f + row)),
-                ["y"] = MathBlockValue.Vector(Enumerable.Range(0, rows).Select(row => 2f + (row % 777))),
-            };
-            var number = MathBlockValue.Scalar(1.5f);
-            var fill = MathBlockValue.Scalar(0f);
-            var steps = formulaSteps.Select(step => (
-                Operation: MathBlockCatalog.Standard.Get($"elementwise.scalar.{step.Name}"),
-                Other: step.Other is null ? (MathBlockValue?)null : step.Other == "number" ? number : inputs[step.Other])).ToArray();
-            var program = ElementwiseFormula(rows, formulaSteps);
-            var calls = ShortColumnRowsMeasured / rows;
-
-            var formula = double.MaxValue;
-            var single = double.MaxValue;
-            for (var run = 0; run < Measurements; run++)
-            {
-                var watch = Stopwatch.StartNew();
-                for (var call = 0; call < calls; call++)
-                    worker.Execute(program, inputs);
-                formula = Math.Min(formula, watch.Elapsed.TotalMilliseconds);
-
-                watch = Stopwatch.StartNew();
-                for (var call = 0; call < calls; call++)
+                var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
                 {
-                    var value = inputs["x"];
-                    foreach (var (operation, other) in steps)
-                        value = other is { } argument ? operation.Evaluate(value, argument, fill) : operation.Evaluate(value, fill);
+                    ["x"] = MathBlockValue.Vector(Enumerable.Range(0, rows).Select(row => 1f + row)),
+                    ["y"] = MathBlockValue.Vector(Enumerable.Range(0, rows).Select(row => 2f + (row % 777))),
+                };
+                var number = MathBlockValue.Scalar(1.5f);
+                var fill = MathBlockValue.Scalar(0f);
+                var steps = formulaSteps.Select(step => (
+                    Operation: MathBlockCatalog.Standard.Get($"elementwise.scalar.{step.Name}"),
+                    Other: step.Other is null ? (MathBlockValue?)null : string.Equals(step.Other, "number", StringComparison.Ordinal) ? number : inputs[step.Other])).ToArray();
+                var program = ElementwiseFormula(rows, formulaSteps);
+                var calls = ShortColumnRowsMeasured / rows;
+
+                var formula = double.MaxValue;
+                var single = double.MaxValue;
+                for (var run = 0; run < Measurements; run++)
+                {
+                    var watch = Stopwatch.StartNew();
+                    for (var call = 0; call < calls; call++)
+                        worker.Execute(program, inputs);
+                    formula = Math.Min(formula, watch.Elapsed.TotalMilliseconds);
+
+                    watch = Stopwatch.StartNew();
+                    for (var call = 0; call < calls; call++)
+                    {
+                        var value = inputs["x"];
+                        foreach (var (operation, other) in steps)
+                            value = other is { } argument ? operation.Evaluate(value, argument, fill) : operation.Evaluate(value, fill);
+                    }
+
+                    single = Math.Min(single, watch.Elapsed.TotalMilliseconds);
                 }
 
-                single = Math.Min(single, watch.Elapsed.TotalMilliseconds);
+                if (formula > ShortColumnBar * single)
+                    slow.Add($"{kind}, {rows} rows: {formula:F3} ms against {single:F3} ms");
             }
-
-            if (formula > ShortColumnBar * single)
-                slow.Add($"{kind}, {rows} rows: {formula:F3} ms against {single:F3} ms");
         }
 
         Assert.True(slow.Count == 0, $"The formula of 8 operations: {string.Join(", ", slow)}.");
@@ -356,7 +358,7 @@ public sealed class MathBlockRowProgramTests
             var identifier = $"elementwise.scalar.{name}";
             node = other is null
                 ? builder.Apply(identifier, 1, node, fill)
-                : builder.Apply(identifier, 1, node, other == "x" ? x : other == "y" ? y : number, fill);
+                : builder.Apply(identifier, 1, node, string.Equals(other, "x", StringComparison.Ordinal) ? x : string.Equals(other, "y", StringComparison.Ordinal) ? y : number, fill);
         }
 
         return builder.Output("result", node).Build();
@@ -422,7 +424,7 @@ public sealed class MathBlockRowProgramTests
             var result = MathBlocksCoreCLRWorker.Create(Options, concurrency).ExecuteWithDiagnostics(builder.Build(), inputs);
             for (var index = 0; index < values.Count; index++)
                 AssertSame(values[index].Value, result.Outputs[$"n{index}"]);
-            Assert.Equal(counts.OrderBy(pair => pair.Key), result.NonConvergedEvaluations.OrderBy(pair => pair.Key));
+            Assert.Equal(counts.OrderBy(pair => pair.Key, StringComparer.Ordinal), result.NonConvergedEvaluations.OrderBy(pair => pair.Key, StringComparer.Ordinal));
         }
 
         private float[] Column(int rows) =>

@@ -19,6 +19,8 @@ internal static unsafe class MathBlockScale
     public static float Of(float largest, int highExponent)
     {
         int exponent = (System.BitConverter.SingleToInt32Bits(largest) >> 23) - 127;
+        // UGG override: UGG7001
+        // Why: 127 is the largest exponent of a finite IEEE 754 single.
         int power = exponent > 127 ? 0 : exponent >= highExponent ? highExponent - 1 - exponent : exponent < LowExponent ? -exponent : 0;
         return System.BitConverter.Int32BitsToSingle((127 + power) << 23);
     }

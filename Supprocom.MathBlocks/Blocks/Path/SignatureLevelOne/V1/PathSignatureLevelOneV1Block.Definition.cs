@@ -14,6 +14,6 @@ internal static partial class PathMathBlocks
     private static MathBlockOperation CreateSignatureOne()
     {
         var sample = MathBlockValue.Matrix(new MathBlockMatrix(3, 2, [0f, 0f, 1f, 0f, 1f, 2f]));
-        return MathBlockOperationFactory.CreateKernel("path.signature-level-one", 1, SignatureLevelOneType, [sample], MathBlockValue.Vector([1f, 2f]), performanceIterations: 8);
+        return MathBlockOperationFactory.CreateKernel("path.signature-level-one", SignatureLevelOneType, [sample], MathBlockValue.Vector([1f, 2f]), performanceIterations: 8);
     }
 }

@@ -5,7 +5,7 @@ internal static partial class PathMathBlocks
     internal static readonly MathBlockFeature PathFirstPassageIndexV1 = new(
         "path.first-passage-index@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.SequencePath, 15,
         () => CreateFirstPassage());
-    private static MathBlockOperation CreateFirstPassage() => MathBlockOperationFactory.Create("path.first-passage-index", 3, types =>
+    private static MathBlockOperation CreateFirstPassage() => MathBlockOperationFactory.Create("path.first-passage-index", types =>
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Scalar);

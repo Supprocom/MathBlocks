@@ -5,7 +5,7 @@ internal static partial class TransportMathBlocks
     internal static readonly MathBlockFeature TransportOrderedEarthMoverV1 = new(
         "transport.ordered-earth-mover@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Transport, 5,
         () => CreateOrderedEarthMover());
-    private static MathBlockOperation CreateOrderedEarthMover() => MathBlockOperationFactory.Create("transport.ordered-earth-mover", 2, types =>
+    private static MathBlockOperation CreateOrderedEarthMover() => MathBlockOperationFactory.Create("transport.ordered-earth-mover", types =>
     {
         MathBlockTypeRules.SameBinary(types, MathBlockValueKind.Vector);
         MathBlockTypeRules.RequireDimensionless(types[0]);
