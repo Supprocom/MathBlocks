@@ -7,7 +7,7 @@ through both OpenMath 2.0 and Strict Content MathML 3.0.
 
 ## Install
 
-Install the `Supprocom.MathBlocks` package from NuGet.org. You do not need CUDA to build programs, evaluate them on CoreCLR, or exchange formulas. You need an NVIDIA driver and an installed CUDA Toolkit 12.0 or later when you run CUDA: MathBlocks compiles its device module with the toolkit's NVRTC and does not ship NVIDIA binaries. See the [development guide](https://github.com/Supprocom/MathBlocks/blob/main/docs/development.md).
+Install the `Supprocom.MathBlocks` package from NuGet.org. You do not need CUDA to build programs, evaluate them on CoreCLR, or exchange formulas. You need an NVIDIA driver and an installed CUDA Toolkit 12.0 or later when you run CUDA: your program compiles the MathBlocks device source with the toolkit's NVRTC and launches it. MathBlocks does not ship NVIDIA binaries. See the [development guide](https://github.com/Supprocom/MathBlocks/blob/main/docs/development.md).
 
 ```text
 dotnet add package Supprocom.MathBlocks

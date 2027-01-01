@@ -42,8 +42,8 @@ compiled from an older version has no such symbol.
 
 ## Consumer-owned kernels
 
-A consumer can append its kernel with `ComposeSource` or compile the complete
-source with `CompilePtx`. The supported dispatcher signature is:
+A consumer appends its kernel with `ComposeSource` and compiles the text with
+every option in `MathBlockCudaDeviceModule.CompileOptions`. The supported dispatcher signature is:
 
 ```cuda
 __device__ void mathblocks_operation_dispatch(
