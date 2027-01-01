@@ -54,6 +54,8 @@ internal sealed class MathBlockFusedOperation
     public bool IsElementwise => ElementwiseSource >= 0;
 
     // The reason of a result whose vector arguments have different row counts.
+    // UGG override: UGG7001
+    // Why: the unequal row counts are those of a flag vector and at least one more argument.
     public string UnequalRows =>
         IsElementwise ? MathBlockTypeRules.UnequalElementwiseLengths
         : Result == MathBlockFusedKind.Flag && Arguments.Length > 1 && Arguments[0] == MathBlockFusedKind.Flag

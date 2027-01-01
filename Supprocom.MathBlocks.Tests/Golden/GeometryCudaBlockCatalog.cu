@@ -1365,9 +1365,9 @@ __device__ void mathblocks_geometry_dispatch(
                         float csharp2cuda_temp_87 = *(csharp2cuda_temp_86);
 #line 513 "GeometryModule.cs"
                         (*(csharp2cuda_temp_86) = __fmul_rn(csharp2cuda_temp_87, scale));
-                        float first_length = mathblocks_square_root(__fadd_rn(__fmul_rn(opposite_x, opposite_x), __fmul_rn(opposite_y, opposite_y)));
-                        float second_length = mathblocks_square_root(__fadd_rn(__fmul_rn(third_x, third_x), __fmul_rn(third_y, third_y)));
-                        float third_length = mathblocks_square_root(__fadd_rn(__fmul_rn(second_x, second_x), __fmul_rn(second_y, second_y)));
+                        float first_length = mathblocks_geometry_distance_coordinates(opposite_x, opposite_y, 0.0f, 0.0f);
+                        float second_length = mathblocks_geometry_distance_coordinates(third_x, third_y, 0.0f, 0.0f);
+                        float third_length = mathblocks_geometry_distance_coordinates(second_x, second_y, 0.0f, 0.0f);
                         float cross = mathblocks_geometry_cross(0.0f, 0.0f, second_x, second_y, third_x, third_y);
                         float* csharp2cuda_temp_88 = &((output)->scalar_value);
 #line 518 "GeometryModule.cs"
