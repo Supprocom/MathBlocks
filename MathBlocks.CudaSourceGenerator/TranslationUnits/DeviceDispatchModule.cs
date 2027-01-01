@@ -60,7 +60,10 @@ internal static unsafe class DeviceDispatchModule
     private static void mathblocks_window_rolling_dispatch(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_window_dispatch(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output) => throw new NotSupportedException();
+    private static void mathblocks_window_run(int opcode, [CudaReadOnly] MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int block, int blocks, int phase) => throw new NotSupportedException();
+
+    [CudaExternal]
+    private static int mathblocks_carried_amount([CudaReadOnly] MathBlockSlot** inputs, int input_count) => throw new NotSupportedException();
 
     [CudaExternal]
     private static void mathblocks_elementwise_dispatch(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output) => throw new NotSupportedException();
@@ -88,30 +91,6 @@ internal static unsafe class DeviceDispatchModule
         }
     }
 
-    // What the first input that could not be computed for lack of room hands on, so that every result that depends on it says what was
-    // missing: a negative number, twice the amount, plus 1 when it counts result elements and not units of working memory; 0 when no input
-    // lacks anything. Such an input is invalid and holds the units it needed, an amount handed on to it, or a count above its capacity.
-    // A complex value is one element and says count 1 also where none is planned, so its count says nothing.
-    [CudaDevice]
-    private static int mathblocks_carried_amount([CudaReadOnly] MathBlockSlot** inputs, int input_count)
-    {
-        MathBlockSlot** slots = mathblocks_dispatch_inputs(inputs);
-        for (int index = 0; index < input_count; index++)
-        {
-            MathBlockSlot* input = slots[index];
-            if (input == null || input->valid)
-                continue;
-            if (input->needed_scratch_units < 0)
-                return input->needed_scratch_units;
-            bool elements = input->needed_scratch_units == 0 && input->count > input->capacity &&
-                !(input->count == 1 && input->rows == 0 && input->columns == 0);
-            int amount = elements ? input->count : input->needed_scratch_units;
-            if (amount > 0)
-                return -((amount < 1073741823 ? amount : 1073741823) * 2 + (elements ? 1 : 0));
-        }
-        return 0;
-    }
-
     // Boolean slots share the zero shape (columns == 0, count == 0) with scalar slots and carry their value in boolean_value; their
     // scalar_value is unused. Elementwise broadcast scalar operands (every argument before the fill of a non-sibling form, and every
     // argument of a validity sibling) are checked per row inside mathblocks_elementwise_row_core, so a non-finite broadcast scalar
@@ -124,8 +103,6 @@ internal static unsafe class DeviceDispatchModule
             return (opcode >= 50 && opcode <= 52 && (index == 0 || index == 1)) || ((opcode == 53 || opcode == 54) && index == 0);
         if (family == 7)
             return opcode == 15 && index == 2;
-        if (family == 11)
-            return (opcode == 68 || opcode == 69) && index == 2;
         if (family == 12)
             return (opcode & 1) != 0 || index < input_count - 1;
         return false;
@@ -216,6 +193,13 @@ internal static unsafe class DeviceDispatchModule
         int input_count,
         MathBlockSlot* output)
     {
+        // A window operation checks its inputs and writes the whole header itself: here one block, which has all the rows.
+        if (family == 11)
+        {
+            mathblocks_window_run(opcode, inputs, input_count, output, 0, 1, 0);
+            Cuda.SyncThreads();
+            return;
+        }
         mathblocks_clear_reserved(inputs, input_count, output);
         if (!mathblocks_scalar_inputs_finite(family, opcode, inputs, input_count, output) ||
             !mathblocks_scratch_fits(family, opcode, inputs, input_count, output))
@@ -243,7 +227,6 @@ internal static unsafe class DeviceDispatchModule
             case 8: mathblocks_statistics_dispatch(opcode, dispatchInputs, input_count, output); break;
             case 9: mathblocks_transport_dispatch(opcode, dispatchInputs, input_count, output); break;
             case 10: mathblocks_vector_dispatch(opcode, dispatchInputs, input_count, output); break;
-            case 11: mathblocks_window_dispatch(opcode, dispatchInputs, input_count, output); break;
             case 12: mathblocks_elementwise_dispatch(opcode, dispatchInputs, input_count, output); break;
             default:
                 if (Cuda.ThreadIdx.X == 0)

@@ -170,7 +170,7 @@ internal static class MathBlockCudaTestPtx
             !parts[2].Contains("mathblocks_vector_dispatch", StringComparison.Ordinal) ||
             !parts[3].Contains("mathblocks_complex_dispatch", StringComparison.Ordinal) ||
             !parts[5].Contains("mathblocks_probability_dispatch", StringComparison.Ordinal) ||
-            !parts[12].Contains("mathblocks_window_dispatch", StringComparison.Ordinal) ||
+            !parts[12].Contains("mathblocks_window_run", StringComparison.Ordinal) ||
             !parts[13].Contains("mathblocks_elementwise_dispatch", StringComparison.Ordinal))
         {
             return baseSource;

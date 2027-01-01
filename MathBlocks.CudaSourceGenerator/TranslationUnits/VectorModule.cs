@@ -186,6 +186,30 @@ internal static unsafe class VectorModule
         return sum + correction;
     }
 
+    // What the first input that could not be computed for lack of room hands on, so that every result that depends on it says what was
+    // missing: a negative number, twice the amount, plus 1 when it counts result elements and not units of working memory; 0 when no input
+    // lacks anything. Such an input is invalid and holds the units it needed, an amount handed on to it, or a count above its capacity.
+    // A complex value is one element and says count 1 also where none is planned, so its count says nothing.
+    [CudaDevice]
+    private static int mathblocks_carried_amount([CudaReadOnly] MathBlockSlot** inputs, int input_count)
+    {
+        MathBlockSlot** slots = (MathBlockSlot**)(ulong)inputs;
+        for (int index = 0; index < input_count; index++)
+        {
+            MathBlockSlot* input = slots[index];
+            if (input == null || input->valid)
+                continue;
+            if (input->needed_scratch_units < 0)
+                return input->needed_scratch_units;
+            bool elements = input->needed_scratch_units == 0 && input->count > input->capacity &&
+                !(input->count == 1 && input->rows == 0 && input->columns == 0);
+            int amount = elements ? input->count : input->needed_scratch_units;
+            if (amount > 0)
+                return -((amount < 1073741823 ? amount : 1073741823) * 2 + (elements ? 1 : 0));
+        }
+        return 0;
+    }
+
     // The one comparison of a result size with the capacity of the output slot. It reads nothing a dispatch writes, so every thread
     // gets the same answer. An operation writes its output only after a true answer.
     [CudaDevice]

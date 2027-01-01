@@ -140,7 +140,7 @@ public sealed class MathBlockFusedNvrtcTests
         if (parts.Length != 15)
             return baseSource;
         if (!parts[1].Contains("mathblocks_scalar_dispatch", StringComparison.Ordinal) ||
-            !parts[12].Contains("mathblocks_window_dispatch", StringComparison.Ordinal) ||
+            !parts[12].Contains("mathblocks_window_run", StringComparison.Ordinal) ||
             (includeVectorComplexProbability &&
              (!parts[2].Contains("mathblocks_vector_dispatch", StringComparison.Ordinal) ||
               !parts[3].Contains("mathblocks_complex_dispatch", StringComparison.Ordinal) ||
