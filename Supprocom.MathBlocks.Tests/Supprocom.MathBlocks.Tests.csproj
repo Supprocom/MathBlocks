@@ -42,9 +42,11 @@
     <Compile Include="..\Supprocom.MathBlocks\GuardBoundaryAttribute.cs" Link="GuardBoundaryAttribute.cs" />
     <EmbeddedResource Include="..\Supprocom.MathBlocks\Core\Bits\MathBlockImplementationChoices.json"
                       LogicalName="Supprocom.MathBlocks.MathBlockImplementationChoices.json" />
-    <Compile Include="..\MathBlocks.OpenMathProfileGenerator\OpenMathProfileArtifacts.cs"
+    <Compile Include="..\MathBlocks.ProfileGenerator\ProfileArtifactWriter.cs"
+             Link="Generators\ProfileArtifactWriter.cs" />
+    <Compile Include="..\MathBlocks.ProfileGenerator\OpenMathProfileArtifacts.cs"
              Link="Generators\OpenMathProfileArtifacts.cs" />
-    <Compile Include="..\MathBlocks.FormulaProfileGenerator\FormulaProfileArtifacts.cs"
+    <Compile Include="..\MathBlocks.ProfileGenerator\FormulaProfileArtifacts.cs"
              Link="Generators\FormulaProfileArtifacts.cs" />
     <Compile Include="..\Supprocom.MathBlocks\Notation\MathBlockFormulaStandardOperators.cs"
              Link="Generators\MathBlockFormulaStandardOperators.cs" />

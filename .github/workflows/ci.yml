@@ -313,16 +313,16 @@ jobs:
           test "$exit_code" -eq 0
           test -z "$(find "$FUZZ_EVIDENCE/findings" -type f -print -quit)"
 
-      - name: Restore the OpenMath profile generator
+      - name: Restore the profile generator
         run: >-
-          dotnet restore MathBlocks.OpenMathProfileGenerator/MathBlocks.OpenMathProfileGenerator.csproj
-          --force-evaluate -p:NuGetAuditMode=all --artifacts-path "$ARTIFACT_ROOT/openmath-generator"
+          dotnet restore MathBlocks.ProfileGenerator/MathBlocks.ProfileGenerator.csproj
+          --force-evaluate -p:NuGetAuditMode=all --artifacts-path "$ARTIFACT_ROOT/profile-generator"
 
-      - name: Build the OpenMath profile generator
+      - name: Build the profile generator
         run: >-
-          dotnet build MathBlocks.OpenMathProfileGenerator/MathBlocks.OpenMathProfileGenerator.csproj
+          dotnet build MathBlocks.ProfileGenerator/MathBlocks.ProfileGenerator.csproj
           -c Release --no-restore --no-incremental --warnaserror
-          --artifacts-path "$ARTIFACT_ROOT/openmath-generator"
+          --artifacts-path "$ARTIFACT_ROOT/profile-generator"
 
       - name: Generate OpenMath verification artifacts
         shell: pwsh
@@ -330,8 +330,9 @@ jobs:
           New-Item -ItemType Directory -Path $env:OPENMATH_EVIDENCE -Force | Out-Null
           $generator = Join-Path `
             $env:ARTIFACT_ROOT `
-            'openmath-generator/bin/MathBlocks.OpenMathProfileGenerator/release/MathBlocks.OpenMathProfileGenerator.dll'
+            'profile-generator/bin/MathBlocks.ProfileGenerator/release/MathBlocks.ProfileGenerator.dll'
           dotnet $generator `
+            --kind openmath `
             --output "$env:OPENMATH_EVIDENCE/generated-profile" `
             --sample "$env:OPENMATH_EVIDENCE/canonical-sample.xml" `
             --catalog-sample "$env:OPENMATH_EVIDENCE/catalog-sample.xml"
@@ -341,8 +342,9 @@ jobs:
         run: |
           $generator = Join-Path `
             $env:ARTIFACT_ROOT `
-            'openmath-generator/bin/MathBlocks.OpenMathProfileGenerator/release/MathBlocks.OpenMathProfileGenerator.dll'
+            'profile-generator/bin/MathBlocks.ProfileGenerator/release/MathBlocks.ProfileGenerator.dll'
           dotnet $generator `
+            --kind openmath `
             --profile 2 `
             --output "$env:OPENMATH_EVIDENCE/generated-profile2" `
             --sample "$env:OPENMATH_EVIDENCE/canonical-sample2.xml" `
@@ -369,25 +371,15 @@ jobs:
               }
           }
 
-      - name: Restore the formula profile generator
-        run: >-
-          dotnet restore MathBlocks.FormulaProfileGenerator/MathBlocks.FormulaProfileGenerator.csproj
-          --force-evaluate -p:NuGetAuditMode=all --artifacts-path "$ARTIFACT_ROOT/formula-generator"
-
-      - name: Build the formula profile generator
-        run: >-
-          dotnet build MathBlocks.FormulaProfileGenerator/MathBlocks.FormulaProfileGenerator.csproj
-          -c Release --no-restore --no-incremental --warnaserror
-          --artifacts-path "$ARTIFACT_ROOT/formula-generator"
-
       - name: Generate formula verification artifacts
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path $env:FORMULA_EVIDENCE -Force | Out-Null
           $generator = Join-Path `
             $env:ARTIFACT_ROOT `
-            'formula-generator/bin/MathBlocks.FormulaProfileGenerator/release/MathBlocks.FormulaProfileGenerator.dll'
+            'profile-generator/bin/MathBlocks.ProfileGenerator/release/MathBlocks.ProfileGenerator.dll'
           dotnet $generator `
+            --kind formula `
             --output "$env:FORMULA_EVIDENCE/generated-profile" `
             --openmath-sample "$env:FORMULA_EVIDENCE/sample.openmath.xml" `
             --mathml-sample "$env:FORMULA_EVIDENCE/sample.mathml"
@@ -397,13 +389,15 @@ jobs:
         run: |
           $generator = Join-Path `
             $env:ARTIFACT_ROOT `
-            'formula-generator/bin/MathBlocks.FormulaProfileGenerator/release/MathBlocks.FormulaProfileGenerator.dll'
+            'profile-generator/bin/MathBlocks.ProfileGenerator/release/MathBlocks.ProfileGenerator.dll'
           dotnet $generator `
+            --kind formula `
             --profile 2 `
             --output "$env:FORMULA_EVIDENCE/generated-profile2" `
             --openmath-sample "$env:FORMULA_EVIDENCE/sample2.openmath.xml" `
             --mathml-sample "$env:FORMULA_EVIDENCE/sample2.mathml"
           dotnet $generator `
+            --kind formula `
             --profile 3 `
             --output "$env:FORMULA_EVIDENCE/generated-profile3" `
             --openmath-sample "$env:FORMULA_EVIDENCE/sample3.openmath.xml" `
