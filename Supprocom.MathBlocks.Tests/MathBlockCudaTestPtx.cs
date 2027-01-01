@@ -133,7 +133,7 @@ internal static class MathBlockCudaTestPtx
 
         _ = Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, key + extension);
-        using var held = Acquire(Path.Combine(directory, key + ".lock"));
+        using var held = FileLock.Acquire(Path.Combine(directory, key + ".lock"));
         if (File.Exists(path))
             return File.ReadAllBytes(path);
 
@@ -151,22 +151,6 @@ internal static class MathBlockCudaTestPtx
         }
 
         return binary;
-    }
-
-    // Held while one process looks for the file and compiles it; the other waits here. The lock file stays.
-    private static FileStream Acquire(string path)
-    {
-        while (true)
-        {
-            try
-            {
-                return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-            }
-            catch (IOException exception) when (exception.GetType() == typeof(IOException))
-            {
-                Thread.Sleep(25);
-            }
-        }
     }
 
     private static CompilerTarget ResolveTarget()

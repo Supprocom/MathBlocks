@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Cuda;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
+using static Supprocom.MathBlocks.Tests.LaunchMemory;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -128,28 +129,5 @@ public sealed class MathBlockSquareRootOptionsTests
             if (module != IntPtr.Zero)
                 _ = Driver.cuModuleUnload(module);
         }
-    }
-
-    private static ulong Allocate(int bytes, List<ulong> buffers)
-    {
-        Driver.Require(Driver.cuMemAlloc(out var pointer, new UIntPtr((uint)bytes)), "cuMemAlloc");
-        buffers.Add(pointer);
-        return pointer;
-    }
-
-    private static IntPtr Box(ulong value, List<IntPtr> host)
-    {
-        var pointer = Marshal.AllocHGlobal(sizeof(ulong));
-        Marshal.WriteInt64(pointer, (long)value);
-        host.Add(pointer);
-        return pointer;
-    }
-
-    private static IntPtr Box(int value, List<IntPtr> host)
-    {
-        var pointer = Marshal.AllocHGlobal(sizeof(int));
-        Marshal.WriteInt32(pointer, value);
-        host.Add(pointer);
-        return pointer;
     }
 }

@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
+using static Supprocom.MathBlocks.Tests.LaunchMemory;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -174,13 +175,6 @@ public sealed class MathBlockElementwiseRowDeviceTests
 
 #pragma warning restore MA0051
 
-    private static ulong Allocate(int bytes, List<ulong> buffers)
-    {
-        Driver.Require(Driver.cuMemAlloc(out var pointer, new UIntPtr((uint)bytes)), "cuMemAlloc");
-        buffers.Add(pointer);
-        return pointer;
-    }
-
     private static ulong Upload(float[] values, List<ulong> buffers)
     {
         var pointer = Allocate(values.Length * sizeof(float), buffers);
@@ -215,29 +209,5 @@ public sealed class MathBlockElementwiseRowDeviceTests
         var result = new int[count];
         Marshal.Copy(staging, result, 0, count);
         return result;
-    }
-
-    private static IntPtr Box(int value, List<IntPtr> host)
-    {
-        var pointer = Marshal.AllocHGlobal(sizeof(int));
-        Marshal.WriteInt32(pointer, value);
-        host.Add(pointer);
-        return pointer;
-    }
-
-    private static IntPtr Box(float value, List<IntPtr> host)
-    {
-        var pointer = Marshal.AllocHGlobal(sizeof(float));
-        Marshal.WriteInt32(pointer, BitConverter.SingleToInt32Bits(value));
-        host.Add(pointer);
-        return pointer;
-    }
-
-    private static IntPtr Box(ulong value, List<IntPtr> host)
-    {
-        var pointer = Marshal.AllocHGlobal(sizeof(ulong));
-        Marshal.WriteInt64(pointer, unchecked((long)value));
-        host.Add(pointer);
-        return pointer;
     }
 }
