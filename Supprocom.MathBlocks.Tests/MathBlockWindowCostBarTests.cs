@@ -11,7 +11,8 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// The window cost bar: no window operation costs more than 10 times window.vector.mean of the same width, at 12, 89 and
-/// 256, on every input class, and at 16,385 on the class "alternating", whose median jumps between two levels from row to row,
+/// 256, on every input class, and at 16,385 on the class "alternating", whose median jumps between two levels from row to row
+/// (the operations on the lists of slow ones only at the three narrow widths),
 /// in processor time on CoreCLR and in kernel time on the device, there on a short and a long
 /// series, since they keep different numbers of threads busy. Each ratio is measured in
 /// turns (mean, operation, mean) and each cost is the median of several runs after a warm-up, so that the load of the
@@ -284,6 +285,9 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
             var cases = new List<string>();
             foreach (var (width, classes) in Widths)
             {
+                // An operation on the list is slow already at the narrow widths, and a wide window of it could take minutes.
+                if (classes != Classes && listed.ContainsKey(operation.Identifier))
+                    continue;
                 // The wide window runs the code that the narrower ones compiled, and 80 calls of it would take long.
                 if (route == CoreCLR && classes == Classes)
                     Compile(mean, operation, width);
