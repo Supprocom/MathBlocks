@@ -24,7 +24,7 @@ public static partial class MathBlockStatistics
         var largest = 0f;
         for (var index = 0; index < values.Length; index++)
             largest = weights[index] != 0f ? MathBlockSquareScale.Larger(largest, values[index]) : largest;
-        valueScale = MathBlockSquareScale.Of(largest, MathBlockSquareScale.SlopeHighExponent);
+        valueScale = MathBlockScale.Of(largest, MathBlockSquareScale.SlopeHighExponent);
         weightScale = MathBlockSquareScale.Of(weights, MathBlockSquareScale.SlopeHighExponent);
     }
 

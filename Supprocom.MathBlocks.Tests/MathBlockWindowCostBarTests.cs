@@ -215,7 +215,10 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
 
     private static readonly int[] DeviceRows = [1 << 16, 1_000_000];
 
-    private static readonly string[] Classes = ["noise", "trend", "ties", "constant", "heavy-tailed", "mixed", "subnormal", "extreme", "alternating", "money"];
+    // The last three are pairs: the row number with a random walk and with exponential growth, and noise with a sawtooth. An
+    // operation on one series gets the second of the pair.
+    private static readonly string[] Classes = ["noise", "trend", "ties", "constant", "heavy-tailed", "mixed", "subnormal", "extreme", "alternating", "money",
+        "time-walk", "time-growth", "noise-sawtooth"];
 
     /// <summary>Measures the processor time per row of every window operation against the window mean.</summary>
     [Fact]
@@ -522,12 +525,18 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         var distribution = operation.Identifier.Contains(".information.", StringComparison.Ordinal);
         var random = new Random(20_261_223);
         var result = new MathBlockValue[sample.Count];
+        var last = sample.Count - 1;
+        while (last >= 0 && sample[last].Type.Kind != MathBlockValueKind.Vector)
+            last--;
         for (var index = 0; index < sample.Count; index++)
         {
             var value = sample[index];
             if (value.Type.Kind == MathBlockValueKind.Vector)
                 result[index] = MathBlockValue.Vector(
-                    distribution ? Distribution(label, width, count, masked, random) : Series(label, count, random), value.Type.Unit);
+                    distribution ? Distribution(label, width, count, masked, random)
+                        : index == last ? Series(label, count, random)
+                        : First(label, count, random),
+                    value.Type.Unit);
             else if (value.Type.Kind == MathBlockValueKind.BooleanVector)
                 // Flags and, in the masked forms, the presence: a third of the rows are false, the absent ones. A distribution
                 // series holds its zeros there, so that the present values of a window still sum to one.
@@ -571,11 +580,30 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         }
     };
 
+    // A series of an operation on several that is not the last of them.
+    private static float[] First(string label, int count, Random random) => label switch
+    {
+        "time-walk" or "time-growth" => [.. Enumerable.Range(0, count).Select(row => (float)row)],
+        "noise-sawtooth" => Series("noise", count, random),
+        _ => Series(label, count, random)
+    };
+
     private static float[] Series(string label, int count, Random random)
     {
         var values = new float[count];
+        var walk = 0f;
         for (var row = 0; row < count; row++)
-            values[row] = Draw(label, row, random);
+        {
+            values[row] = label switch
+            {
+                "time-walk" => walk += random.NextSingle() - 0.5f,
+                // It starts again before it leaves the range of a single.
+                "time-growth" => MathF.Exp(0.03f * (row % 2_667)),
+                "noise-sawtooth" => (row % 97) + random.NextSingle(),
+                _ => Draw(label, row, random)
+            };
+        }
+
         return values;
     }
 

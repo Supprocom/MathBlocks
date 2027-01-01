@@ -109,6 +109,12 @@ public sealed class MathBlockVarianceRangeTests
             "statistics.population-covariance@1",
             MathBlockValue.Vector([1e20f, -1e20f, 1e-30f, -1e-30f]),
             MathBlockValue.Vector([0f, 0f, 1f, -1f]));
+        foreach (var (x, y) in (ReadOnlySpan<(float[], float[])>)[MathBlockRangeTests.CancellingPairs8(), MathBlockRangeTests.CancellingPairs60()])
+        {
+            AssertDevice("statistics.population-covariance@1", MathBlockValue.Vector(x), MathBlockValue.Vector(y));
+            AssertDevice("statistics.linear-slope@1", MathBlockValue.Vector(x), MathBlockValue.Vector(y));
+        }
+
 
         foreach (var width in (int[])[3, 6])
         {

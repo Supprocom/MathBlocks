@@ -1,5 +1,6 @@
 using System.Globalization;
 using Supprocom.MathBlocks.Cuda;
+using Supprocom.MathBlocks.Tests.Proof;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowMaskedTestSupport;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 using static Supprocom.MathBlocks.Tests.ValueBits;
@@ -111,6 +112,33 @@ public sealed class MathBlockWindowMaskedDeviceTests
         if (scaledMismatch is not null)
             failures.Add($"{source} own-scales every-second-absent: {scaledMismatch}");
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    /// <summary>
+    /// Verifies the card gives an invalid result for the masked opcodes of a source without a masked form. The dispatches are planned for the
+    /// Pearson correlation, which takes the same inputs as the distance correlation, and then given the opcodes of the latter.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void AMaskedOpcodeWithoutAMaskedFormIsInvalid()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        const string source = "statistics.pearson-correlation";
+        var presence = new bool[30];
+        Array.Fill(presence, true);
+        var inputs = MaskedInputs(source, CreateSourceInputs(source, presence.Length, 5, 99), presence, 5, 2, Fill, true);
+        var call = new VectorBlockCall($"window-masked.{source}@1", "dispatch", "5", 5f, 0f, [$"window-masked.{source}@1", $"window-masked-valid.{source}@1"], 2);
+        var firstMasked = MathBlockCudaDeviceModule.GetOperation($"window-masked.{source}@1").Opcode
+            - MathBlockCudaDeviceModule.GetOperation($"window.{source}@1").Opcode;
+        var opcode = firstMasked + MathBlockCudaDeviceModule.GetOperation("window.statistics.distance-correlation@1").Opcode;
+        using var device = new VectorBlockDevice();
+        using var run = new VectorBlockRun(device, call, [inputs, inputs[..^1]]);
+        Assert.All(run.Execute(), output => Assert.True(output.IsValid));
+
+        run.SetOpcode(0, opcode);
+        run.SetOpcode(1, opcode + 1);
+
+        Assert.All(run.Execute(), output => Assert.False(output.IsValid));
     }
 
     // The inputs are those of the source's masked form (series..., presence, params..., width, maxMissing, fill); the sibling takes all but the fill.

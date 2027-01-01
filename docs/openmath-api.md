@@ -114,11 +114,17 @@ stream stands at its end, or past the limit that it exceeded.
 `MathBlockOpenMathImportOptions.Default` preserves the 0.4.0 string
 acceptance boundary.
 
-`MaximumDocumentCharacters` defaults to 16,777,216. It cannot exceed
-`MathBlockOpenMath.MaximumDocumentCharacters`.
+`MaximumDocumentCharacters` defaults to 16,777,216
+(`MathBlockOpenMath.MaximumDocumentCharacters`). It can be raised to
+1,073,741,791, the longest .NET string.
 
-`MaximumDocumentBytes` defaults to 50,331,651. It cannot exceed
-`MathBlockOpenMath.MaximumDocumentUtf8Bytes`.
+`MaximumDocumentBytes` defaults to 50,331,651
+(`MathBlockOpenMath.MaximumDocumentUtf8Bytes`). It can be raised to
+2,147,483,591, the longest .NET byte array.
+
+The memory that a read needs grows with the document, because its bytes, its
+characters, the text and the element tree are held at once. These two options
+are what limits it.
 
 `MaximumNodes`, `MaximumOutputs`, and `MaximumValueElements` default to
 `Int32.MaxValue`. A graph constant counts its vertices and its edges as value

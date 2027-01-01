@@ -55,7 +55,7 @@ internal sealed class MathBlockWindowStandardizeKernel : MathBlockWindowPresentK
             sum = next;
         }
 
-        var scale = MathBlockSquareScale.Of(largest);
+        var scale = MathBlockScale.Of(largest);
         var mean = (scale == 1f ? sum + correction : MathBlockSquareScale.ScaledSum(window, scale)) / window.Length;
         var variance = 0f;
         var maxNumerator = 0f;
