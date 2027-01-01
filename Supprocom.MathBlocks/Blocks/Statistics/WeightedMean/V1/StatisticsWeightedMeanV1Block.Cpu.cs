@@ -24,8 +24,8 @@ public static partial class MathBlockStatistics
         var largest = 0f;
         for (var index = 0; index < values.Length; index++)
             largest = weights[index] != 0f ? MathBlockSquareScale.Larger(largest, values[index]) : largest;
-        valueScale = MathBlockScale.Of(largest, MathBlockSquareScale.SlopeHighExponent);
-        weightScale = MathBlockSquareScale.Of(weights, MathBlockSquareScale.SlopeHighExponent);
+        valueScale = MathBlockScale.Of(largest, MathBlockScale.WeightedHighExponent);
+        weightScale = MathBlockSquareScale.Of(weights, MathBlockScale.WeightedHighExponent);
     }
 
     // The compensated sum of the products of the scaled values and weights; a value without a weight adds nothing.

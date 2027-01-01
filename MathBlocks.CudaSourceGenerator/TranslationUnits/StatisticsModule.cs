@@ -514,8 +514,8 @@ internal static unsafe class StatisticsModule
             float magnitude = MathF.Abs(values[index]);
             largest = weights[index] != 0.0f && magnitude > largest ? magnitude : largest;
         }
-        float value_scale = mathblocks_square_scale(largest, 47);
-        float weight_scale = mathblocks_square_values_scale(weights, weight_count, 47);
+        float value_scale = mathblocks_square_scale(largest, Supprocom.MathBlocks.MathBlockScale.WeightedHighExponent);
+        float weight_scale = mathblocks_square_values_scale(weights, weight_count, Supprocom.MathBlocks.MathBlockScale.WeightedHighExponent);
         float weight_sum = mathblocks_scaled_sum(weights, weight_count, weight_scale);
         float mean = mathblocks_statistics_scaled_weighted_mean(values, weights, count, value_scale, weight_scale, weight_sum);
         if (!variance)
@@ -556,7 +556,7 @@ internal static unsafe class StatisticsModule
             float smallest = 0.0f;
             float sum = 0.0f;
             Supprocom.MathBlocks.MathBlockPairMoments.LargestAndSum(values, count, &largest, &smallest, &sum);
-            float scale = mathblocks_square_scale(largest, 47);
+            float scale = mathblocks_square_scale(largest, Supprocom.MathBlocks.MathBlockScale.WeightedHighExponent);
             kept[0] = largest;
             kept[1] = smallest;
             kept[2] = sum;
@@ -668,8 +668,8 @@ internal static unsafe class StatisticsModule
         [CudaReadOnly] float* b_kept,
         float* values)
     {
-        float a_scale = mathblocks_square_scale(a_kept[0], 47);
-        float b_scale = mathblocks_square_scale(b_kept[0], 47);
+        float a_scale = mathblocks_square_scale(a_kept[0], Supprocom.MathBlocks.MathBlockScale.WeightedHighExponent);
+        float b_scale = mathblocks_square_scale(b_kept[0], Supprocom.MathBlocks.MathBlockScale.WeightedHighExponent);
         float a_sum = a_kept[4];
         float b_sum = b_kept[4];
         float a_largest = 0.0f;
@@ -688,8 +688,8 @@ internal static unsafe class StatisticsModule
             sum = next;
         }
         // The products are the same in both orders, and a zero adds nothing; a number that is not finite would, times a weight of 0.
-        float a_value_scale = mathblocks_square_scale(a_largest, 47);
-        float b_value_scale = mathblocks_square_scale(b_largest, 47);
+        float a_value_scale = mathblocks_square_scale(a_largest, Supprocom.MathBlocks.MathBlockScale.WeightedHighExponent);
+        float b_value_scale = mathblocks_square_scale(b_largest, Supprocom.MathBlocks.MathBlockScale.WeightedHighExponent);
         bool shared = a_value_scale == a_scale && b_value_scale == b_scale && float.IsFinite(a_sum) && float.IsFinite(b_sum);
         float a_mean = shared
             ? (sum + correction) / b_sum

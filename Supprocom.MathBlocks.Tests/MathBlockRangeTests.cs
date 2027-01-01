@@ -146,6 +146,20 @@ public sealed class MathBlockRangeTests
         Assert.Equal(1e-30f, MathBlockStatistics.WeightedMean([3e38f, 1e-30f], [0f, 1f]));
     }
 
+    /// <summary>The weighted variance of values and weights that are both large: 9 times the square of the values' factor, whatever the weights'.</summary>
+    [Theory]
+    [InlineData(1f, 1f)]
+    [InlineData(5e12f, 5e12f)]
+    [InlineData(1e18f, 1e30f)]
+    [InlineData(1e18f, 8e37f)]
+    public void WeightedVarianceOfLargeValuesAndWeightsIsFinite(float value, float weight)
+    {
+        var variance = MathBlockStatistics.WeightedPopulationVariance(
+            [value, -2f * value, 3f * value, -4f * value], [weight, 2f * weight, 3f * weight, 4f * weight]);
+
+        Assert.InRange(variance / (9f * value * value), 1f - 1e-6f, 1f + 1e-6f);
+    }
+
     /// <summary>The distance between 3e38 and -3e38 is above the largest single, the energy distance is its root times the root of two.</summary>
     [Fact]
     public void EnergyDistanceOfLargeValuesIsFinite()

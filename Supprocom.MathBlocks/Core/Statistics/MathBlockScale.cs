@@ -10,6 +10,11 @@ internal static unsafe class MathBlockScale
     public const int HighExponent = 16, LowExponent = -7;
 
     // UGG override: UGG7001
+    // Why: the weighted variance multiplies three numbers: a weight below 2^31 and twice a deviation below 2^32, so fewer than 2^31
+    // products add up to less than 2^126.
+    public const int WeightedHighExponent = 31;
+
+    // UGG override: UGG7001
     // Why: exact single power-of-two scaling steps within [-126, 126].
     private const int PowerStep = 100;
 
