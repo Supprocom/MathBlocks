@@ -104,6 +104,12 @@ public sealed class MathBlockWindowMaskedDeviceTests
                     failures.Add(string.Create(CultureInfo.InvariantCulture, $"{source} {name} n{length}: {mismatch}"));
             }
         }
+        // The stretches of scales with every second slot absent.
+        var everySecond = Enumerable.Range(0, OwnScaleRows).Select(static slot => slot % 2 == 0).ToArray();
+        var scaled = AtOwnScales(CreateSourceInputs(source, OwnScaleRows, 8, OwnScaleRows));
+        var scaledMismatch = Compare(source, MaskedInputs(source, scaled, everySecond, 8, 7, Fill, true), null);
+        if (scaledMismatch is not null)
+            failures.Add($"{source} own-scales every-second-absent: {scaledMismatch}");
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
@@ -156,6 +162,20 @@ public sealed class MathBlockWindowMaskedDeviceTests
             var sourceInputs = CreateSourceInputs(source, length, width, shape + 1);
             cases.Add((
                 string.Create(CultureInfo.InvariantCulture, $"w{width}-k{missing}-n{length}-p{percent}"),
+                MaskedInputs(source, sourceInputs, presence, width, missing, Fill, true),
+                null));
+        }
+
+        // Stretches of one series at the scales from subnormal to near the largest single, a few slots missing in each.
+        foreach (var (width, missing) in new[] { (3, 2), (33, 32) })
+        {
+            var random = new Random(width);
+            var presence = new bool[OwnScaleRows];
+            for (var slot = 0; slot < OwnScaleRows; slot++)
+                presence[slot] = random.Next(5) != 0;
+            var sourceInputs = AtOwnScales(CreateSourceInputs(source, OwnScaleRows, width, width));
+            cases.Add((
+                string.Create(CultureInfo.InvariantCulture, $"own-scales-w{width}-k{missing}"),
                 MaskedInputs(source, sourceInputs, presence, width, missing, Fill, true),
                 null));
         }

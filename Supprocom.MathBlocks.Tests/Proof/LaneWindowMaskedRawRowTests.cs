@@ -40,12 +40,15 @@ public sealed class LaneWindowMaskedRawRowTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         using var device = new VectorBlockDevice();
-        var presence = Presence();
+        var presence = Presence(Length);
         var sourceInputs = CreateSourceInputs(source, Length, Width, 7);
         var formInputs = MaskedInputs(source, sourceInputs, presence, Width, Missing, Fill, true);
         var call = new VectorBlockCall($"window-masked.{source}@1", "lane", source, 1f, 0f, [$"window-masked.{source}@1", $"window-masked-valid.{source}@1"], 2);
         var failures = new List<string>();
         CompareCase(device, call, formInputs, null, source, failures);
+        // The values of a window: stretches of one series from subnormal to near the largest single.
+        var scaled = AtOwnScales(CreateSourceInputs(source, OwnScaleRows, Width, 7));
+        CompareCase(device, call, MaskedInputs(source, scaled, Presence(OwnScaleRows), Width, Missing, Fill, true), null, source + " own scales", failures);
         for (var series = 0; series < SeriesCount(source); series++)
         {
             // Flags have no finiteness: a Boolean series takes no raw row.
@@ -61,14 +64,14 @@ public sealed class LaneWindowMaskedRawRowTests
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(MaxFailuresShown)));
     }
 
-    private static bool[] Presence()
+    private static bool[] Presence(int length)
     {
         var random = new Random(0x5eed);
-        var presence = new bool[Length];
-        for (var slot = 0; slot < Length; slot++)
+        var presence = new bool[length];
+        for (var slot = 0; slot < length; slot++)
             presence[slot] = random.Next(100) < 60;
         presence[0] = true;
-        presence[Length - 1] = true;
+        presence[length - 1] = true;
         presence[AbsentRow] = false;
         return presence;
     }
