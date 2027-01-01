@@ -276,7 +276,7 @@ public static class MathBlockCudaValueCodec
     /// <summary>Reads a value of a precision from the arena.</summary>
     /// <exception cref="NotSupportedException">The kind exists in Single only.</exception>
     /// <exception cref="InvalidOperationException">The result needs more elements than the slot was planned with.</exception>
-    public static unsafe MathBlockValue ReadValue(
+    internal static unsafe MathBlockValue ReadValue(
         IntPtr arena,
         int slotOffset,
         int payloadOffset,
