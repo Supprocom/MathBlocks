@@ -34,9 +34,6 @@ public sealed class MathBlockFusedExpression
     // The value of ParallelOptions.MaxDegreeOfParallelism that sets no limit.
     private const int UnlimitedConcurrency = -1;
 
-    // The bits of a node's row validity: one for each vector input with a validity input, then one for each step.
-    private const int FormValidityBit = MaximumVectorInputs;
-
     // The source of the limit: the device kernel ORs one 64-bit invalid mask (unsigned long long, atomicOr).
     /// <summary>Gets the largest number of operation nodes, one per invalid-mask bit.</summary>
     public const int MaximumOperationNodes = sizeof(ulong) * 8;
@@ -515,8 +512,8 @@ public sealed class MathBlockFusedExpression
         // The rows of each node. A complex node is two number values; the second is the imaginary part.
         var first = new MathBlockRowValue[values.Length];
         var second = new MathBlockRowValue?[values.Length];
-        var validityBits = new UInt128[values.Length];
-        var validityRows = new MathBlockRowValue?[FormValidityBit + steps.Length];
+        // The row validity of each node, or null where all rows are valid.
+        var valid = new MathBlockRowValue?[values.Length];
 
         // An invalid input is the number 0 (false) for all rows. Every node it reaches is invalid in the rebuilt
         // result, so those row values are unused.
@@ -531,24 +528,17 @@ public sealed class MathBlockFusedExpression
             else
                 first[node] = value.IsValid ? new MathBlockRowValue(value.AsVector().Memory) : new MathBlockRowValue(0f);
             if (validity[ordinal] is { IsValid: true } rowValidity)
-            {
-                validityRows[ordinal] = new MathBlockRowValue(rowValidity.AsBooleanVector().Memory);
-                validityBits[node] = UInt128.One << ordinal;
-            }
+                valid[node] = new MathBlockRowValue(rowValidity.AsBooleanVector().Memory);
         }
 
-        for (var index = 0; index < steps.Length; index++)
-        {
-            var step = steps[index];
-            foreach (var argument in step.Arguments)
-                validityBits[step.Node] |= validityBits[argument];
-            if (step.Operation.Opcode == MathBlockFusedOpcode.ElementwiseForm)
-                validityBits[step.Node] |= UInt128.One << (FormValidityBit + index);
-        }
-
-        var needed = UInt128.Zero;
+        // The nodes whose row validity an output reads. Only they get one, so no other validity step runs.
+        var read = new bool[values.Length];
         foreach (var node in outputNodes)
-            needed |= validityBits[node];
+            read[node] = true;
+        for (var index = steps.Length - 1; index >= 0; index--)
+            if (read[steps[index].Node])
+                foreach (var argument in steps[index].Arguments)
+                    read[argument] = true;
 
         var rowProgram = new MathBlockRowProgram();
         for (var index = 0; index < steps.Length; index++)
@@ -557,6 +547,7 @@ public sealed class MathBlockFusedExpression
             var node = step.Node;
             var arguments = step.Arguments;
             var opcode = step.Operation.Opcode;
+            var computed = read[node] && opcode == MathBlockFusedOpcode.ElementwiseForm ? new MathBlockRowValue() : null;
             // Creating a complex value and taking a part of it name rows that exist, and are no step.
             if (opcode == MathBlockFusedOpcode.ComplexVectorCreate)
             {
@@ -575,17 +566,20 @@ public sealed class MathBlockFusedExpression
             }
             else
             {
-                MathBlockRowValue[] read = opcode == MathBlockFusedOpcode.ComplexVectorMagnitude
+                MathBlockRowValue[] inputRows = opcode == MathBlockFusedOpcode.ComplexVectorMagnitude
                     // UGG override: UGG4003
                     // Why: the argument of a projection is a complex node, which has both parts.
                     ? [first[arguments[0]], second[arguments[0]]!]
                     : MathBlockCollectionPrimitives.Map(arguments, argument => first[argument]);
-                var computed = (needed & (UInt128.One << (FormValidityBit + index))) != UInt128.Zero
-                    ? new MathBlockRowValue()
-                    : null;
-                validityRows[FormValidityBit + index] = computed;
                 first[node] = new MathBlockRowValue();
-                rowProgram.Add(step.Operation, step.Lift, read, first[node], computed, contexts[index] ?? MathBlockDomainContext.Default);
+                rowProgram.Add(step.Operation, step.Lift, inputRows, first[node], computed, contexts[index] ?? MathBlockDomainContext.Default);
+            }
+
+            if (read[node])
+            {
+                foreach (var argument in arguments)
+                    valid[node] = And(valid[node], valid[argument]);
+                valid[node] = And(valid[node], computed);
             }
         }
 
@@ -613,29 +607,10 @@ public sealed class MathBlockFusedExpression
             // An output's row validity is the and of the validity inputs and computed flags that reach it.
             var target = GC.AllocateUninitializedArray<bool>(rows);
             validityColumns[index] = target;
-            MathBlockRowValue? all = null;
-            for (var bit = 0; bit < validityRows.Length; bit++)
-            {
-                if ((validityBits[node] & (UInt128.One << bit)) == UInt128.Zero)
-                    continue;
-                // UGG override: UGG4003
-                // Why: a bit that reaches an output has its rows: a validity input, or the flags asked of a form.
-                var reaching = validityRows[bit]!;
-                if (all is null)
-                {
-                    all = reaching;
-                    continue;
-                }
-
-                var joined = new MathBlockRowValue();
-                rowProgram.AddAnd(all, reaching, joined);
-                all = joined;
-            }
-
-            if (all is null)
-                Array.Fill(target, true);
+            if (valid[node] is { } reaching)
+                rowProgram.AddAnd(reaching, reaching, new MathBlockRowValue { FlagArray = target });
             else
-                rowProgram.AddAnd(all, all, new MathBlockRowValue { FlagArray = target });
+                Array.Fill(target, true);
         }
 
         var failed = rowProgram.Run(rows, rowBlock, UnlimitedConcurrency);
@@ -650,6 +625,18 @@ public sealed class MathBlockFusedExpression
         return mask;
 
         bool Failed(MathBlockRowValue value) => value.Step >= 0 && failed[value.Step];
+
+        // Both row validities; null stands for all rows. One step joins two different columns.
+        MathBlockRowValue? And(MathBlockRowValue? left, MathBlockRowValue? right)
+        {
+            if (left is null || left == right)
+                return right;
+            if (right is null)
+                return left;
+            var joined = new MathBlockRowValue();
+            rowProgram.AddAnd(left, right, joined);
+            return joined;
+        }
     }
 
     // Walks the program in node order, as the unfused evaluation does, to give each node its type and invalid
