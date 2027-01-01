@@ -221,7 +221,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         "time-walk", "time-growth", "noise-sawtooth"];
 
     // Each width with the input classes measured at it.
-    private static readonly (int Width, string[] Classes)[] Widths =
+    internal static readonly (int Width, string[] Classes)[] Widths =
         [(12, Classes), (89, Classes), (256, Classes), (16_385, ["two-levels"])];
 
     /// <summary>Measures the processor time per row of every window operation against the window mean.</summary>
@@ -248,6 +248,12 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
             .Where(operation => operation.Identifier.StartsWith("window", StringComparison.Ordinal))
             .OrderBy(operation => operation.Identifier, StringComparer.Ordinal)
             .ToArray();
+        return Restrict(all, filter);
+    }
+
+    // The part of a run that MATHBLOCKS_BAR_FILTER names.
+    internal static MathBlockOperation[] Restrict(MathBlockOperation[] all, string? filter)
+    {
         if (string.IsNullOrEmpty(filter))
             return all;
         var parts = filter.Split('/');
@@ -371,27 +377,32 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
     }
 
     // Nanoseconds of processor time of this thread per row with a full window: the median of several runs after a warm-up.
-    private static double CoreCLRCost(MathBlockOperation operation, int width, string label)
+    private static double CoreCLRCost(MathBlockOperation operation, int width, string label) =>
+        CostPerRow(operation, width, label, inputs => () => _ = operation.Evaluate(inputs));
+
+    // The same cost for any evaluation of the operation's inputs; prepare is called outside the measured time.
+    internal static double CostPerRow(
+        MathBlockOperation operation, int width, string label, Func<MathBlockValue[], Action> prepare)
     {
         for (var rows = Math.Max(256, 2 * width); ; rows *= 2)
         {
-            var inputs = Inputs(operation, width, rows + width - 1, label);
-            _ = operation.Evaluate(inputs);
-            var first = Time(operation, inputs);
+            var call = prepare(Inputs(operation, width, rows + width - 1, label));
+            call();
+            var first = Time(call);
             if (first < 1_000_000L && rows < 1 << 16)
                 continue;
             var times = new long[first < 100_000_000L ? 5 : 3];
             times[0] = first;
             for (var run = 1; run < times.Length; run++)
-                times[run] = Time(operation, inputs);
+                times[run] = Time(call);
             Array.Sort(times);
             return (double)times[times.Length / 2] / rows;
         }
 
-        static long Time(MathBlockOperation operation, MathBlockValue[] inputs)
+        static long Time(Action call)
         {
             var started = ThreadNanoseconds();
-            _ = operation.Evaluate(inputs);
+            call();
             return ThreadNanoseconds() - started;
         }
     }
@@ -406,7 +417,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
     [DllImport("libc", EntryPoint = "clock_gettime")]
     private static extern int ClockGetTime(int clock, out TimeSpecification time);
 
-    private static long ThreadNanoseconds()
+    internal static long ThreadNanoseconds()
     {
         const int threadProcessorClock = 3;
         if (OperatingSystem.IsLinux() && ClockGetTime(threadProcessorClock, out var time) == 0)
@@ -523,7 +534,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
 
     // The inputs of a window operation in the shape of its regression sample: series of the input class, the masked forms'
     // presence with a few rows absent, the sample's scalar parameters, and the given width.
-    private static MathBlockValue[] Inputs(MathBlockOperation operation, int width, int count, string label)
+    internal static MathBlockValue[] Inputs(MathBlockOperation operation, int width, int count, string label)
     {
         var sample = operation.RegressionCases[0].Inputs;
         var masked = operation.Identifier.StartsWith("window-masked", StringComparison.Ordinal);
@@ -569,6 +580,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         "trend" => 1f + (row * 0.001f) + (random.NextSingle() * 0.01f),
         "ties" => 0.5f * (1 + random.Next(4)),
         "constant" => 1.25f,
+        "zeros-ones" => random.Next(2),
         // Two values by turns: the sorted group is two blocks, and the median of an odd window jumps from one to the other.
         "two-levels" => row % 2 == 0 ? 101.25f : 101.5f,
         // Signs alternate, so the median of an odd window jumps between two levels from row to row.
@@ -598,15 +610,18 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         _ => Series(label, count, random)
     };
 
-    private static float[] Series(string label, int count, Random random)
+    internal static float[] Series(string label, int count, Random random)
     {
         var values = new float[count];
         var walk = 0f;
+        var ticks = 10_000;
         for (var row = 0; row < count; row++)
         {
             values[row] = label switch
             {
                 "time-walk" => walk += random.NextSingle() - 0.5f,
+                // A price that walks from 100 in steps of 0.01.
+                "price-walk" => (ticks += random.Next(-1, 2)) / 100f,
                 // It starts again before it leaves the range of a single.
                 "time-growth" => MathF.Exp(0.03f * (row % 2_667)),
                 "noise-sawtooth" => (row % 97) + random.NextSingle(),
@@ -632,6 +647,8 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
                 "trend" => index + 1f,
                 "ties" => 1 + random.Next(4),
                 "constant" => 1f,
+                "zeros-ones" => index == 0 ? 1f : random.Next(2),
+                "price-walk" => 1f + (0.01f * random.Next(100)),
                 "alternating" or "two-levels" => index % 2 == 0 ? 2f : 1f,
                 "heavy-tailed" => MathF.Pow(1f - random.NextSingle(), -1.5f),
                 "mixed" => random.Next(4) == 0 ? 0f : MathF.Pow(10f, (random.NextSingle() * 6f) - 3f),
