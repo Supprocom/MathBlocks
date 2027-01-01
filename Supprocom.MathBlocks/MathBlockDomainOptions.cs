@@ -38,7 +38,7 @@ public sealed class MathBlockDomainOptions
     /// </remarks>
     internal MathBlockDoubleRoute DoubleRoute { get; init; } = MathBlockDoubleRoute.Native;
 
-    /// <summary>Gets the largest size of an explicit subset enumeration: the matrix rows of <c>matrix.principal-minors</c>, the values of <c>combinatorics.nonempty-subset-sums</c> and the matrix rows of <c>transport.minimum-assignment</c>. The range is 1 to 26: the scratch holds 2^n values addressed with int byte offsets.</summary>
+    /// <summary>Gets the largest size of an explicit subset enumeration: the matrix rows of <c>matrix.principal-minors</c> and the values of <c>combinatorics.nonempty-subset-sums</c>. The range is 1 to 26: the scratch holds 2^n values addressed with int byte offsets.</summary>
     public int MaximumExplicitSubsetSize { get; init; } = 20;
 
     /// <summary>Gets the largest state count of <c>state.transition-counts</c>. The range is 1 to 16,383: the count matrix holds n * n doubles addressed with int byte offsets.</summary>

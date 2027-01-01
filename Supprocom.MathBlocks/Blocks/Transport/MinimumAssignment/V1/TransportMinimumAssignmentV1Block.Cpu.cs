@@ -7,45 +7,27 @@ public static partial class MathBlockTransport
     {
         ArgumentNullException.ThrowIfNull(cost);
         MathBlockGuard.RequireNotTall(cost, nameof(cost));
-        var size = cost.Rows;
-        var stateCount = 1 << size;
-        var result = new float[size];
-        MinimumAssignmentSpan(cost, new float[stateCount], new int[stateCount], new int[stateCount], result);
+        var result = new float[cost.Rows];
+        MinimumAssignmentSpan(cost, new float[MathBlockAssignment.ArraysPerRow * (cost.Rows + 1)], result);
         return result;
     }
 
-    internal static void MinimumAssignmentSpan(MathBlockMatrix cost, Span<float> values, Span<int> previousMask, Span<int> chosenColumn, Span<float> output)
+    // The assignment over the leading rows x rows values; work holds MathBlockAssignment.ArraysPerRow * (rows + 1) values.
+    internal static unsafe void MinimumAssignmentSpan(MathBlockMatrix cost, Span<float> work, Span<float> output)
     {
         var size = cost.Rows;
-        var stateCount = values.Length;
-        values.Fill(Math.PositiveInfinity);
-        previousMask.Clear();
-        chosenColumn.Clear();
-        values[0] = 0f;
-        for (var mask = 0; mask < stateCount; mask++)
+        var largest = 0f;
+        for (var row = 0; row < size; row++)
         {
-            var row = Math.PopulationCount((uint)mask);
-            if (row >= size || !Math.IsFinite(values[mask]))
-                continue;
             for (var column = 0; column < size; column++)
-            {
-                if ((mask & (1 << column)) != 0)
-                    continue;
-                var next = mask | (1 << column);
-                var candidate = values[mask] + cost[row, column];
-                if (candidate >= values[next])
-                    continue;
-                values[next] = candidate;
-                previousMask[next] = mask;
-                chosenColumn[next] = column;
-            }
+                largest = MathF.Abs(cost[row, column]) > largest ? MathF.Abs(cost[row, column]) : largest;
         }
 
-        var current = stateCount - 1;
-        for (var row = size - 1; row >= 0; row--)
+        fixed (float* values = cost.Span)
+        fixed (float* scratch = work)
+        fixed (float* result = output)
         {
-            output[row] = chosenColumn[current];
-            current = previousMask[current];
+            MathBlockAssignment.Assign(values, size, cost.Columns, MathBlockScale.Of(largest, MathBlockAssignment.HighExponent), scratch, result);
         }
     }
 }

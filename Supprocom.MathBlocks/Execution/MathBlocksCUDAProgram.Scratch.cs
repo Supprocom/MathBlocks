@@ -131,7 +131,7 @@ public sealed partial class MathBlocksCUDAProgram
                 throw new InvalidOperationException($"CUDA scratch row authority is unavailable for '{identity}'.");
             if (RequiresScratchColumns(identity) && columns < 0)
                 throw new InvalidOperationException($"CUDA scratch column authority is unavailable for '{identity}'.");
-            var doubleCount = ResolveScratchDoubles(identity, firstCount, Math.Max(rows, 0L), Math.Max(columns, 0L), inputCapacities, domainOptions);
+            var doubleCount = ResolveScratchDoubles(identity, firstCount, Math.Max(rows, 0L), Math.Max(columns, 0L), inputCapacities);
             if (doubleCount != 0)
                 return ToScratchBytes(identity, doubleCount, firstCount);
         }
@@ -210,7 +210,7 @@ public sealed partial class MathBlocksCUDAProgram
                 $"{identity}: the CUDA scratch of {bytes:N0} bytes for this shape exceeds the supported {int.MaxValue:N0} bytes."));
     }
 
-    private static long ResolveScratchDoubles(string identity, long firstCount, long rows, long columns, int[] inputCapacities, MathBlockDomainOptions domainOptions)
+    private static long ResolveScratchDoubles(string identity, long firstCount, long rows, long columns, int[] inputCapacities)
     {
         if (ScratchDoublesOfRows(identity, firstCount) is { } byRows)
             return byRows;
@@ -265,7 +265,7 @@ public sealed partial class MathBlocksCUDAProgram
             "shape.greatest-convex-minorant@1" or
                 "shape.is-completely-monotone@1" or
                 "shape.least-concave-majorant@1" => firstCount,
-            "transport.minimum-assignment@1" => ResolveAssignmentScratch(checked((int)rows), domainOptions),
+            "transport.minimum-assignment@1" => checked(MathBlockAssignment.ScratchUnitsPerRow * (rows + 1L)),
             "transport.sinkhorn-coupling@1" => checked(firstCount + rows + columns),
             "transport.weighted-wasserstein-1@1" => checked(
                 firstCount + inputCapacities[2]),
@@ -276,11 +276,4 @@ public sealed partial class MathBlocksCUDAProgram
     private static bool RequiresScratchRows(string identity) => (string.Equals(identity, "matrix.solve@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.inverse@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.symmetric-eigenvalues@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.smallest-symmetric-eigenvalue@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.largest-symmetric-eigenvalue@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.perron-vector@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.perron-value@1", StringComparison.Ordinal) || string.Equals(identity, "information.mutual-information@1", StringComparison.Ordinal) || string.Equals(identity, "graph.algebraic-connectivity@1", StringComparison.Ordinal) || string.Equals(identity, "graph.connected-component-count@1", StringComparison.Ordinal) || string.Equals(identity, "graph.is-connected@1", StringComparison.Ordinal) || string.Equals(identity, "graph.hodge-potential@1", StringComparison.Ordinal) || string.Equals(identity, "graph.minimum-spanning-forest@1", StringComparison.Ordinal) || string.Equals(identity, "graph.page-rank@1", StringComparison.Ordinal) || string.Equals(identity, "graph.undirected-shortest-paths@1", StringComparison.Ordinal) || string.Equals(identity, "markov.stationary-distribution@1", StringComparison.Ordinal) || string.Equals(identity, "transport.minimum-assignment@1", StringComparison.Ordinal) || string.Equals(identity, "transport.sinkhorn-coupling@1", StringComparison.Ordinal));
 
     private static bool RequiresScratchColumns(string identity) => (string.Equals(identity, "matrix.spectral-norm@1", StringComparison.Ordinal) || string.Equals(identity, "information.mutual-information@1", StringComparison.Ordinal) || string.Equals(identity, "path.signature-level-two@1", StringComparison.Ordinal) || string.Equals(identity, "path.signature-level-three@1", StringComparison.Ordinal) || string.Equals(identity, "statistics.covariance-matrix@1", StringComparison.Ordinal) || string.Equals(identity, "transport.sinkhorn-coupling@1", StringComparison.Ordinal));
-
-    private static int ResolveAssignmentScratch(int size, MathBlockDomainOptions domainOptions)
-    {
-        if (size < 0 || size > domainOptions.MaximumExplicitSubsetSize)
-            throw new StaticDomainException("CUDA assignment shape is outside the operation domain.");
-        return checked(2 * (1 << size));
-    }
 }

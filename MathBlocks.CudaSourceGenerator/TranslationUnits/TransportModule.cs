@@ -7,9 +7,6 @@ using Supprocom.CSharp2CUDA;
 internal static unsafe class TransportModule
 {
     [CudaExternal(IsPure = true)]
-    private static int mathblocks_limit_explicit_subset_size() => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
     private static int mathblocks_limit_iteration_count() => throw new NotSupportedException();
 
     [CudaExternal]
@@ -29,9 +26,6 @@ internal static unsafe class TransportModule
 
     [CudaExternal(IsPure = true)]
     private static bool mathblocks_advanced_distribution([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static int mathblocks_advanced_popcount(int value) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_exponential(float value) => throw new NotSupportedException();
@@ -70,6 +64,9 @@ internal static unsafe class TransportModule
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_even_scale(float largest, int high_exponent) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_square_scale(float largest, int high_exponent) => throw new NotSupportedException();
 
     [CudaDevice]
     private static float mathblocks_transport_mean_pairwise(
@@ -186,50 +183,20 @@ internal static unsafe class TransportModule
                     break;
                 }
                 case 3:
-                    if (first->rows != first->columns || first->rows > mathblocks_limit_explicit_subset_size() || scratch == null)
+                    if (first->rows != first->columns || scratch == null)
                     {
                         output->valid = 0;
                         break;
                     }
                 {
                     int size = first->rows;
-                    int state_count = 1 << size;
                     if (!mathblocks_sequence_set_vector_shape(output, size))
                         break;
-                    float* values = scratch;
-                    int* previous_mask = (int*)(values + state_count);
-                    int* chosen_column = previous_mask + state_count;
-                    for (int index = 0; index < state_count; index++)
-                    {
-                        values[index] = mathblocks_positive_infinity();
-                        previous_mask[index] = 0;
-                        chosen_column[index] = 0;
-                    }
-                    values[0] = 0.0f;
-                    for (int mask = 0; mask < state_count; mask++)
-                    {
-                        int row = mathblocks_advanced_popcount(mask);
-                        if (row >= size || !float.IsFinite(values[mask]))
-                            continue;
-                        for (int column = 0; column < size; column++)
-                        {
-                            if ((mask & (1 << column)) != 0)
-                                continue;
-                            int next = mask | (1 << column);
-                            float candidate = values[mask] + a[row * size + column];
-                            if (candidate >= values[next])
-                                continue;
-                            values[next] = candidate;
-                            previous_mask[next] = mask;
-                            chosen_column[next] = column;
-                        }
-                    }
-                    int current = state_count - 1;
-                    for (int row = size - 1; row >= 0; row--)
-                    {
-                        result[row] = (float)chosen_column[current];
-                        current = previous_mask[current];
-                    }
+                    float largest = 0.0f;
+                    for (int index = 0; index < size * size; index++)
+                        largest = MathF.Abs(a[index]) > largest ? MathF.Abs(a[index]) : largest;
+                    float scale = mathblocks_square_scale(largest, Supprocom.MathBlocks.MathBlockAssignment.HighExponent);
+                    Supprocom.MathBlocks.MathBlockAssignment.Assign(a, size, size, scale, scratch, result);
                     break;
                 }
                 case 4:
