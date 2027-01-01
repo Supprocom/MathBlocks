@@ -7,6 +7,14 @@ internal static class SoftDoubleBitProof
 {
     private const int ChunkSize = 1 << 20;
 
+    // The floats: zeros, the subnormal and normal limits, infinities and NaNs of both signs. The ints: 0, 1, -1 and both limits.
+    private static readonly uint[] SpecialPatterns =
+    [
+        0x0000_0000u, 0x8000_0000u, 0x0000_0001u, 0x8000_0001u, 0x007f_ffffu, 0x807f_ffffu, 0x0080_0000u, 0x8080_0000u,
+        0x7f7f_ffffu, 0xff7f_ffffu, 0x7f80_0000u, 0xff80_0000u, 0x7fc0_0000u, 0xffc0_0000u, 0x7f80_0001u, 0xff80_0001u,
+        0x7fff_ffffu, 0xffff_ffffu
+    ];
+
     private static Outcome Run(string name, long count, int seed, int parallelism, Func<Random, string?> one)
     {
         long bad = 0, total = 0;
@@ -50,30 +58,40 @@ internal static class SoftDoubleBitProof
 
     private static ulong Pat(Random r) => SoftDoubleProof.Pattern(r, r.Next(SoftDoubleProof.ClassCount));
 
-    /// <summary>float to double over all 2^32 floats, and the round trip back, exhaustively.</summary>
-    internal static Outcome SingleRoundTripExhaustive(int parallelism)
+    /// <summary>float to double over the floats of the patterns 0, step, 2 * step and so on, and the round trip back. Step 1 is all 2^32 floats.</summary>
+    internal static Outcome SingleRoundTrip(uint step, int parallelism) => Sweep("FromSingle+round trip", step, parallelism, f =>
+    {
+        var hard = (double)BitConverter.UInt32BitsToSingle(f);
+        var wantBits = SoftDoubleProof.Bits(hard);
+        var got = Soft.FromSingle(f);
+        var back = Soft.ToSingle(got);
+        var isNan = (f & 0x7FFFFFFFU) > 0x7F800000U;
+        var backOk = isNan ? back == Soft.CanonicalNaNSingle : back == f;
+        return BothNaNOrEqual(wantBits, got) && backOk ? null : $"f=0x{f:X8} want=0x{wantBits:X16} got=0x{got:X16} back=0x{back:X8}";
+    });
+
+    // The check of the special patterns and of the 32-bit patterns 0, step, 2 * step and so on; it gives null or the description of a difference.
+    private static Outcome Sweep(string name, uint step, int parallelism, Func<uint, string?> check)
     {
         long bad = 0;
         var first = string.Empty;
         var gate = new Lock();
-        Parallel.For(0, 256, new ParallelOptions { MaxDegreeOfParallelism = parallelism }, hiByte =>
+        foreach (var pattern in SpecialPatterns)
+        {
+            if (check(pattern) is { } difference && bad++ == 0)
+                first = difference;
+        }
+
+        var count = ((1L << 32) + step - 1) / step;
+        Parallel.For(0, (int)((count + (1 << 24) - 1) >> 24), new ParallelOptions { MaxDegreeOfParallelism = parallelism }, chunk =>
         {
             long localBad = 0;
             string? localFirst = null;
-            for (uint low = 0; low < (1U << 24); low++)
+            var end = Math.Min(count, (chunk + 1L) << 24);
+            for (var index = (long)chunk << 24; index < end; index++)
             {
-                var f = ((uint)hiByte << 24) | low;
-                var hard = (double)BitConverter.UInt32BitsToSingle(f);
-                var wantBits = SoftDoubleProof.Bits(hard);
-                var got = Soft.FromSingle(f);
-                var back = Soft.ToSingle(got);
-                var isNan = (f & 0x7FFFFFFFU) > 0x7F800000U;
-                var backOk = isNan ? back == Soft.CanonicalNaNSingle : back == f;
-                if (!BothNaNOrEqual(wantBits, got) || !backOk)
-                {
-                    if (localBad++ == 0)
-                        localFirst = $"f=0x{f:X8} want=0x{wantBits:X16} got=0x{got:X16} back=0x{back:X8}";
-                }
+                if (check((uint)(index * step)) is { } difference && localBad++ == 0)
+                    localFirst = difference;
             }
 
             lock (gate)
@@ -83,7 +101,7 @@ internal static class SoftDoubleBitProof
                     first = localFirst;
             }
         });
-        return new Outcome("FromSingle+round trip, all 2^32 floats", 1L << 32, bad, first);
+        return new Outcome(name, SpecialPatterns.Length + count, bad, first);
     }
 
     // A double near the rounding boundaries of the float conversion: a float widened, with the low 29 bits one of the halfway or neighbouring patterns.
@@ -138,33 +156,14 @@ internal static class SoftDoubleBitProof
         return want == got ? null : $"v={v} want={Hex(want)} got={Hex(got)}";
     });
 
-    internal static Outcome FromInt32Exhaustive(int parallelism)
+    /// <summary>int to double over the ints of the patterns 0, step, 2 * step and so on. Step 1 is all 2^32 ints.</summary>
+    internal static Outcome FromInt32(uint step, int parallelism) => Sweep("FromInt32", step, parallelism, bits =>
     {
-        long bad = 0;
-        var gate = new Lock();
-        var first = string.Empty;
-        Parallel.For(0, 256, new ParallelOptions { MaxDegreeOfParallelism = parallelism }, hiByte =>
-        {
-            long localBad = 0;
-            string? localFirst = null;
-            for (uint low = 0; low < (1U << 24); low++)
-            {
-                var v = (int)(((uint)hiByte << 24) | low);
-                var want = SoftDoubleProof.Bits(v);
-                var got = Soft.FromInt32(v);
-                if (want != got && localBad++ == 0)
-                    localFirst = $"v={v} want={Hex(want)} got={Hex(got)}";
-            }
-
-            lock (gate)
-            {
-                bad += localBad;
-                if (localFirst is not null && first.Length == 0)
-                    first = localFirst;
-            }
-        });
-        return new Outcome("FromInt32, all 2^32 ints", 1L << 32, bad, first);
-    }
+        var v = (int)bits;
+        var want = SoftDoubleProof.Bits(v);
+        var got = Soft.FromInt32(v);
+        return want == got ? null : $"v={v} want={Hex(want)} got={Hex(got)}";
+    });
 
     private static ulong NearIntegerBoundary(Random r)
     {

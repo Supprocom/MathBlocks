@@ -15,6 +15,9 @@ public sealed unsafe class MathBlockPrimitiveBitsTests
     private const long Patterns = 1L << 32;
     private const long Pairs = 1L << 28;
 
+    // A large odd step over the patterns: it meets every exponent of both signs with many mantissas.
+    private const uint ShortStep = 4_099;
+
     // Zeros, the limits of the subnormal and of the normal values, one, 2^23 and 2^24 with their neighbours, infinity, and quiet and signalling NaNs with
     // payloads; each with both signs.
     private static readonly uint[] SpecialValues =
@@ -27,19 +30,19 @@ public sealed unsafe class MathBlockPrimitiveBitsTests
         }.SelectMany(bits => new[] { bits, bits | 0x8000_0000u })
     ];
 
-    private static readonly Dictionary<string, Func<string?>> OneOperandRows = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, Func<uint, string?>> OneOperandRows = new(StringComparer.Ordinal)
     {
-        ["Abs"] = () => EveryPattern<Abs>("Abs", typeof(float)),
-        ["Sign"] = () => EveryPattern<Sign>("Sign", typeof(float)),
-        ["Truncate"] = () => EveryPattern<Truncate>("Truncate", typeof(float)),
-        ["Floor"] = () => EveryPattern<Floor>("Floor", typeof(float)),
-        ["Ceiling"] = () => EveryPattern<Ceiling>("Ceiling", typeof(float)),
-        ["Round"] = () => EveryPattern<Round>("Round", typeof(float)),
-        ["ILogB"] = () => EveryPattern<ILogB>("ILogB", typeof(float)),
-        ["IsFinite"] = () => EveryPattern<IsFinite>("IsFinite", typeof(float)),
-        ["IsNaN"] = () => EveryPattern<IsNaN>("IsNaN", typeof(float)),
-        ["ToBits"] = () => EveryPattern<ToBits>("ToBits", typeof(float)),
-        ["FromBits"] = () => EveryPattern<FromBits>("FromBits", typeof(uint))
+        ["Abs"] = step => EveryPattern<Abs>("Abs", step, typeof(float)),
+        ["Sign"] = step => EveryPattern<Sign>("Sign", step, typeof(float)),
+        ["Truncate"] = step => EveryPattern<Truncate>("Truncate", step, typeof(float)),
+        ["Floor"] = step => EveryPattern<Floor>("Floor", step, typeof(float)),
+        ["Ceiling"] = step => EveryPattern<Ceiling>("Ceiling", step, typeof(float)),
+        ["Round"] = step => EveryPattern<Round>("Round", step, typeof(float)),
+        ["ILogB"] = step => EveryPattern<ILogB>("ILogB", step, typeof(float)),
+        ["IsFinite"] = step => EveryPattern<IsFinite>("IsFinite", step, typeof(float)),
+        ["IsNaN"] = step => EveryPattern<IsNaN>("IsNaN", step, typeof(float)),
+        ["ToBits"] = step => EveryPattern<ToBits>("ToBits", step, typeof(float)),
+        ["FromBits"] = step => EveryPattern<FromBits>("FromBits", step, typeof(uint))
     };
 
     private static readonly Dictionary<string, Func<string?>> TwoOperandRows = new(StringComparer.Ordinal)
@@ -90,7 +93,16 @@ public sealed unsafe class MathBlockPrimitiveBitsTests
     [MemberData(nameof(OneOperand))]
     public void AOneOperandPrimitiveHasTheReferenceBitsForEveryPattern(string name)
     {
-        var difference = OneOperandRows[name]();
+        var difference = OneOperandRows[name](1);
+        Assert.True(difference is null, difference);
+    }
+
+    /// <summary>Verifies a one-operand primitive has the reference's bits for the special values and a sample of the patterns.</summary>
+    [Theory]
+    [MemberData(nameof(OneOperand))]
+    public void AOneOperandPrimitiveHasTheReferenceBitsForASampleOfThePatterns(string name)
+    {
+        var difference = OneOperandRows[name](ShortStep);
         Assert.True(difference is null, difference);
     }
 
@@ -111,16 +123,20 @@ public sealed unsafe class MathBlockPrimitiveBitsTests
         return method.MethodHandle.GetFunctionPointer();
     }
 
-    private static string? EveryPattern<TFunction>(string name, params Type[] parameters)
+    // The special values, then the patterns 0, step, 2 * step and so on.
+    private static string? EveryPattern<TFunction>(string name, uint step, params Type[] parameters)
         where TFunction : struct, IFunction<TFunction>
     {
         var function = LibraryFunction(name, parameters);
         string? difference = null;
-        _ = Parallel.For(0, (int)(Patterns >> ChunkShift), chunk =>
+        foreach (var operand in SpecialValues)
+            Compare<TFunction>(name, function, operand, 0u, ref difference);
+        var count = (Patterns + step - 1) / step;
+        _ = Parallel.For(0, (int)((count + (1 << ChunkShift) - 1) >> ChunkShift), chunk =>
         {
-            var start = (uint)chunk << ChunkShift;
-            for (var offset = 0u; offset < (1u << ChunkShift); offset++)
-                Compare<TFunction>(name, function, start + offset, 0u, ref difference);
+            var end = Math.Min(count, (chunk + 1L) << ChunkShift);
+            for (var index = (long)chunk << ChunkShift; index < end; index++)
+                Compare<TFunction>(name, function, (uint)(index * step), 0u, ref difference);
         });
         return difference;
     }

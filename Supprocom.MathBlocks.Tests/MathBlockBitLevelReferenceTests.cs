@@ -10,6 +10,9 @@ public sealed class MathBlockBitLevelReferenceTests
 {
     private const int Samples = 1 << 20;
 
+    // A large odd step over the single-precision patterns: it meets every exponent of both signs with many mantissas.
+    private const uint ShortStep = 4_099;
+
     private static readonly uint[] Edges32 = BuildEdges32();
     private static readonly ulong[] Edges64 = BuildEdges64();
 
@@ -65,19 +68,28 @@ public sealed class MathBlockBitLevelReferenceTests
     /// <summary>Verifies frexp, the exponent and mantissa split and the next-neighbour functions against the base library over every single-precision pattern.</summary>
     [Fact]
     [Trait("Category", "Exhaustive")]
-    public void FrexpAndTheSplitAgreeWithTheBaseLibraryForEverySinglePattern()
+    public void FrexpAndTheSplitAgreeWithTheBaseLibraryForEverySinglePattern() => Assert.Equal(0L, SingleMismatches(1));
+
+    /// <summary>Verifies the same over a sample of the single-precision patterns and the edge values.</summary>
+    [Fact]
+    public void FrexpAndTheSplitAgreeWithTheBaseLibraryForSingle() =>
+        Assert.Equal(0L, SingleMismatches(ShortStep) + Edges32.Count(bits => !CheckSingle(bits)));
+
+    // The patterns 0, step, 2 * step and so on that CheckSingle refuses.
+    private static long SingleMismatches(uint step)
     {
         long bad = 0;
-        _ = Parallel.For(0, 1 << 12, chunk =>
+        var count = ((1L << 32) + step - 1) / step;
+        _ = Parallel.For(0, (int)((count + (1 << 20) - 1) >> 20), chunk =>
         {
-            var start = (uint)chunk << 20;
-            for (var offset = 0u; offset < (1u << 20); offset++)
+            var end = Math.Min(count, (chunk + 1L) << 20);
+            for (var index = (long)chunk << 20; index < end; index++)
             {
-                if (!CheckSingle(start + offset))
+                if (!CheckSingle((uint)(index * step)))
                     _ = Interlocked.Increment(ref bad);
             }
         });
-        Assert.Equal(0L, bad);
+        return bad;
     }
 
     /// <summary>Verifies the same for double precision over the edge values and stratified patterns.</summary>
