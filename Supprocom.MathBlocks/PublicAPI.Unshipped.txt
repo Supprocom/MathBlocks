@@ -4,3 +4,5 @@ Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.OperationRowSignature.get -> st
 Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.OperationRowSignature.init -> void
 static Supprocom.MathBlocks.MathBlockFormulaInterchange.Profile3.get -> Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor!
 Supprocom.MathBlocks.MathBlockTypeRuleKind.MaskedWindowForm = 4 -> Supprocom.MathBlocks.MathBlockTypeRuleKind
+*REMOVED*static Supprocom.MathBlocks.MathBlockGraphMath.TriangleCount(Supprocom.MathBlocks.MathBlockGraph! graph) -> int
+static Supprocom.MathBlocks.MathBlockGraphMath.TriangleCount(Supprocom.MathBlocks.MathBlockGraph! graph) -> float
