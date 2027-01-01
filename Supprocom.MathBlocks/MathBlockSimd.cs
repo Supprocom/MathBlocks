@@ -472,6 +472,7 @@ internal static class MathBlockSimd
         public Vector128<float> Load(int row) => Vector128.Create<float>(_values[row..]);
     }
 
+    [StructLayout(LayoutKind.Auto)]
     internal readonly struct ConstantRows(float value) : IBlockRows
     {
         private readonly float _value = value;
