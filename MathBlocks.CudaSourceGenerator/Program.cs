@@ -178,7 +178,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                     "Order/MathBlockRankSet.cs", "Order/MathBlockOrderStatistic.cs",
                     "Distance/MathBlockDistanceWindow.cs", "Order/MathBlockPseudomedian.cs",
                     "Order/MathBlockTheilSen.cs",
-                    "SoftDouble/MathBlockSoftDouble.cs", "Accurate/MathBlockWindowAccurateSum.cs", "MathBlockWindowSource.cs", "MathBlockWindowTile.cs", "MathBlockWindowWidth.cs", "Scratch/MathBlockWindowScratch.cs"]
+                    "SoftDouble/MathBlockSoftDouble.cs", "Accurate/MathBlockWindowAccurateSum.cs", "MathBlockWindowSource.cs", "MathBlockWindowTile.cs", "MathBlockWindowWidth.cs", "Scratch/MathBlockWindowScratchSize.cs"]
                 : string.Equals(unit.Name, "Scalar", StringComparison.Ordinal) ? ["Single/MathBlockSingleElementary.cs"]
                 : string.Equals(unit.Name, "Statistics", StringComparison.Ordinal) ? ["../MathBlockSampleSizes.cs", "Bits/MathBlockBits32.cs",
                     "Statistics/MathBlockScale.cs", "Statistics/MathBlockPairMoments.cs"]

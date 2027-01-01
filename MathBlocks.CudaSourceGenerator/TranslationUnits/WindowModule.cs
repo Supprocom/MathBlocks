@@ -1806,7 +1806,7 @@ internal static unsafe class WindowModule
             valid = false;
         bool order = Supprocom.MathBlocks.MathBlockWindowSource.IsOrderStatistic(source);
         bool terms = Supprocom.MathBlocks.MathBlockWindowSource.HasTerms(source);
-        long required = valid ? Supprocom.MathBlocks.MathBlockWindowScratch.Values(opcode / 2, width, count, (int)Cuda.BlockDim.X) : 0;
+        long required = valid ? Supprocom.MathBlocks.MathBlockWindowScratchSize.Values(opcode / 2, width, count, (int)Cuda.BlockDim.X) : 0;
         bool held = required <= scratch_capacity;
         if (!held)
             valid = false;

@@ -1054,7 +1054,7 @@ public sealed class LaneWindowRouteTests
     // The scratch of one block of 128 threads of the form, for a series of this many rows: the rule of the planner and the device.
     private static long BlockScratchBytes(Form form, int width, int rows)
     {
-        var rule = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.MathBlockWindowScratch", throwOnError: true)!;
+        var rule = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.MathBlockWindowScratchSize", throwOnError: true)!;
         var values = rule.GetMethod("Values", BindingFlags.Static | BindingFlags.NonPublic)!;
         var source = MathBlockCudaDeviceModule.GetOperation(form.Identity).Opcode / 2;
         return (long)values.Invoke(null, [source, (long)width, (long)rows, (int)BlockSize])! * sizeof(float) * BlockSize;

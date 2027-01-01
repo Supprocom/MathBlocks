@@ -131,7 +131,7 @@ public sealed class MathBlockWindowCudaPlanTests
         var series = CreateSourceInputs(source, 128, 17, 11);
         var plan = MathBlockCudaDeviceModule.GetOperation($"window.{source}@1")
             .PlanCUDA(FormInputs(series, 17, FillFor(source, series)));
-        var rule = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.MathBlockWindowScratch", throwOnError: true)!;
+        var rule = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.MathBlockWindowScratchSize", throwOnError: true)!;
         var number = MathBlockCudaDeviceModule.GetOperation($"window.{source}@1").Opcode / 2;
         var values = (long)rule.GetMethod("Values", BindingFlags.Static | BindingFlags.NonPublic)!
             .Invoke(null, [number, 17L, 128L, 128])!;
@@ -142,7 +142,7 @@ public sealed class MathBlockWindowCudaPlanTests
 
     /// <summary>
     /// Verifies the plan and the kernel give the order statistics the same scratch per thread: both call
-    /// MathBlockWindowScratch.Values, which for them is MathBlockOrderStatistic.ScratchValues, the kernel with the series
+    /// MathBlockWindowScratchSize.Values, which for them is MathBlockOrderStatistic.ScratchValues, the kernel with the series
     /// length, the width and its block size, and the plan's bytes are its value for every thread of the block of 128.
     /// </summary>
     [Theory]
@@ -162,7 +162,7 @@ public sealed class MathBlockWindowCudaPlanTests
             Path.GetDirectoryName(ThisFile())!, "..", "MathBlocks.CudaSourceGenerator", "TranslationUnits", "WindowModule.cs"));
 
         Assert.Equal(128 * values * sizeof(float), plan.ScratchBytes);
-        Assert.Contains("MathBlockWindowScratch.Values(opcode / 2, width, count, (int)Cuda.BlockDim.X)", kernel, StringComparison.Ordinal);
+        Assert.Contains("MathBlockWindowScratchSize.Values(opcode / 2, width, count, (int)Cuda.BlockDim.X)", kernel, StringComparison.Ordinal);
     }
 
     private static string ThisFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;

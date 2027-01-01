@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 // The working memory of the window forms, one source for the planner and the device.
-internal static class MathBlockWindowScratch
+internal static class MathBlockWindowScratchSize
 {
     // The 4-byte values of scratch one thread of a block of lanes threads needs for the form with this source number (a form's
     // opcode / 2: a masked form's is FirstMasked plus that of the source it evaluates), for a series of at most rows values at

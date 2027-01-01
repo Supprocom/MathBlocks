@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks.Cuda;
 // 2 * source + sibling, with source the index in the window source list (WindowMathBlocks), or 53 .. 58 for
 // the window-accurate.* forms and window-accurate-valid.* siblings (sum, mean, population variance, sample variance,
 // population and sample standard deviation); the source index selects the per-thread function and the scratch
-// rule (MathBlockWindowScratch). The window-masked.* forms and window-masked-valid.* siblings
+// rule (MathBlockWindowScratchSize). The window-masked.* forms and window-masked-valid.* siblings
 // (WindowMaskedMathBlocks.Sources) take the opcodes 2 * (FirstMasked + source) + sibling, so their source number opcode / 2
 // is FirstMasked plus that of the source they evaluate; they are the only entries with a source number of FirstMasked or
 // more. Apart from the order statistics they run in tiles, as the term sources do.
@@ -157,9 +157,9 @@ internal static class WindowCudaBlockCatalog
             ? feature
             : throw new NotSupportedException($"MathBlock '{identity}' has no CUDA implementation.");
 
-    // The values of scratch one thread of the planner's block needs (MathBlockWindowScratch).
+    // The values of scratch one thread of the planner's block needs (MathBlockWindowScratchSize).
     internal static long ScratchDoubles(int source, long width) =>
-        MathBlockWindowScratch.Values(source, width, long.MaxValue, (int)BlockSize);
+        MathBlockWindowScratchSize.Values(source, width, long.MaxValue, (int)BlockSize);
 
     private static MathBlockCudaFeature[] CreateMaskedFeatures()
     {
@@ -198,14 +198,14 @@ internal static class WindowCudaBlockCatalog
         long limit = int.MaxValue / (MathBlockElementLayout.For(precision).ElementBytes * (long)blockSize);
         // A source has no limit only when even the widest width fits: the scratch at width 1 can be 0 while it grows with the width
         // (a source's scratch can grow with the width from a value that fits at width 1), so that is not the test.
-        if (MathBlockWindowScratch.Values(source, int.MaxValue, long.MaxValue, blockSize) <= limit)
+        if (MathBlockWindowScratchSize.Values(source, int.MaxValue, long.MaxValue, blockSize) <= limit)
             return int.MaxValue;
         long low = 1;
         long high = int.MaxValue;
         while (low < high)
         {
             var middle = low + ((high - low + 1) / 2);
-            if (MathBlockWindowScratch.Values(source, middle, long.MaxValue, blockSize) <= limit)
+            if (MathBlockWindowScratchSize.Values(source, middle, long.MaxValue, blockSize) <= limit)
                 low = middle;
             else
                 high = middle - 1;
