@@ -42,6 +42,15 @@ internal static unsafe class MathBlockWindowAccurateSum
         tally[1] = 8;
         tally[2] = -1;
 
+        // What a read works in: 10 parts for S1, 19 for S2, 21 for N and 4 for the quotient, and the 21 chunks of N. It is made
+        // once for the run, because CoreCLR clears it.
+        // UGG override: UGG7001
+        // Why: the sum of the sizes above, kept as literals for CUDA translation.
+        uint* parts = stackalloc uint[54];
+        // UGG override: UGG7001
+        // Why: as above.
+        long* chunks = stackalloc long[21];
+
         // The two divisors of the statistic and their reciprocals, once for the run: the second is 0 for a sample statistic
         // of one value.
         var first = statistic == 0 ? 1 : width;
@@ -67,7 +76,7 @@ internal static unsafe class MathBlockWindowAccurateSum
                 if (second != 0)
                 {
                     var half = 0;
-                    value = Read(state, tally, width, statistic, divisors, &half);
+                    value = Read(state, tally, width, statistic, divisors, parts, chunks, &half);
                     // Statistics 4 and 5 are the standard deviations.
                     if (statistic >= 4)
                         value = Scale(MathBlockWindowRoot.Of(value), half);
@@ -130,7 +139,7 @@ internal static unsafe class MathBlockWindowAccurateSum
 
     // The statistic of the values in the state. For a standard deviation the result is the variance as m, with *half such
     // that the variance is m 4^*half: the deviation is Scale(the square root of m, *half).
-    private static float Read(long* state, int* tally, int width, int statistic, uint* divisors, int* half)
+    private static float Read(long* state, int* tally, int width, int statistic, uint* divisors, uint* parts, long* chunks, int* half)
     {
         if (tally[0] != 0)
             return System.BitConverter.Int32BitsToSingle(0x7fc00000);
@@ -159,28 +168,26 @@ internal static unsafe class MathBlockWindowAccurateSum
             tally[2] = high;
         }
 
+        uint* sum = parts;
         // UGG override: UGG7001
-        // Why: the ten parts of S1, kept as a literal for CUDA translation.
-        uint* sum = stackalloc uint[10];
+        // Why: the quotient follows the 50 parts of S1, S2 and N.
+        uint* quotient = parts + 50;
         var negative = Load(state, low, high + 1, sum);
         // Statistics 0 and 1 are the sum and the mean.
         if (statistic < 2)
-            return Round(sum, low, high + 2, -149, divisors, negative, false, half);
+            return Round(sum, low, high + 2, -149, divisors, quotient, negative, false, half);
 
         // UGG override: UGG7001
-        // Why: the nineteen parts of S2, kept as a literal for CUDA translation.
-        uint* squares = stackalloc uint[19];
+        // Why: the parts of S2 follow the ten parts of S1.
+        uint* squares = parts + 10;
         // UGG override: UGG7001
         // Why: S2 lies in chunks 2 low to 2 high + 3.
         Load(squareChunks, 2 * low, 2 * high + 3, squares);
 
         // N = w S2 - S1^2, never negative: the products of two parts, split into their halves.
         // UGG override: UGG7001
-        // Why: the twenty parts of N and one for the carry, kept as literals for CUDA translation.
-        long* chunks = stackalloc long[21];
-        // UGG override: UGG7001
-        // Why: as above.
-        uint* numerator = stackalloc uint[21];
+        // Why: the parts of N follow the 29 parts of S1 and S2.
+        uint* numerator = parts + 29;
         var first = 2 * low;
         // UGG override: UGG7001
         // Why: the highest product of two parts of S1 ends in chunk 2 high + 5.
@@ -209,7 +216,7 @@ internal static unsafe class MathBlockWindowAccurateSum
 
         Load(chunks, first, last, numerator);
         // Statistics 4 and 5 are the standard deviations.
-        return Round(numerator, first, last + 1, -298, divisors, false, statistic >= 4, half);
+        return Round(numerator, first, last + 1, -298, divisors, quotient, false, statistic >= 4, half);
     }
 
     // Carries chunks first .. last into parts first .. last + 1, the magnitude of the number they make; true when it is
@@ -246,7 +253,7 @@ internal static unsafe class MathBlockWindowAccurateSum
     // With root, the result is the 24-bit significand m with an even exponent, and *half is half of that exponent. Then the
     // variance is within a factor 1 +- 2^-24 and its root within 2^-25, under half a unit in the last place; the correctly
     // rounded root adds at most half a unit, and a subnormal deviation has half that error before its last rounding.
-    private static float Round(uint* parts, int first, int last, int unit, uint* divisors, bool negative, bool root, int* half)
+    private static float Round(uint* parts, int first, int last, int unit, uint* divisors, uint* quotient, bool negative, bool root, int* half)
     {
         var top = last;
         while (top >= first && parts[top] == 0U)
@@ -256,9 +263,6 @@ internal static unsafe class MathBlockWindowAccurateSum
         // UGG override: UGG7001
         // Why: the four leading 32-bit parts.
         var start = top - 3;
-        // UGG override: UGG7001
-        // Why: as above, kept as a literal for CUDA translation.
-        uint* quotient = stackalloc uint[4];
         // UGG override: UGG7001
         // Why: as above.
         for (var index = 0; index < 4; index++)
@@ -277,7 +281,7 @@ internal static unsafe class MathBlockWindowAccurateSum
         // Why: the four words of the quotient, from the highest down.
         var upper = ((ulong)quotient[3] << 32) | quotient[2];
         var lower = ((ulong)quotient[1] << 32) | quotient[0];
-        var length = upper != 0UL ? 64 + Length(upper) : Length(lower);
+        var length = upper != 0UL ? 64 + MathBlockBitCount.Length(upper) : MathBlockBitCount.Length(lower);
         var bottom = 32 * start + unit;
         // The quotient has at least 35 bits, so at least 11 are dropped.
         // UGG override: UGG7001
@@ -339,7 +343,7 @@ internal static unsafe class MathBlockWindowAccurateSum
     {
         // UGG override: UGG7001
         // Why: the shift that brings the highest bit of a 32-bit divisor to bit 31.
-        var shift = 32 - Length(d);
+        var shift = 32 - MathBlockBitCount.Length(d);
         var shifted = d << shift;
         words[0] = d;
         words[1] = (uint)shift;
@@ -390,24 +394,6 @@ internal static unsafe class MathBlockWindowAccurateSum
         }
 
         return rest != 0U;
-    }
-
-    // The number of bits of value up to its highest one bit.
-    private static int Length(ulong value)
-    {
-        var length = 0;
-        // UGG override: UGG7001
-        // Why: a binary search over the 64 bit positions, halving the step from 32 to 1.
-        for (var step = 32; step > 0; step >>= 1)
-        {
-            if ((value >> step) != 0UL)
-            {
-                value >>= step;
-                length += step;
-            }
-        }
-
-        return value != 0UL ? length + 1 : length;
     }
 
     // root 2^half, in two factors that are both singles; only the second product can round.
