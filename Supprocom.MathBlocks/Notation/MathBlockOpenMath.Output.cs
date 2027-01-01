@@ -143,16 +143,8 @@ public static partial class MathBlockOpenMath
         MathBlockOpenMathProfileDescriptor profile)
     {
         using var stream = new MemoryStream();
-        try
-        {
-            using var writer = XmlWriter.Create(stream, CreateWriterSettings(StrictUtf8));
+        using (var writer = XmlWriter.Create(stream, CreateWriterSettings(StrictUtf8)))
             WriteDocument(writer, program, profile);
-        }
-        // A memory stream refuses only a document longer than its byte count can be.
-        catch (IOException)
-        {
-            throw new OverflowException();
-        }
         return stream.ToArray();
     }
 
