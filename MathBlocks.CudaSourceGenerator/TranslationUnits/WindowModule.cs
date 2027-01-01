@@ -1397,7 +1397,10 @@ internal static unsafe class WindowModule
 
     // The window-accurate sources (53 sum, 54 mean, 55 population variance, 56 sample variance, 57 population standard
     // deviation, 58 sample standard deviation): the shared core MathBlockWindowAccurateSegment, which CoreCLR runs too.
-    // A thread takes whole segments of width rows; the core writes their values (NaN for a row that is not computed).
+    // Each segment of width rows is cut into one range of rows for every thread the launch has for it (one when there are
+    // fewer threads than segments), at most one for every chunk of the segment; a range after the first starts at a
+    // multiple of the chunk minus 1. A thread takes the ranges thread, thread + threads, ...; the core writes their
+    // values (NaN for a row that is not computed).
     [CudaDevice]
     private static void mathblocks_window_accurate_rows(
         int source,
@@ -1422,12 +1425,27 @@ internal static unsafe class WindowModule
                 ? Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Mean
                 : Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Moment);
         int divisor = sample ? width - 1 : width;
-        for (long segment = thread; segment * width < count; segment += threads)
+        int chunk = Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Chunk(width);
+        int chunks = (width - 1) / chunk + 1;
+        long segments = ((long)count + width - 1) / width;
+        long wanted = threads / segments;
+        int parts = wanted < 1 ? 1 : (wanted < chunks ? (int)wanted : chunks);
+        // The rows of one range, in whole chunks; the last range takes the rest of the segment.
+        int step = (chunks + parts - 1) / parts * chunk;
+        for (long item = thread; item < segments * parts; item += threads)
         {
-            int begin = (int)(segment * width);
-            int end = count - begin < width ? count : begin + width;
+            long segment = item / parts;
+            int part = (int)(item % parts);
+            int segment_begin = (int)(segment * width);
+            int length = count - segment_begin < width ? count - segment_begin : width;
+            int from = part == 0 ? 0 : part * step - 1;
+            int to = part == parts - 1 || (part + 1) * step - 1 > length ? length : (part + 1) * step - 1;
+            if (from >= to)
+                continue;
             Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Run(
-                x, count, width, (int)segment, kind, divisor, scratch, stride, result + begin);
+                x, count, width, (int)segment, from, to, kind, divisor, scratch, stride, result + segment_begin);
+            int begin = segment_begin + from;
+            int end = segment_begin + to;
             for (int row = begin; row < end; row++)
             {
                 float value = result[row];

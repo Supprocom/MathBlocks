@@ -147,6 +147,42 @@ public sealed partial class MathBlockCudaWorkerTests
         Assert.Equal((MathBlocksWindowBatchTests.Identities.Cast<object[]>().Count() + 2) * widths.Length, checkedResults);
     }
 
+    /// <summary>
+    /// Verifies the twelve window-accurate operations at width 256 and row counts whose plans give a segment one, two
+    /// and eight threads.
+    /// </summary>
+    [Theory]
+    [Trait("Category", "CudaDevice")]
+    [Trait("Category", "WindowCuda")]
+    [InlineData(1_048_576)]
+    [InlineData(524_288)]
+    [InlineData(65_536)]
+    public void CUDAWindowAccurateSegmentsSharedByThreadsMatchCoreCLR(int count)
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var worker = new MathBlocksCUDAWorker();
+        var failures = new List<string>();
+        var x = MathBlockValue.Vector(CreateAccurateFamily("random-walk", count, 29));
+        var width = MathBlockValue.Scalar(256);
+        foreach (var accurate in AccurateNames)
+        {
+            var form = AccurateForm(accurate);
+            var unit = form.ResolveOutputType([x.Type, MathBlockType.Scalar(), MathBlockType.Scalar()]).Unit;
+            foreach (var (operation, inputs) in new (MathBlockOperation, MathBlockValue[])[]
+                {
+                    (form, [x, width, MathBlockValue.Scalar(WindowSentinel, unit)]),
+                    (AccurateValidity(accurate), [x, width])
+                })
+            {
+                var cuda = ExecuteWindowCase(worker, operation, inputs, inputs);
+                if (DescribeWindowDifference(operation.Evaluate(inputs), cuda) is { } difference)
+                    failures.Add($"{operation.Identity} n={count}: {difference}");
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
     // The families of MathBlockWindowAccurateTests, runs of 60 equal full-significand values (and of signed zeros)
     // between varied rows, and segments outside the double-double range (tiny, large, huge, overflowing values
     // between normal ones).

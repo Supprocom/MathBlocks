@@ -330,7 +330,7 @@ internal static class WindowCudaBlockCatalog
     }
 
     // Rows each thread evaluates. The order-statistic sources: a block's group over its threads. The window-accurate
-    // sources: a segment of width rows (256 without a plan-time width). Distance correlation and the pseudomedian slide
+    // sources: at most a segment of width rows (256 without a plan-time width). Distance correlation and the pseudomedian slide
     // a state over a block of consecutive rows after adding the width - 1 rows before it, so a block of twice the width
     // (at least 32 rows) keeps that start-up below half of the work. The other sources evaluate one row per thread. The
     // block size changes only the speed: every row's bits are those of the sequential pass.
@@ -376,10 +376,19 @@ internal static class WindowCudaBlockCatalog
 
     // The rows per thread of a launch over rows rows. A short series takes short runs, so that more threads work at once; a
     // long one takes long runs, up to RowsPerThread for the order statistics and twice the width for distance correlation and
-    // the Theil-Sen slope, whose threads first build their windows from all pairs.
+    // the Theil-Sen slope, whose threads first build their windows from all pairs. The window-accurate sources share a
+    // segment among several threads in whole chunks, from about an eighth of the width up to the whole segment.
     internal static long PlannedRowsPerThread(int source, long? width, long rows)
     {
         var upper = RowsPerThread(source, width);
+        if (source is >= AccurateSum and < FirstMaskedSource && width is { } segment && segment > 0)
+        {
+            var chunk = MathBlockWindowAccurateSegment.Chunk((int)segment);
+            // UGG override: UGG7001
+            // Why: an eighth of the width as the fewest rows only sets how many threads share a segment, so it changes speed and no result bit.
+            var shared = SharedRows(rows, Math.Max(1L, segment / 8), segment);
+            return Math.Min(segment, (shared + chunk - 1) / chunk * chunk);
+        }
         if (source is DistanceCorrelation or TheilSenSlope && width is { } planned && planned > 0)
             return SharedRows(rows, Math.Min(planned, Math.Max(32L, planned / 4)), 2 * planned);
         return upper;

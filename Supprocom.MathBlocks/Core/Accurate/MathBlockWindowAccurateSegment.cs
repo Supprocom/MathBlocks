@@ -77,31 +77,38 @@ internal static unsafe class MathBlockWindowAccurateSegment
     internal static long ScratchValues(int kind, int width) =>
         2L * Chunk(width) * (kind == Moment ? MomentFields : SumFields);
 
-    // The rows of segment k (segment * width < count): rows[i] is the value of row segment * width + i. It is NaN when
-    // the row is not computed and infinite when the sum or mean is beyond the singles. divisor is the variance's w or
-    // w - 1. The scratch is taken with the given stride.
+    // The rows at offsets from .. to - 1 of segment k (segment * width < count), as far as the segment reaches: rows[i]
+    // is the value of row segment * width + i, and no other entry is written. It is NaN when the row is not computed and
+    // infinite when the sum or mean is beyond the singles. divisor is the variance's w or w - 1. The scratch is taken
+    // with the given stride. A row's bits do not depend on the range; ranges that start at a multiple of Chunk(width)
+    // minus 1 build each run of held suffixes once.
     internal static void Run(
         float* x,
         int count,
         int width,
         int segment,
+        int from,
+        int to,
         int kind,
         int divisor,
         float* scratch,
         int stride,
         float* rows)
     {
+        var length = count - segment * width < width ? count - segment * width : width;
+        var end = to < length ? to : length;
         if (kind == Moment)
-            Moments(x, count, width, segment, divisor, scratch, stride, rows);
+            Moments(x, width, segment, from, end, divisor, scratch, stride, rows);
         else
-            Sums(x, count, width, segment, kind == Mean ? width : 1, scratch, stride, rows);
+            Sums(x, width, segment, from, end, kind == Mean ? width : 1, scratch, stride, rows);
     }
 
     private static void Sums(
         float* x,
-        int count,
         int width,
         int segment,
+        int from,
+        int to,
         int divisor,
         float* scratch,
         int stride,
@@ -109,7 +116,6 @@ internal static unsafe class MathBlockWindowAccurateSegment
     {
         var chunk = Chunk(width);
         var begin = segment * width;
-        var length = count - begin < width ? count - begin : width;
         var previous = begin - width;
         // UGG override: UGG4002
         // Why: the caller-allocated scratch buffer holds 32-bit words reinterpreted from float* to uint* for exact integer sum state in pointer code.
@@ -122,35 +128,38 @@ internal static unsafe class MathBlockWindowAccurateSegment
         uint* suffix = stackalloc uint[11];
         if (segment > 0)
         {
+            // Only the held suffixes that these rows read are stored: those from lowest to highest.
+            var lowest = (long)((from + 1) / chunk + 1) * chunk;
+            var highest = (long)(to / chunk + 1) * chunk;
             ClearParts(state);
-            for (var offset = width - 1; offset > 0; offset--)
+            for (var offset = width - 1; offset >= lowest; offset--)
             {
                 AddValue(state, x[previous + offset]);
-                if (offset % chunk == 0)
+                if (offset % chunk == 0 && offset <= highest)
                     StoreParts(held, stride, offset / chunk, state);
             }
         }
 
         ClearParts(state);
-        for (var row = 0; row < length; row++)
+        for (var row = 0; row < to; row++)
         {
             AddValue(state, x[begin + row]);
-            var from = row + 1;
-            if (segment == 0 && from < width)
+            if (row < from)
+                continue;
+            var next = row + 1;
+            if (segment == 0 && next < width)
             {
                 rows[row] = System.BitConverter.Int32BitsToSingle(0x7fc00000);
                 continue;
             }
 
             ClearParts(suffix);
-            if (from < width)
+            if (next < width)
             {
-                var first = from / chunk * chunk;
-                // UGG override: UGG7001
-                // Why: offset 1 is the first suffix offset of the previous segment (row 0 reads offsets 1 through width - 1).
-                if (from == 1 || from == first)
+                var first = next / chunk * chunk;
+                if (row == from || next == first)
                 {
-                    // The run of held offsets that starts here, from the next held suffix down.
+                    // The run of held offsets that holds this one, from the next held suffix down.
                     var top = width - first > chunk ? first + chunk : width;
                     if (top < width)
                         LoadParts(held, stride, top / chunk, suffix);
@@ -164,7 +173,7 @@ internal static unsafe class MathBlockWindowAccurateSegment
                     }
                 }
 
-                LoadParts(held, stride, chunk + from - first, suffix);
+                LoadParts(held, stride, chunk + next - first, suffix);
             }
 
             AddParts(suffix, state);
@@ -174,9 +183,10 @@ internal static unsafe class MathBlockWindowAccurateSegment
 
     private static void Moments(
         float* x,
-        int count,
         int width,
         int segment,
+        int from,
+        int to,
         int divisor,
         float* scratch,
         int stride,
@@ -184,7 +194,6 @@ internal static unsafe class MathBlockWindowAccurateSegment
     {
         var chunk = Chunk(width);
         var begin = segment * width;
-        var length = count - begin < width ? count - begin : width;
         var previous = begin - width;
         var anchor = x[begin];
         var shift = Shift(anchor);
@@ -197,33 +206,36 @@ internal static unsafe class MathBlockWindowAccurateSegment
         float* suffix = stackalloc float[7];
         if (segment > 0)
         {
+            // Only the held suffixes that these rows read are stored: those from lowest to highest.
+            var lowest = (long)((from + 1) / chunk + 1) * chunk;
+            var highest = (long)(to / chunk + 1) * chunk;
             Clear(state);
-            for (var offset = width - 1; offset > 0; offset--)
+            for (var offset = width - 1; offset >= lowest; offset--)
             {
                 Add(state, x[previous + offset], anchor, shrink);
-                if (offset % chunk == 0)
+                if (offset % chunk == 0 && offset <= highest)
                     Store(scratch, stride, offset / chunk, state);
             }
         }
 
         Clear(state);
-        for (var row = 0; row < length; row++)
+        for (var row = 0; row < to; row++)
         {
             Add(state, x[begin + row], anchor, shrink);
-            var from = row + 1;
-            if (segment == 0 && from < width)
+            if (row < from)
+                continue;
+            var next = row + 1;
+            if (segment == 0 && next < width)
             {
                 rows[row] = System.BitConverter.Int32BitsToSingle(0x7fc00000);
                 continue;
             }
 
             Clear(suffix);
-            if (from < width)
+            if (next < width)
             {
-                var first = from / chunk * chunk;
-                // UGG override: UGG7001
-                // Why: offset 1 is the first suffix offset of the previous segment (row 0 reads offsets 1 through width - 1).
-                if (from == 1 || from == first)
+                var first = next / chunk * chunk;
+                if (row == from || next == first)
                 {
                     var top = width - first > chunk ? first + chunk : width;
                     if (top < width)
@@ -238,7 +250,7 @@ internal static unsafe class MathBlockWindowAccurateSegment
                     }
                 }
 
-                Load(scratch, stride, chunk + from - first, suffix);
+                Load(scratch, stride, chunk + next - first, suffix);
             }
 
             rows[row] = Read(suffix, state, width, divisor, anchor, shift);

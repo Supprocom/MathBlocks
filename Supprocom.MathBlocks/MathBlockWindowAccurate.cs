@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 // The CoreCLR pass of the window-accurate.* forms: the segments of MathBlockWindowAccurateSegment, one after another,
-// which states the method and the error bounds. The device runs the same segments, one per thread.
+// which states the method and the error bounds. The device runs the same segments, each in one or more ranges of rows.
 //
 // A row is computed when its result is finite. A window whose values all compare equal has variance +0 exactly. The
 // sample forms need w >= 2.
@@ -35,7 +35,8 @@ internal static unsafe class MathBlockWindowAccurate
         {
             for (var segment = 0; (long)segment * width < count; segment++)
             {
-                MathBlockWindowAccurateSegment.Run(series, count, width, segment, kind, divisor, held, 1, segmentRows);
+                MathBlockWindowAccurateSegment.Run(
+                    series, count, width, segment, 0, width, kind, divisor, held, 1, segmentRows);
                 var begin = segment * width;
                 for (var index = 0; index < width && index < count - begin; index++)
                 {

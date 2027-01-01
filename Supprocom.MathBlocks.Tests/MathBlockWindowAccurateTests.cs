@@ -32,6 +32,76 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
     }
 
+    private unsafe delegate void SegmentRun(
+        float* x, int count, int width, int segment, int from, int to, int kind, int divisor, float* scratch, int stride,
+        float* rows);
+
+    /// <summary>
+    /// Verifies every row of a segment taken in ranges of one chunk and of two chunks has the bits of the whole
+    /// segment, and that a range writes no other row: sum, mean and both variances (a deviation is the root of its
+    /// variance) over three segments and a short last one.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(12)]
+    [InlineData(16)]
+    [InlineData(17)]
+    [InlineData(89)]
+    [InlineData(256)]
+    public unsafe void RangesOfASegmentHaveTheBitsOfTheWholeSegment(int width)
+    {
+        var core = typeof(MathBlockOperation).Assembly
+            .GetType("Supprocom.MathBlocks.MathBlockWindowAccurateSegment", throwOnError: true)!;
+        const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+        var run = core.GetMethod("Run", all)!.CreateDelegate<SegmentRun>();
+        var chunk = 1;
+        while (chunk * chunk < width)
+            chunk++;
+        var count = 3 * width + width / 2 + 1;
+        var x = CreateFamily("random-walk", count, 31);
+        // The kinds 0 (sum), 1 (mean) and 2 (moment) of the core; 11 words is the larger state.
+        foreach (var (kind, divisor) in new[] { (0, width), (1, width), (2, width), (2, width - 1) })
+        {
+            var scratch = new float[2 * chunk * 11];
+            var whole = new float[width];
+            var ranged = new float[width];
+            for (var segment = 0; segment * width < count; segment++)
+            {
+                var length = Math.Min(width, count - segment * width);
+                fixed (float* series = x)
+                fixed (float* held = scratch)
+                fixed (float* wholeRows = whole)
+                fixed (float* rangedRows = ranged)
+                {
+                    run(series, count, width, segment, 0, width, kind, divisor, held, 1, wholeRows);
+                    foreach (var chunks in new[] { 1, 2 })
+                    {
+                        var from = 0;
+                        for (var boundary = chunks * chunk - 1; from < length; boundary += chunks * chunk)
+                        {
+                            var to = Math.Min(boundary, length);
+                            // A range must not depend on what the scratch held before.
+                            Array.Fill(scratch, float.NaN);
+                            Array.Fill(ranged, Sentinel);
+                            run(series, count, width, segment, from, to, kind, divisor, held, 1, rangedRows);
+                            for (var row = 0; row < width; row++)
+                            {
+                                var expected = row >= from && row < to ? whole[row] : Sentinel;
+                                Assert.True(
+                                    BitConverter.SingleToInt32Bits(expected) == BitConverter.SingleToInt32Bits(ranged[row]),
+                                    $"kind {kind} divisor {divisor} segment {segment} range {from}..{to} row {row}: {ranged[row]:R}, expected {expected:R}");
+                            }
+
+                            from = to;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// <summary>
     /// Verifies a window whose values are all equal has variance and standard deviation +0 exactly, also after
     /// varied rows.

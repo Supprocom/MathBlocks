@@ -174,7 +174,7 @@ public sealed class MathBlockWindowMaskedPlanTests
         // The pair counts take one run of rows per block.
         if (source is 4 or 30)
             return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
-        // The accurate sources take one segment of the width per thread.
+        // The accurate sources take at most one segment of the width per thread.
         if (source >= 53)
             return width ?? 256;
         return 1;
