@@ -257,15 +257,15 @@ explicitly to export overloads; import reads Profiles 1, 2, and 3 automatically.
 
 ## Total operation mapping
 
-Profile 1 holds the 337 operations of MathBlocks 0.5.2. Profile 2
-(`MathBlockFormulaInterchange.Profile2`) holds all 675 operations of the
-standard catalog. Export writes the lowest profile that holds every operation
+Profile 1 holds the operations of MathBlocks 0.5.2 that this version still
+supports. Profile 2 (`MathBlockFormulaInterchange.Profile2`) holds all
+operations of the standard catalog. Export writes the lowest profile that holds every operation
 of the formula, and `SelectProfile` returns it. A Profile 2 document uses the
 names ending in 2 where this guide shows names ending in 1. The rest of this
 section describes Profile 1.
 
-`MathBlockFormulaInterchange.Profile.Operations` contains exactly 337 entries
-in standard-catalog order. Every entry has an explicit mapping classification:
+`MathBlockFormulaInterchange.Profile.Operations` has one entry for each of
+these operations, in standard-catalog order. Every entry has an explicit mapping classification:
 
 - `DirectMapping` maps one operation application to one content-dictionary
   symbol application.
@@ -273,8 +273,7 @@ in standard-catalog order. Every entry has an explicit mapping classification:
   expression pattern.
 - `Unsupported` identifies a failed vocabulary mapping.
 
-Profile 1 contains 337 `DirectMapping` entries and zero entries in the other
-two classifications. Symbol provenance is reported independently by
+Profile 1 contains only `DirectMapping` entries. Symbol provenance is reported independently by
 `MathBlockFormulaMappingKind`:
 
 - `OfficialContentDictionary` uses an established OpenMath symbol whose

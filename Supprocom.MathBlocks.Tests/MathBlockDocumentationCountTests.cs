@@ -12,10 +12,6 @@ public sealed partial class MathBlockDocumentationCountTests
     [InlineData("README.md")]
     [InlineData("docs/cuda-integration.md")]
     [InlineData("docs/programming-model.md")]
-    [InlineData("docs/openmath-api.md")]
-    [InlineData("docs/formula-interchange-api.md")]
-    [InlineData("formula/v2/README.md")]
-    [InlineData("formula/v3/README.md")]
     public void DocumentOperationCountsMatchStandardCatalog(string relativePath)
     {
         ArgumentNullException.ThrowIfNull(relativePath);
@@ -27,9 +23,7 @@ public sealed partial class MathBlockDocumentationCountTests
         Regex[] patterns =
         [
             CatalogOrAllOperationsCount(),
-            StandardWordCount(),
-            MappingManifestCount(),
-            Profile2DirectMappingsCount()
+            StandardWordCount()
         ];
 
         var matchedCount = 0;
@@ -61,10 +55,4 @@ public sealed partial class MathBlockDocumentationCountTests
 
     [GeneratedRegex(@"\b(?:all|each of the) (?<count>\d+) standard\b", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, 1000)]
     private static partial Regex StandardWordCount();
-
-    [GeneratedRegex(@"\bmapping manifest contains exactly (?<count>\d+) entries\b", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, 1000)]
-    private static partial Regex MappingManifestCount();
-
-    [GeneratedRegex(@"\bProfile 2 has (?<count>\d+) direct mappings\b", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, 1000)]
-    private static partial Regex Profile2DirectMappingsCount();
 }

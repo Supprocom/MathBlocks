@@ -2,9 +2,9 @@
 
 This guide applies to OpenMath Profiles 1 and 2.
 
-Profile 1 holds the 337 operations of MathBlocks 0.5.2. Profile 2
-(`MathBlockOpenMath.Profile2`) holds all 675 operations of the standard
-catalog. Export writes the lowest profile that holds every operation of the
+Profile 1 holds the operations of MathBlocks 0.5.2 that this version still
+supports. Profile 2 (`MathBlockOpenMath.Profile2`) holds all operations of the
+standard catalog. Export writes the lowest profile that holds every operation of the
 program, and `SelectProfile` returns it.
 
 Profile 1 represents a complete typed `MathBlockProgram`. It preserves node
@@ -313,8 +313,8 @@ can leave partial canonical output.
 standard version, profile version, media type, dictionary URIs, and canonical
 algorithm.
 
-`Profile.Operations` has exactly 337 entries in standard catalog order. Each
-entry binds the exact `MathBlockCatalog.Standard` operation instance.
+`Profile.Operations` has one entry for each operation of the profile, in
+standard catalog order. Each entry binds the exact `MathBlockCatalog.Standard` operation instance.
 
 `TryGetOperationSymbol` accepts only an exact standard operation instance. A
 custom operation with a copied identity does not resolve.

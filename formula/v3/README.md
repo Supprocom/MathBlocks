@@ -1,6 +1,6 @@
 # MathBlocks Formula Interchange Profile 3
 
-Profile 3 maps the same 675 operations as Profile 2 and emits a standard
+Profile 3 maps the same operations as Profile 2 and emits a standard
 OpenMath / Content MathML operator wherever its exact meaning matches the
 operation (element by element for vectors of equal length). Operations without
 an exact standard operator use `mathblocks_formula_operations3`.
@@ -31,7 +31,7 @@ security rules match Profile 2.
 - `mathblocks_formula_operations3.ocd` — extension operation symbols.
 - `mathblocks_formula_values3.ocd` — structured constants.
 - `mathblocks_formula_profile3.cdg` — profile dictionary group.
-- `mathblocks_formula_mappings3.xml` — mapping manifest for all 675 operations.
+- `mathblocks_formula_mappings3.xml` — mapping manifest for all operations.
 - `mathblocks_formula_mappings3.rnc` — mapping manifest schema.
 - `mathblocks_formula_openmath3.rnc` — OpenMath vocabulary restriction.
 - `mathblocks_formula_mathml3.rnc` — Content MathML vocabulary restriction.

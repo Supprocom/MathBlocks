@@ -14,11 +14,10 @@ The profile supports two XML vocabularies:
 - Strict Content MathML 3.0.
 
 Both vocabularies carry the same content-dictionary symbols. The operation
-mapping manifest contains exactly 675 entries in standard-catalog order. An
+mapping manifest has one entry for each operation, in standard-catalog order. An
 entry explicitly classifies its representation as `direct-mapping`,
 `canonical-pattern-mapping`, or `unsupported`, independently of symbol
-provenance. Profile 2 has 675 direct mappings and zero canonical-pattern or
-unsupported mappings. A direct mapping uses either a public OpenMath
+provenance. All mappings of Profile 2 are direct. A direct mapping uses either a public OpenMath
 content-dictionary symbol with exact applicability or an exact symbol from
 `mathblocks_formula_operations2`. Every operation keeps the public symbol it
 has in Profile 1.
@@ -88,7 +87,7 @@ XML elements and 256 expression levels.
 - `mathblocks_formula_operations2.ocd` defines exact extension operations.
 - `mathblocks_formula_values2.ocd` defines structured constants.
 - `mathblocks_formula_profile2.cdg` binds the profile and public dictionaries.
-- `mathblocks_formula_mappings2.xml` maps all 675 operations.
+- `mathblocks_formula_mappings2.xml` maps all operations of the profile.
 - `mathblocks_formula_mappings2.rnc` defines the mapping-manifest grammar.
 - `mathblocks_formula_openmath2.rnc` restricts the OpenMath vocabulary.
 - `mathblocks_formula_mathml2.rnc` restricts the Content MathML vocabulary.
