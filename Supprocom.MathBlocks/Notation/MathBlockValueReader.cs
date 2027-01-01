@@ -66,7 +66,7 @@ internal static class MathBlockValueReader
         where TSource : struct, IMathBlockValueSource<TItem>
     {
         if (children.Length < GraphHeadCount)
-            throw new FormatException($"{source.Subject} graph is invalid.");
+            throw source.Invalid("graph");
         var vertexCount = source.Integer(children[1]);
         var edges = new MathBlockGraphEdge[children.Length - 2];
         for (var index = 0; index < edges.Length; index++)

@@ -438,7 +438,7 @@ public static partial class MathBlockFormulaInterchange
         ArgumentNullException.ThrowIfNull(source);
         RequireOptions(options);
         RequireFormat(format);
-        return Import(ReadCharacters(source, options), format, options);
+        return Import(Uncut(ReadCharacters(source, options.MaximumDocumentCharacters), "The formula source exceeds the character limit."), format, options);
     }
 
     /// <summary>Reads one canonical formula asynchronously from a character reader.</summary>
@@ -463,7 +463,9 @@ public static partial class MathBlockFormulaInterchange
         RequireFormat(format);
         cancellationToken.ThrowIfCancellationRequested();
         return Import(
-            await ReadCharactersAsync(source, options, cancellationToken).ConfigureAwait(false),
+            Uncut(
+                await ReadCharactersAsync(source, options.MaximumDocumentCharacters, cancellationToken).ConfigureAwait(false),
+                "The formula source exceeds the character limit."),
             format,
             options);
     }
@@ -486,7 +488,7 @@ public static partial class MathBlockFormulaInterchange
         RequireFormat(format);
         if (!source.CanRead)
             throw new ArgumentException("The source stream must support reading.", nameof(source));
-        return ImportUtf8(ReadBytes(source, options), format, options);
+        return ImportUtf8(Uncut(ReadBytes(source, options.MaximumDocumentUtf8Bytes), "The formula source exceeds the byte limit."), format, options);
     }
 
     /// <summary>Reads one canonical UTF-8 formula asynchronously from a caller-owned stream.</summary>
@@ -513,7 +515,9 @@ public static partial class MathBlockFormulaInterchange
             throw new ArgumentException("The source stream must support reading.", nameof(source));
         cancellationToken.ThrowIfCancellationRequested();
         return ImportUtf8(
-            await ReadBytesAsync(source, options, cancellationToken).ConfigureAwait(false),
+            Uncut(
+                await ReadBytesAsync(source, options.MaximumDocumentUtf8Bytes, cancellationToken).ConfigureAwait(false),
+                "The formula source exceeds the byte limit."),
             format,
             options);
     }
@@ -753,73 +757,75 @@ public static partial class MathBlockFormulaInterchange
         }
     }
 
-    private static string ReadCharacters(TextReader source, MathBlockFormulaInterchangeOptions options)
+    // The readers of both notations: a source over its limit is read up to the limit and reported as cut.
+    internal static (string Text, bool Cut) ReadCharacters(TextReader source, int maximumCharacters)
     {
         var result = new StringBuilder();
         var buffer = new char[MathBlockOpenMath.ReadBufferSize];
         while (true)
         {
             var count = source.Read(buffer, 0, buffer.Length);
-            if (count == 0)
-                return result.ToString();
-            if (count > options.MaximumDocumentCharacters - result.Length)
-                throw new FormatException("The formula source exceeds the character limit.");
-            result.Append(buffer, 0, count);
+            var room = maximumCharacters - result.Length;
+            result.Append(buffer, 0, Math.Min(count, room));
+            if (count == 0 || count > room)
+                return (result.ToString(), count > room);
         }
     }
 
-    private static async Task<string> ReadCharactersAsync(
+    internal static async Task<(string Text, bool Cut)> ReadCharactersAsync(
         TextReader source,
-        MathBlockFormulaInterchangeOptions options,
+        int maximumCharacters,
         CancellationToken cancellationToken)
     {
         var result = new StringBuilder();
         var buffer = new char[MathBlockOpenMath.ReadBufferSize];
         while (true)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var count = await source.ReadAsync(buffer.AsMemory(), cancellationToken)
                 .ConfigureAwait(false);
-            if (count == 0)
-                return result.ToString();
-            if (count > options.MaximumDocumentCharacters - result.Length)
-                throw new FormatException("The formula source exceeds the character limit.");
-            result.Append(buffer, 0, count);
+            var room = maximumCharacters - result.Length;
+            result.Append(buffer, 0, Math.Min(count, room));
+            if (count == 0 || count > room)
+                return (result.ToString(), count > room);
         }
     }
 
-    private static byte[] ReadBytes(Stream source, MathBlockFormulaInterchangeOptions options)
+    internal static (byte[] Bytes, bool Cut) ReadBytes(Stream source, int maximumBytes)
     {
         var result = new ArrayBufferWriter<byte>();
         var buffer = new byte[MathBlockOpenMath.ReadBufferSize];
         while (true)
         {
             var count = source.Read(buffer, 0, buffer.Length);
-            if (count == 0)
-                return result.WrittenSpan.ToArray();
-            if (count > options.MaximumDocumentUtf8Bytes - result.WrittenCount)
-                throw new FormatException("The formula source exceeds the byte limit.");
-            result.Write(buffer.AsSpan(0, count));
+            var room = maximumBytes - result.WrittenCount;
+            result.Write(buffer.AsSpan(0, Math.Min(count, room)));
+            if (count == 0 || count > room)
+                return (result.WrittenSpan.ToArray(), count > room);
         }
     }
 
-    private static async Task<byte[]> ReadBytesAsync(
+    internal static async Task<(byte[] Bytes, bool Cut)> ReadBytesAsync(
         Stream source,
-        MathBlockFormulaInterchangeOptions options,
+        int maximumBytes,
         CancellationToken cancellationToken)
     {
         var result = new ArrayBufferWriter<byte>();
         var buffer = new byte[MathBlockOpenMath.ReadBufferSize];
         while (true)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var count = await source.ReadAsync(buffer.AsMemory(), cancellationToken)
                 .ConfigureAwait(false);
-            if (count == 0)
-                return result.WrittenSpan.ToArray();
-            if (count > options.MaximumDocumentUtf8Bytes - result.WrittenCount)
-                throw new FormatException("The formula source exceeds the byte limit.");
-            result.Write(buffer.AsSpan(0, count));
+            var room = maximumBytes - result.WrittenCount;
+            result.Write(buffer.AsSpan(0, Math.Min(count, room)));
+            if (count == 0 || count > room)
+                return (result.WrittenSpan.ToArray(), count > room);
         }
     }
+
+    private static T Uncut<T>((T Content, bool Cut) read, string message) =>
+        read.Cut ? throw new FormatException(message) : read.Content;
 
     private static MathBlockFormulaDiagnostic CreateDiagnostic(FormatException exception)
     {

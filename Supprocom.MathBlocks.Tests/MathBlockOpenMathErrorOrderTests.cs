@@ -44,7 +44,13 @@ public sealed class MathBlockOpenMathErrorOrderTests
     [InlineData("name=\"scalar\"|name=\"other\"", MathBlockOpenMathDiagnosticCode.InvalidValueKind)]
     [InlineData("<OMI>0</OMI><OMI>1</OMI>|<OMI>00</OMI><OMI>1</OMI>", MathBlockOpenMathDiagnosticCode.InvalidValue)]
     [InlineData("hex=\"3FF0000000000000\"|hex=\"3ff0000000000000\"", MathBlockOpenMathDiagnosticCode.InvalidBinary64)]
+    [InlineData("hex=\"3FF0000000000000\"|hex=\"7FF0000000000000\"", MathBlockOpenMathDiagnosticCode.NonfiniteBinary64)]
+    [InlineData("hex=\"3FF0000000000000\"|hex=\"7FEFFFFFFFFFFFFF\"", MathBlockOpenMathDiagnosticCode.NonfiniteBinary64)]
     [InlineData(Truncated, MathBlockOpenMathDiagnosticCode.InvalidXml)]
+    [InlineData("<!DOCTYPE OMOBJ>", MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)]
+    [InlineData("<OMSTR>x|\r\n<!DOCTYPE a><OMSTR>x", MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)]
+    [InlineData("</OMOBJ>|</OMOBJ><!DOCTYPE a>", MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)]
+    [InlineData("<OMOBJ |<!-- <!D --><OMOBJ ", MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)]
     public void ADocumentErrorGivesItsCode(string change, MathBlockOpenMathDiagnosticCode code) =>
         AssertCode(Change(CreateDocument(), change), code);
 
@@ -64,6 +70,8 @@ public sealed class MathBlockOpenMathErrorOrderTests
     [InlineData(NodeIdentifierError, OutputReference, MathBlockOpenMathDiagnosticCode.InvalidNodeIdentifier)]
     [InlineData(NodeIdentifierError, LastNodeIdentifierError, MathBlockOpenMathDiagnosticCode.InvalidNodeIdentifier)]
     [InlineData(OutputsHead, OutputReference, MathBlockOpenMathDiagnosticCode.InvalidValue)]
+    [InlineData("<!DOCTYPE OMOBJ>", Truncated, MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)]
+    [InlineData("cdgroup=\"|cdgroup=<", "</OMA></OMOBJ>|<!DOCTYPE a></OMA></OMOBJ>", MathBlockOpenMathDiagnosticCode.InvalidXml)]
     public void TwoErrorsReportOneCode(string first, string second, MathBlockOpenMathDiagnosticCode code) =>
         AssertCode(Change(Change(CreateDocument(), first), second), code);
 

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Xml;
+using Code = Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode;
 
 namespace Supprocom.MathBlocks;
 
@@ -105,7 +106,7 @@ public static partial class MathBlockOpenMath
         {
             var node = program.PlanNodes[index];
             if (node.Index != index)
-                throw new InvalidOperationException("The program node order is invalid.");
+                throw InvalidExport(Code.InvalidProgramNodeOrder, "The program node order is invalid.");
 
             writer.WriteStartElement("OMA", NamespaceUri);
             writer.WriteAttributeString("id", NodeIdentifier(index));
@@ -137,13 +138,14 @@ public static partial class MathBlockOpenMath
                     {
                         var input = node.Inputs[inputIndex];
                         if (input < 0 || input >= index)
-                            throw new InvalidOperationException(
+                            throw InvalidExport(
+                                Code.InvalidProgramNodeOrder,
                                 "An operation input must reference an earlier node.");
                         WriteReference(writer, input);
                     }
                     break;
                 default:
-                    throw new InvalidOperationException("The program contains an unsupported node kind.");
+                    throw InvalidExport(Code.UnsupportedProgramNodeKind, "The program contains an unsupported node kind.");
             }
             writer.WriteEndElement();
         }
@@ -161,7 +163,7 @@ public static partial class MathBlockOpenMath
         {
             var nodeIndex = program.GetOutputNodeIndex(index);
             if (nodeIndex < 0 || nodeIndex >= program.PlanNodes.Count)
-                throw new InvalidOperationException("A program output has an invalid node.");
+                throw InvalidExport(Code.InvalidProgramOutput, "A program output has an invalid node.");
 
             WriteApplicationStart(writer);
             WriteSymbol(writer, profile.ProgramDictionary, "output");
@@ -251,11 +253,11 @@ public static partial class MathBlockOpenMath
         MathBlockValue value)
     {
         if (!value.IsValid)
-            throw new InvalidOperationException("An OpenMath constant must be valid.");
+            throw InvalidExport(Code.InvalidProgramConstant, "An OpenMath constant must be valid.");
 
         var sink = new ProfileValueSink(writer, profile);
         if (!MathBlockValueWriter.TryWrite(ref sink, value))
-            throw new InvalidOperationException("The constant value kind is not supported.");
+            throw InvalidExport(Code.InvalidProgramConstant, "The constant value kind is not supported.");
     }
 
     // A matrix of the profile has its shape in its type, so its values hold none.
@@ -285,7 +287,7 @@ public static partial class MathBlockOpenMath
     private static void WriteDouble(XmlWriter writer, float value)
     {
         if (!float.IsFinite(value))
-            throw new InvalidOperationException("An OpenMath float must be finite.");
+            throw InvalidExport(Code.InvalidProgramConstant, "An OpenMath float must be finite.");
         writer.WriteStartElement("OMF", NamespaceUri);
         writer.WriteAttributeString(
             "hex",
@@ -354,18 +356,18 @@ public static partial class MathBlockOpenMath
         if (!supported)
         {
             if (importing)
-                throw InvalidFormat("An OpenMath type is not supported.");
-            throw new InvalidOperationException("A program type is not supported by OpenMath.");
+                throw InvalidFormat(Code.UnsupportedType, "An OpenMath type is not supported.");
+            throw InvalidExport(Code.InvalidProgramType, "A program type is not supported by OpenMath.");
         }
     }
 
     private static int RequireMatrixElementCount(MathBlockType type, int actual)
     {
         if (type.Rows <= 0 || type.Columns <= 0 || type.Rows > int.MaxValue / type.Columns)
-            throw InvalidFormat("An OpenMath matrix shape is invalid.");
+            throw InvalidFormat(Code.InvalidShape, "An OpenMath matrix shape is invalid.");
         var expected = type.Rows * type.Columns;
         if (actual != expected)
-            throw InvalidFormat("An OpenMath matrix value count is invalid.");
+            throw InvalidFormat(Code.InvalidShape, "An OpenMath matrix value count is invalid.");
         return expected;
     }
 
@@ -398,20 +400,21 @@ public static partial class MathBlockOpenMath
         "graph" => MathBlockValueKind.Graph,
         "run-set" => MathBlockValueKind.RunSet,
         "boolean-vector" => MathBlockValueKind.BooleanVector,
-        _ => throw InvalidFormat("An OpenMath value kind is not supported.")
+        _ => throw InvalidFormat(Code.InvalidValueKind, "An OpenMath value kind is not supported.")
     };
 
     private static string RequireExportName(string? value, string role)
     {
         if (string.IsNullOrWhiteSpace(value) || !string.Equals(value, value.Trim(), StringComparison.Ordinal) || value.Contains('\r', StringComparison.Ordinal))
-            throw new InvalidOperationException($"A program {role} name is not supported by OpenMath.");
+            throw InvalidExport(Code.InvalidProgramName, $"A program {role} name is not supported by OpenMath.");
         try
         {
             XmlConvert.VerifyXmlChars(value);
         }
         catch (XmlException exception)
         {
-            throw new InvalidOperationException(
+            throw InvalidExport(
+                Code.InvalidProgramName,
                 $"A program {role} name contains an unsupported XML character.",
                 exception);
         }
@@ -451,9 +454,7 @@ public static partial class MathBlockOpenMath
         return settings;
     }
 
-    private static XmlReaderSettings CreateReaderSettings(
-        int maximumDocumentCharacters,
-        bool async = false) => new()
+    private static XmlReaderSettings CreateReaderSettings(int maximumDocumentCharacters) => new()
         {
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,
@@ -461,14 +462,23 @@ public static partial class MathBlockOpenMath
             IgnoreComments = false,
             IgnoreProcessingInstructions = false,
             IgnoreWhitespace = false,
-            CloseInput = true,
-            Async = async
+            CloseInput = true
         };
 
-    private static FormatException InvalidFormat(string message) => new(message);
+    // The diagnostic code goes with the message, where the failure is found.
+    private static FormatException InvalidFormat(Code code, string message, Exception? innerException = null)
+    {
+        var exception = new FormatException(message, innerException);
+        exception.Data[DiagnosticCodeKey] = code;
+        return exception;
+    }
 
-    private static FormatException InvalidFormat(string message, Exception innerException) =>
-        new(message, innerException);
+    private static InvalidOperationException InvalidExport(Code code, string message, Exception? innerException = null)
+    {
+        var exception = new InvalidOperationException(message, innerException);
+        exception.Data[DiagnosticCodeKey] = code;
+        return exception;
+    }
 
     private readonly record struct OpenMathSymbol(string Dictionary, string Name);
 }
