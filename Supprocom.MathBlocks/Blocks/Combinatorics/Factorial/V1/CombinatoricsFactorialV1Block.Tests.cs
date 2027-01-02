@@ -12,7 +12,7 @@ public sealed class CombinatoricsFactorialV1BlockTests
     {
         for (var value = -3; value <= 200; value++)
         {
-            var actual = Operation.Evaluate(MathBlockValue.Scalar(value));
+            var actual = Operation.Evaluate([MathBlockValue.Scalar(value)]);
             if (value is >= 0 and <= 34)
             {
                 Assert.True(actual.IsValid);
@@ -37,7 +37,7 @@ public sealed class CombinatoricsFactorialV1BlockTests
     public void TheLargestValuesReturnInfinity(int value)
     {
         var actual = MathBlockValue.Scalar(0f);
-        var thread = new Thread(() => actual = Operation.Evaluate(MathBlockValue.Scalar(value))) { IsBackground = true };
+        var thread = new Thread(() => actual = Operation.Evaluate([MathBlockValue.Scalar(value)])) { IsBackground = true };
         thread.Start();
         Assert.True(thread.Join(TimeSpan.FromSeconds(10)), $"Factorial({value}) did not return.");
         Assert.False(actual.IsValid);

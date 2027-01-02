@@ -19,7 +19,7 @@ public sealed class StatisticsKendallTauBV1BlockTests
                 var left = BuildSeries(ref state, n, kind, salt: 0);
                 var right = BuildSeries(ref state, n, kind, salt: 1);
                 var expected = PairwiseReference(left, right);
-                var evaluated = operation.Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right));
+                var evaluated = operation.Evaluate([MathBlockValue.Vector(left), MathBlockValue.Vector(right)]);
                 var actual = evaluated.IsValid ? evaluated.AsScalar() : float.NaN;
                 AssertSameBits(expected, actual);
 

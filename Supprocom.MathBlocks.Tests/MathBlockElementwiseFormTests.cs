@@ -261,12 +261,12 @@ public sealed class MathBlockElementwiseFormTests
         var validity = Validity("scalar.logit");
         var logit = MathBlockCatalog.Standard.Get("scalar.logit");
 
-        Assert.False(logit.Evaluate(MathBlockValue.Scalar(1f)).IsValid);
-        Assert.Equal(0f, logit.Evaluate(MathBlockValue.Scalar(0.5f)).AsScalar());
-        var result = form.Evaluate(values, MathBlockValue.Scalar(0f)).AsVector().ToArray();
-        Assert.Equal(logit.Evaluate(MathBlockValue.Scalar(0.25f)).AsScalar(), result[0]);
+        Assert.False(logit.Evaluate([MathBlockValue.Scalar(1f)]).IsValid);
+        Assert.Equal(0f, logit.Evaluate([MathBlockValue.Scalar(0.5f)]).AsScalar());
+        var result = form.Evaluate([values, MathBlockValue.Scalar(0f)]).AsVector().ToArray();
+        Assert.Equal(logit.Evaluate([MathBlockValue.Scalar(0.25f)]).AsScalar(), result[0]);
         Assert.Equal([0f, 0f, 0f, 0f, 0f], result[1..]);
-        Assert.Equal([true, false, true, false, false, false], validity.Evaluate(values).AsBooleanVector().ToArray());
+        Assert.Equal([true, false, true, false, false, false], validity.Evaluate([values]).AsBooleanVector().ToArray());
     }
 
     /// <summary>Verifies signed zeros and subnormal rows keep the source's bits.</summary>
@@ -275,24 +275,24 @@ public sealed class MathBlockElementwiseFormTests
     {
         var fill = MathBlockValue.Scalar(7f);
         var negated = Form("scalar.negate")
-            .Evaluate(MathBlockValue.Vector([0f, float.NegativeZero, float.Epsilon, -5.28e-41f]), fill)
+            .Evaluate([MathBlockValue.Vector([0f, float.NegativeZero, float.Epsilon, -5.28e-41f]), fill])
             .AsVector().ToArray();
         Assert.Equal(
             new[] { float.NegativeZero, 0f, -float.Epsilon, 5.28e-41f }.Select(BitConverter.SingleToInt32Bits),
             negated.Select(BitConverter.SingleToInt32Bits));
 
         var rounded = Form("scalar.round")
-            .Evaluate(MathBlockValue.Vector([-0.5f, 0.5f, -5.28e-41f]), fill)
+            .Evaluate([MathBlockValue.Vector([-0.5f, 0.5f, -5.28e-41f]), fill])
             .AsVector().ToArray();
         Assert.Equal(
             new[] { float.NegativeZero, 0f, float.NegativeZero }.Select(BitConverter.SingleToInt32Bits),
             rounded.Select(BitConverter.SingleToInt32Bits));
 
-        var sine = Form("scalar.sine").Evaluate(MathBlockValue.Vector([float.NegativeZero, -float.Epsilon]), fill);
+        var sine = Form("scalar.sine").Evaluate([MathBlockValue.Vector([float.NegativeZero, -float.Epsilon]), fill]);
         var source = MathBlockCatalog.Standard.Get("scalar.sine");
         Assert.Equal(
             new[] { float.NegativeZero, -float.Epsilon }
-                .Select(value => BitConverter.SingleToInt32Bits(source.Evaluate(MathBlockValue.Scalar(value)).AsScalar())),
+                .Select(value => BitConverter.SingleToInt32Bits(source.Evaluate([MathBlockValue.Scalar(value)]).AsScalar())),
             sine.AsVector().ToArray().Select(BitConverter.SingleToInt32Bits));
     }
 
@@ -303,19 +303,19 @@ public sealed class MathBlockElementwiseFormTests
         var empty = MathBlockValue.Vector([]);
         var fill = MathBlockValue.Scalar(0f);
 
-        var unary = Form("scalar.sine").Evaluate(empty, fill);
+        var unary = Form("scalar.sine").Evaluate([empty, fill]);
         Assert.True(unary.IsValid);
         Assert.Equal(MathBlockType.Vector(length: 0), unary.Type);
         Assert.Empty(unary.AsVector());
-        var flags = Validity("scalar.sine").Evaluate(empty);
+        var flags = Validity("scalar.sine").Evaluate([empty]);
         Assert.True(flags.IsValid);
         Assert.Empty(flags.AsBooleanVector());
 
-        var binary = Form("scalar.arc-tangent-2").Evaluate(empty, MathBlockValue.Scalar(1f), fill);
+        var binary = Form("scalar.arc-tangent-2").Evaluate([empty, MathBlockValue.Scalar(1f), fill]);
         Assert.True(binary.IsValid);
         Assert.Empty(binary.AsVector());
-        Assert.True(Form("scalar.arc-tangent-2").Evaluate(empty, empty, fill).IsValid);
-        Assert.False(Form("scalar.arc-tangent-2").Evaluate(empty, MathBlockValue.Vector([1f]), fill).IsValid);
+        Assert.True(Form("scalar.arc-tangent-2").Evaluate([empty, empty, fill]).IsValid);
+        Assert.False(Form("scalar.arc-tangent-2").Evaluate([empty, MathBlockValue.Vector([1f]), fill]).IsValid);
     }
 
     /// <summary>Verifies unequal vector lengths, invalid inputs and nonfinite fills give an invalid output.</summary>
@@ -326,23 +326,23 @@ public sealed class MathBlockElementwiseFormTests
         var shorter = MathBlockValue.Vector([1f, 2f, 4f]);
         var fill = MathBlockValue.Scalar(0f);
 
-        var unequal = Form("scalar.arc-tangent-2").Evaluate(x, shorter, fill);
+        var unequal = Form("scalar.arc-tangent-2").Evaluate([x, shorter, fill]);
         Assert.False(unequal.IsValid);
         Assert.Equal("The elementwise vector lengths differ.", unequal.InvalidReason);
-        Assert.False(Validity("scalar.arc-tangent-2").Evaluate(x, shorter).IsValid);
-        Assert.False(Form("scalar.clamp").Evaluate(x, MathBlockValue.Scalar(0f), shorter, fill).IsValid);
-        Assert.False(Validity("special.regularized-incomplete-beta").Evaluate(shorter, x, x).IsValid);
+        Assert.False(Validity("scalar.arc-tangent-2").Evaluate([x, shorter]).IsValid);
+        Assert.False(Form("scalar.clamp").Evaluate([x, MathBlockValue.Scalar(0f), shorter, fill]).IsValid);
+        Assert.False(Validity("special.regularized-incomplete-beta").Evaluate([shorter, x, x]).IsValid);
         foreach (var nonfinite in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
         {
-            Assert.False(Form("scalar.sine").Evaluate(x, MathBlockValue.Scalar(nonfinite)).IsValid);
-            Assert.False(Form("scalar.maximum").Evaluate(x, MathBlockValue.Scalar(1f), MathBlockValue.Scalar(nonfinite)).IsValid);
+            Assert.False(Form("scalar.sine").Evaluate([x, MathBlockValue.Scalar(nonfinite)]).IsValid);
+            Assert.False(Form("scalar.maximum").Evaluate([x, MathBlockValue.Scalar(1f), MathBlockValue.Scalar(nonfinite)]).IsValid);
         }
         var invalidVector = MathBlockValue.Invalid(MathBlockType.Vector(), "upstream");
         var invalidScalar = MathBlockValue.Invalid(MathBlockType.Scalar(), "upstream");
-        Assert.False(Form("scalar.sine").Evaluate(invalidVector, fill).IsValid);
-        Assert.False(Validity("scalar.sine").Evaluate(invalidVector).IsValid);
-        Assert.False(Form("scalar.maximum").Evaluate(x, invalidScalar, fill).IsValid);
-        Assert.False(Validity("scalar.maximum").Evaluate(x, invalidScalar).IsValid);
+        Assert.False(Form("scalar.sine").Evaluate([invalidVector, fill]).IsValid);
+        Assert.False(Validity("scalar.sine").Evaluate([invalidVector]).IsValid);
+        Assert.False(Form("scalar.maximum").Evaluate([x, invalidScalar, fill]).IsValid);
+        Assert.False(Validity("scalar.maximum").Evaluate([x, invalidScalar]).IsValid);
     }
 
     /// <summary>Verifies all-scalar arguments and other kinds are rejected by type.</summary>
@@ -356,9 +356,9 @@ public sealed class MathBlockElementwiseFormTests
         Assert.Throws<InvalidOperationException>(() =>
             Form("scalar.clamp").ResolveOutputType([scalar, scalar, scalar, scalar]));
         Assert.Throws<InvalidOperationException>(() =>
-            Form("scalar.sine").Evaluate(MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f)));
+            Form("scalar.sine").Evaluate([MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f)]));
         Assert.Throws<InvalidOperationException>(() =>
-            Validity("scalar.arc-tangent-2").Evaluate(MathBlockValue.Scalar(1f), MathBlockValue.Scalar(1f)));
+            Validity("scalar.arc-tangent-2").Evaluate([MathBlockValue.Scalar(1f), MathBlockValue.Scalar(1f)]));
         Assert.Throws<InvalidOperationException>(() =>
             Form("scalar.sine").ResolveOutputType([MathBlockType.BooleanVector(3), scalar]));
         Assert.Throws<InvalidOperationException>(() =>
@@ -397,7 +397,7 @@ public sealed class MathBlockElementwiseFormTests
             Form("scalar.sine").ResolveOutputType([series, MathBlockType.Scalar(unit)]));
 
         var meters = MathBlockValue.Vector([1f, -2f, 4f], unit);
-        var result = Form("scalar.maximum").Evaluate(meters, MathBlockValue.Scalar(0f, unit), MathBlockValue.Scalar(-1f, unit));
+        var result = Form("scalar.maximum").Evaluate([meters, MathBlockValue.Scalar(0f, unit), MathBlockValue.Scalar(-1f, unit)]);
         Assert.Equal(MathBlockType.Vector(unit, 3), result.Type);
         Assert.Equal([1f, 0f, 4f], result.AsVector().ToArray());
     }
@@ -410,7 +410,7 @@ public sealed class MathBlockElementwiseFormTests
     public void ClampWithLowerAboveUpperFillsTheRow()
     {
         var clamp = MathBlockCatalog.Standard.Get("scalar.clamp");
-        Assert.False(clamp.Evaluate(MathBlockValue.Scalar(1f), MathBlockValue.Scalar(3f), MathBlockValue.Scalar(2f)).IsValid);
+        Assert.False(clamp.Evaluate([MathBlockValue.Scalar(1f), MathBlockValue.Scalar(3f), MathBlockValue.Scalar(2f)]).IsValid);
         MathBlockValue[] arguments = [MathBlockValue.Vector([1f, 2f, -1f]), MathBlockValue.Vector([0f, 3f, -0f]), MathBlockValue.Scalar(2f)];
 
         var form = Form("scalar.clamp").Evaluate([.. arguments, MathBlockValue.Scalar(-7f)]);

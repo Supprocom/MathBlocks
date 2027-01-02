@@ -286,7 +286,7 @@ public sealed partial class MathBlockCudaWorkerTests
             var form = AccurateForm(accurate);
             var validity = AccurateValidity(accurate);
             var unit = form.ResolveOutputType([series.Type, MathBlockType.Scalar(), MathBlockType.Scalar()]).Unit;
-            var computed = form.Evaluate(series, MathBlockValue.Scalar(17f), MathBlockValue.Scalar(WindowSentinel, unit)).AsVector()[20];
+            var computed = form.Evaluate([series, MathBlockValue.Scalar(17f), MathBlockValue.Scalar(WindowSentinel, unit)]).AsVector()[20];
             MathBlockValue[] realFill = [series, MathBlockValue.Scalar(17f), MathBlockValue.Scalar(computed, unit)];
             yield return new WindowCase("fill equal to a computed value", form, realFill, realFill);
             MathBlockValue[] plannedForm = [series, MathBlockValue.Scalar(17f), MathBlockValue.Scalar(WindowSentinel, unit)];

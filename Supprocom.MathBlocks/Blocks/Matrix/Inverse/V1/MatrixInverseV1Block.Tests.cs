@@ -13,7 +13,7 @@ public sealed class MatrixInverseV1BlockTests
         var matrix = MathBlockValue.Matrix(new MathBlockMatrix(rows, 1, new float[rows]));
         var before = GC.GetAllocatedBytesForCurrentThread();
 
-        _ = Assert.Throws<InvalidOperationException>(() => Operation.Evaluate(matrix));
+        _ = Assert.Throws<InvalidOperationException>(() => Operation.Evaluate([matrix]));
 
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 1 << 20);
     }

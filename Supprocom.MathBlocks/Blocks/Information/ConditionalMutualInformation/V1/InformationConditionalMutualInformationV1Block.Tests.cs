@@ -20,11 +20,11 @@ public sealed class InformationConditionalMutualInformationV1BlockTests
     public void NoConditionStatesGiveZero(int firstCount, int secondCount)
     {
         var actual = MathBlockValue.Scalar(0f);
-        var thread = new Thread(() => actual = Operation.Evaluate(
+        var thread = new Thread(() => actual = Operation.Evaluate([
             MathBlockValue.Vector(Array.Empty<float>()),
             MathBlockValue.Scalar(firstCount),
             MathBlockValue.Scalar(secondCount),
-            MathBlockValue.Scalar(0f)))
+            MathBlockValue.Scalar(0f)]))
         {
             IsBackground = true
         };

@@ -210,16 +210,16 @@ public sealed class MathBlockFusedExpressionTests
         var width = MathBlockValue.Scalar(17f);
         var fill = MathBlockValue.Scalar(0f);
         var slope = MathBlockWindowTestSupport.Form("statistics.population-skewness")
-            .Evaluate(closeValue, width, fill);
-        var slopeValid = MathBlockWindowTestSupport.Validity("statistics.population-skewness").Evaluate(closeValue, width);
+            .Evaluate([closeValue, width, fill]);
+        var slopeValid = MathBlockWindowTestSupport.Validity("statistics.population-skewness").Evaluate([closeValue, width]);
         var deviation = MathBlockWindowTestSupport.Form("statistics.population-standard-deviation")
-            .Evaluate(volumeValue, MathBlockValue.Scalar(5f), fill);
+            .Evaluate([volumeValue, MathBlockValue.Scalar(5f), fill]);
         var deviationValid = MathBlockWindowTestSupport.Validity("statistics.population-standard-deviation")
-            .Evaluate(volumeValue, MathBlockValue.Scalar(5f));
+            .Evaluate([volumeValue, MathBlockValue.Scalar(5f)]);
         var correlation = MathBlockWindowTestSupport.Form("statistics.pearson-correlation")
-            .Evaluate(closeValue, volumeValue, width, fill);
+            .Evaluate([closeValue, volumeValue, width, fill]);
         var correlationValid = MathBlockWindowTestSupport.Validity("statistics.pearson-correlation")
-            .Evaluate(closeValue, volumeValue, width);
+            .Evaluate([closeValue, volumeValue, width]);
         Assert.Contains(false, slopeValid.AsBooleanVector());
         Assert.Contains(false, correlationValid.AsBooleanVector());
 
@@ -251,7 +251,7 @@ public sealed class MathBlockFusedExpressionTests
         AssertMatchesUnfused(program, inputs, validity, result, "window validity");
         var and = MathBlockCatalog.Standard.Get("boolean-vector.and");
         AssertSameValue(
-            and.Evaluate(and.Evaluate(slopeValid, deviationValid), correlationValid),
+            and.Evaluate([and.Evaluate([slopeValid, deviationValid]), correlationValid]),
             result.Validity["product"],
             "product validity");
         Assert.All(result.Validity["close"].AsBooleanVector(), Assert.True);
@@ -408,7 +408,7 @@ public sealed class MathBlockFusedExpressionTests
             1,
             2,
             standard.ResolveOutputType,
-            inputs => standard.Evaluate(inputs[1], inputs[0]),
+            inputs => standard.Evaluate([inputs[1], inputs[0]]),
             standard.RegressionCases,
             standard.PerformanceCase,
             MathBlockCausalityInfo.Pointwise);

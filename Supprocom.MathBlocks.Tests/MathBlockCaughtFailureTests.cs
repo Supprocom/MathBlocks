@@ -36,7 +36,7 @@ public sealed class MathBlockCaughtFailureTests
         var operation = MathBlockCatalog.Standard.Get("statistics.theil-sen-slope", 1);
         var series = MathBlockValue.Vector(new float[count]);
 
-        var result = operation.Evaluate(series, series);
+        var result = operation.Evaluate([series, series]);
 
         Assert.False(result.IsValid);
     }
@@ -70,17 +70,17 @@ public sealed class MathBlockCaughtFailureTests
         var width = MathBlockValue.Scalar(3f);
         var maxMissing = MathBlockValue.Scalar(1f);
 
-        var result = MathBlockWindowMaskedTestSupport.MaskedForm(source).Evaluate(
+        var result = MathBlockWindowMaskedTestSupport.MaskedForm(source).Evaluate([
             series,
             presence,
             width,
             maxMissing,
-            MathBlockValue.Scalar(-9f, MathBlockWindowMaskedTestSupport.FillUnit(source)));
-        var valid = MathBlockWindowMaskedTestSupport.MaskedValidity(source).Evaluate(
+            MathBlockValue.Scalar(-9f, MathBlockWindowMaskedTestSupport.FillUnit(source))]);
+        var valid = MathBlockWindowMaskedTestSupport.MaskedValidity(source).Evaluate([
             series,
             presence,
             width,
-            maxMissing);
+            maxMissing]);
 
         Assert.True(result.IsValid, result.InvalidReason);
         Assert.True(valid.IsValid, valid.InvalidReason);
@@ -178,7 +178,7 @@ public sealed class MathBlockCaughtFailureTests
     public void TheValidityRowsAloneAreWritten()
     {
         var valid = MathBlockWindowTestSupport.Validity("vector.maximum")
-            .Evaluate(MathBlockValue.Vector([5f, 4f, 3f, 2f, 1f]), MathBlockValue.Scalar(3f));
+            .Evaluate([MathBlockValue.Vector([5f, 4f, 3f, 2f, 1f]), MathBlockValue.Scalar(3f)]);
 
         Assert.Equal([false, false, true, true, true], valid.AsBooleanVector().ToArray());
     }

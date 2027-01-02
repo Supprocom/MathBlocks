@@ -18,16 +18,16 @@ public sealed class MathBlockDeviationRangeTests
     private static readonly int[] Widths = [2, 3, 6];
 
     private static float PopulationStandardDeviation(float[] values) =>
-        MathBlockCatalog.Standard.Get("statistics.population-standard-deviation").Evaluate(MathBlockValue.Vector(values)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.population-standard-deviation").Evaluate([MathBlockValue.Vector(values)]).AsScalar();
 
     private static float SampleStandardDeviation(float[] values) =>
-        MathBlockCatalog.Standard.Get("statistics.sample-standard-deviation").Evaluate(MathBlockValue.Vector(values)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.sample-standard-deviation").Evaluate([MathBlockValue.Vector(values)]).AsScalar();
 
     private static MathBlockVector Standardize(float[] values) =>
-        MathBlockCatalog.Standard.Get("vector.standardize").Evaluate(MathBlockValue.Vector(values)).AsVector();
+        MathBlockCatalog.Standard.Get("vector.standardize").Evaluate([MathBlockValue.Vector(values)]).AsVector();
 
     private static MathBlockVector RollingStandardDeviation(float[] values, int width) =>
-        MathBlockCatalog.Standard.Get("sequence.rolling-standard-deviation").Evaluate(MathBlockValue.Vector(values), MathBlockValue.Scalar(width)).AsVector();
+        MathBlockCatalog.Standard.Get("sequence.rolling-standard-deviation").Evaluate([MathBlockValue.Vector(values), MathBlockValue.Scalar(width)]).AsVector();
 
     /// <summary>Verifies the deviations of values whose squares underflow or overflow.</summary>
     [Fact]

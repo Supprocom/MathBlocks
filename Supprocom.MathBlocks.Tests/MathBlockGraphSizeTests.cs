@@ -6,7 +6,7 @@ public sealed class MathBlockGraphSizeTests
     private static readonly MathBlockOperation TriangleCountOperation = MathBlockCatalog.Standard.Get("graph.triangle-count");
 
     private static float TriangleCount(MathBlockGraph graph) =>
-        TriangleCountOperation.Evaluate(MathBlockValue.Graph(graph)).AsScalar();
+        TriangleCountOperation.Evaluate([MathBlockValue.Graph(graph)]).AsScalar();
 
     /// <summary>Verifies that a vertex count whose square leaves the int32 range is refused as invalid, not wrapped to an empty matrix.</summary>
     [Fact]
@@ -15,9 +15,9 @@ public sealed class MathBlockGraphSizeTests
         // 65,536 squared is 0 in int32 arithmetic.
         var graph = MathBlockValue.Graph(new MathBlockGraph(65_536, []));
 
-        Assert.False(MathBlockCatalog.Standard.Get("graph.undirected-adjacency-matrix").Evaluate(graph).IsValid);
-        Assert.False(MathBlockCatalog.Standard.Get("graph.undirected-laplacian").Evaluate(graph).IsValid);
-        Assert.False(MathBlockCatalog.Standard.Get("graph.to-directed-adjacency").Evaluate(graph).IsValid);
+        Assert.False(MathBlockCatalog.Standard.Get("graph.undirected-adjacency-matrix").Evaluate([graph]).IsValid);
+        Assert.False(MathBlockCatalog.Standard.Get("graph.undirected-laplacian").Evaluate([graph]).IsValid);
+        Assert.False(MathBlockCatalog.Standard.Get("graph.to-directed-adjacency").Evaluate([graph]).IsValid);
     }
 
     /// <summary>Verifies that the triangle count costs what the edges cost: vertices without an edge cost nothing.</summary>
