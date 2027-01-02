@@ -25,8 +25,8 @@ internal static partial class MathBlockVectorMath
 
     private const uint AllFourScaled = 0x0101_0101u;
     private const ulong AllEightScaled = 0x0101_0101_0101_0101ul;
-    // One OS page of single-precision prefix entries per tile so scratch arrays stay L1-resident; speed only.
-    private static readonly int PrefixTileRows = Environment.SystemPageSize / sizeof(float);
+    // Tile width of 1024 rows (32 * 32 = 4 KB per 4-byte scratch array) so tiles stay L1-resident; speed only.
+    private static readonly int PrefixTileRows = Vector256<byte>.Count * Vector256<byte>.Count;
     private static readonly float
         ScaledTinyLimit = MathBlockSimd.ScaleUp(MathBlockSimd.TinyLimit),
         HalfScaledTinyLimit = ScaledTinyLimit / MathBlockSampleSizes.Pair,
