@@ -11,8 +11,7 @@ namespace Supprocom.MathBlocks;
 // Measured against a 384-bit reference by MathBlockDoubleTrigPowAccuracyTests.
 internal static class MathBlockDoublePower
 {
-    // UGG override: UGG7001
-    // Why: the high words and the mantissa splits at which fdlibm e_pow.c changes its formula: 2^31, 2^64, just below 1, 1024, 1075
+    // The high words and the mantissa splits at which fdlibm e_pow.c changes its formula: 2^31, 2^64, just below 1, 1024, 1075
     // and the square roots of 3/2 and 3.
     private const int
         HugeExponent = 0x41e00000,
@@ -23,8 +22,7 @@ internal static class MathBlockDoublePower
         SquareRootThreeHalvesFraction = 0x3988E,
         SquareRootThreeFraction = 0xBB67A;
 
-    // UGG override: UGG7001
-    // Why: the high word holds the top 20 bits of the significand, so for an exponent of y above 20 the units bit of y is in the low word; 1 is the
+    // The high word holds the top 20 bits of the significand, so for an exponent of y above 20 the units bit of y is in the low word; 1 is the
     // code of an odd integer exponent.
     private const int
         MantissaHighBits = 20,
@@ -39,8 +37,7 @@ internal static class MathBlockDoublePower
     private const double CbrtF = 1.60714285714285720630e+00;
     private const double CbrtG = 3.57142857142857150787e-01;
 
-    // UGG override: UGG7001
-    // Why: the constants of fdlibm e_pow.c; another value changes the promised result bits.
+    // Constants of fdlibm e_pow.c.
     private const double
         PowDpH1 = 5.84962487220764160156e-01,
         PowDpL1 = 1.35003920212974897128e-08,
@@ -70,13 +67,18 @@ internal static class MathBlockDoublePower
         var sign = MathBlockBits64.ToBits(value) & MathBlockBits64.SignMask;
         hx &= 0x7fffffff;
         if (hx >= MathBlockDoubleHighWords.Infinity)
+        {
+            MathBlockTrace.RecordBranch(359);
             return value;
+        }
+
         if ((hx | (int)MathBlockDoubleWords.Low(value)) == 0)
             return value;
         var x = MathBlockDoubleWords.WithHigh(value, hx);
         double t;
         if (hx < MathBlockDoubleHighWords.SmallestNormal)
         {
+            MathBlockTrace.RecordBranch(359);
             t = MathBlockDoubleWords.FromWords(0x43500000, 0u);
             t *= x;
             t = MathBlockDoubleWords.WithHigh(t, MathBlockDoubleWords.High(t) / 3 + CbrtB2);
@@ -102,12 +104,21 @@ internal static class MathBlockDoublePower
     private static int IntegerKind(int iy, uint ly)
     {
         if (iy >= MathBlockDoubleHighWords.TwoTo53)
+        {
+            MathBlockTrace.RecordBranch(360);
             return 2;
+        }
+
         if (iy < MathBlockDoubleHighWords.One)
+        {
+            MathBlockTrace.RecordBranch(360);
             return 0;
+        }
+
         var k = (iy >> 20) - 0x3ff;
         if (k > MantissaHighBits)
         {
+            MathBlockTrace.RecordBranch(360);
             var j = ly >> (52 - k);
             if ((j << (52 - k)) == ly)
                 return 2 - (int)(j & 1u);
@@ -141,23 +152,25 @@ internal static class MathBlockDoublePower
         var n = 0;
         if (ix < MathBlockDoubleHighWords.SmallestNormal)
         {
+            MathBlockTrace.RecordBranch(361);
             ax *= PowTwo53;
             n -= 53;
             ix = MathBlockDoubleWords.High(ax);
         }
 
         n += (ix >> 20) - 0x3ff;
-        // UGG override: UGG7001
-        // Why: the 20-bit fraction mask of an IEEE binary64 high word (fdlibm e_pow.c); masking keeps the fraction bits of the normalized argument.
+        // The 20-bit fraction mask of an IEEE binary64 high word (fdlibm e_pow.c).
         var j = ix & 0x000fffff;
         ix = j | 0x3ff00000;
         int k;
         if (j <= SquareRootThreeHalvesFraction)
         {
+            MathBlockTrace.RecordBranch(361);
             k = 0;
         }
         else if (j < SquareRootThreeFraction)
         {
+            MathBlockTrace.RecordBranch(361);
             k = 1;
         }
         else
@@ -205,13 +218,18 @@ internal static class MathBlockDoublePower
         var i = MathBlockDoubleWords.Low(z);
         if (j >= OverflowProduct)
         {
+            MathBlockTrace.RecordBranch(362);
             if (((uint)(j - 0x40900000) | i) != 0u)
                 return s * MathBlockDoubleWords.PositiveInfinity();
             if (pl + PowOvt > z - ph)
+            {
+                MathBlockTrace.RecordBranch(362);
                 return s * MathBlockDoubleWords.PositiveInfinity();
+            }
         }
         else if ((j & MathBlockDoubleHighWords.Magnitude) >= UnderflowProduct)
         {
+            MathBlockTrace.RecordBranch(362);
             if (((uint)j - 0xc090cc00u | i) != 0u)
                 return s * 0.0;
             if (pl <= z - ph)
@@ -223,11 +241,11 @@ internal static class MathBlockDoublePower
         var n = 0;
         if (absolute > MathBlockDoubleHighWords.Half)
         {
+            MathBlockTrace.RecordBranch(363);
             n = j + (0x00100000 >> (k + 1));
             k = ((n & MathBlockDoubleHighWords.Magnitude) >> 20) - 0x3ff;
             var tt = MathBlockDoubleWords.FromWords(n & ~(0x000fffff >> k), 0u);
-            // UGG override: UGG7001
-            // Why: the 20-bit fraction mask of an IEEE binary64 high word (fdlibm e_pow.c); masking extracts the integer part of the exponent product.
+            // The 20-bit fraction mask of an IEEE binary64 high word (fdlibm e_pow.c).
             n = ((n & 0x000fffff) | 0x00100000) >> (20 - k);
             if (j < 0)
                 n = -n;
@@ -252,6 +270,37 @@ internal static class MathBlockDoublePower
         return s * z;
     }
 
+    // e_pow.c: x^y for |y| > 2^31: immediate overflow/underflow outside the neighbourhood of 1, or LogNearOne + ExponentialParts.
+    private static double PowerHugeExponent(double ax, int ix, double y, int hy, int iy, double s)
+    {
+        if (iy > OverflowingExponent)
+        {
+            MathBlockTrace.RecordBranch(365);
+            if (ix <= BelowOne)
+            {
+                MathBlockTrace.RecordBranch(365);
+                return hy < 0 ? MathBlockDoubleWords.PositiveInfinity() : 0.0;
+            }
+
+            return hy > 0 ? MathBlockDoubleWords.PositiveInfinity() : 0.0;
+        }
+
+        if (ix < BelowOne)
+        {
+            MathBlockTrace.RecordBranch(365);
+            return hy < 0 ? s * MathBlockDoubleWords.PositiveInfinity() : s * 0.0;
+        }
+
+        if (ix > MathBlockDoubleHighWords.One)
+        {
+            MathBlockTrace.RecordBranch(365);
+            return hy > 0 ? s * MathBlockDoubleWords.PositiveInfinity() : s * 0.0;
+        }
+
+        LogNearOne(ax, out var t1, out var t2);
+        return ExponentialParts(y, t1, t2, s);
+    }
+
     /// <summary>x raised to y (fdlibm e_pow.c): the canonical NaN for a negative base with a non-integer exponent and for NaN; infinite or zero beyond the double range.</summary>
     public static double Power(double x, double y)
     {
@@ -270,24 +319,41 @@ internal static class MathBlockDoublePower
         {
             if (iy == MathBlockDoubleHighWords.Infinity)
             {
+                MathBlockTrace.RecordBranch(364);
                 if (((ix - 0x3ff00000) | (int)lx) == 0)
                     return MathBlockDoubleWords.QuietNaN();
                 if (ix >= MathBlockDoubleHighWords.One)
+                {
+                    MathBlockTrace.RecordBranch(364);
                     return hy >= 0 ? y : 0.0;
+                }
+
                 return hy < 0 ? -y : 0.0;
             }
 
             if (iy == MathBlockDoubleHighWords.One)
+            {
+                MathBlockTrace.RecordBranch(364);
                 return hy < 0 ? 1.0 / x : x;
+            }
+
             if (hy == MathBlockDoubleHighWords.Two)
+            {
+                MathBlockTrace.RecordBranch(364);
                 return x * x;
+            }
+
             if (hy == MathBlockDoubleHighWords.Half && hx >= 0)
+            {
+                MathBlockTrace.RecordBranch(364);
                 return MathBlockDoubleWords.SquareRoot(x);
+            }
         }
 
         var ax = MathBlockBits64.Abs(x);
         if (lx == 0u && (ix == MathBlockDoubleHighWords.Infinity || ix == 0 || ix == MathBlockDoubleHighWords.One))
         {
+            MathBlockTrace.RecordBranch(364);
             var z = ax;
             if (hy < 0)
                 z = 1.0 / z;
@@ -296,7 +362,10 @@ internal static class MathBlockDoublePower
                 if (((ix - 0x3ff00000) | yisint) == 0)
                     return MathBlockDoubleWords.QuietNaN();
                 if (yisint == OddInteger)
+                {
+                    MathBlockTrace.RecordBranch(364);
                     z = -z;
+                }
             }
 
             return z;
@@ -308,28 +377,13 @@ internal static class MathBlockDoublePower
         var s = 1.0;
         if ((n | (yisint - 1)) == 0)
             s = -1.0;
-        double t1;
-        double t2;
         if (iy > HugeExponent)
         {
-            if (iy > OverflowingExponent)
-            {
-                if (ix <= BelowOne)
-                    return hy < 0 ? MathBlockDoubleWords.PositiveInfinity() : 0.0;
-                return hy > 0 ? MathBlockDoubleWords.PositiveInfinity() : 0.0;
-            }
-
-            if (ix < BelowOne)
-                return hy < 0 ? s * MathBlockDoubleWords.PositiveInfinity() : s * 0.0;
-            if (ix > MathBlockDoubleHighWords.One)
-                return hy > 0 ? s * MathBlockDoubleWords.PositiveInfinity() : s * 0.0;
-            LogNearOne(ax, out t1, out t2);
-        }
-        else
-        {
-            LogTwoParts(ax, ix, out t1, out t2);
+            MathBlockTrace.RecordBranch(365);
+            return PowerHugeExponent(ax, ix, y, hy, iy, s);
         }
 
+        LogTwoParts(ax, ix, out var t1, out var t2);
         return ExponentialParts(y, t1, t2, s);
     }
 }

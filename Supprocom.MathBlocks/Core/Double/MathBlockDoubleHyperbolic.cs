@@ -10,42 +10,56 @@ namespace Supprocom.MathBlocks;
 // NaN gives the canonical NaN (0x7ff8000000000000); the infinities and the overflow follow fdlibm (sinh(+-inf) = +-inf, cosh(+-inf) = +inf, tanh(+-inf) = +-1).
 internal static class MathBlockDoubleHyperbolic
 {
-    // UGG override: UGG7001
-    // Why: the high words of 22, the logarithm of the largest double and 2^-55: where fdlibm changes the formula of the hyperbolic
+    // The high words of 22, the logarithm of the largest double and 2^-55: where fdlibm changes the formula of the hyperbolic
     // functions.
     private const int
         TwentyTwoHighWord = 0x40360000,
         LogarithmOfLargestHighWord = 0x40862E42,
         TwoToMinus55HighWord = 0x3c800000;
 
-    // UGG override: UGG7001
-    // Why: half of ln 2, below which the exponential needs no reduction, and the argument from which the reduction takes k = 1025.
+    // Half of ln 2, below which the exponential needs no reduction, and the argument from which the reduction takes k = 1025.
     private const double
         HalfLn2 = 0.34657359027997264,
         SecondReductionArgument = 710.13;
 
-    // UGG override: UGG7001
-    // Why: the two powers of two that the reduction of an overflowing exponential takes.
+    // The two powers of two that the reduction of an overflowing exponential takes.
     private const int
         LowerReductionExponent = 1024,
         UpperReductionExponent = 1025;
 
-    // UGG override: UGG7001
-    // Why: the high word of the sinh and cosh overflow threshold of double (710.4758600739439 = 0x408633ce8fb9f87d); the argument above it has no finite result.
+    // The high and low words of the sinh and cosh overflow threshold of double (710.4758600739439 = 0x408633ce8fb9f87d); the argument above it has no finite result.
     private const int OverflowHigh = 0x408633ce;
-    // UGG override: UGG7001
-    // Why: the low word of the same overflow threshold.
     private const uint OverflowLow = 0x8fb9f87d;
 
     // True for |x| in [log(maxdouble), overflow threshold]: the high word is below 0x408633ce, or equal with a low word at most 0x8fb9f87d.
-    private static bool BelowOverflow(int ix, double x) =>
-        ix < OverflowHigh || (ix == OverflowHigh && MathBlockDoubleWords.Low(x) <= OverflowLow);
+    private static bool BelowOverflow(int ix, double x)
+    {
+        if (ix < OverflowHigh)
+        {
+            MathBlockTrace.RecordBranch(166);
+            return true;
+        }
+
+        if (ix == OverflowHigh && MathBlockDoubleWords.Low(x) <= OverflowLow)
+        {
+            MathBlockTrace.RecordBranch(166);
+            return true;
+        }
+
+        return false;
+    }
 
     // exp(x) / 2 for x in [log(maxdouble), overflow threshold], where exp(x) itself overflows: the e_exp.c core on x - k ln 2 (k = 1024 or 1025, the
     // products k * ln2_hi exact), scaled by 2^(k - 1). One rounding, so the result is within the exp error, where fdlibm's exp(x/2)^2 is not (about 1.6 ulp).
     private static double HalfExponential(double x)
     {
-        var k = x > SecondReductionArgument ? UpperReductionExponent : LowerReductionExponent;
+        var k = LowerReductionExponent;
+        if (x > SecondReductionArgument)
+        {
+            MathBlockTrace.RecordBranch(167);
+            k = UpperReductionExponent;
+        }
+
         var hi = x - k * MathBlockDoubleTranscendental.Ln2High;
         var lo = k * MathBlockDoubleTranscendental.Ln2Low;
         return MathBlockBits64.ScaleB(MathBlockDoubleTranscendental.ExpReduced(hi, lo), k - 1);
@@ -54,7 +68,16 @@ internal static class MathBlockDoubleHyperbolic
     // exp(x) - 1 as a double-double (hi + low) for 0 < x <= 45: e_exp.c's reduction x = k ln 2 + (hi - lo) and its c / (2 - c) correction, the pieces added in double-double.
     private static double ExpMinusOneParts(double x, out double low)
     {
-        var count = x <= HalfLn2 ? 0.0 : MathBlockBits64.Floor(MathBlockDoubleTranscendental.InverseLn2 * x + 0.5);
+        double count;
+        if (x <= HalfLn2)
+        {
+            MathBlockTrace.RecordBranch(168);
+            count = 0.0;
+        }
+        else
+        {
+            count = MathBlockBits64.Floor(MathBlockDoubleTranscendental.InverseLn2 * x + 0.5);
+        }
         var hi = x - count * MathBlockDoubleTranscendental.Ln2High;
         var lo = count * MathBlockDoubleTranscendental.Ln2Low;
         var r = hi - lo;
@@ -108,17 +131,27 @@ internal static class MathBlockDoubleHyperbolic
         var jx = MathBlockDoubleWords.High(value);
         var ix = jx & MathBlockDoubleHighWords.Magnitude;
         if (ix >= MathBlockDoubleHighWords.Infinity)
+        {
+            MathBlockTrace.RecordBranch(169);
             return value;
+        }
+
         if (ix < TwentyTwoHighWord)
         {
+            MathBlockTrace.RecordBranch(170);
             if (ix < MathBlockDoubleHighWords.TwoToMinus28)
+            {
+                MathBlockTrace.RecordBranch(170);
                 return value;
+            }
+
             var below = SineBelow22(MathBlockBits64.Abs(value));
             return jx < 0 ? -below : below;
         }
 
         if (ix < LogarithmOfLargestHighWord)
         {
+            MathBlockTrace.RecordBranch(171);
             var big = 0.5 * MathBlockDoubleTranscendental.Exponential(MathBlockBits64.Abs(value));
             return jx < 0 ? -big : big;
         }
@@ -139,13 +172,29 @@ internal static class MathBlockDoubleHyperbolic
             return MathBlockDoubleWords.QuietNaN();
         var ix = MathBlockDoubleWords.High(value) & MathBlockDoubleHighWords.Magnitude;
         if (ix >= MathBlockDoubleHighWords.Infinity)
+        {
+            MathBlockTrace.RecordBranch(169);
             return MathBlockDoubleWords.PositiveInfinity();
+        }
+
         if (ix < TwoToMinus55HighWord)
+        {
+            MathBlockTrace.RecordBranch(172);
             return 1.0;
+        }
+
         if (ix < TwentyTwoHighWord)
+        {
+            MathBlockTrace.RecordBranch(172);
             return CosineBelow22(MathBlockBits64.Abs(value));
+        }
+
         if (ix < LogarithmOfLargestHighWord)
+        {
+            MathBlockTrace.RecordBranch(171);
             return 0.5 * MathBlockDoubleTranscendental.Exponential(MathBlockBits64.Abs(value));
+        }
+
         if (BelowOverflow(ix, value))
             return HalfExponential(MathBlockBits64.Abs(value));
         return MathBlockDoubleWords.PositiveInfinity();
@@ -159,12 +208,20 @@ internal static class MathBlockDoubleHyperbolic
         var jx = MathBlockDoubleWords.High(value);
         var ix = jx & MathBlockDoubleHighWords.Magnitude;
         if (ix >= MathBlockDoubleHighWords.Infinity)
+        {
+            MathBlockTrace.RecordBranch(169);
             return jx >= 0 ? 1.0 : -1.0;
+        }
+
         double z;
         if (ix < TwentyTwoHighWord)
         {
+            MathBlockTrace.RecordBranch(173);
             if (ix < TwoToMinus55HighWord)
+            {
+                MathBlockTrace.RecordBranch(173);
                 return value;
+            }
             // m / (m + 2) with m = expm1(2|x|) in double-double.
             var m = ExpMinusOneParts(2.0 * MathBlockBits64.Abs(value), out var mLow);
             var denominator = MathBlockDoubleTranscendental.TwoSum(m, 2.0, out var denominatorError);

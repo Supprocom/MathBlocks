@@ -11,8 +11,7 @@ namespace Supprocom.MathBlocks;
 // NaN gives the canonical NaN (0x7ff8000000000000); lgamma is +infinity at zero, at the negative integers and at the infinities.
 internal static class MathBlockDoubleSpecial
 {
-    // UGG override: UGG7001
-    // Why: the high words of the range ends of fdlibm s_erf.c.
+    // The high words of the range ends of fdlibm s_erf.c.
     private const int
         ErfPolynomialEnd = 0x3feb0000,
         ErfScaledProductEnd = 0x00800000,
@@ -20,8 +19,7 @@ internal static class MathBlockDoubleSpecial
         ErfSaturation = 0x40180000,
         ErfTailSplit = 0x4006DB6E;
 
-    // UGG override: UGG7001
-    // Why: the high words of the range ends of fdlibm e_lgamma_r.c: 1/4, 0.9 and the splits around it, 2^-70, 2^52, 8 and 2^58.
+    // The high words of the range ends of fdlibm e_lgamma_r.c: 1/4, 0.9 and the splits around it, 2^-70, 2^52, 8 and 2^58.
     private const int
         SinePiSmall = 0x3fd00000,
         GammaNineTenths = 0x3feccccc,
@@ -34,15 +32,13 @@ internal static class MathBlockDoubleSpecial
         GammaEight = 0x40200000,
         GammaAsymptotic = 0x43900000;
 
-    // UGG override: UGG7001
-    // Why: the last octant of each branch of sin_pi.
+    // The last octant of each branch of sin_pi.
     private const int
         SinePiCosineOctant = 2,
         SinePiSineOctant = 4,
         SinePiNegatedCosineOctant = 6;
 
-    // UGG override: UGG7001
-    // Why: the integer parts from which the product of lgamma over [2, 8) takes each further multiplier.
+    // The integer parts from which the product of lgamma over [2, 8) takes each further multiplier.
     private const int
         FirstFactorPart = 3,
         SecondFactorPart = 4,
@@ -50,8 +46,7 @@ internal static class MathBlockDoubleSpecial
         FourthFactorPart = 6,
         FifthFactorPart = 7;
 
-    // UGG override: UGG7001
-    // Why: the interval constant and rational approximation coefficients of fdlibm s_erf.c; another value changes the promised result bits.
+    // The interval constant and rational approximation coefficients of fdlibm s_erf.c.
     private const double
         ErfErx = 8.45062911510467529297e-01,
         ErfEfx = 1.28379167095512586316e-01,
@@ -110,8 +105,7 @@ internal static class MathBlockDoubleSpecial
         ErfSb6 = 4.74528541206955367215e+02,
         ErfSb7 = -2.24409524465858183362e+01;
 
-    // UGG override: UGG7001
-    // Why: the constants and coefficients of fdlibm e_lgamma_r.c; another value changes the promised result bits.
+    // The constants and coefficients of fdlibm e_lgamma_r.c.
     private const double
         GammaTwo52 = 4.50359962737049600000e+15,
         GammaA0 = 7.72156649015328655494e-02,
@@ -184,14 +178,24 @@ internal static class MathBlockDoubleSpecial
         var hx = MathBlockDoubleWords.High(value);
         var ix = hx & MathBlockDoubleHighWords.Magnitude;
         if (ix >= MathBlockDoubleHighWords.Infinity)
+        {
+            MathBlockTrace.RecordBranch(366);
             return hx >= 0 ? 1.0 : -1.0;
+        }
+
         var x = value;
         if (ix < ErfPolynomialEnd)
         {
+            MathBlockTrace.RecordBranch(366);
             if (ix < MathBlockDoubleHighWords.TwoToMinus28)
             {
+                MathBlockTrace.RecordBranch(366);
                 if (ix < ErfScaledProductEnd)
+                {
+                    MathBlockTrace.RecordBranch(366);
                     return 0.125 * (8.0 * x + ErfEfx8 * x);
+                }
+
                 return x + ErfEfx * x;
             }
 
@@ -204,6 +208,7 @@ internal static class MathBlockDoubleSpecial
 
         if (ix < ErfNearOneEnd)
         {
+            MathBlockTrace.RecordBranch(366);
             var s1 = MathBlockBits64.Abs(x) - 1.0;
             var p = ErfPa0 + s1 * (ErfPa1 + s1 * (ErfPa2 + s1 * (ErfPa3 + s1 * (ErfPa4 + s1 * (ErfPa5 + s1 * ErfPa6)))));
             var q = 1.0 + s1 * (ErfQa1 + s1 * (ErfQa2 + s1 * (ErfQa3 + s1 * (ErfQa4 + s1 * (ErfQa5 + s1 * ErfQa6)))));
@@ -211,13 +216,18 @@ internal static class MathBlockDoubleSpecial
         }
 
         if (ix >= ErfSaturation)
+        {
+            MathBlockTrace.RecordBranch(366);
             return hx >= 0 ? 1.0 : -1.0;
+        }
+
         x = MathBlockBits64.Abs(x);
         var s = 1.0 / (x * x);
         double rr;
         double ss;
         if (ix < ErfTailSplit)
         {
+            MathBlockTrace.RecordBranch(366);
             rr = ErfRa0 + s * (ErfRa1 + s * (ErfRa2 + s * (ErfRa3 + s * (ErfRa4 + s * (ErfRa5 + s * (ErfRa6 + s * ErfRa7))))));
             ss = 1.0 + s * (ErfSa1 + s * (ErfSa2 + s * (ErfSa3 + s * (ErfSa4 + s * (ErfSa5 + s * (ErfSa6 + s * (ErfSa7 + s * ErfSa8)))))));
         }
@@ -248,6 +258,7 @@ internal static class MathBlockDoubleSpecial
         double tail;
         if (ix < SinePiSmall)
         {
+            MathBlockTrace.RecordBranch(367);
             var small = PiTimes(x, out tail);
             return MathBlockDoubleTrigonometric.KernelSine(small, tail, 1);
         }
@@ -263,13 +274,18 @@ internal static class MathBlockDoubleSpecial
         }
         else if (ix >= MathBlockDoubleHighWords.TwoTo53)
         {
+            MathBlockTrace.RecordBranch(367);
             y = 0.0;
             n = 0;
         }
         else
         {
             if (ix < GammaIntegers)
+            {
+                MathBlockTrace.RecordBranch(367);
                 z = y + GammaTwo52;
+            }
+
             n = (int)(MathBlockDoubleWords.Low(z) & 1u);
             y = n;
             n <<= 2;
@@ -277,23 +293,46 @@ internal static class MathBlockDoubleSpecial
 
         double argument;
         if (n == 0)
+        {
             argument = y;
+        }
         else if (n <= SinePiCosineOctant)
+        {
+            MathBlockTrace.RecordBranch(367);
             argument = 0.5 - y;
+        }
         else if (n <= SinePiSineOctant)
+        {
+            MathBlockTrace.RecordBranch(367);
             argument = 1.0 - y;
+        }
         else if (n <= SinePiNegatedCosineOctant)
+        {
+            MathBlockTrace.RecordBranch(367);
             argument = y - 1.5;
+        }
         else
+        {
             argument = y - 2.0;
+        }
+
         var high = PiTimes(argument, out tail);
         double result;
         if (n == 0 || (n > SinePiCosineOctant && n <= SinePiSineOctant) || n > SinePiNegatedCosineOctant)
+        {
+            MathBlockTrace.RecordBranch(367);
             result = MathBlockDoubleTrigonometric.KernelSine(high, tail, 1);
+        }
         else if (n <= SinePiCosineOctant)
+        {
+            MathBlockTrace.RecordBranch(367);
             result = MathBlockDoubleTrigonometric.KernelCosine(high, tail);
+        }
         else
+        {
             result = -MathBlockDoubleTrigonometric.KernelCosine(high, tail);
+        }
+
         return -result;
     }
 
@@ -305,14 +344,17 @@ internal static class MathBlockDoubleSpecial
         int i;
         if (ix <= GammaNineTenths)
         {
+            MathBlockTrace.RecordBranch(368);
             r = -MathBlockDoubleTranscendental.NaturalLogarithm(x);
             if (ix >= GammaNearOneSplit)
             {
+                MathBlockTrace.RecordBranch(368);
                 y = 1.0 - x;
                 i = 0;
             }
             else if (ix >= GammaMiddleSplit)
             {
+                MathBlockTrace.RecordBranch(368);
                 y = x - (GammaTc - 1.0);
                 i = 1;
             }
@@ -327,11 +369,13 @@ internal static class MathBlockDoubleSpecial
             r = 0.0;
             if (ix >= GammaNearTwoSplit)
             {
+                MathBlockTrace.RecordBranch(368);
                 y = 2.0 - x;
                 i = 0;
             }
             else if (ix >= GammaUpperMiddleSplit)
             {
+                MathBlockTrace.RecordBranch(368);
                 y = x - GammaTc;
                 i = 1;
             }
@@ -380,15 +424,32 @@ internal static class MathBlockDoubleSpecial
         var r = 0.5 * y + p / q;
         var z = 1.0;
         if (i >= FifthFactorPart)
+        {
+            MathBlockTrace.RecordBranch(368);
             z *= y + 6.0;
+        }
+
         if (i >= FourthFactorPart)
+        {
+            MathBlockTrace.RecordBranch(368);
             z *= y + 5.0;
+        }
+
         if (i >= ThirdFactorPart)
+        {
+            MathBlockTrace.RecordBranch(368);
             z *= y + 4.0;
+        }
+
         if (i >= SecondFactorPart)
+        {
+            MathBlockTrace.RecordBranch(368);
             z *= y + 3.0;
+        }
+
         if (i >= FirstFactorPart)
         {
+            MathBlockTrace.RecordBranch(368);
             z *= y + 2.0;
             r += MathBlockDoubleTranscendental.NaturalLogarithm(z);
         }
@@ -406,16 +467,28 @@ internal static class MathBlockDoubleSpecial
         var lx = (int)MathBlockDoubleWords.Low(x);
         var ix = hx & MathBlockDoubleHighWords.Magnitude;
         if (ix >= MathBlockDoubleHighWords.Infinity)
+        {
+            MathBlockTrace.RecordBranch(369);
             return MathBlockDoubleWords.PositiveInfinity();
+        }
+
         if ((ix | lx) == 0)
             return MathBlockDoubleWords.PositiveInfinity();
         if (ix < GammaTiny)
+        {
+            MathBlockTrace.RecordBranch(369);
             return hx < 0 ? -MathBlockDoubleTranscendental.NaturalLogarithm(-x) : -MathBlockDoubleTranscendental.NaturalLogarithm(x);
+        }
+
         var nadj = 0.0;
         if (hx < 0)
         {
             if (ix >= GammaIntegers)
+            {
+                MathBlockTrace.RecordBranch(369);
                 return MathBlockDoubleWords.PositiveInfinity();
+            }
+
             var t = SinePi(x);
             if (t == 0.0)
                 return MathBlockDoubleWords.PositiveInfinity();
@@ -440,14 +513,17 @@ internal static class MathBlockDoubleSpecial
         }
         else if (ix < MathBlockDoubleHighWords.Two)
         {
+            MathBlockTrace.RecordBranch(369);
             r = LogGammaBelowTwo(x, ix);
         }
         else if (ix < GammaEight)
         {
+            MathBlockTrace.RecordBranch(369);
             r = LogGammaBelowEight(x);
         }
         else if (ix < GammaAsymptotic)
         {
+            MathBlockTrace.RecordBranch(369);
             var t = MathBlockDoubleTranscendental.NaturalLogarithm(x);
             var z = 1.0 / x;
             var y = z * z;
