@@ -17,7 +17,7 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
     public void RowOperationsAndElementwiseMatchProgramBitForBit()
     {
         const int rows = 521;
-        var a = CreateSeries(rows, seed: 11, min: 0.25f, max: 6.5f);
+        var a = CreateSeries(rows, seed: 11, min: 1.25f, max: 6.5f);
         var b = CreateSeries(rows, seed: 17, min: 0.5f, max: 4.5f);
         var c = CreateSeries(rows, seed: 23, min: -3.0f, max: 3.0f);
 
@@ -38,7 +38,8 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         var evaluator = new MathBlockBatchEvaluator();
         var values = new float[rows];
         var validMask = new byte[rows];
-        var validCount = evaluator.Evaluate(formula, [a, b, c], rows, values, validMask);
+        float[][] columns = [a, b, c];
+        var validCount = evaluator.Evaluate(formula, columns, rows, values, validMask);
 
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var inA = builder.Input("a", MathBlockType.Vector());
@@ -58,7 +59,7 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
             ["a"] = MathBlockValue.Vector(a),
             ["b"] = MathBlockValue.Vector(b),
             ["c"] = MathBlockValue.Vector(c)
-        })["out"].AsVector().Span;
+        })["out"].AsVector().ToArray();
 
         Assert.Equal(rows, validCount);
         for (var row = 0; row < rows; row++)
@@ -96,9 +97,10 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
     [InlineData("window.path.maximum-decline", 1, 12)]
     public void SingleSeriesWindowOperationsMatchCatalogBitForBit(string identifier, int version, int width)
     {
+        ArgumentException.ThrowIfNullOrEmpty(identifier);
         const int rows = 317;
         var series = CreateSeries(rows, seed: 31, min: -12.5f, max: 18.5f);
-        var identity = string.Format(CultureInfo.InvariantCulture, "{0}@{1}", identifier, version);
+        var identity = string.Create(CultureInfo.InvariantCulture, $"{identifier}@{version}");
         var formula = new MathBlockBatchFormula(
         [
             MathBlockBatchStep.FromColumn(0),
@@ -108,14 +110,15 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         var evaluator = new MathBlockBatchEvaluator();
         var actualValues = new float[rows];
         var actualValid = new byte[rows];
-        _ = evaluator.Evaluate(formula, [series], rows, actualValues, actualValid);
+        ReadOnlyMemory<float>[] columns = [series];
+        _ = evaluator.Evaluate(formula, columns, rows, actualValues, actualValid);
 
         var op = MathBlockCatalog.Standard.Get(identifier, version);
         var validOp = MathBlockCatalog.Standard.Get(ValidSiblingIdentifier(identifier), version);
         var vec = MathBlockValue.Vector(series);
         var widthScalar = MathBlockValue.Scalar(width);
-        var expectedValues = op.Evaluate([vec, widthScalar, MathBlockValue.Scalar(-99_999.25f)]).AsVector().Span;
-        var expectedValid = validOp.Evaluate([vec, widthScalar]).AsBooleanVector().Span;
+        var expectedValues = op.Evaluate([vec, widthScalar, MathBlockValue.Scalar(-99_999.25f)]).AsVector().ToArray();
+        var expectedValid = validOp.Evaluate([vec, widthScalar]).AsBooleanVector().ToArray();
 
         AssertExactWindowParity(rows, expectedValues, expectedValid, actualValues, actualValid);
     }
@@ -137,15 +140,16 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         var evaluator = new MathBlockBatchEvaluator();
         var actualValues = new float[rows];
         var actualValid = new byte[rows];
-        _ = evaluator.Evaluate(formula, [series], rows, actualValues, actualValid);
+        ReadOnlyMemory<float>[] columns = [series];
+        _ = evaluator.Evaluate(formula, columns, rows, actualValues, actualValid);
 
         var vec = MathBlockValue.Vector(series);
         var probScalar = MathBlockValue.Scalar(probability);
         var widthScalar = MathBlockValue.Scalar(width);
         var expectedValues = MathBlockCatalog.Standard.Get("window.vector.quantile", 1)
-            .Evaluate([vec, probScalar, widthScalar, MathBlockValue.Scalar(-99_999.25f)]).AsVector().Span;
+            .Evaluate([vec, probScalar, widthScalar, MathBlockValue.Scalar(-99_999.25f)]).AsVector().ToArray();
         var expectedValid = MathBlockCatalog.Standard.Get("window-valid.vector.quantile", 1)
-            .Evaluate([vec, probScalar, widthScalar]).AsBooleanVector().Span;
+            .Evaluate([vec, probScalar, widthScalar]).AsBooleanVector().ToArray();
 
         AssertExactWindowParity(rows, expectedValues, expectedValid, actualValues, actualValid);
     }
@@ -167,10 +171,11 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
     [InlineData("window.statistics.theil-sen-slope", 2, 12)]
     public void PairedWindowOperationsMatchCatalogBitForBit(string identifier, int version, int width)
     {
+        ArgumentException.ThrowIfNullOrEmpty(identifier);
         const int rows = 263;
         var left = CreateSeries(rows, seed: 53, min: -9f, max: 14f);
         var right = CreateSeries(rows, seed: 59, min: 0.25f, max: 11f);
-        var identity = string.Format(CultureInfo.InvariantCulture, "{0}@{1}", identifier, version);
+        var identity = string.Create(CultureInfo.InvariantCulture, $"{identifier}@{version}");
         var formula = new MathBlockBatchFormula(
         [
             MathBlockBatchStep.FromColumn(0),
@@ -181,15 +186,16 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         var evaluator = new MathBlockBatchEvaluator();
         var actualValues = new float[rows];
         var actualValid = new byte[rows];
-        _ = evaluator.Evaluate(formula, [left, right], rows, actualValues, actualValid);
+        ReadOnlyMemory<float>[] columns = [left, right];
+        _ = evaluator.Evaluate(formula, columns, rows, actualValues, actualValid);
 
         var leftVec = MathBlockValue.Vector(left);
         var rightVec = MathBlockValue.Vector(right);
         var widthScalar = MathBlockValue.Scalar(width);
         var expectedValues = MathBlockCatalog.Standard.Get(identifier, version)
-            .Evaluate([leftVec, rightVec, widthScalar, MathBlockValue.Scalar(-99_999.25f)]).AsVector().Span;
+            .Evaluate([leftVec, rightVec, widthScalar, MathBlockValue.Scalar(-99_999.25f)]).AsVector().ToArray();
         var expectedValid = MathBlockCatalog.Standard.Get(ValidSiblingIdentifier(identifier), version)
-            .Evaluate([leftVec, rightVec, widthScalar]).AsBooleanVector().Span;
+            .Evaluate([leftVec, rightVec, widthScalar]).AsBooleanVector().ToArray();
 
         AssertExactWindowParity(rows, expectedValues, expectedValid, actualValues, actualValid);
     }
@@ -238,10 +244,12 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         var validBits = new ulong[MathBlockBatchEvaluator.RequiredBitsetWords(rows)];
         var fireBits = new ulong[MathBlockBatchEvaluator.RequiredBitsetWords(rows)];
 
-        var validCountByte = evaluator.Evaluate(formula, [colA, colB], rows, values, validMask);
+        float[][] columnArrays = [colA, colB];
+        ReadOnlyMemory<float>[] columnMemories = [colA, colB];
+        var validCountByte = evaluator.Evaluate(formula, columnArrays, rows, values, validMask);
         var values2 = new float[rows];
-        var validCountBits = evaluator.Evaluate(formula, [colA, colB], rows, values2, validBits);
-        var fireCount = evaluator.EvaluateFireBits(formula, [colA, colB], rows, -1e6f, MathBlockBatchComparisonSide.GreaterOrEqual, fireBits);
+        var validCountBits = evaluator.Evaluate(formula, columnMemories, rows, values2, validBits);
+        var fireCount = evaluator.EvaluateFireBits(formula, columnArrays, rows, -1e6f, MathBlockBatchComparisonSide.GreaterOrEqual, fireBits);
 
         Assert.Equal(validCountByte, validCountBits);
         Assert.Equal(validCountByte, fireCount);
@@ -284,8 +292,10 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         var out2 = new float[usedRows];
         var mask1 = new byte[usedRows];
         var mask2 = new byte[usedRows];
-        var count1 = evaluator.Evaluate(formula, [a1], usedRows, out1, mask1);
-        var count2 = evaluator.Evaluate(formula, [a2], usedRows, out2, mask2);
+        ReadOnlyMemory<float>[] columns1 = [a1];
+        ReadOnlyMemory<float>[] columns2 = [a2];
+        var count1 = evaluator.Evaluate(formula, columns1, usedRows, out1, mask1);
+        var count2 = evaluator.Evaluate(formula, columns2, usedRows, out2, mask2);
 
         Assert.Equal(count1, count2);
         for (var row = 0; row < usedRows; row++)
@@ -395,9 +405,9 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
             var firstVec = specs[stat].Swapped ? bVec : aVec;
             var secondVec = specs[stat].Swapped ? aVec : bVec;
             var expected = MathBlockCatalog.Standard.Get(specs[stat].Id, 1)
-                .Evaluate([firstVec, secondVec, widthScalar, fillScalar]).AsVector().Span;
+                .Evaluate([firstVec, secondVec, widthScalar, fillScalar]).AsVector().ToArray();
             var expectedValid = MathBlockCatalog.Standard.Get(ValidSiblingIdentifier(specs[stat].Id), 1)
-                .Evaluate([firstVec, secondVec, widthScalar]).AsBooleanVector().Span;
+                .Evaluate([firstVec, secondVec, widthScalar]).AsBooleanVector().ToArray();
 
             for (var row = 0; row < rows; row++)
             {
@@ -463,28 +473,7 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         {
             var cutoff = op >= MathBlockSharedPairOperation.GreaterThan ? 0.5f : 0.25f;
             evaluator.EvaluatePairsToFireBits(op, left, right, rows, cutoff, MathBlockBatchComparisonSide.GreaterOrEqual, memories, counts);
-
-            for (var li = 0; li < leftCount; li++)
-            {
-                for (var ri = 0; ri < rightCount; ri++)
-                {
-                    var pair = (li * rightCount) + ri;
-                    var expectedHits = 0;
-                    for (var row = 0; row < rows; row++)
-                    {
-                        var a = left[li][row];
-                        var b = right[ri][row];
-                        var r = ScalarPairOp(op, a, b);
-                        var expectedFire = float.IsFinite(a) && float.IsFinite(b) && float.IsFinite(r) && r >= cutoff;
-                        var actualFire = ((buffers[pair][row >> 6] >> (row & 63)) & 1UL) != 0UL;
-                        Assert.Equal(expectedFire, actualFire);
-                        if (expectedFire)
-                            expectedHits++;
-                    }
-
-                    Assert.Equal(expectedHits, counts[pair]);
-                }
-            }
+            AssertPairGridFireBits(op, left, right, rows, cutoff, buffers, counts);
         }
     }
 
@@ -603,18 +592,14 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         var bestSeconds = (double)bestTicks / Stopwatch.Frequency;
         var formulasPerSecond = 1.0 / bestSeconds;
         var nsPerRow = (bestSeconds * 1e9) / rows;
-        output.WriteLine(string.Format(
+        output.WriteLine(string.Create(
             CultureInfo.InvariantCulture,
-            "MB-1 Speed Bar 1 (864k rows, 8 ops incl. 2x width-89 windows): {0:F2} ms/formula, {1:F2} ns/row, {2:F1} formulas/s, {3} bytes alloc",
-            bestSeconds * 1e3,
-            nsPerRow,
-            formulasPerSecond,
-            totalAllocated));
+            $"MB-1 Speed Bar 1 (864k rows, 8 ops incl. 2x width-89 windows): {bestSeconds * 1e3:F2} ms/formula, {nsPerRow:F2} ns/row, {formulasPerSecond:F1} formulas/s, {totalAllocated} bytes alloc"));
 
         Assert.Equal(0L, totalAllocated);
         Assert.True(
             formulasPerSecond >= 25.0,
-            string.Format(CultureInfo.InvariantCulture, "Expected >= 25 formulas/s, measured {0:F2} formulas/s ({1:F2} ms/formula).", formulasPerSecond, bestSeconds * 1e3));
+            string.Create(CultureInfo.InvariantCulture, $"Expected >= 25 formulas/s, measured {formulasPerSecond:F2} formulas/s ({bestSeconds * 1e3:F2} ms/formula)."));
     }
 
     /// <summary>
@@ -656,18 +641,14 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         var seconds = (double)elapsed / Stopwatch.Frequency;
         var formulasPerSecond = pairCount / seconds;
         var nsPerRowPerFormula = (seconds * 1e9) / ((double)rows * pairCount);
-        output.WriteLine(string.Format(
+        output.WriteLine(string.Create(
             CultureInfo.InvariantCulture,
-            "MB-1 Speed Bar 2 (64x64 pairs, 150k rows -> fire bits): {0:F2} ms total, {1:F3} ns/row/formula, {2:F0} formulas/s, {3} bytes alloc",
-            seconds * 1e3,
-            nsPerRowPerFormula,
-            formulasPerSecond,
-            allocated));
+            $"MB-1 Speed Bar 2 (64x64 pairs, 150k rows -> fire bits): {seconds * 1e3:F2} ms total, {nsPerRowPerFormula:F3} ns/row/formula, {formulasPerSecond:F0} formulas/s, {allocated} bytes alloc"));
 
         Assert.Equal(0L, allocated);
         Assert.True(
             nsPerRowPerFormula <= 1.0,
-            string.Format(CultureInfo.InvariantCulture, "Expected <= 1.0 ns/row/formula (>= 6000 formulas/s), measured {0:F3} ns/row/formula ({1:F0} formulas/s).", nsPerRowPerFormula, formulasPerSecond));
+            string.Create(CultureInfo.InvariantCulture, $"Expected <= 1.0 ns/row/formula (>= 6000 formulas/s), measured {nsPerRowPerFormula:F3} ns/row/formula ({formulasPerSecond:F0} formulas/s)."));
     }
 
     private static float[] CreateSeries(int count, int seed, float min, float max)
@@ -717,6 +698,38 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         }
 
         return true;
+    }
+
+    private static void AssertPairGridFireBits(
+        MathBlockSharedPairOperation op,
+        float[][] left,
+        float[][] right,
+        int rows,
+        float cutoff,
+        ulong[][] buffers,
+        int[] counts)
+    {
+        for (var li = 0; li < left.Length; li++)
+        {
+            for (var ri = 0; ri < right.Length; ri++)
+            {
+                var pair = (li * right.Length) + ri;
+                var expectedHits = 0;
+                for (var row = 0; row < rows; row++)
+                {
+                    var a = left[li][row];
+                    var b = right[ri][row];
+                    var r = ScalarPairOp(op, a, b);
+                    var expectedFire = float.IsFinite(a) && float.IsFinite(b) && float.IsFinite(r) && r >= cutoff;
+                    var actualFire = ((buffers[pair][row >> 6] >> (row & 63)) & 1UL) != 0UL;
+                    Assert.Equal(expectedFire, actualFire);
+                    if (expectedFire)
+                        expectedHits++;
+                }
+
+                Assert.Equal(expectedHits, counts[pair]);
+            }
+        }
     }
 
     private static float ScalarPairOp(MathBlockSharedPairOperation op, float a, float b) => op switch

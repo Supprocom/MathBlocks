@@ -9,6 +9,8 @@ namespace Supprocom.MathBlocks;
 // bit-identical while running 8x-16x faster with zero heap allocations.
 internal static unsafe class MathBlockBatchWindowKernels
 {
+    private static readonly float Half = MathBlockBounds.UnitMaximum / MathBlockSampleSizes.Pair;
+    private static readonly float Quarter = MathBlockBounds.UnitMaximum / MathBlockSampleSizes.CubicCoefficients;
     private static readonly float UnitScaleLow = MathBlockScale.ScaleByPowerOfTwo(MathBlockBounds.UnitMaximum, MathBlockScale.LowExponent);
     private static readonly float UnitScaleHigh = MathBlockScale.ScaleByPowerOfTwo(MathBlockBounds.UnitMaximum, MathBlockScale.HighExponent);
     private static readonly float WeightedScaleHigh = MathBlockScale.ScaleByPowerOfTwo(MathBlockBounds.UnitMaximum, MathBlockScale.WeightedHighExponent);
@@ -34,16 +36,12 @@ internal static unsafe class MathBlockBatchWindowKernels
         if (width > count)
         {
             dst[..count].Fill(MathBlockBatchRowKernels.QuietNaN);
-            return;
         }
-
-        if (TryExecuteReductionWindow(opCode, first, second, count, width, dst))
-            return;
-
-        if (TryExecuteOrderOrAccurateWindow(opCode, first, second, count, width, parameter, dst, ref spearmanRing, ref spearmanRanks))
-            return;
-
-        ExecuteAuxiliaryWindow(opCode, first, count, width, parameter, secondaryParameter, dst);
+        else if (!TryExecuteReductionWindow(opCode, first, second, count, width, dst)
+            && !TryExecuteOrderOrAccurateWindow(opCode, first, second, count, width, parameter, dst, ref spearmanRing, ref spearmanRanks))
+        {
+            ExecuteAuxiliaryWindow(opCode, first, count, width, parameter, secondaryParameter, dst);
+        }
     }
 
     private static bool TryExecuteReductionWindow(
@@ -119,22 +117,22 @@ internal static unsafe class MathBlockBatchWindowKernels
         switch (opCode)
         {
             case MathBlockBatchOpCode.WindowMedian:
-                RunOrderStatistic(MathBlockOrderStatistic.Quantile, first, count, width, 0.5f, dst);
+                RunOrderStatistic(MathBlockOrderStatistic.Quantile, first, count, width, Half, dst);
                 return true;
             case MathBlockBatchOpCode.WindowQuantile:
                 RunOrderStatistic(MathBlockOrderStatistic.Quantile, first, count, width, parameter, dst);
                 return true;
             case MathBlockBatchOpCode.WindowInterquartileRange:
-                RunOrderStatistic(MathBlockOrderStatistic.InterquartileRange, first, count, width, 0.5f, dst);
+                RunOrderStatistic(MathBlockOrderStatistic.InterquartileRange, first, count, width, Half, dst);
                 return true;
             case MathBlockBatchOpCode.WindowMedianAbsoluteDeviation:
-                RunOrderStatistic(MathBlockOrderStatistic.MedianAbsoluteDeviation, first, count, width, 0.5f, dst);
+                RunOrderStatistic(MathBlockOrderStatistic.MedianAbsoluteDeviation, first, count, width, Half, dst);
                 return true;
             case MathBlockBatchOpCode.WindowPseudomedian:
-                RunOrderStatistic(MathBlockOrderStatistic.Pseudomedian, first, count, width, 0.5f, dst);
+                RunOrderStatistic(MathBlockOrderStatistic.Pseudomedian, first, count, width, Half, dst);
                 return true;
             case MathBlockBatchOpCode.WindowRank:
-                RunOrderStatistic(MathBlockOrderStatistic.Rank, first, count, width, 0.5f, dst);
+                RunOrderStatistic(MathBlockOrderStatistic.Rank, first, count, width, Half, dst);
                 return true;
             case MathBlockBatchOpCode.WindowSpearmanCorrelation:
                 RunSpearman(first, second, count, width, dst, ref spearmanRing, ref spearmanRanks);
@@ -180,13 +178,13 @@ internal static unsafe class MathBlockBatchWindowKernels
         switch (opCode)
         {
             case MathBlockBatchOpCode.WindowL1Norm:
-                RunUnarySlice(first, count, width, dst, MathBlockVectorMath.L1NormSpan);
+                RunUnarySlice<L1NormSliceOp>(first, count, width, dst);
                 break;
             case MathBlockBatchOpCode.WindowL2Norm:
-                RunUnarySlice(first, count, width, dst, static slice => MathBlockVectorMath.L2NormSpan(slice, MathBlockWindowScratch.Products(slice.Length)));
+                RunUnarySlice<L2NormSliceOp>(first, count, width, dst);
                 break;
             case MathBlockBatchOpCode.WindowRootMeanSquare:
-                RunUnarySlice(first, count, width, dst, static slice => MathBlockStatistics.RootMeanSquareSpan(slice, MathBlockWindowScratch.Products(slice.Length)));
+                RunUnarySlice<RootMeanSquareSliceOp>(first, count, width, dst);
                 break;
             case MathBlockBatchOpCode.WindowStandardize:
                 RunStandardize(first, count, width, dst);
@@ -204,13 +202,13 @@ internal static unsafe class MathBlockBatchWindowKernels
                 RunPathVariation(first, count, width, quadratic: true, dst);
                 break;
             case MathBlockBatchOpCode.WindowMaximumDecline:
-                RunUnarySlice(first, count, width, dst, MathBlockPath.MaximumDeclineSpan);
+                RunUnarySlice<MaximumDeclineSliceOp>(first, count, width, dst);
                 break;
             case MathBlockBatchOpCode.WindowTurningPointCount:
-                RunUnarySlice(first, count, width, dst, static slice => MathBlockPath.TurningPointCountSpan(slice));
+                RunUnarySlice<TurningPointCountSliceOp>(first, count, width, dst);
                 break;
             case MathBlockBatchOpCode.WindowZeroCrossingCount:
-                RunUnarySlice(first, count, width, dst, static slice => MathBlockPath.ZeroCrossingCountSpan(slice));
+                RunUnarySlice<ZeroCrossingCountSliceOp>(first, count, width, dst);
                 break;
             case MathBlockBatchOpCode.WindowFirstPassageIndex:
                 RunFirstPassageIndex(first, count, width, parameter, secondaryParameter > 0f, dst);
@@ -223,20 +221,20 @@ internal static unsafe class MathBlockBatchWindowKernels
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void InvalidateNonFiniteWindows(ReadOnlySpan<float> series, int count, int width, Span<float> dst)
     {
-        if (MathBlockSimd.AllFinite(series[..count]))
-            return;
-
-        var quietNaN = MathBlockBatchRowKernels.QuietNaN;
-        var firstFull = width - MathBlockSampleSizes.Single;
-        var nonFiniteInWindow = 0;
-        for (var row = 0; row < count; row++)
+        if (!MathBlockSimd.AllFinite(series[..count]))
         {
-            if (!float.IsFinite(series[row]))
-                nonFiniteInWindow++;
-            if (row >= width && !float.IsFinite(series[row - width]))
-                nonFiniteInWindow--;
-            if (row >= firstFull && nonFiniteInWindow > 0)
-                dst[row] = quietNaN;
+            var quietNaN = MathBlockBatchRowKernels.QuietNaN;
+            var firstFull = width - MathBlockSampleSizes.Single;
+            var nonFiniteInWindow = 0;
+            for (var row = 0; row < count; row++)
+            {
+                if (!float.IsFinite(series[row]))
+                    nonFiniteInWindow++;
+                if (row >= width && !float.IsFinite(series[row - width]))
+                    nonFiniteInWindow--;
+                if (row >= firstFull && nonFiniteInWindow > 0)
+                    dst[row] = quietNaN;
+            }
         }
     }
 
@@ -329,25 +327,26 @@ internal static unsafe class MathBlockBatchWindowKernels
         if (sample && width <= MathBlockSampleSizes.Single)
         {
             dst[..count].Fill(quietNaN);
-            return;
         }
-
-        dst[..firstFull].Fill(quietNaN);
-        var row = firstFull;
-        fixed (float* pSrc = src)
-        fixed (float* pDst = dst)
+        else
         {
-            if (Vector256.IsHardwareAccelerated)
-                row = RunVarianceVector(pSrc, pDst, row, count, width, firstFull, sample, squareRoot);
-
-            for (; row < count; row++)
+            dst[..firstFull].Fill(quietNaN);
+            var row = firstFull;
+            fixed (float* pSrc = src)
+            fixed (float* pDst = dst)
             {
-                var r = ScalarVarianceOrStd(pSrc + row - firstFull, width, sample, squareRoot);
-                pDst[row] = float.IsFinite(r) ? r : quietNaN;
-            }
-        }
+                if (Vector256.IsHardwareAccelerated)
+                    row = RunVarianceVector(pSrc, pDst, row, count, width, firstFull, sample, squareRoot);
 
-        InvalidateNonFiniteWindows(src, count, width, dst);
+                for (; row < count; row++)
+                {
+                    var r = ScalarVarianceOrStd(pSrc + row - firstFull, width, sample, squareRoot);
+                    pDst[row] = float.IsFinite(r) ? r : quietNaN;
+                }
+            }
+
+            InvalidateNonFiniteWindows(src, count, width, dst);
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -450,27 +449,28 @@ internal static unsafe class MathBlockBatchWindowKernels
         if (opCode == MathBlockBatchOpCode.WindowSampleCovariance && width <= MathBlockSampleSizes.Single)
         {
             dst[..count].Fill(quietNaN);
-            return;
         }
-
-        dst[..firstFull].Fill(quietNaN);
-        var row = firstFull;
-        fixed (float* pX = first)
-        fixed (float* pY = second)
-        fixed (float* pDst = dst)
+        else
         {
-            if (Vector256.IsHardwareAccelerated)
-                row = RunPairMomentVector(opCode, pX, pY, pDst, row, count, width, firstFull);
-
-            for (; row < count; row++)
+            dst[..firstFull].Fill(quietNaN);
+            var row = firstFull;
+            fixed (float* pX = first)
+            fixed (float* pY = second)
+            fixed (float* pDst = dst)
             {
-                var value = ScalarPairMoment(opCode, pX + row - firstFull, pY + row - firstFull, width);
-                pDst[row] = float.IsFinite(value) ? value : quietNaN;
-            }
-        }
+                if (Vector256.IsHardwareAccelerated)
+                    row = RunPairMomentVector(opCode, pX, pY, pDst, row, count, width, firstFull);
 
-        InvalidateNonFiniteWindows(first, count, width, dst);
-        InvalidateNonFiniteWindows(second, count, width, dst);
+                for (; row < count; row++)
+                {
+                    var value = ScalarPairMoment(opCode, pX + row - firstFull, pY + row - firstFull, width);
+                    pDst[row] = float.IsFinite(value) ? value : quietNaN;
+                }
+            }
+
+            InvalidateNonFiniteWindows(first, count, width, dst);
+            InvalidateNonFiniteWindows(second, count, width, dst);
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -519,27 +519,27 @@ internal static unsafe class MathBlockBatchWindowKernels
                 var r = ScalarPairMoment(opCode, pX + baseIdx + lane, pY + baseIdx + lane, width);
                 pDst[row + lane] = float.IsFinite(r) ? r : quietNaN;
             }
-
-            return;
         }
-
-        var xMean = xSum / widthVec;
-        var yMean = ySum / widthVec;
-        RunPairMomentSecondPassAndStore(
-            opCode,
-            pX + baseIdx,
-            pY + baseIdx,
-            pDst + row,
-            width,
-            widthVec,
-            xMost,
-            yMost,
-            xLeast,
-            yLeast,
-            xSum,
-            ySum,
-            xMean,
-            yMean);
+        else
+        {
+            var xMean = xSum / widthVec;
+            var yMean = ySum / widthVec;
+            RunPairMomentSecondPassAndStore(
+                opCode,
+                pX + baseIdx,
+                pY + baseIdx,
+                pDst + row,
+                width,
+                widthVec,
+                xMost,
+                yMost,
+                xLeast,
+                yLeast,
+                xSum,
+                ySum,
+                xMean,
+                yMean);
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -559,7 +559,6 @@ internal static unsafe class MathBlockBatchWindowKernels
         Vector256<float> xMean,
         Vector256<float> yMean)
     {
-        var quietNaN = MathBlockBatchRowKernels.QuietNaN;
         var lanes = Vector256<float>.Count;
         var xLargestBuf = stackalloc float[lanes];
         var yLargestBuf = stackalloc float[lanes];
@@ -581,16 +580,7 @@ internal static unsafe class MathBlockBatchWindowKernels
         Vector256.Store(ySum, ySumBuf);
         Vector256.Store(xMean, xMeanBuf);
         Vector256.Store(yMean, yMeanBuf);
-
-        for (var lane = 0; lane < lanes; lane++)
-        {
-            var xp = MathBlockPairMoments.FramePower(xLargestBuf[lane]);
-            var yp = MathBlockPairMoments.FramePower(yLargestBuf[lane]);
-            xPowerBuf[lane] = xp;
-            yPowerBuf[lane] = yp;
-            xScaleBuf[lane] = MathBlockScale.ScaleByPowerOfTwo(MathBlockBounds.UnitMaximum, xp);
-            yScaleBuf[lane] = MathBlockScale.ScaleByPowerOfTwo(MathBlockBounds.UnitMaximum, yp);
-        }
+        PreparePairScales(lanes, xLargestBuf, yLargestBuf, xPowerBuf, yPowerBuf, xScaleBuf, yScaleBuf);
 
         PairSecondPassVector(
             pX,
@@ -617,6 +607,60 @@ internal static unsafe class MathBlockBatchWindowKernels
         Vector256.Store(xSquares / widthVec, xVarBuf);
         Vector256.Store(ySquares / widthVec, yVarBuf);
 
+        StorePairMomentLanes(
+            opCode, pX, pY, pDst, width, lanes, lostMask, sumsFinite,
+            xLargestBuf, yLargestBuf, xSmallestBuf, ySmallestBuf, xSumBuf, ySumBuf,
+            xMeanBuf, yMeanBuf, xPowerBuf, yPowerBuf, xScaleBuf, yScaleBuf, covBuf, xVarBuf, yVarBuf);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void PreparePairScales(
+        int lanes,
+        float* xLargestBuf,
+        float* yLargestBuf,
+        int* xPowerBuf,
+        int* yPowerBuf,
+        float* xScaleBuf,
+        float* yScaleBuf)
+    {
+        for (var lane = 0; lane < lanes; lane++)
+        {
+            var xp = MathBlockPairMoments.FramePower(xLargestBuf[lane]);
+            var yp = MathBlockPairMoments.FramePower(yLargestBuf[lane]);
+            xPowerBuf[lane] = xp;
+            yPowerBuf[lane] = yp;
+            xScaleBuf[lane] = MathBlockScale.ScaleByPowerOfTwo(MathBlockBounds.UnitMaximum, xp);
+            yScaleBuf[lane] = MathBlockScale.ScaleByPowerOfTwo(MathBlockBounds.UnitMaximum, yp);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void StorePairMomentLanes(
+        MathBlockBatchOpCode opCode,
+        float* pX,
+        float* pY,
+        float* pDst,
+        int width,
+        int lanes,
+        uint lostMask,
+        uint sumsFinite,
+        float* xLargestBuf,
+        float* yLargestBuf,
+        float* xSmallestBuf,
+        float* ySmallestBuf,
+        float* xSumBuf,
+        float* ySumBuf,
+        float* xMeanBuf,
+        float* yMeanBuf,
+        int* xPowerBuf,
+        int* yPowerBuf,
+        float* xScaleBuf,
+        float* yScaleBuf,
+        float* covBuf,
+        float* xVarBuf,
+        float* yVarBuf)
+    {
+        var quietNaN = MathBlockBatchRowKernels.QuietNaN;
         for (var lane = 0; lane < lanes; lane++)
         {
             var laneBit = 1u << lane;
@@ -936,11 +980,12 @@ internal static unsafe class MathBlockBatchWindowKernels
         if (kind == MathBlockOrderStatistic.Quantile && (probability < 0f || probability > MathBlockBounds.UnitMaximum || !float.IsFinite(probability)))
         {
             dst[..count].Fill(quietNaN);
-            return;
         }
-
-        MathBlockOrderRows.Window(kind, src, count, width, probability, quietNaN, dst, default);
-        InvalidateNonFiniteWindows(src, count, width, dst);
+        else
+        {
+            MathBlockOrderRows.Window(kind, src, count, width, probability, quietNaN, dst, default);
+            InvalidateNonFiniteWindows(src, count, width, dst);
+        }
     }
 
     private static void RunAccurate(ReadOnlySpan<float> src, int count, int width, MathBlockWindowAccurateStatistic statistic, Span<float> dst)
@@ -961,12 +1006,6 @@ internal static unsafe class MathBlockBatchWindowKernels
         ref int[] ranks)
     {
         var quietNaN = MathBlockBatchRowKernels.QuietNaN;
-        if (width > MathBlockWindowWidth.SpearmanCorrelation)
-        {
-            dst[..count].Fill(quietNaN);
-            return;
-        }
-
         var firstFull = width - MathBlockSampleSizes.Single;
         dst[..firstFull].Fill(quietNaN);
         var lanes = Vector256<float>.Count;
@@ -1013,9 +1052,9 @@ internal static unsafe class MathBlockBatchWindowKernels
                 {
                     long xCentred = xFresh - centerScalar;
                     long yCentred = yFresh - centerScalar;
-                    var covariance = (float)(xy - (xStale * yStale) + (xCentred * yCentred)) * 0.25f / width;
-                    var leftVariance = (float)(xx - (xStale * xStale) + (xCentred * xCentred)) * 0.25f / width;
-                    var rightVariance = (float)(yy - (yStale * yStale) + (yCentred * yCentred)) * 0.25f / width;
+                    var covariance = (float)(xy - ((Int128)xStale * yStale) + ((Int128)xCentred * yCentred)) * Quarter / width;
+                    var leftVariance = (float)(xx - ((Int128)xStale * xStale) + ((Int128)xCentred * xCentred)) * Quarter / width;
+                    var rightVariance = (float)(yy - ((Int128)yStale * yStale) + ((Int128)yCentred * yCentred)) * Quarter / width;
                     var value = covariance / (Math.Sqrt(leftVariance) * Math.Sqrt(rightVariance));
                     dst[row] = float.IsFinite(value) ? value : quietNaN;
                 }
@@ -1042,17 +1081,17 @@ internal static unsafe class MathBlockBatchWindowKernels
         out int xEqual,
         out int yLess,
         out int yEqual,
-        out long xySum,
-        out long xxSum,
-        out long yySum)
+        out Int128 xySum,
+        out Int128 xxSum,
+        out Int128 yySum)
     {
         xLess = 0;
         xEqual = 0;
         yLess = 0;
         yEqual = 0;
-        xySum = 0L;
-        xxSum = 0L;
-        yySum = 0L;
+        xySum = 0;
+        xxSum = 0;
+        yySum = 0;
         for (var index = 0; index < slots; index++)
         {
             var xv = x[index];
@@ -1083,9 +1122,9 @@ internal static unsafe class MathBlockBatchWindowKernels
             {
                 long xc = xr - center;
                 long yc = yr - center;
-                xySum += xc * yc;
-                xxSum += xc * xc;
-                yySum += yc * yc;
+                xySum += (Int128)xc * yc;
+                xxSum += (Int128)xc * xc;
+                yySum += (Int128)yc * yc;
             }
         }
     }
@@ -1113,43 +1152,45 @@ internal static unsafe class MathBlockBatchWindowKernels
     private static void RunTheilSen(ReadOnlySpan<float> first, ReadOnlySpan<float> second, int count, int width, Span<float> dst)
     {
         var quietNaN = MathBlockBatchRowKernels.QuietNaN;
-        if (width < MathBlockSampleSizes.Pair || width > MathBlockWindowWidth.TheilSenSlope)
+        if (width < MathBlockSampleSizes.Pair)
         {
             dst[..count].Fill(quietNaN);
-            return;
         }
-
-        var firstFull = width - MathBlockSampleSizes.Single;
-        dst[..firstFull].Fill(quietNaN);
-        var held = stackalloc float[MathBlockTheilSen.FloatState];
-        var tally = stackalloc int[MathBlockTheilSen.IntState];
-        fixed (float* pX = first)
-        fixed (float* pY = second)
+        else
         {
-            for (var end = firstFull; end < count; end++)
+            var firstFull = width - MathBlockSampleSizes.Single;
+            dst[..firstFull].Fill(quietNaN);
+            var held = stackalloc float[MathBlockTheilSen.FloatState];
+            var tally = stackalloc int[MathBlockTheilSen.IntState];
+            fixed (float* pX = first)
+            fixed (float* pY = second)
             {
-                if (end == firstFull)
-                    MathBlockTheilSen.Begin(pX, pY, end, width, held, tally);
-                else
-                    MathBlockTheilSen.Advance(pX, pY, end, width, held, tally);
-                var result = 0f;
-                var computed = MathBlockTheilSen.Value(pX, pY, end, width, held, tally, &result);
-                dst[end] = computed && float.IsFinite(result) ? result : quietNaN;
+                for (var end = firstFull; end < count; end++)
+                {
+                    if (end == firstFull)
+                        MathBlockTheilSen.Begin(pX, pY, end, width, held, tally);
+                    else
+                        MathBlockTheilSen.Advance(pX, pY, end, width, held, tally);
+                    var result = 0f;
+                    var computed = MathBlockTheilSen.Value(pX, pY, end, width, held, tally, &result);
+                    dst[end] = computed && float.IsFinite(result) ? result : quietNaN;
+                }
             }
-        }
 
-        InvalidateNonFiniteWindows(first, count, width, dst);
-        InvalidateNonFiniteWindows(second, count, width, dst);
+            InvalidateNonFiniteWindows(first, count, width, dst);
+            InvalidateNonFiniteWindows(second, count, width, dst);
+        }
     }
 
-    private static void RunUnarySlice(ReadOnlySpan<float> src, int count, int width, Span<float> dst, Func<ReadOnlySpan<float>, float> evaluate)
+    private static void RunUnarySlice<TOp>(ReadOnlySpan<float> src, int count, int width, Span<float> dst)
+        where TOp : struct, IUnarySliceOp
     {
         var quietNaN = MathBlockBatchRowKernels.QuietNaN;
         var firstFull = width - MathBlockSampleSizes.Single;
         dst[..firstFull].Fill(quietNaN);
         for (var end = firstFull; end < count; end++)
         {
-            var value = evaluate(src.Slice(end - firstFull, width));
+            var value = TOp.Apply(src.Slice(end - firstFull, width));
             dst[end] = float.IsFinite(value) ? value : quietNaN;
         }
 
@@ -1200,21 +1241,22 @@ internal static unsafe class MathBlockBatchWindowKernels
         if (!(parameter == Math.Truncate(parameter) && parameter > 0f && parameter < width))
         {
             dst[..count].Fill(quietNaN);
-            return;
         }
-
-        var lag = (int)parameter;
-        var firstFull = width - MathBlockSampleSizes.Single;
-        var sliceLength = width - lag;
-        dst[..firstFull].Fill(quietNaN);
-        for (var end = firstFull; end < count; end++)
+        else
         {
-            var start = end - firstFull;
-            var value = MathBlockStatistics.PearsonCorrelationSpan(src.Slice(start, sliceLength), src.Slice(start + lag, sliceLength));
-            dst[end] = float.IsFinite(value) ? value : quietNaN;
-        }
+            var lag = (int)parameter;
+            var firstFull = width - MathBlockSampleSizes.Single;
+            var sliceLength = width - lag;
+            dst[..firstFull].Fill(quietNaN);
+            for (var end = firstFull; end < count; end++)
+            {
+                var start = end - firstFull;
+                var value = MathBlockStatistics.PearsonCorrelationSpan(src.Slice(start, sliceLength), src.Slice(start + lag, sliceLength));
+                dst[end] = float.IsFinite(value) ? value : quietNaN;
+            }
 
-        InvalidateNonFiniteWindows(src, count, width, dst);
+            InvalidateNonFiniteWindows(src, count, width, dst);
+        }
     }
 
     private static void RunGeometricMean(ReadOnlySpan<float> src, int count, int width, Span<float> dst)
@@ -1280,28 +1322,64 @@ internal static unsafe class MathBlockBatchWindowKernels
         if (!float.IsFinite(threshold))
         {
             dst[..count].Fill(quietNaN);
-            return;
         }
-
-        var firstFull = width - MathBlockSampleSizes.Single;
-        dst[..firstFull].Fill(quietNaN);
-        for (var end = firstFull; end < count; end++)
+        else
         {
-            var window = src.Slice(end - firstFull, width);
-            var found = MathBlockBatchStep.UnusedIndex;
-            for (var index = 0; index < width; index++)
+            var firstFull = width - MathBlockSampleSizes.Single;
+            dst[..firstFull].Fill(quietNaN);
+            for (var end = firstFull; end < count; end++)
             {
-                var hit = atOrAbove ? window[index] >= threshold : window[index] <= threshold;
-                if (hit)
+                var window = src.Slice(end - firstFull, width);
+                var found = MathBlockBatchStep.UnusedIndex;
+                for (var index = 0; index < width; index++)
                 {
-                    found = index;
-                    break;
+                    var hit = atOrAbove ? window[index] >= threshold : window[index] <= threshold;
+                    if (hit)
+                    {
+                        found = index;
+                        break;
+                    }
                 }
+
+                dst[end] = found;
             }
 
-            dst[end] = found;
+            InvalidateNonFiniteWindows(src, count, width, dst);
         }
+    }
 
-        InvalidateNonFiniteWindows(src, count, width, dst);
+    private interface IUnarySliceOp
+    {
+        static abstract float Apply(ReadOnlySpan<float> window);
+    }
+
+    private readonly struct L1NormSliceOp : IUnarySliceOp
+    {
+        public static float Apply(ReadOnlySpan<float> window) => MathBlockVectorMath.L1NormSpan(window);
+    }
+
+    private readonly struct L2NormSliceOp : IUnarySliceOp
+    {
+        public static float Apply(ReadOnlySpan<float> window) => MathBlockVectorMath.L2NormSpan(window, MathBlockWindowScratch.Products(window.Length));
+    }
+
+    private readonly struct RootMeanSquareSliceOp : IUnarySliceOp
+    {
+        public static float Apply(ReadOnlySpan<float> window) => MathBlockStatistics.RootMeanSquareSpan(window, MathBlockWindowScratch.Products(window.Length));
+    }
+
+    private readonly struct MaximumDeclineSliceOp : IUnarySliceOp
+    {
+        public static float Apply(ReadOnlySpan<float> window) => MathBlockPath.MaximumDeclineSpan(window);
+    }
+
+    private readonly struct TurningPointCountSliceOp : IUnarySliceOp
+    {
+        public static float Apply(ReadOnlySpan<float> window) => MathBlockPath.TurningPointCountSpan(window);
+    }
+
+    private readonly struct ZeroCrossingCountSliceOp : IUnarySliceOp
+    {
+        public static float Apply(ReadOnlySpan<float> window) => MathBlockPath.ZeroCrossingCountSpan(window);
     }
 }

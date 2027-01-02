@@ -12,7 +12,7 @@ namespace Supprocom.MathBlocks;
 public sealed unsafe class MathBlockSharedPairEvaluator
 {
     private static readonly int BitsPerWord = sizeof(ulong) * Vector256<float>.Count;
-    private static readonly int TileWords = Vector256<float>.Count;
+    private static readonly int TileWords = MathBlockBatchTuningOptions.Default.PairTileWords;
     private static readonly int TileRows = TileWords * BitsPerWord;
 
     private ulong[] leftFiniteMasks = [];
@@ -206,6 +206,8 @@ public sealed unsafe class MathBlockSharedPairEvaluator
         ReadOnlySpan<Memory<ulong>> outputFireBits,
         Span<int> fireCounts)
     {
+        ArgumentNullException.ThrowIfNull(leftChildren);
+        ArgumentNullException.ThrowIfNull(rightChildren);
         var left = WrapChildren(leftChildren, ref leftColumnsScratch);
         var right = WrapChildren(rightChildren, ref rightColumnsScratch);
         EvaluatePairsToFireBits(operation, left, right, rowCount, cutoff, side, outputFireBits, fireCounts);
@@ -267,17 +269,18 @@ public sealed unsafe class MathBlockSharedPairEvaluator
             || second.Length != first.Length)
         {
             values[..statCount].Fill(quietNaN);
-            return;
         }
-
-        ComputeWindowPairValuesCore(
-            first,
-            second,
-            firstKept[0],
-            firstKept[MathBlockSampleSizes.Single],
-            secondKept[0],
-            secondKept[MathBlockSampleSizes.Single],
-            values);
+        else
+        {
+            ComputeWindowPairValuesCore(
+                first,
+                second,
+                firstKept[0],
+                firstKept[MathBlockSampleSizes.Single],
+                secondKept[0],
+                secondKept[MathBlockSampleSizes.Single],
+                values);
+        }
     }
 
     /// <summary>
@@ -307,9 +310,22 @@ public sealed unsafe class MathBlockSharedPairEvaluator
         {
             keptSums[..rowCount].Fill(quietNaN);
             keptVariances[..rowCount].Fill(quietNaN);
-            return;
         }
+        else
+        {
+            PrecomputeSeriesWindowsCore(series, rowCount, width, keptSums, keptVariances);
+        }
+    }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void PrecomputeSeriesWindowsCore(
+        ReadOnlySpan<float> series,
+        int rowCount,
+        int width,
+        Span<float> keptSums,
+        Span<float> keptVariances)
+    {
+        var quietNaN = MathBlockBatchRowKernels.QuietNaN;
         var firstFull = width - MathBlockSampleSizes.Single;
         keptSums[..firstFull].Fill(quietNaN);
         keptVariances[..firstFull].Fill(quietNaN);
@@ -408,31 +424,32 @@ public sealed unsafe class MathBlockSharedPairEvaluator
         {
             for (var index = 0; index < statCount; index++)
                 outputs[index].Span[..rowCount].Fill(quietNaN);
-            return;
         }
-
-        var firstFull = width - MathBlockSampleSizes.Single;
-        for (var index = 0; index < statCount; index++)
-            outputs[index].Span[..firstFull].Fill(quietNaN);
-
-        var row = firstFull;
-        if (Vector256.IsHardwareAccelerated)
-            row = EvaluateWindowPairAllVector(first, second, row, rowCount, width, firstFull, firstKeptSums, firstKeptVariances, secondKeptSums, secondKeptVariances, outputs);
-
-        Span<float> rowValues = stackalloc float[statCount];
-        for (; row < rowCount; row++)
+        else
         {
-            var start = row - firstFull;
-            ComputeWindowPairValuesCore(
-                first.Slice(start, width),
-                second.Slice(start, width),
-                firstKeptSums[row],
-                firstKeptVariances[row],
-                secondKeptSums[row],
-                secondKeptVariances[row],
-                rowValues);
-            for (var stat = 0; stat < statCount; stat++)
-                outputs[stat].Span[row] = rowValues[stat];
+            var firstFull = width - MathBlockSampleSizes.Single;
+            for (var index = 0; index < statCount; index++)
+                outputs[index].Span[..firstFull].Fill(quietNaN);
+
+            var row = firstFull;
+            if (Vector256.IsHardwareAccelerated)
+                row = EvaluateWindowPairAllVector(first, second, row, rowCount, width, firstFull, firstKeptSums, firstKeptVariances, secondKeptSums, secondKeptVariances, outputs);
+
+            Span<float> rowValues = stackalloc float[statCount];
+            for (; row < rowCount; row++)
+            {
+                var start = row - firstFull;
+                ComputeWindowPairValuesCore(
+                    first.Slice(start, width),
+                    second.Slice(start, width),
+                    firstKeptSums[row],
+                    firstKeptVariances[row],
+                    secondKeptSums[row],
+                    secondKeptVariances[row],
+                    rowValues);
+                for (var stat = 0; stat < statCount; stat++)
+                    outputs[stat].Span[row] = rowValues[stat];
+            }
         }
     }
 
@@ -502,6 +519,25 @@ public sealed unsafe class MathBlockSharedPairEvaluator
             bNumerator += a[index] * bDifference * bDifference;
         }
 
+        WritePairStatistics(count, aMean, bMean, aSum, bSum, aVariance, bVariance, covariance, aWeightedMean, bWeightedMean, aNumerator, bNumerator, values);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void WritePairStatistics(
+        int count,
+        float aMean,
+        float bMean,
+        float aSum,
+        float bSum,
+        float aVariance,
+        float bVariance,
+        float covariance,
+        float aWeightedMean,
+        float bWeightedMean,
+        float aNumerator,
+        float bNumerator,
+        Span<float> values)
+    {
         var quietNaN = MathBlockBatchRowKernels.QuietNaN;
         var deviations = MathBlockSquareRoot.Of(aVariance) * MathBlockSquareRoot.Of(bVariance);
         var correlation = float.IsFinite(deviations) ? covariance / deviations : quietNaN;
@@ -777,26 +813,30 @@ public sealed unsafe class MathBlockSharedPairEvaluator
         float cutoff,
         Span<ulong> outputWords)
     {
+        var hits = 0;
         if (!float.IsFinite(cutoff))
         {
             var words = RequiredBitsetWords(left.Length);
             outputWords[..words].Clear();
-            return 0;
+        }
+        else
+        {
+            hits = operation switch
+            {
+                MathBlockSharedPairOperation.Add => DispatchSide<AddPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
+                MathBlockSharedPairOperation.Subtract => DispatchSide<SubtractPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
+                MathBlockSharedPairOperation.Multiply => DispatchSide<MultiplyPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
+                MathBlockSharedPairOperation.Divide => DispatchSide<DividePairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
+                MathBlockSharedPairOperation.Minimum => DispatchSide<MinimumPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
+                MathBlockSharedPairOperation.Maximum => DispatchSide<MaximumPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
+                MathBlockSharedPairOperation.GreaterThan => DispatchSide<GreaterThanPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
+                MathBlockSharedPairOperation.LessThan => DispatchSide<LessThanPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
+                MathBlockSharedPairOperation.Equal => DispatchSide<EqualPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
+                _ => throw new ArgumentOutOfRangeException(nameof(operation), $"Unknown shared-pair operation '{operation}'.")
+            };
         }
 
-        return operation switch
-        {
-            MathBlockSharedPairOperation.Add => DispatchSide<AddPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-            MathBlockSharedPairOperation.Subtract => DispatchSide<SubtractPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-            MathBlockSharedPairOperation.Multiply => DispatchSide<MultiplyPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-            MathBlockSharedPairOperation.Divide => DispatchSide<DividePairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-            MathBlockSharedPairOperation.Minimum => DispatchSide<MinimumPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-            MathBlockSharedPairOperation.Maximum => DispatchSide<MaximumPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-            MathBlockSharedPairOperation.GreaterThan => DispatchSide<GreaterThanPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-            MathBlockSharedPairOperation.LessThan => DispatchSide<LessThanPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-            MathBlockSharedPairOperation.Equal => DispatchSide<EqualPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-            _ => throw new ArgumentOutOfRangeException(nameof(operation), $"Unknown shared-pair operation '{operation}'.")
-        };
+        return hits;
     }
 
     private static int DispatchSide<TOp>(
@@ -863,40 +903,72 @@ public sealed unsafe class MathBlockSharedPairEvaluator
         }
         else
         {
-            for (var wordIdx = 0; wordIdx < fullWords; wordIdx++)
-            {
-                var rowBase = wordIdx * BitsPerWord;
-                var word = 0UL;
-                for (var bit = 0; bit < BitsPerWord; bit++)
-                {
-                    var r = TOp.ApplyScalar(left[rowBase + bit], right[rowBase + bit]);
-                    if (float.IsFinite(r) && TSide.CompareScalar(r, cutoff))
-                        word |= 1UL << bit;
-                }
-
-                word &= leftMask[wordIdx] & rightMask[wordIdx];
-                outputWords[wordIdx] = word;
-                hits += BitOperations.PopCount(word);
-            }
+            hits += EvaluatePairTileScalarWords<TOp, TSide>(left, right, leftMask, rightMask, cutoff, fullWords, outputWords);
         }
 
         if (tailRows > 0)
+            hits += EvaluatePairTileTailWord<TOp, TSide>(left, right, leftMask, rightMask, cutoff, fullWords, tailRows, outputWords);
+
+        return hits;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static int EvaluatePairTileScalarWords<TOp, TSide>(
+        ReadOnlySpan<float> left,
+        ReadOnlySpan<float> right,
+        ReadOnlySpan<ulong> leftMask,
+        ReadOnlySpan<ulong> rightMask,
+        float cutoff,
+        int fullWords,
+        Span<ulong> outputWords)
+        where TOp : struct, IPairOp
+        where TSide : struct, IPairSide
+    {
+        var hits = 0;
+        for (var wordIdx = 0; wordIdx < fullWords; wordIdx++)
         {
-            var rowBase = fullWords * BitsPerWord;
+            var rowBase = wordIdx * BitsPerWord;
             var word = 0UL;
-            for (var bit = 0; bit < tailRows; bit++)
+            for (var bit = 0; bit < BitsPerWord; bit++)
             {
                 var r = TOp.ApplyScalar(left[rowBase + bit], right[rowBase + bit]);
                 if (float.IsFinite(r) && TSide.CompareScalar(r, cutoff))
                     word |= 1UL << bit;
             }
 
-            word &= leftMask[fullWords] & rightMask[fullWords];
-            outputWords[fullWords] = word;
+            word &= leftMask[wordIdx] & rightMask[wordIdx];
+            outputWords[wordIdx] = word;
             hits += BitOperations.PopCount(word);
         }
 
         return hits;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int EvaluatePairTileTailWord<TOp, TSide>(
+        ReadOnlySpan<float> left,
+        ReadOnlySpan<float> right,
+        ReadOnlySpan<ulong> leftMask,
+        ReadOnlySpan<ulong> rightMask,
+        float cutoff,
+        int fullWords,
+        int tailRows,
+        Span<ulong> outputWords)
+        where TOp : struct, IPairOp
+        where TSide : struct, IPairSide
+    {
+        var rowBase = fullWords * BitsPerWord;
+        var word = 0UL;
+        for (var bit = 0; bit < tailRows; bit++)
+        {
+            var r = TOp.ApplyScalar(left[rowBase + bit], right[rowBase + bit]);
+            if (float.IsFinite(r) && TSide.CompareScalar(r, cutoff))
+                word |= 1UL << bit;
+        }
+
+        word &= leftMask[fullWords] & rightMask[fullWords];
+        outputWords[fullWords] = word;
+        return BitOperations.PopCount(word);
     }
 
     private interface IPairOp
