@@ -122,6 +122,9 @@ internal static unsafe class MathBlockDistanceEstimate
         }
     }
 
+    private static float Abs(float value) =>
+        System.BitConverter.Int32BitsToSingle(System.BitConverter.SingleToInt32Bits(value) & int.MaxValue);
+
     private static void Order(float* values, int first, int second)
     {
         float a = values[first];
@@ -197,8 +200,8 @@ internal static unsafe class MathBlockDistanceEstimate
             float sumB = 0.0f;
             for (int other = 0; other < width; other++)
             {
-                sumA += System.MathF.Abs(u[row] - u[other]);
-                sumB += System.MathF.Abs(v[row] - v[other]);
+                sumA += Abs(u[row] - u[other]);
+                sumB += Abs(v[row] - v[other]);
             }
 
             a[row] = sumA / width;
@@ -221,8 +224,8 @@ internal static unsafe class MathBlockDistanceEstimate
             float bb = q * q;
             for (int other = 0; other < row; other++)
             {
-                p = System.MathF.Abs(u[row] - u[other]) - a[row] - a[other] + meanA;
-                q = System.MathF.Abs(v[row] - v[other]) - b[row] - b[other] + meanB;
+                p = Abs(u[row] - u[other]) - a[row] - a[other] + meanA;
+                q = Abs(v[row] - v[other]) - b[row] - b[other] + meanB;
                 ab += 2.0f * p * q;
                 aa += 2.0f * p * p;
                 bb += 2.0f * q * q;
@@ -407,7 +410,7 @@ internal static unsafe class MathBlockDistanceEstimate
         float product = varianceX * varianceY;
         if (!(product > 0.0f))
             return System.BitConverter.Int32BitsToSingle(0x7FC00000);
-        float value = MathBlockWindowRoot.Of(covariance / MathBlockWindowRoot.Of(product));
-        return value > 1.0f ? 1.0f : value;
+        float root = MathBlockWindowRoot.Of(product);
+        return covariance > root ? 1.0f : MathBlockWindowRoot.Of(covariance / root);
     }
 }

@@ -66,11 +66,11 @@ internal static unsafe class MathBlockPairMoments
         for (int index = 0; index < count; index++)
         {
             float value = values[index];
-            float magnitude = System.MathF.Abs(value);
+            float magnitude = MathBlockBits32.Abs(value);
             most = magnitude > most ? magnitude : most;
             least = magnitude < least && magnitude != 0.0f ? magnitude : least;
             float next = total + value;
-            correction += System.MathF.Abs(total) >= magnitude ? total - next + value : value - next + total;
+            correction += MathBlockBits32.Abs(total) >= magnitude ? total - next + value : value - next + total;
             total = next;
         }
 
@@ -106,7 +106,7 @@ internal static unsafe class MathBlockPairMoments
         float largest = 0.0f;
         for (int row = 0; row < rows; row++)
         {
-            float magnitude = System.MathF.Abs(values[row * columns + column]);
+            float magnitude = MathBlockBits32.Abs(values[row * columns + column]);
             largest = magnitude > largest ? magnitude : largest;
         }
 
@@ -252,7 +252,7 @@ internal static unsafe class MathBlockPairMoments
 
     // A mean is that of the scaled definition when the sum is 0 or the mean is above 2^-126: a mean that underflows to 0
     // is not a mean of 0, and one of 2^-126 may be a subnormal mean rounded up.
-    public static bool MeanHolds(float sum, float mean) => sum == 0.0f || System.MathF.Abs(mean) > SmallestNormal;
+    public static bool MeanHolds(float sum, float mean) => sum == 0.0f || MathBlockBits32.Abs(mean) > SmallestNormal;
 
     // A result with its powers taken out is 0, or at least 2^-125, or below 2^-152, which is 0 on both ways.
     public static bool ResultHolds(float value, int power)
@@ -402,7 +402,7 @@ internal static unsafe class MathBlockPairMoments
             float product = xDeviation * (y[index * stride] - yMean);
             sum += product;
             squares += xDeviation * xDeviation;
-            float magnitude = System.MathF.Abs(product);
+            float magnitude = MathBlockBits32.Abs(product);
             largest = magnitude > largest ? magnitude : largest;
         }
 
@@ -461,7 +461,7 @@ internal static unsafe class MathBlockPairMoments
     {
         if (shift == 0 || first == 0.0f || second == 0.0f)
             return first * second;
-        if (System.MathF.Abs(first) < System.MathF.Abs(second))
+        if (MathBlockBits32.Abs(first) < MathBlockBits32.Abs(second))
         {
             float swap = first;
             first = second;
@@ -481,7 +481,7 @@ internal static unsafe class MathBlockPairMoments
     }
 
     // Whether a nonzero value is below 2^-54 after its scale.
-    private static bool Lost(float value, float scale) => value != 0.0f && System.MathF.Abs(value * scale) < SmallestFactor;
+    private static bool Lost(float value, float scale) => value != 0.0f && MathBlockBits32.Abs(value * scale) < SmallestFactor;
 
     // Whether value is 0, or it and value * 2^power are normal numbers of at least 2^-125.
     private static bool Normal(float value, int power)

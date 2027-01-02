@@ -34,7 +34,7 @@ internal static unsafe class MathBlockStirling
     {
         // UGG override: UGG7001
         // Why: below 0.3 in magnitude the series of atanh to the eleventh power is exact to a float; above it the difference is.
-        if (System.MathF.Abs(x) < 0.3f)
+        if (Abs(x) < 0.3f)
         {
             // ln(1 + x) = 2 atanh(r) with r = x / (2 + x), and x - 2 r = r x.
             float r = x / (2.0f + x);
@@ -51,7 +51,7 @@ internal static unsafe class MathBlockStirling
     {
         // UGG override: UGG7001
         // Why: below 1 in magnitude the Taylor series to the tenth power is exact to a float; above it the difference is.
-        if (System.MathF.Abs(u) < 1.0f)
+        if (Abs(u) < 1.0f)
         {
             return u * u * (0.5f + u * (0.16666667f + u * (0.041666668f + u * (0.0083333338f + u * (0.0013888889f +
                 u * (0.00019841270f + u * (0.000024801588f + u * (0.0000027557319f + u * 0.00000027557319f))))))));
@@ -59,6 +59,9 @@ internal static unsafe class MathBlockStirling
 
         return (MathBlockProbabilityCalls.Exponential(u) - 1.0f) - u;
     }
+
+    private static float Abs(float value) =>
+        System.BitConverter.Int32BitsToSingle(System.BitConverter.SingleToInt32Bits(value) & int.MaxValue);
 
     // 1/(12 n) - 1/(360 n^3).
     private static float Series(float n)

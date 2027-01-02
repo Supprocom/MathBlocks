@@ -21,7 +21,10 @@ internal static partial class MathBlockTransport
         for (var row = 0; row < size; row++)
         {
             for (var column = 0; column < size; column++)
-                largest = MathF.Abs(cost[row, column]) > largest ? MathF.Abs(cost[row, column]) : largest;
+            {
+                var magnitude = MathBlockBits32.Abs(cost[row, column]);
+                largest = magnitude > largest ? magnitude : largest;
+            }
         }
 
         var intScratch = new int[MathBlockAssignment.ScratchUnitsPerRow * (size + 1)];

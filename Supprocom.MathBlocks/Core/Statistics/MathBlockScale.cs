@@ -67,7 +67,7 @@ internal static unsafe class MathBlockScale
         {
             float value = values[index] * scale;
             float next = sum + value;
-            correction += System.MathF.Abs(sum) >= System.MathF.Abs(value) ? sum - next + value : value - next + sum;
+            correction += MathBlockBits32.Abs(sum) >= MathBlockBits32.Abs(value) ? sum - next + value : value - next + sum;
             sum = next;
         }
 

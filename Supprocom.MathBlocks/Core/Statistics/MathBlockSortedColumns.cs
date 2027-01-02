@@ -17,7 +17,11 @@ internal static unsafe class MathBlockSortedColumns
     {
         float largest = 0.0f;
         for (int index = 0; index < count; index++)
-            largest = System.MathF.Abs(sorted[index]) > largest ? System.MathF.Abs(sorted[index]) : largest;
+        {
+            float magnitude = MathBlockBits32.Abs(sorted[index]);
+            largest = magnitude > largest ? magnitude : largest;
+        }
+
         float scale = MathBlockScale.Of(largest, GiniHighExponent);
         float sum = 0.0f;
         float correction = 0.0f;
@@ -27,7 +31,7 @@ internal static unsafe class MathBlockSortedColumns
         {
             float value = (count - 1 - (2 * index)) * ((sorted[count - 1 - index] * scale) - (sorted[index] * scale));
             float next = sum + value;
-            correction += System.MathF.Abs(sum) >= System.MathF.Abs(value) ? sum - next + value : value - next + sum;
+            correction += MathBlockBits32.Abs(sum) >= MathBlockBits32.Abs(value) ? sum - next + value : value - next + sum;
             sum = next;
         }
 
@@ -58,7 +62,7 @@ internal static unsafe class MathBlockSortedColumns
                 float share = difference / product;
                 float value = share * (share * (next - previous));
                 float total = sum + value;
-                correction += System.MathF.Abs(sum) >= System.MathF.Abs(value) ? sum - total + value : value - total + sum;
+                correction += MathBlockBits32.Abs(sum) >= MathBlockBits32.Abs(value) ? sum - total + value : value - total + sum;
                 sum = total;
             }
 
