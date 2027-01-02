@@ -202,6 +202,18 @@ public sealed class MathBlockFormulaExportSymPyTests
                 "op.vector.exponential.v1" => Math.Exp((double)operands[0]),
                 "op.vector.natural-logarithm.v1" => Math.Log((double)operands[0]),
                 "op.vector.absolute.v1" => Math.Abs((double)operands[0]),
+                "op.vector.scale.v1" => (double)operands[0] * (double)operands[1],
+                "op.scalar.select.v1" => (bool)operands[0] ? operands[1] : operands[2],
+                "op.scalar.reciprocal.v1" => 1d / (double)operands[0],
+                "op.boolean-vector.all.v1" => (bool)operands[0],
+                "op.elementwise.scalar.sine.v1" => double.Sin((double)operands[0]),
+                "op.elementwise-valid.scalar.sine.v1" => double.IsFinite(double.Sin((double)operands[0])),
+                "op.elementwise.scalar.minimum.v1" => double.Min((double)operands[0], (double)operands[1]),
+                "op.elementwise-valid.scalar.minimum.v1" => double.IsFinite(double.Min((double)operands[0], (double)operands[1])),
+                "op.elementwise.scalar.maximum.v1" => double.Max((double)operands[0], (double)operands[1]),
+                "op.elementwise-valid.scalar.maximum.v1" => double.IsFinite(double.Max((double)operands[0], (double)operands[1])),
+                "op.elementwise.scalar.divide.v1" => (double)operands[0] / (double)operands[1],
+                "op.elementwise-valid.scalar.divide.v1" => (double)operands[1] != 0d && double.IsFinite((double)operands[0] / (double)operands[1]),
                 _ => throw new InvalidOperationException($"Unknown extension symbol '{dictionary}:{name}'.")
             };
         }

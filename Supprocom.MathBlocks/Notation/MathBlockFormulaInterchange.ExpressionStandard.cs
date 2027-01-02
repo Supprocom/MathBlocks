@@ -335,9 +335,28 @@ public static partial class MathBlockFormulaInterchange
     // A matrix of the given row vectors, which all have the given number of elements (0 when the type does not say).
     private static int JoinRows(VisibleExpressionState state, MathBlockFormulaSymbol symbol, int[] rows, int columns)
     {
-        var width = columns > 0 ? Number(state, columns) : state.Builder.Apply("vector.length", 1, rows[0]);
-        var result = ApplyElement(state, symbol, "matrix.reshape", 1, Concatenate(state, [.. rows]), Number(state, rows.Length), width);
+        var result = rows switch
+        {
+            [var only] => ApplyElement(
+                state,
+                symbol,
+                "matrix.reshape",
+                1,
+                only,
+                Number(state, 1f),
+                columns > 0 ? Number(state, columns) : state.Builder.Apply("vector.length", 1, only)),
+            [var first, var second, ..] => StackRows(state, symbol, first, second, rows),
+            _ => throw new UnreachableException("A matrix has at least one row.")
+        };
         state.SetShape(result, rows.Length, columns);
+        return result;
+    }
+
+    private static int StackRows(VisibleExpressionState state, MathBlockFormulaSymbol symbol, int first, int second, int[] rows)
+    {
+        var result = ApplyElement(state, symbol, "matrix.stack-rows", 1, first, second);
+        for (var row = BinaryArity; row < rows.Length; row++)
+            result = ApplyElement(state, symbol, "matrix.append-row", 1, result, rows[row]);
         return result;
     }
 

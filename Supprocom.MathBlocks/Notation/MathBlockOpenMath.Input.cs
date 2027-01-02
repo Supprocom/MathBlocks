@@ -361,7 +361,7 @@ internal static partial class MathBlockOpenMath
     }
 
     // XmlReader gives the position of a DTD's name inside the root element, and no position outside it.
-    private static bool IsAtDocumentType(string text, XmlException exception)
+    internal static bool IsAtDocumentType(string text, XmlException exception)
     {
         const string start = "<!D";
         if (exception.LineNumber == 0)

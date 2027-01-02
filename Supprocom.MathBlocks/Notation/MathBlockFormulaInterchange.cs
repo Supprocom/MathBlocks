@@ -974,14 +974,25 @@ public static partial class MathBlockFormulaInterchange
         }
         catch (XmlException exception)
         {
-            if (options.InputTypes is not null)
-            {
-                throw exception.LineNumber > 0
-                    ? Located($"The formula source is not valid XML. {exception.Message}", null, exception.LineNumber, exception.LinePosition, exception)
-                    : MathBlockOpenMath.InvalidFormat(Code.InvalidXml, $"The formula source is not valid XML. {exception.Message}", exception);
-            }
-            throw MathBlockOpenMath.InvalidFormat(Code.InvalidXml, "The formula source is not valid XML.", exception);
+            throw InvalidXmlOrDtd(source, exception, options.InputTypes is not null);
         }
+    }
+
+    private static FormatException InvalidXmlOrDtd(string source, XmlException exception, bool includeMessage = false)
+    {
+        if (MathBlockOpenMath.IsAtDocumentType(source, exception))
+        {
+            return MathBlockOpenMath.InvalidFormat(
+                Code.UnsupportedDocumentContent,
+                "The formula document contains unsupported content.");
+        }
+        if (includeMessage)
+        {
+            return exception.LineNumber > 0
+                ? Located($"The formula source is not valid XML. {exception.Message}", null, exception.LineNumber, exception.LinePosition, exception)
+                : MathBlockOpenMath.InvalidFormat(Code.InvalidXml, $"The formula source is not valid XML. {exception.Message}", exception);
+        }
+        return MathBlockOpenMath.InvalidFormat(Code.InvalidXml, "The formula source is not valid XML.", exception);
     }
 
     private static DocumentKind ClassifyRootElement(XmlReader reader)
@@ -1726,7 +1737,7 @@ string.Equals(reader.GetAttribute("encoding"), profile.ExactAnnotationMediaType,
         }
         catch (XmlException exception)
         {
-            throw MathBlockOpenMath.InvalidFormat(Code.InvalidXml, "The formula source is not valid XML.", exception);
+            throw InvalidXmlOrDtd(source, exception);
         }
     }
 

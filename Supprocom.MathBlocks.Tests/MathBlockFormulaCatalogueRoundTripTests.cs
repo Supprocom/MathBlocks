@@ -177,7 +177,7 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests(ITestOutputHelper ou
             {
                 continue;
             }
-            if (!result.IsValid)
+            if (!result.IsValid || DeclaredType(Call(operation)) != result.Type)
                 continue;
             if (!producers.TryGetValue(result.Type, out var list))
                 producers.Add(result.Type, list = []);

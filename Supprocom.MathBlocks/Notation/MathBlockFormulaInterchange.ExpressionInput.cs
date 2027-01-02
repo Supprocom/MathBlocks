@@ -76,7 +76,7 @@ public static partial class MathBlockFormulaInterchange
                 state.Builder.Output(outputName, output).Build(),
                 outputName,
                 output);
-            var exact = MathBlockOpenMath.Import(MathBlockOpenMath.Export(program), options.OpenMathOptions);
+            var exact = MathBlockOpenMath.Import(MathBlockOpenMath.Export(program), options.SynthesizedOpenMathOptions);
             return new MathBlockFormulaImportResult(
                 exact,
                 ProfileForOpenMath(exact.Profile),
@@ -270,9 +270,7 @@ public static partial class MathBlockFormulaInterchange
         }
         catch (XmlException exception)
         {
-            throw exception.LineNumber > 0
-                ? Located($"The formula source is not valid XML. {exception.Message}", null, exception.LineNumber, exception.LinePosition, exception)
-                : new FormatException($"The formula source is not valid XML. {exception.Message}", exception);
+            throw InvalidXmlOrDtd(source, exception, includeMessage: true);
         }
     }
 
