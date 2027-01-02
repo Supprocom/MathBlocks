@@ -83,7 +83,7 @@ public sealed class MathBlockPrefixDifferenceTests
         AssertRows(
             PrefixDifferenceCases.FormInputs(values, PrefixDifferenceCases.All(5), PrefixDifferenceCases.Sequence(5, 0f), 0f, 0f),
             [3.33e38f, null, null, null, null]);
-        Assert.False(PrefixDifferenceCases.Operation("vector.cumulative-sum@1").Evaluate(MathBlockValue.Vector(values)).IsValid);
+        Assert.False(PrefixDifferenceCases.Operation("vector.cumulative-sum@1").Evaluate([MathBlockValue.Vector(values)]).IsValid);
         AssertRows(
             PrefixDifferenceCases.FormInputs([-3.38e38f, 3.38e38f, 3.38e38f], PrefixDifferenceCases.All(3), PrefixDifferenceCases.Sequence(3, 0f), 1f, 2f),
             [null, null, null]);
@@ -165,12 +165,14 @@ public sealed class MathBlockPrefixDifferenceTests
             var sumOverOffsets = MathBlockCatalog.Standard.Operations.FirstOrDefault(
                 operation => string.Equals(operation.Identity, "sequence.sum-over-offsets@1", StringComparison.Ordinal));
             MathBlockValue? reference = sumOverOffsets?.Evaluate(
+            [
                 MathBlockValue.Vector(values),
                 MathBlockValue.BooleanVector(available),
                 MathBlockValue.Vector(counts),
                 MathBlockValue.Scalar(start),
                 MathBlockValue.Scalar(end),
-                MathBlockValue.Scalar(PrefixDifferenceCases.Fill));
+                MathBlockValue.Scalar(PrefixDifferenceCases.Fill)
+            ]);
             for (var row = 0; row < values.Length; row++)
             {
                 var direct = PrefixDifferenceCases.DirectWindowSum(values, available, row, start, end);

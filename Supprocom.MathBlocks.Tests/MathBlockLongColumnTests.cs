@@ -16,13 +16,13 @@ public sealed class MathBlockLongColumnTests
     private static readonly MathBlockOperation CorrelationOperation = MathBlockCatalog.Standard.Get("statistics.distance-correlation");
 
     private static MathBlockValue GiniValue(float[] x) =>
-        GiniOperation.Evaluate(MathBlockValue.Vector(x));
+        GiniOperation.Evaluate([MathBlockValue.Vector(x)]);
 
     private static MathBlockValue EnergyValue(float[] x, float[] y) =>
-        EnergyOperation.Evaluate(MathBlockValue.Vector(x), MathBlockValue.Vector(y));
+        EnergyOperation.Evaluate([MathBlockValue.Vector(x), MathBlockValue.Vector(y)]);
 
     private static MathBlockValue CorrelationValue(float[] x, float[] y) =>
-        CorrelationOperation.Evaluate(MathBlockValue.Vector(x), MathBlockValue.Vector(y));
+        CorrelationOperation.Evaluate([MathBlockValue.Vector(x), MathBlockValue.Vector(y)]);
 
     /// <summary>The shapes of the skewed columns.</summary>
     public enum Shape
@@ -156,11 +156,11 @@ public sealed class MathBlockLongColumnTests
             Assert.Throws<ArgumentException>(() => MathBlockValue.Vector(broken));
             var invalid = MathBlockValue.Invalid(MathBlockType.Vector(length: broken.Length), "Non-finite value.");
             var validY = MathBlockValue.Vector(y);
-            Assert.False(GiniOperation.Evaluate(invalid).IsValid);
-            Assert.False(EnergyOperation.Evaluate(invalid, validY).IsValid);
-            Assert.False(EnergyOperation.Evaluate(validY, invalid).IsValid);
-            Assert.False(CorrelationOperation.Evaluate(invalid, validY).IsValid);
-            Assert.False(CorrelationOperation.Evaluate(validY, invalid).IsValid);
+            Assert.False(GiniOperation.Evaluate([invalid]).IsValid);
+            Assert.False(EnergyOperation.Evaluate([invalid, validY]).IsValid);
+            Assert.False(EnergyOperation.Evaluate([validY, invalid]).IsValid);
+            Assert.False(CorrelationOperation.Evaluate([invalid, validY]).IsValid);
+            Assert.False(CorrelationOperation.Evaluate([validY, invalid]).IsValid);
         }
     }
 
