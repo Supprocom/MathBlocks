@@ -211,6 +211,38 @@ dotnet_diagnostic.HLQ006.severity = none
 [Supprocom.MathBlocks/Primitives/MathBlockCollectionPrimitives.cs]
 dotnet_diagnostic.CA1859.severity = suggestion
 
+# These newly internalized math, builder, window/fused, and notation types
+# preserve their former public IReadOnlyList/IReadOnlyDictionary/IBufferWriter signatures.
+[Supprocom.MathBlocks/*MathBlocks.cs]
+dotnet_diagnostic.CA1859.severity = suggestion
+
+[Supprocom.MathBlocks/Blocks/**/*.Cpu.cs]
+dotnet_diagnostic.CA1859.severity = suggestion
+
+[Supprocom.MathBlocks/MathBlockVectorMath.*.cs]
+dotnet_diagnostic.CA1859.severity = suggestion
+
+[Supprocom.MathBlocks/Execution/MathBlockFormulaBuilder.cs]
+dotnet_diagnostic.CA1859.severity = suggestion
+
+[Supprocom.MathBlocks/MathBlockFusedExpression.cs]
+dotnet_diagnostic.CA1859.severity = suggestion
+
+[Supprocom.MathBlocks/MathBlockFusedResult.cs]
+dotnet_diagnostic.CA1859.severity = suggestion
+
+[Supprocom.MathBlocks/MathBlocksWindowBatch.cs]
+dotnet_diagnostic.CA1859.severity = suggestion
+
+[Supprocom.MathBlocks/MathBlockWindowBatchResult.cs]
+dotnet_diagnostic.CA1859.severity = suggestion
+
+[Supprocom.MathBlocks/Notation/MathBlockOpenMath*.cs]
+dotnet_diagnostic.CA1859.severity = suggestion
+
+[Supprocom.MathBlocks/Notation/MathBlockFormula*.cs]
+dotnet_diagnostic.CA1859.severity = suggestion
+
 # The type-rule translation unit is the input of the CUDA transpiler as well as host code. Its form (snake_case C
 # fields and function names, pointer access, int status codes, one flat statement style) is dictated by the CUDA
 # source it becomes, so the analyzers that judge the C# idiom are off for this one file.

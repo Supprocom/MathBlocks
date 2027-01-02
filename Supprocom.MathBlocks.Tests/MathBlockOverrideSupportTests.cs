@@ -19,30 +19,32 @@ public sealed class MathBlockOverrideSupportTests
     [Fact]
     public void ParameterDefaultsStayAsPublished()
     {
-        AssertDefault(typeof(MathRational), ".ctor", "denominator", 1);
-        AssertDefault(typeof(MathBlockRegistry), "Get", "version", 1);
-        AssertDefault(typeof(MathBlockProgramBuilder), "Apply", "version", 1);
-        AssertDefault(typeof(MathBlockFormulaBuilder), "Block", "version", 1);
-        AssertDefault(typeof(MathBlockVectorMath), "Difference", "lag", 1);
-        AssertDefault(typeof(MathBlockValue), "ApproximatelyEquals", "tolerance", 2e-6f);
-        AssertDefault(typeof(MathBlockValue), ".ctor", "scalar", null);
-        AssertDefault(typeof(MathBlockPerformanceCase), ".ctor", "iterations", 64);
-        AssertDefault(typeof(MathBlockPerformanceCase), ".ctor", "maximumWarmLatencyMicroseconds", 1000f);
-        AssertDefault(typeof(MathBlockRegressionCase), ".ctor", "tolerance", 1e-5f);
-        AssertDefault(Internal("MathBlockOperationFactory"), null, "performanceIterations", 64);
+        AssertDefault(typeof(MathBlockPerformanceCase), "iterations", 64);
+        AssertDefault(typeof(MathBlockPerformanceCase), "maximumWarmLatencyMicroseconds", 1000f);
+
+        Assert.Equal(new MathRational(3, 1), new MathRational(3));
+        Assert.Same(MathBlockCatalog.Standard.Get("scalar.add", 1), MathBlockCatalog.Standard.Get("scalar.add"));
+
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var left = builder.Input("left", MathBlockType.Scalar());
+        var right = builder.Input("right", MathBlockType.Scalar());
+        var program = builder.Output("sum", builder.Apply("scalar.add", left, right)).Build();
+        Assert.Equal("scalar.add@1", program.PlanNodes[^1].OperationIdentity);
+
+        Assert.True(MathBlockValue.Scalar(1f).ApproximatelyEquals(MathBlockValue.Scalar(1f + 1e-6f)));
+        Assert.False(MathBlockValue.Scalar(1f).ApproximatelyEquals(MathBlockValue.Scalar(1f + 3e-6f)));
+        Assert.Equal(
+            1e-5f,
+            new MathBlockRegressionCase("default-tolerance", [MathBlockValue.Scalar(1f)], MathBlockValue.Scalar(1f)).Tolerance);
     }
 
-    // A null member means every method of the type; a null expected value means that only the presence of a default is checked.
-    private static void AssertDefault(Type type, string? member, string parameter, object? expected)
+    private static void AssertDefault(Type type, string parameter, object expected)
     {
-        var members = string.Equals(member, ".ctor", StringComparison.Ordinal)
-            ? type.GetConstructors(All).Cast<MethodBase>()
-            : type.GetMethods(All).Where(method => member is null || string.Equals(method.Name, member, StringComparison.Ordinal));
-        var named = members.SelectMany(static method => method.GetParameters()).Where(item => string.Equals(item.Name, parameter, StringComparison.Ordinal)).ToArray();
-        var defaulted = named.Where(static item => item.HasDefaultValue).ToArray();
+        var defaulted = type.GetConstructors(All)
+            .SelectMany(static constructor => constructor.GetParameters())
+            .Where(item => string.Equals(item.Name, parameter, StringComparison.Ordinal) && item.HasDefaultValue)
+            .ToArray();
         Assert.NotEmpty(defaulted);
-        if (expected is null)
-            return;
         foreach (var item in defaulted)
             Assert.Equal(expected, item.DefaultValue);
     }

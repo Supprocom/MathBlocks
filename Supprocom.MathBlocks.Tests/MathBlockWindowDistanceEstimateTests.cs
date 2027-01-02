@@ -239,17 +239,53 @@ public sealed class MathBlockWindowDistanceEstimateTests(ITestOutputHelper outpu
         Assert.Equal(0, plan.ScratchBytes);
     }
 
-    /// <summary>Checks, planning only, that the first Spearman window past its arithmetic is refused.</summary>
+    /// <summary>Checks, planning only, that Spearman accepts widths past the former arithmetic cap and refuses only past its scratch limit.</summary>
     [Fact]
-    public void ThePlanRefusesTheFirstSpearmanWindowPastItsArithmetic()
+    public void ThePlanAcceptsWideSpearmanWindowsUpToTheScratchLimit()
     {
-        const int widest = 3_024_616;
-        var series = MathBlockValue.Vector(new float[widest + 1]);
+        const int formerArithmeticLimit = 3_024_616;
+        const int scratchLimit = 67_108_832;
+        var series = MathBlockValue.Vector(new float[formerArithmeticLimit + 1]);
         var contract = MathBlockCudaDeviceModule.GetOperation("window.statistics.spearman-correlation@1");
 
-        var refusal = Assert.ThrowsAny<Exception>(
-            () => contract.PlanCUDA(FormInputs([series, series], widest + 1, MathBlockValue.Scalar(0f))));
-        Assert.Contains("arithmetic", refusal.Message, StringComparison.Ordinal);
+        var accepted = contract.PlanCUDA(FormInputs([series, series], formerArithmeticLimit + 1, MathBlockValue.Scalar(0f)));
+        Assert.True(accepted.ScratchBytes > 0);
+
+        var planner = Library.GetType("Supprocom.MathBlocks.Cuda.MathBlockCudaPlanner", throwOnError: true)!;
+        var resolveLayout = planner
+            .GetMethods(BindingFlags.Static | BindingFlags.NonPublic)
+            .Single(method => string.Equals(method.Name, "ResolvePayloadLayout", StringComparison.Ordinal));
+        var resolveScratch = planner
+            .GetMethods(BindingFlags.Static | BindingFlags.NonPublic)
+            .Single(method => string.Equals(method.Name, "ResolveScratchBytes", StringComparison.Ordinal) && method.GetParameters().Length == 5);
+
+        int PlanScratch(int width)
+        {
+            var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+            var x = builder.Input("x", MathBlockType.Vector(MathBlockUnit.Dimensionless, width));
+            var y = builder.Input("y", MathBlockType.Vector(MathBlockUnit.Dimensionless, width));
+            var w = builder.Input("width", MathBlockType.Scalar());
+            var fill = builder.Input("fill", MathBlockType.Scalar());
+            var program = builder.Output("result", builder.Apply("window.statistics.spearman-correlation", 1, x, y, w, fill)).Build();
+            var layout = resolveLayout.Invoke(null, [program.PlanNodes, new Dictionary<string, MathBlockValue>(StringComparer.Ordinal), MathBlockDomainOptions.Default])!;
+            var node = program.PlanNodes.Single(item => item.Kind == MathBlockProgramNodeKind.Operation);
+            try
+            {
+                return (int)resolveScratch.Invoke(null, [node, program.PlanNodes, layout, MathBlockCudaDeviceModule.DispatcherBlockSize, MathBlockDomainOptions.Default])!;
+            }
+            catch (TargetInvocationException exception) when (exception.InnerException is not null)
+            {
+                throw exception.InnerException;
+            }
+        }
+
+        Assert.True(PlanScratch(scratchLimit) > 0);
+        var refusal = Assert.Throws<InvalidOperationException>(() => PlanScratch(scratchLimit + 1));
+        Assert.Equal(
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"window.statistics.spearman-correlation@1: CUDA supports widths of at most {scratchLimit:N0} for this operation (scratch byte count); got {scratchLimit + 1:N0}."),
+            refusal.Message);
     }
 
     private static void Same(float[] expected, float[] actual, string name) =>
