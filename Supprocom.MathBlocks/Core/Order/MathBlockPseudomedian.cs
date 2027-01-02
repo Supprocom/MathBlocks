@@ -14,16 +14,36 @@ namespace Supprocom.MathBlocks;
 // Plain static methods over pointers, one source for CoreCLR and the device.
 internal static unsafe class MathBlockPseudomedian
 {
-    // UGG override: UGG7001
-    // Why: fixed even sample count (16) balancing pseudomedian approximation error against per-value evaluation cost.
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct PseudomedianTally
+    {
+        public long Below;
+        public long At;
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct PseudomedianNeighbours
+    {
+        public float Largest;
+        public float Smallest;
+    }
+
     internal const int Samples = 16;
 
-    // UGG override: UGG7001
-    // Why: every third step of Select halves the count of floats between its ends, fewer than 2^32 at the start, and no step
+    // Every third step of Select halves the count of floats between its ends, fewer than 2^32 at the start, and no step
     // raises it: 32 halvings, in 96 steps, leave the ends equal.
     private const int MostSteps = 96;
 
-    internal static int Count(int width) => width < Samples ? width : Samples;
+    internal static int Count(int width)
+    {
+        if (width > Samples)
+        {
+            MathBlockTrace.RecordLimit(115, width, Samples);
+            return Samples;
+        }
+
+        return width;
+    }
 
     // The rank of sample index among count samples of width values: the middle of the index-th of count equal parts, and in
     // the upper half the mirror of the lower.
@@ -31,9 +51,8 @@ internal static unsafe class MathBlockPseudomedian
     {
         if (count == width)
             return index;
-        // UGG override: UGG7001
-        // Why: splits the sorted sample ranks into lower and upper mirrored halves so negating the data negates the samples.
-        var lower = index < count / 2 ? index : count - 1 - index;
+        var mirror = count - 1 - index;
+        var lower = index < mirror ? index : mirror;
         var rank = (int)((2L * lower + 1L) * width / (2L * count));
         return lower == index ? rank : width - 1 - rank;
     }
@@ -53,31 +72,23 @@ internal static unsafe class MathBlockPseudomedian
         var total = (long)width * (width + 1) / 2;
         var middle = (total - 1) / 2;
         var after = total / 2;
-        // UGG override: UGG7001
-        // Why: Walk outputs two counts: pairs strictly below the pivot (0) and pairs equal to it (1).
-        long* tally = stackalloc long[2];
-        // UGG override: UGG7001
-        // Why: Walk outputs two neighbours: largest pair average below the pivot (0) and smallest above it (1).
-        float* nearest = stackalloc float[2];
-        Walk(sorted, words, capacity, first, last, width, estimate, tally, nearest);
-        var below = tally[0];
-        var notAbove = below + tally[1];
+        PseudomedianTally tally;
+        PseudomedianNeighbours nearest;
+        Walk(sorted, words, capacity, first, last, width, estimate, &tally, &nearest);
+        var below = tally.Below;
+        var notAbove = below + tally.At;
         if (below <= middle && after < notAbove)
             return estimate;
         // The two middle pairs are on the two sides of the estimate, or one at it: each is the estimate or its neighbour.
         if (notAbove > middle && after >= below)
-            return Middle(middle < below ? nearest[0] : estimate, after >= notAbove ? nearest[1] : estimate);
-        // UGG override: UGG7001
-        // Why: Walk outputs two sample-pair counts: pairs strictly below the estimate (0) and pairs equal to it (1).
-        long* sampleTally = stackalloc long[2];
-        // UGG override: UGG7001
-        // Why: Walk outputs two sample-pair neighbours: largest pair average below the estimate (0) and smallest above it (1).
-        float* sampleNearest = stackalloc float[2];
-        Walk(samples, null, 0, 0, count - 1, count, estimate, sampleTally, sampleNearest);
+            return Middle(middle < below ? nearest.Largest : estimate, after >= notAbove ? nearest.Smallest : estimate);
+        PseudomedianTally sampleTally;
+        PseudomedianNeighbours sampleNearest;
+        Walk(samples, null, 0, 0, count - 1, count, estimate, &sampleTally, &sampleNearest);
         // The rank among the samples' pair averages at the moved share, in halves of 1 / total: whole numbers, and the mirror
         // of it for negated data.
         var unit = 2L * total;
-        var position = total * (2L * sampleTally[0] + sampleTally[1] + pairs - 1L) - pairs * (2L * below + tally[1]);
+        var position = total * (2L * sampleTally.Below + sampleTally.At + pairs - 1L) - pairs * (2L * below + tally.At);
         var end = (pairs - 1L) * unit;
         position = position < 0L ? 0L : (position > end ? end : position);
         var lowerIndex = (int)(position / unit);
@@ -85,8 +96,8 @@ internal static unsafe class MathBlockPseudomedian
         // The share moved from the one at the estimate, so the search starts there.
         var value = Read(samples, count, lowerIndex, upperIndex, estimate);
         if (notAbove <= middle)
-            return value > nearest[1] ? value : nearest[1];
-        return value < nearest[0] ? value : nearest[0];
+            return value > nearest.Smallest ? value : nearest.Smallest;
+        return value < nearest.Largest ? value : nearest.Largest;
     }
 
     // The mean of the samples' pair averages of two ranks, lower <= upper. The second search starts at the first result: for
@@ -99,11 +110,19 @@ internal static unsafe class MathBlockPseudomedian
         return Middle(first, Select(samples, count, upper, first, first));
     }
 
-    // Counts along the staircase of the data's pairs (value i, value j), i <= j: tally[0] the pair averages below pivot,
-    // tally[1] those at it, nearest[0] the largest below it and nearest[1] the smallest above it. Two ranks come down from
-    // the largest value as value i goes up.
+    // Counts along the staircase of the data's pairs (value i, value j), i <= j: tally->Below the pair averages below pivot,
+    // tally->At those at it, nearest->Largest the largest below it and nearest->Smallest the smallest above it. Two ranks come
+    // down from the largest value as value i goes up.
     private static void Walk(
-        float* sorted, ulong* words, int capacity, int first, int last, int width, float pivot, long* tally, float* nearest)
+        float* sorted,
+        ulong* words,
+        int capacity,
+        int first,
+        int last,
+        int width,
+        float pivot,
+        PseudomedianTally* tally,
+        PseudomedianNeighbours* nearest)
     {
         var below = 0L;
         var at = 0L;
@@ -151,24 +170,20 @@ internal static unsafe class MathBlockPseudomedian
             at += (notAbove >= index ? notAbove - index + 1 : 0) - lower;
             if (under >= index && underPair > largest)
                 largest = underPair;
-            // UGG override: UGG7001
-            // Why: notAbove + 1 is the first column past pairs not above pivot; clamping to index enforces upper-triangle pairs i <= j.
-            var next = notAbove + 1 > index ? notAbove + 1 : index;
+            var next = notAbove >= index ? notAbove + 1 : index;
             if (next < width)
             {
-                // UGG override: UGG7001
-                // Why: notAbove + 1 > index selects aboveRank (first column past pivot) rather than diagonal rank i == j.
-                var pair = moved ? overPair : Average(value, sorted[notAbove + 1 > index ? aboveRank : rank] + 0.0f);
+                var pair = moved ? overPair : Average(value, sorted[notAbove >= index ? aboveRank : rank] + 0.0f);
                 if (pair < smallest)
                     smallest = pair;
             }
             if (index + 1 < width)
                 rank = words == null ? rank + 1 : MathBlockRankSet.Next(words, capacity, rank);
         }
-        tally[0] = below;
-        tally[1] = at;
-        nearest[0] = largest;
-        nearest[1] = smallest;
+        tally->Below = below;
+        tally->At = at;
+        nearest->Largest = largest;
+        nearest->Smallest = smallest;
     }
 
     // The mean of two pair averages, rounded once, ties to even. A sum below 2^-125 is exact, so halving it is the one
@@ -189,15 +204,18 @@ internal static unsafe class MathBlockPseudomedian
         var high = Average(samples[count - 1], samples[count - 1]);
         var lowCount = 0;
         var highCount = count * (count + 1) / 2;
-        // UGG override: UGG7001
-        // Why: Pass outputs two neighbours: largest pair average not above the trial (0) and smallest above it (1).
-        float* nearest = stackalloc float[2];
-        for (var step = 0; step < MostSteps && low < high; step++)
+        PseudomedianNeighbours nearest;
+        for (var step = 0; low < high; step++)
         {
-            // UGG override: UGG7001
-            // Why: every third step halves, which bounds the number of steps where the counts predict badly.
+            if (step >= MostSteps)
+            {
+                MathBlockTrace.RecordLimit(116, step, MostSteps);
+                break;
+            }
+
             if (step % 3 == 2)
             {
+                MathBlockTrace.RecordBranch(117);
                 var lowOrdinal = Ordinal(low);
                 trial = FromOrdinal(lowOrdinal + (int)(((long)Ordinal(high) - lowOrdinal) >> 1));
             }
@@ -208,10 +226,10 @@ internal static unsafe class MathBlockPseudomedian
                 if (!(trial >= low && trial < high))
                     trial = low;
             }
-            var notAbove = Pass(samples, count, trial, nearest);
+            var notAbove = Pass(samples, count, trial, &nearest);
             if (notAbove > rank)
             {
-                high = nearest[0];
+                high = nearest.Largest;
                 highCount = notAbove;
                 // The rank is the last one counted.
                 if (notAbove == rank + 1 && high != 0.0f)
@@ -219,7 +237,7 @@ internal static unsafe class MathBlockPseudomedian
             }
             else
             {
-                low = nearest[1];
+                low = nearest.Smallest;
                 lowCount = notAbove;
                 // The rank is the first one not counted.
                 if (notAbove == rank)
@@ -229,9 +247,9 @@ internal static unsafe class MathBlockPseudomedian
         return low;
     }
 
-    // The number of the samples' pair averages not above trial, by one walk along their staircase: nearest[0] is the largest
-    // of them and nearest[1] the smallest above trial.
-    private static int Pass(float* samples, int count, float trial, float* nearest)
+    // The number of the samples' pair averages not above trial, by one walk along their staircase: nearest->Largest is the
+    // largest of them and nearest->Smallest the smallest above trial.
+    private static int Pass(float* samples, int count, float trial, PseudomedianNeighbours* nearest)
     {
         var notAbove = 0;
         var largest = float.NegativeInfinity;
@@ -249,9 +267,7 @@ internal static unsafe class MathBlockPseudomedian
                 if (pair > largest)
                     largest = pair;
             }
-            // UGG override: UGG7001
-            // Why: last + 1 is the first column past pairs not above trial; clamping to index enforces upper-triangle pairs i <= j.
-            var next = last + 1 > index ? last + 1 : index;
+            var next = last >= index ? last + 1 : index;
             if (next < count)
             {
                 var pair = Average(value, samples[next]);
@@ -259,8 +275,8 @@ internal static unsafe class MathBlockPseudomedian
                     smallest = pair;
             }
         }
-        nearest[0] = largest;
-        nearest[1] = smallest;
+        nearest->Largest = largest;
+        nearest->Smallest = smallest;
         return notAbove;
     }
 
