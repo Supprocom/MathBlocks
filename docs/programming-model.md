@@ -1,19 +1,28 @@
 # MathBlocks Programming Model
 
-This guide describes the standard operation catalog, typed program model, CoreCLR
-execution path, and ownership boundary.
+This guide describes the standard operation catalog, typed program model,
+CoreCLR execution, batch evaluation, and scope boundaries.
 
 ## Operation contracts
 
-Each operation has a stable identifier and a positive version. The version
-binds operand rules, output rules, units, shapes, capacity, scratch
-requirements, validity behavior, and execution semantics.
+`MathBlockCatalog.Standard` provides 675 immutable operations. Each operation
+has a stable identifier and a positive version that binds operand rules, output
+rules, units, shapes, capacity, scratch requirements, validity behavior, and
+execution semantics.
 
-Every standard operation is tested on CoreCLR and on CUDA.
+Every standard operation runs on CoreCLR and on CUDA with one direct
+implementation. Invalid inputs, domain errors, or non-finite outputs yield an
+invalid result (never a substituted fallback); CoreCLR and CUDA produce
+identical bits, types, shapes, units, and invalid states.
 
 Unknown versions, unknown operation identifiers, incompatible input types, and
-invalid shapes fail before execution. A caller may combine compatible
-operations into any directed acyclic graph.
+invalid shapes fail before execution. To evaluate one operation directly, pass a
+list of values to `MathBlockOperation.Evaluate`:
+
+```csharp
+var add = MathBlockCatalog.Standard.Get("scalar.add");
+var sum = add.Evaluate([MathBlockValue.Scalar(2f), MathBlockValue.Scalar(3f)]);
+```
 
 | Contract field | Purpose |
 | --- | --- |
@@ -21,7 +30,7 @@ operations into any directed acyclic graph.
 | Arity and input rules | Validate operands before execution |
 | Output rule | Resolve the exact output type |
 | Capacity and scratch rules | Bound storage and temporary resources |
-| CoreCLR and CUDA behavior | Define equivalent execution semantics |
+| CoreCLR and CUDA behavior | Define bit-identical execution semantics |
 | Regression and performance cases | Bind correctness and latency evidence |
 
 ## Program construction
@@ -46,28 +55,59 @@ than one named output.
 
 ## CoreCLR execution
 
-`MathBlockProgram.Evaluate` evaluates a program from named
-`MathBlockValue` inputs. `MathBlocksCoreCLRWorker` executes independent nodes in
-parallel by graph level while preserving the program's dependency order.
+`MathBlockProgram.Evaluate` evaluates a program from named `MathBlockValue`
+inputs. To configure concurrency or `MathBlockDomainOptions` and inspect
+non-converged counts, construct `MathBlocksCoreCLRWorker` and call `Execute`,
+which returns a `MathBlockExecutionResult` (`Outputs` and
+`NonConvergedEvaluations`).
 
 ```csharp
-var outputs = program.Evaluate(new Dictionary<string, MathBlockValue>
-{
-    ["width"] = MathBlockValue.Scalar(6f),
-    ["height"] = MathBlockValue.Scalar(4f)
-});
+var executor = new MathBlocksCoreCLRWorker();
+var execution = executor.Execute(
+    program,
+    new Dictionary<string, MathBlockValue>
+    {
+        ["width"] = MathBlockValue.Scalar(6f),
+        ["height"] = MathBlockValue.Scalar(4f)
+    });
 
-Console.WriteLine(outputs["area"].AsScalar());
+Console.WriteLine(execution.Outputs["area"].AsScalar());
 ```
 
-The program remains a deterministic operation graph: execution does not
-rewrite, simplify, or reorder it. Input and output values are explicit, and
-type incompatibilities are rejected rather than coerced.
+`MathBlocksCoreCLRWorker` executes independent nodes in parallel by graph level
+while preserving dependency order. The program remains a deterministic
+operation graph: execution does not rewrite, simplify, or reorder it. Input and
+output values are explicit, and type incompatibilities are rejected rather than
+coerced.
+
+## CPU batch evaluation
+
+For high-throughput row and trailing-window evaluation over shared `float`
+columns without per-call allocations, use `MathBlockBatchEvaluator` and
+`MathBlockSharedPairEvaluator`.
+
+- `MathBlockBatchFormula` compiles an ordered sequence of `MathBlockBatchStep`
+  values (`FromColumn`, `FromConstant`, `Unary`, `Binary`, `Ternary`,
+  `WindowUnary`, `WindowBinary`, and parameterized variants).
+- `MathBlockBatchEvaluator` evaluates one formula or a batch into caller-supplied
+  value/validity spans (`Evaluate`, `EvaluateBatch`) or packed 64-bit fire
+  bitsets (`EvaluateFireBits`, `EvaluateBatchFireBits`, sized with
+  `RequiredBitsetWords`). Valid rows match CoreCLR and CUDA bits identically;
+  prefix, gap, and invalid rows write canonical quiet `NaN` (`0x7fc00000`) and
+  clear their validity bit. Call `EnsureCapacity` once to reuse scratch buffers
+  with zero allocations.
+- `MathBlockSharedPairEvaluator` evaluates all `(left, right)` child pairs of a
+  `MathBlockSharedPairOperation` directly into fire bitsets
+  (`EvaluatePairsToFireBits`), and computes the twelve paired trailing-window
+  statistics (`MathBlockPairStatistic`) matching CUDA's
+  `mathblocks_window_pair_series` and `mathblocks_window_pair_values`
+  (`PrecomputeSeriesWindows`, `EvaluateWindowPairAll`, `ComputeWindowPairSeries`,
+  `ComputeWindowPairValues`).
 
 ## CoreCLR and CUDA parity
 
-The same operation contract drives CoreCLR type resolution, CoreCLR execution, CUDA
-planning, and CUDA dispatch. CUDA parity includes value bits, type, shape,
+The same operation contract drives CoreCLR type resolution, CoreCLR execution,
+CUDA planning, and CUDA dispatch. CUDA parity includes value bits, type, shape,
 unit, and invalid state.
 
 The device-level CUDA path is documented in
@@ -84,11 +124,11 @@ internal implementation types or reflection to build and run programs.
 
 ## Scope boundary
 
-MathBlocks evaluates supplied operation graphs. It does not propose formulas
-and does not own mutation, crossover, selection, archives, cursors, or
-checkpoints.
+MathBlocks evaluates supplied operation graphs and batch formulas. It does not
+propose formulas and does not perform mutation, crossover, selection, archives,
+cursors, or checkpoints.
 
-OpenMath program serialization is documented in
-[the OpenMath API guide](openmath-api.md). Formula projection for mathematics
-software is documented in
+Full-program OpenMath serialization is documented in
+[the OpenMath API guide](openmath-api.md). Single-output formula projection and
+external Content MathML / OpenMath import are documented in
 [the formula interchange guide](formula-interchange-api.md).

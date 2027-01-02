@@ -1,10 +1,12 @@
 # MathBlocks Formula Interchange API
 
-This guide applies to Formula Interchange Profiles 1, 2, and 3.
+This guide covers `MathBlockFormulaInterchange` for OpenMath 2.0 and Strict
+Content MathML 3.0 across all 675 operations of `MathBlockCatalog.Standard`.
 
-The formula API projects one named `MathBlockProgram` output. It includes only
-nodes reachable from that output and preserves operand order and shared nodes.
-It does not simplify, reorder, evaluate, or infer formulas.
+`MathBlockFormulaInterchange` exports either a complete `MathBlockProgram`
+(OpenMath) or one named output projected to its reachable nodes (OpenMath or
+Content MathML), preserving operand order and shared nodes. It does not
+simplify, reorder, evaluate, or infer formulas.
 
 ## Supported standards
 
@@ -29,93 +31,81 @@ one-to-one Content MathML vocabulary for OpenMath objects:
 The Content MathML root references the profile content-dictionary group with
 `cdgroup`. Strict `csymbol` elements use `cd` names from that group, and shared
 nodes use the standard `share src` form. The local resolver recognizes the
-published profile group and does not retrieve arbitrary groups. A symbol under
+published profile groups and does not retrieve arbitrary groups. A symbol under
 an unknown group is undefined unless an explicit supported `cdbase` resolves it
 on compatibility input.
 
-MathML 4 is not the normative target for Profile 1. Documents remain within
-the compatible Strict Content MathML core.
+Documents remain within the compatible Strict Content MathML 3.0 core.
 
 ## Export and import
+
+`MathBlockFormulaInterchange` exposes three methods: `Export`, `Import`, and
+`TryImport`.
+
+- `Export(program, format, output = null)` returns canonical XML in the oldest
+  published profile covering every exported operation. Omitting `output` exports
+  the full program for `MathBlockFormulaFormat.OpenMath`, or the sole output
+  for `MathBlockFormulaFormat.ContentMathMl` (multi-output programs require an
+  explicit `output` name for Content MathML).
+- `Import(source, options = null)` auto-detects the format, document kind, and
+  published profile (Profiles 1, 2, and 3) and returns the `MathBlockProgram`.
+- `TryImport(source, out program, out diagnostic, options = null)` converts
+  null sources and document `FormatException` failures into one
+  `MathBlockFormulaDiagnostic` (`Code`, `Message`, `Line`, `Column`). Invalid
+  options still throw `ArgumentOutOfRangeException`.
 
 ```csharp
 var source = MathBlockFormulaInterchange.Export(
     program,
-    "result",
-    MathBlockFormulaFormat.ContentMathMl);
+    MathBlockFormulaFormat.ContentMathMl,
+    "result");
 
-var imported = MathBlockFormulaInterchange.Import(
-    source,
-    MathBlockFormulaFormat.ContentMathMl);
+var imported = MathBlockFormulaInterchange.Import(source);
+Console.WriteLine(imported.Fingerprint);
 
-Console.WriteLine(imported.OutputName);
-Console.WriteLine(imported.Program.Fingerprint);
+if (!MathBlockFormulaInterchange.TryImport(untrustedSource, out var parsed, out var diagnostic))
+    Console.WriteLine($"{diagnostic.Code} at {diagnostic.Line}:{diagnostic.Column}");
 ```
 
-`ExportUtf8` returns canonical UTF-8. `GetUtf8ByteCount` and `TryWriteUtf8`
-support caller-managed buffers. Character, byte-stream, buffer-writer, and
-asynchronous output methods leave caller-owned destinations open.
-
-`ImportUtf8` accepts contiguous or segmented UTF-8. Malformed UTF-8 and a byte
-order mark are noncanonical.
-
-To import a formula produced by independent mathematics software, provide the
-MathBlocks type of every free variable and choose the output name. This reads
-the visible OpenMath or Content MathML expression and does not require the
-MathBlocks annotation:
+To import a formula produced by independent mathematics software, supply
+`InputTypes` (the MathBlocks type of every free variable) and an optional
+`OutputName` (default `"result"`) via `MathBlockFormulaInterchangeOptions`.
+This reads the visible OpenMath or Content MathML expression without requiring
+a MathBlocks annotation:
 
 ```csharp
-var bindings = new Dictionary<string, MathBlockType>
+var options = new MathBlockFormulaInterchangeOptions
 {
-    ["x"] = MathBlockType.Scalar()
+    InputTypes = new Dictionary<string, MathBlockType>
+    {
+        ["x"] = MathBlockType.Scalar()
+    },
+    OutputName = "result"
 };
 
-var external = MathBlockFormulaInterchange.Import(
-    externalMathMl,
-    MathBlockFormulaFormat.ContentMathMl,
-    bindings,
-    "result");
+var external = MathBlockFormulaInterchange.Import(externalMathMl, options);
 ```
 
-The corresponding contiguous `ImportUtf8` overload accepts the same bindings.
 The visible-expression path recognizes strict `csymbol` applications and the
 standard Content MathML operator elements used by common producers. It also
 accepts decimal or hexadecimal OpenMath floats, resolves local backward `share`
-or `OMR` references, and deterministically left-folds n-ary standard
-`plus`, `times`, `and`, `or`, and `xor` applications. Unannotated numeric and
+or `OMR` references, and deterministically left-folds n-ary standard `plus`,
+`times`, `and`, `or`, and `xor` applications. Unannotated numeric and
 structured constants are dimensionless; exact units and types require explicit
-input bindings or a verified MathBlocks annotation.
-
-`Read` and `ReadAsync` consume a complete document from a caller-owned
-`TextReader`. `ReadUtf8` and `ReadUtf8Async` consume UTF-8 from a caller-owned
-stream. All reader and stream methods leave the caller-owned endpoint open.
-The asynchronous methods use asynchronous endpoint I/O and accept a
-`CancellationToken`.
-
-`TryImport`, `TryImportUtf8`, `TryRead`, and `TryReadUtf8` convert document
-`FormatException` failures into one `MathBlockFormulaDiagnostic`. Invalid
-formats, cancellation, I/O failures, allocation failures, and implementation
-errors still throw.
-
-`Validate` and `ValidateUtf8` perform complete import and annotation
-verification without exposing an imported program. `ValidateProgram` verifies
-that one named output can be projected and that every reachable operation is
-an exact standard-catalog instance.
+`InputTypes` or a verified MathBlocks annotation.
 
 ## Notation read by the explicit-type import
 
-The `Import` and `ImportUtf8` overloads that take input types read the notation
-below. The annotation-based APIs accept canonical Profile documents only, and
-`Export` writes the canonical form.
+Supplying `InputTypes` on `MathBlockFormulaInterchangeOptions` enables reading
+the notation below. Annotated formula documents require canonical form, and
+`Export` always writes canonical form.
 
 ```csharp
 var types = new Dictionary<string, MathBlockType> { ["x"] = MathBlockType.Scalar() };
 var area = MathBlockFormulaInterchange.Import(
     "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">" +
     "<apply><times/><pi/><ci>x</ci><ci>x</ci></apply></math>",
-    MathBlockFormulaFormat.ContentMathMl,
-    types,
-    "result");
+    new MathBlockFormulaInterchangeOptions { InputTypes = types, OutputName = "result" });
 ```
 
 The XML fragments below stand inside `<math>` (Content MathML) or `<OMOBJ>`
@@ -132,18 +122,17 @@ The XML fragments below stand inside `<math>` (Content MathML) or `<OMOBJ>`
 ```
 
 `max` and `min` take numbers, or two or more vectors of one length, which are
-compared element by element. As `csymbol` or `OMS` symbols
-(`minmax1`) they take one `set1:set` of the values, or one value. `root` is the
-square root: it takes no `degree`, or the degree 2. `log` without `logbase` is
-the logarithm to base 10; `logbase` can be 10, 2 or e. The symbol forms take
-their arguments in the order of the content dictionary: `arith1:root` the value
-and the degree, `transc1:log` the base and the value. The remainder
-(`integer1:remainder`) has the sign of the dividend. The factorial is valid for
-the integers 0 to 34.
+compared element by element. As `csymbol` or `OMS` symbols (`minmax1`) they
+take one `set1:set` of the values, or one value. `root` is the square root: it
+takes no `degree`, or the degree 2. `log` without `logbase` is the logarithm to
+base 10; `logbase` can be 10, 2 or e. The symbol forms take their arguments in
+the order of the content dictionary: `arith1:root` the value and the degree,
+`transc1:log` the base and the value. The remainder (`integer1:remainder`) has
+the sign of the dividend. The factorial is valid for the integers 0 to 34.
 
-Refused: the maximum or minimum of no values, of an empty set or of a single vector;
-every other root degree, including the cube root; every other logarithm base,
-and a base that is not a number written in the formula or e.
+Refused: the maximum or minimum of no values, of an empty set or of a single
+vector; every other root degree, including the cube root; every other logarithm
+base, and a base that is not a number written in the formula or e.
 
 ### Constants
 
@@ -168,13 +157,13 @@ and a base that is not a number written in the formula or e.
 ```
 
 An e-notation number is a decimal significand and an integer exponent. A
-rational number is an integer numerator and an integer denominator. A `cn`
-with a `base` attribute from 2 to 36 is an integer or a real number; either
-side of the point can be empty, not both. An OpenMath integer is an optional
-sign, then decimal digits, or `x` and hexadecimal digits `0-9` and `A-F`, with
-white space allowed between the digits. Each value is rounded once to the
-nearest 32-bit float, ties to even, and the number of digits is limited only by
-the size of the document.
+rational number is an integer numerator and an integer denominator. A `cn` with a
+`base` attribute from 2 to 36 is an integer or a real number; either side of the
+point can be empty, not both. An OpenMath integer is an optional sign, then
+decimal digits, or `x` and hexadecimal digits `0-9` and `A-F`, with white space
+allowed between the digits. Each value is rounded once to the nearest 32-bit
+float, ties to even, and the number of digits is limited only by the size of
+the document.
 
 Refused: a value too large for a 32-bit float; a zero denominator; e-notation
 or rational numbers with a base other than 10; `<sep/>` in any other type;
@@ -198,7 +187,8 @@ own meaning; one that names another meaning is refused.
 
 ### Refused documents
 
-A refused document throws a `FormatException` that names the element, its line and column, and what is accepted instead.
+A refused document throws a `FormatException` that names the element, its line
+and column, and what is accepted instead.
 
 ### Bare content elements
 
@@ -208,9 +198,9 @@ SymPy's `mathml(expression, printer='content')` writes such an element.
 
 ### Operations by name
 
-A formula may reference any catalog operation by identifier, with input types
-declared once alongside the formula and numeric parameters (lags, window widths,
-thresholds) written inline:
+A formula may reference any of the 675 catalog operations by identifier, with
+input types declared once alongside the formula and numeric parameters (lags,
+window widths, thresholds) written inline:
 
 ```xml
 <apply><csymbol>statistics.pearson-correlation</csymbol><ci>prediction</ci><ci>target</ci></apply>
@@ -226,74 +216,59 @@ operation dictionary. OpenMath symbols without `cd` are accepted on input only.
 
 ### Vectors and matrices
 
-The types of the variables decide what a standard operator does. Vectors operate element by
-element with no broadcasting between mismatched vector lengths; a scalar with a
-vector applies to every element. One element outside a function's domain
-invalidates the whole result. Use `scalarproduct` for the inner product of two
-vectors. Matrix-by-vector-on-left and division by a matrix are refused.
+The types of the variables decide what a standard operator does. Vectors
+operate element by element with no broadcasting between mismatched vector
+lengths; a scalar with a vector applies to every element. One element outside a
+function's domain invalidates the whole result. Use `scalarproduct` for the
+inner product of two vectors. Matrix-by-vector-on-left and division by a matrix
+are refused.
 
 ### Statistics, linear algebra, selector, and piecewise
 
-- `mean`, `median`, `sdev`, `variance`, and `moment` accept one vector or scalar arguments (`sdev`/`variance` use population denominator N; `moment` accepts `degree` and optional `momentabout`, defaulting to `0`).
-- `real` and `imaginary` accept a scalar or complex vector; a single complex value is refused.
-- `determinant`, `transpose` (vector transpose yields a single-row matrix), `scalarproduct`, and `outerproduct`.
+- `mean`, `median`, `sdev`, `variance`, and `moment` accept one vector or
+  scalar arguments (`sdev`/`variance` use population denominator N; `moment`
+  accepts `degree` and optional `momentabout`, defaulting to `0`).
+- `real` and `imaginary` accept a scalar or complex vector; a single complex
+  value is refused.
+- `determinant`, `transpose` (vector transpose yields a single-row matrix),
+  `scalarproduct`, and `outerproduct`.
 - `selector` is 1-based; out-of-range indices produce an invalid result.
-- `vector`, `matrix`, and `matrixrow` construct values from constants and variables.
-- `piecewise` selects the first matching branch; without `otherwise`, no match is invalid. Standard operators in untaken branches are guarded against domain errors; mismatched vector lengths and explicitly named operations are still evaluated as written.
-
-### Profile 3
-
-`MathBlockFormulaInterchange.Profile3` covers the same operations as Profile 2
-and emits exact standard operators (`plus`, `minus`, `times`, `divide`,
-`power`, `abs`, `root`, `ln`, `exp`, `log`, `max`, `min`, `scalarproduct`,
-`outerproduct`, `determinant`, `transpose`, `mean`, `median`, `sdev`,
-`variance`, `moment`) wherever semantics match exactly. Pass `Profile3`
-explicitly to export overloads; import reads Profiles 1, 2, and 3 automatically.
+- `vector`, `matrix`, and `matrixrow` construct values from constants and
+  variables.
+- `piecewise` selects the first matching branch; without `otherwise`, no match
+  is invalid. Standard operators in untaken branches are guarded against domain
+  errors; mismatched vector lengths and explicitly named operations are still
+  evaluated as written.
 
 ## Total operation mapping
 
-Profile 1 holds the operations of MathBlocks 0.5.2 that this version still
-supports. Profile 2 (`MathBlockFormulaInterchange.Profile2`) holds all
-operations of the standard catalog. Export writes the lowest profile that holds every operation
-of the formula, and `SelectProfile` returns it. A Profile 2 document uses the
-names ending in 2 where this guide shows names ending in 1. The rest of this
-section describes Profile 1.
+Every one of the 675 operations in `MathBlockCatalog.Standard` has an exact
+interchange mapping:
 
-`MathBlockFormulaInterchange.Profile.Operations` has one entry for each of
-these operations, in standard-catalog order. Every entry has an explicit mapping classification:
+- **Profile 1** (`formula/v1/`) holds the frozen MathBlocks 0.5.2 operation
+  subset still supported by this release.
+- **Profile 2** (`formula/v2/`) maps all 675 standard operations directly using
+  either official OpenMath content-dictionary symbols or versioned symbols in
+  `mathblocks_formula_operations2`.
+- **Profile 3** (`formula/v3/`) maps all 675 standard operations and emits
+  standard OpenMath / Content MathML operators wherever semantics match exactly.
 
-- `DirectMapping` maps one operation application to one content-dictionary
-  symbol application.
-- `CanonicalPatternMapping` would map one operation to a fixed normative
-  expression pattern.
-- `Unsupported` identifies a failed vocabulary mapping.
-
-Profile 1 contains only `DirectMapping` entries. Symbol provenance is reported independently by
-`MathBlockFormulaMappingKind`:
-
-- `OfficialContentDictionary` uses an established OpenMath symbol whose
-  application is exact for the formula projection.
-- `MathBlocksExtension` uses the exact, versioned operation symbol from
-  `mathblocks_formula_operations1`.
-
-There is no unsupported mapping. If a later standard vocabulary cannot
-represent every catalog operation, that vocabulary cannot be advertised as
-supported by this profile.
-
-`TryGetOperationMapping` accepts only the exact operation instance from
-`MathBlockCatalog.Standard`. A custom operation with a copied identity is not a
-standard mapping. `TryGetOperation` performs the reverse symbol lookup.
+`Export` automatically writes the oldest published profile covering every
+operation reachable from the exported output. `Import` and `TryImport` accept
+all three published profiles automatically. Custom operations outside
+`MathBlockCatalog.Standard` cannot be exported.
 
 ## Exact semantic annotation
 
-The visible formula is designed for mathematics software. Common operations
-use familiar public content dictionaries; domain-specific operations remain
-unambiguous extension symbols.
+The visible formula is designed for mathematics software. Common operations use
+familiar public content dictionaries; domain-specific operations use exact
+versioned extension symbols.
 
-The visible formula is also accompanied by the canonical OpenMath Profile 1
-program for the selected reachable graph. This annotation is authoritative for
-MathBlocks-specific details that abstract mathematical notation cannot safely
-imply:
+The visible formula is accompanied by the canonical OpenMath program annotation
+for the selected reachable graph (`mathblocks_formula{N}:profile{N}` in
+OpenMath, or `annotation` with encoding
+`application/vnd.supprocom.mathblocks.openmath-profile{N}+xml` in Content
+MathML). This annotation is authoritative for:
 
 - binary32 execution and negative zero;
 - exact operation versions and operand order;
@@ -301,20 +276,16 @@ imply:
 - structured constants;
 - the selected output name.
 
-OpenMath carries this value as the `mathblocks_formula1:profile1` attribution.
-Content MathML carries it in an `annotation` with encoding
-`application/vnd.supprocom.mathblocks.openmath-profile1+xml`.
-
 Import rebuilds the program from the annotation, regenerates the visible
 formula, and requires the complete canonical document to match. A document
 whose visible expression disagrees with its exact annotation is rejected.
 
 ## Constants and graph sharing
 
-Finite binary64 constants use exactly 16 uppercase hexadecimal digits.
-Content MathML uses `cn type="hexdouble"`; OpenMath uses `OMF hex`.
+Finite binary64 constants use exactly 16 uppercase hexadecimal digits. Content
+MathML uses `cn type="hexdouble"`; OpenMath uses `OMF hex`.
 
-Structured constants use `mathblocks_formula_values1`. Matrix constructors
+Structured constants use `mathblocks_formula_values{N}`. Matrix constructors
 include their row and column counts, and graph constructors include the vertex
 count. Units and full types are retained in the exact annotation.
 
@@ -324,35 +295,44 @@ duplicates a shared computation.
 
 ## Canonical and security boundary
 
-The annotation-based `Import`, `Normalize`, validation, and try-import APIs
-accept canonical Profile 1 documents only. `Normalize` therefore verifies and
-returns the same canonical representation; `NormalizeUtf8` provides the
-corresponding byte path. The explicit-binding `Import` overload is the
-compatibility path for independent standards-compliant expressions.
+Annotated formula imports accept canonical profile documents only. Supplying
+`InputTypes` enables the explicit-binding compatibility path for independent
+standards-compliant expressions.
 
-`MathBlockFormulaInterchangeOptions` sets the size limits of both import paths.
-The defaults are 100,663,296 characters and 301,989,891 UTF-8 bytes, and for
-the visible expression 16,384 XML elements and 256 expression levels. The
-limits can be raised up to the .NET limits: 1,073,741,791 characters and
-2,147,483,591 bytes, elements or levels. An expression that nests deeper than
-the stack allows is refused. The exact annotation also has the limits of
-`MathBlockOpenMathImportOptions`, by default 16,777,216 characters. XML parsing prohibits DTDs and external entity resolution,
-and performs no content-dictionary, schema, or network retrieval. Unknown
-dictionary groups are never treated as the official OpenMath base. Both paths
-reject comments, processing instructions, unknown operations, and custom
-operation implementations. The annotation-based path additionally rejects
-missing or duplicate annotations and every noncanonical document. The
-explicit-binding path accepts compatible external serialization but still
-requires one supported, type-correct expression.
+`MathBlockFormulaInterchangeOptions` sets limits for both paths:
 
-The API is notation only. It does not own file access, network transport,
+- `MaximumDocumentCharacters`: default `100,663,296` (up to `1,073,741,791`).
+- `MaximumExpressionElements`: default `16,384` (up to `2,147,483,591`).
+- `MaximumExpressionDepth`: default `256` (up to `2,147,483,591`; expressions
+  nesting deeper than the stack allows are refused).
+- `MaximumNodes`, `MaximumOutputs`, and `MaximumValueElements`: default
+  `Int32.MaxValue` (a graph constant counts its vertices and edges).
+- `RequireCanonicalSource`: default `false` (enforces canonical source when
+  importing full OpenMath program documents).
+- `InputTypes` and `OutputName`: explicit variable types and output name
+  (default `"result"`) for visible standard expressions.
+
+XML parsing prohibits DTDs and external entity resolution and performs no
+content-dictionary, schema, or network retrieval. Unknown dictionary groups are
+never treated as the official OpenMath base. Both paths reject comments,
+processing instructions, unknown operations, and custom operation
+implementations. Annotated imports additionally reject missing or duplicate
+annotations and noncanonical documents.
+
+The API is notation only. It does not perform file access, network transport,
 computer-algebra execution, formula search, or document management.
 
 ## Diagnostic codes
 
-Stable codes distinguish null or empty sources, character and byte limits,
-malformed UTF-8 or XML, unsupported XML content, missing or duplicate exact
-annotations, invalid annotations, visible-expression disagreement, null or
-invalid programs, missing outputs, and operations outside the profile.
+`TryImport` reports failures through `MathBlockFormulaDiagnostic` (`Code`,
+`Message`, `Line`, `Column`) using `MathBlockFormulaDiagnosticCode`:
+
+`SourceNull`, `SourceEmpty`, `DocumentCharacterLimitExceeded`,
+`DocumentByteLimitExceeded`, `InvalidUtf8`, `InvalidXml`,
+`UnsupportedDocumentContent`, `MissingExactAnnotation`,
+`DuplicateExactAnnotation`, `InvalidExactAnnotation`,
+`VisibleExpressionMismatch`, `NoncanonicalSource`, `ProgramNull`,
+`InvalidOutputName`, `MissingOutput`, `OperationOutsideProfile`, and
+`InvalidProgram`.
 
 Diagnostic messages never include source excerpts or annotation contents.
