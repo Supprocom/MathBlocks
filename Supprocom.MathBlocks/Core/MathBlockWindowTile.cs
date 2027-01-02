@@ -5,16 +5,22 @@ namespace Supprocom.MathBlocks;
 // them, and then evaluates the tile. One source for the plan and the device.
 internal static class MathBlockWindowTile
 {
-    // UGG override: UGG7001
-    // Why: the fewest rows of a tile; a short tile keeps the scratch small and gives every block work on a short series. It changes speed and no result bit.
-    private const int LeastRows = 128;
+    private enum TileSizing
+    {
+        // Both the fewest rows of a tile and the most counting threads per block; neither changes any result bit.
+        BlockExtent = 128
+    }
 
-    // UGG override: UGG7001
-    // Why: the most threads of a block that count the present rows of a tile; the scratch holds one count for each and no result bit depends on it.
-    internal const int Packers = 128;
+    internal const int Packers = (int)TileSizing.BlockExtent;
 
     // The rows of a tile for a block of lanes threads: at least one for every thread.
-    internal static int Rows(int lanes) => lanes > LeastRows ? lanes : LeastRows;
+    internal static int Rows(int lanes)
+    {
+        if (lanes > (int)TileSizing.BlockExtent)
+            return lanes;
+        MathBlockTrace.RecordLimit(373, lanes, (int)TileSizing.BlockExtent);
+        return (int)TileSizing.BlockExtent;
+    }
 
     // The values of each series a tile of a series of at most rows values writes: its rows and the width - 1 before them,
     // which are rows of the series.

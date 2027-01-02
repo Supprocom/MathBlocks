@@ -5,14 +5,34 @@ namespace Supprocom.MathBlocks;
 // column, in the costs less the potentials of their row and column; among equal distances a free column comes first, then the lower one.
 internal static unsafe class MathBlockAssignment
 {
-    // UGG override: UGG7001
-    // Why: a square matrix has fewer than 2^16 rows, and potentials and path lengths stay within a few times rows times the largest cost, so costs
-    // below 2^64 keep them far below 2^128.
-    public const int HighExponent = 64;
+    private enum AssignmentScale
+    {
+        // A square matrix has fewer than 2^16 rows, and potentials and path lengths stay within a few times rows times the largest cost, so costs
+        // below 2^64 keep them far below 2^128.
+        HighExponent = 64
+    }
 
-    // UGG override: UGG7001
-    // Why: six arrays of four-byte values per row are three units of eight bytes.
-    public const int ScratchUnitsPerRow = 3, ArraysPerRow = 6;
+    private enum FloatWorkArray
+    {
+        RowPotential = 0,
+        ColumnPotential = 1,
+        Distance = 2,
+        Count = 3
+    }
+
+    private enum IntWorkArray
+    {
+        Matched = 0,
+        Previous = 1,
+        Taken = 2,
+        Count = 3
+    }
+
+    public const int HighExponent = (int)AssignmentScale.HighExponent;
+
+    // Six arrays of four-byte values per row are three units of eight bytes.
+    public const int ScratchUnitsPerRow = (int)FloatWorkArray.Count;
+    public const int ArraysPerRow = (int)FloatWorkArray.Count + (int)IntWorkArray.Count;
 
     private const int InfinityBits = 0x7f800000;
 

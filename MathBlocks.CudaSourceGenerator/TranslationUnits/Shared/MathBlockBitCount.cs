@@ -9,8 +9,6 @@ internal static class MathBlockBitCount
 
     public static int Of(ulong value) => System.Numerics.BitOperations.PopCount(value);
 
-    // The number of bits of value up to its highest one bit.
-    // UGG override: UGG7001
-    // Why: the 64 bits of a ulong.
+    // The number of bits of value up to its highest one bit, out of 64.
     public static int Length(ulong value) => 64 - System.Numerics.BitOperations.LeadingZeroCount(value);
 }

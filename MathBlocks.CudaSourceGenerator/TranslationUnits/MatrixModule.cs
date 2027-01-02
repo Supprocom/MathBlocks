@@ -317,6 +317,13 @@ internal static unsafe class MatrixModule
     [CudaExternal]
     private static float* mathblocks_stable_merge_sort(float* values, float* buffer, int count, bool descending) => throw new NotSupportedException();
 
+    private enum EigenvalueScaleLimit
+    {
+        // Device copies of MathBlockLinearAlgebra.SymmetricScaleLimit (60) and GramScaleLimit (30).
+        Symmetric = 60,
+        Gram = 30
+    }
+
     // 1 when the largest magnitude is below 2^limit; else the power of two that brings it below 2^limit; NaN when it is NaN
     // or infinite. A product with this power of two is exact unless the scaled value becomes subnormal; the error of such a value
     // is then far below the rounding of the largest one.
@@ -328,7 +335,10 @@ internal static unsafe class MatrixModule
         // The device copies of MathBlockBits32.ExponentShift and Bias; this unit is translated alone.
         const int ExponentShift = 23, Bias = 127;
         int exponent = (BitConverter.SingleToInt32Bits(largest) >> ExponentShift) - Bias;
-        return exponent < limit ? 1.0f : BitConverter.Int32BitsToSingle((Bias + limit - 1 - exponent) << ExponentShift);
+        if (exponent < limit)
+            return 1.0f;
+        Supprocom.MathBlocks.MathBlockTrace.RecordLimit(375, exponent, limit);
+        return BitConverter.Int32BitsToSingle((Bias + limit - 1 - exponent) << ExponentShift);
     }
 
     // The scale of the largest magnitude of all values; a NaN stays the largest once it is taken.
@@ -354,10 +364,7 @@ internal static unsafe class MatrixModule
         float* buffer)
     {
         // Large entries are scaled down; the eigenvalues are scaled back.
-        // UGG override: UGG7001
-        // Why: the device copy of MathBlockLinearAlgebra.SymmetricScaleLimit: a chosen margin far below the largest single, about 2^128.
-        const int symmetric_scale_limit = 60;
-        float scale = mathblocks_matrix_values_scale(source, size * size, symmetric_scale_limit);
+        float scale = mathblocks_matrix_values_scale(source, size * size, (int)EigenvalueScaleLimit.Symmetric);
         if (float.IsNaN(scale))
         {
             for (int index = 0; index < size; index++)
@@ -1495,10 +1502,7 @@ internal static unsafe class MatrixModule
             float* work = gram + size * size;
             float* eigenvalues = work + size * size;
             // Large entries are scaled down, and the norm is scaled back.
-            // UGG override: UGG7001
-            // Why: the device copy of MathBlockLinearAlgebra.GramScaleLimit: a Gram matrix holds squares, so half of the 60 of a symmetric matrix.
-            const int gram_scale_limit = 30;
-            float scale = mathblocks_matrix_values_scale(a, first->count, gram_scale_limit);
+            float scale = mathblocks_matrix_values_scale(a, first->count, (int)EigenvalueScaleLimit.Gram);
             if (float.IsNaN(scale))
             {
                 output->valid = 0;

@@ -64,6 +64,13 @@ internal static unsafe class GraphModule
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_square_scale(float largest, int high_exponent) => throw new NotSupportedException();
+
+    private enum EigenvalueScaleLimit
+    {
+        // The device copy of MathBlockLinearAlgebra.SymmetricScaleLimit: a chosen margin far below the largest single, about 2^128.
+        Symmetric = 60
+    }
+
     public struct MathBlockGraphKernelEdge
     {
         public int from;
@@ -415,10 +422,7 @@ internal static unsafe class GraphModule
                         if (magnitude > largest_weight || float.IsNaN(magnitude))
                             largest_weight = magnitude;
                     }
-                    // UGG override: UGG7001
-                    // Why: the device copy of MathBlockLinearAlgebra.SymmetricScaleLimit: a chosen margin far below the largest single, about 2^128.
-                    const int symmetric_scale_limit = 60;
-                    float scale = mathblocks_matrix_power_of_two_scale(largest_weight, symmetric_scale_limit);
+                    float scale = mathblocks_matrix_power_of_two_scale(largest_weight, (int)EigenvalueScaleLimit.Symmetric);
                     for (int index = 0; index < first->count; index++)
                     {
                         int from = edges[index].from;

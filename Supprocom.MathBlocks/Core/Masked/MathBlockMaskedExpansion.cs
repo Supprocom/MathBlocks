@@ -14,13 +14,7 @@ internal static unsafe class MathBlockMaskedExpansion
     internal const int Hysteresis = 3;
     internal const int ReflectedCumulativeSum = 4;
 
-    // UGG override: UGG7001
-    // Why: the fill value of the operation's own sample case, test data and no bound.
-    private const float SampleFill = -1f;
-
-    // UGG override: UGG7001
-    // Why: a kind with more than one (1) parameter reads a second one.
-    private const int FirstParameterCount = 1;
+    private const float SampleFill = -MathBlockSampleSizes.Single;
 
     [ThreadStatic]
     private static int[]? flagsScratch;
@@ -44,7 +38,7 @@ internal static unsafe class MathBlockMaskedExpansion
         var present = inputs[1].AsBooleanVector().Span;
         var parameters = ParameterCount(kind);
         var first = parameters > 0 ? inputs[2].AsScalar() : 0f;
-        var second = parameters > FirstParameterCount ? inputs[3].AsScalar() : 0f;
+        var second = parameters == MathBlockSampleSizes.Pair ? inputs[3].AsScalar() : 0f;
         var widthValue = inputs[2 + parameters].AsScalar();
         var missingValue = inputs[3 + parameters].AsScalar();
         var count = x.Length;
@@ -259,7 +253,7 @@ internal static unsafe class MathBlockMaskedExpansion
         var present = inputs[1].AsBooleanVector();
         var parameters = ParameterCount(kind);
         var first = parameters > 0 ? inputs[2].AsScalar() : 0f;
-        var second = parameters > FirstParameterCount ? inputs[3].AsScalar() : 0f;
+        var second = parameters == MathBlockSampleSizes.Pair ? inputs[3].AsScalar() : 0f;
         var widthValue = inputs[2 + parameters].AsScalar();
         var missingValue = inputs[3 + parameters].AsScalar();
         var count = x.Count;

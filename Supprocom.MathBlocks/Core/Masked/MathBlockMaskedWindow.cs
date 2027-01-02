@@ -18,15 +18,20 @@ namespace Supprocom.MathBlocks;
 // the absent count of the window slides by one slot per row (an integer, so it is exact). The mask only selects.
 internal static unsafe class MathBlockMaskedWindow
 {
-    // UGG override: UGG7001
-    // Why: consecutive rows are one index apart, so gap length, inclusive window count, and decay-table cap all offset by 1; fixed by indexing, not a setting.
-    private const int OneRowStep = 1;
+    private enum ExpandingKind
+    {
+        ExponentialMovingAverage = 0,
+        CumulativeSum = 1,
+        CumulativeDeviation = 2,
+        Hysteresis = 3,
+        ReflectedCumulativeSum = 4
+    }
 
-    internal const int ExponentialMovingAverageKind = 0;
-    internal const int CumulativeSumKind = 1;
-    internal const int CumulativeDeviationKind = 2;
-    internal const int HysteresisKind = 3;
-    internal const int ReflectedCumulativeSumKind = 4;
+    internal const int ExponentialMovingAverageKind = (int)ExpandingKind.ExponentialMovingAverage;
+    internal const int CumulativeSumKind = (int)ExpandingKind.CumulativeSum;
+    internal const int CumulativeDeviationKind = (int)ExpandingKind.CumulativeDeviation;
+    internal const int HysteresisKind = (int)ExpandingKind.Hysteresis;
+    internal const int ReflectedCumulativeSumKind = (int)ExpandingKind.ReflectedCumulativeSum;
 
     // True when the value is finite: a finite value minus itself is 0; an infinity or a NaN gives a NaN.
     internal static bool IsFinite(float value) => value - value == 0f;
@@ -58,10 +63,12 @@ internal static unsafe class MathBlockMaskedWindow
         float* decayTable, float* values, int* valid)
     {
         var decay = 1f - first;
+        var decayTableEnd = maxMissing + 1;
+        var warmupSpan = width - 1;
         if (kind == ExponentialMovingAverageKind)
         {
             decayTable[0] = 1f;
-            for (var d = 1; d <= maxMissing + OneRowStep; d++)
+            for (var d = 1; d <= decayTableEnd; d++)
                 decayTable[d] = decayTable[d - 1] * decay;
         }
 
@@ -77,14 +84,14 @@ internal static unsafe class MathBlockMaskedWindow
             var value = x[t];
             var here = present[t] != 0;
             var delta = t - last;
-            var reseed = !seeded || delta - OneRowStep > maxMissing;
+            var reseed = !seeded || delta > decayTableEnd;
 
             // The EMA decay a = (1 - alpha)^delta, delta capped at maxMissing + 1 (a larger delta re-seeds); c = alpha for delta 1,
             // today's exact form, and 1 - a otherwise.
             var a = 1f;
             if (kind == ExponentialMovingAverageKind)
-                a = decayTable[delta < maxMissing + OneRowStep ? delta : maxMissing + OneRowStep];
-            var c = delta == OneRowStep ? first : 1f - a;
+                a = decayTable[delta < decayTableEnd ? delta : decayTableEnd];
+            var c = delta == 1 ? first : 1f - a;
             var average = reseed ? value : c * value + a * state;
 
             // The other kinds run from today's initial state (0) at a seed.
@@ -108,7 +115,7 @@ internal static unsafe class MathBlockMaskedWindow
             // The window of the W slots ending at t: slot t enters and slot t - W leaves.
             absent += AbsentSlot(present, t) - AbsentSlot(present, t - width);
             finite = here && !(IsFinite(value) && IsFinite(output)) ? 0 : finite;
-            var ok = here && t - seed + OneRowStep >= width && absent <= maxMissing;
+            var ok = here && t - seed >= warmupSpan && absent <= maxMissing;
             if (validity == 0)
                 values[t] = ok ? output : fill;
             else
