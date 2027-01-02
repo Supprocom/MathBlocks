@@ -32,8 +32,6 @@ internal sealed class MathBlockFusedExpression
     // The most rows one CoreCLR task evaluates. Every row is independent and the invalid masks combine by bitwise or, so only speed depends on it.
     internal const int RowsPerTask = 8192;
 
-    // UGG override: UGG7001
-    // Why: a row operation reads at most three operands, a, b and c.
     private const int RowOperandCount = 3;
 
     private const string ProjectionOfAComplexNode = "The argument of a projection is a complex node, which has both parts.";

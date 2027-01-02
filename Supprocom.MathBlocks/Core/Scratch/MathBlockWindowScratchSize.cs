@@ -26,8 +26,6 @@ internal static class MathBlockWindowScratchSize
         // Spearman shares its window across a warp and keeps two doubled ranks per member.
         if (source == MathBlockWindowSource.SpearmanCorrelation)
             return 2L * MathBlockWarpWindow.Slots(width, lanes);
-        // UGG override: UGG7001
-        // Why: Kendall tau-b keeps two buffers of three 64-bit counts and one (12 values), the recurrence rate two of one count (4).
         return source == MathBlockWindowSource.KendallTauB ? 12L : source == MathBlockWindowSource.RecurrenceRate ? 4L : 0L;
     }
 }

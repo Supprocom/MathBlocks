@@ -77,8 +77,6 @@ internal static unsafe class MathBlockSortedColumns
         }
 
         float zero = Zero(left, leftCount) + Zero(right, rightCount);
-        // UGG override: UGG7001
-        // Why: the factor 2 of the integral form of the energy distance.
         return (2.0f * (sum + correction)) + (zero / product);
     }
 

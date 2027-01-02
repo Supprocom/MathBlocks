@@ -14,8 +14,6 @@ internal static class MathBlockSingleElementary
     // UGG override: UGG7001
     // Why: 2/pi as a 96-bit fraction for trigonometric range reduction.
     private const ulong TwoOverPiFirst = 0xa2f9836eul, TwoOverPiSecond = 0x4e441529ul, TwoOverPiThird = 0xfc2757d1ul;
-    // UGG override: UGG7001
-    // Why: 2/pi in words of 32 bits, word k holding the bits of weight 2^(1 - 32 k) to 2^(-30 - 32 k): the 224 bits that every float beyond 2^24 needs.
     private const ulong TwoOverPiWord0 = 0x517cc1b7ul, TwoOverPiWord1 = 0x27220a94ul, TwoOverPiWord2 = 0xfe13abe8ul,
         TwoOverPiWord3 = 0xfa9a6ee0ul, TwoOverPiWord4 = 0x6db14accul, TwoOverPiWord5 = 0x9e21c820ul, TwoOverPiWord6 = 0xff28b1d5ul;
     // UGG override: UGG7001

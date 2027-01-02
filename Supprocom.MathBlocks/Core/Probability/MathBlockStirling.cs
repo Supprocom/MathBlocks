@@ -23,11 +23,7 @@ internal static unsafe class MathBlockStirling
     // is positive, so nothing cancels.
     public static float Real(float a)
     {
-        // UGG override: UGG7001
-        // Why: eight steps lift every a >= 1 to where two terms of the series are exact to a float.
         float sum = Series(a + 8.0f);
-        // UGG override: UGG7001
-        // Why: the same eight steps.
         for (int step = 7; step >= 0; step--)
             sum += Step(a + step);
         return sum;

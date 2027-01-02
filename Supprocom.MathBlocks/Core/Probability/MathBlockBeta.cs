@@ -65,8 +65,6 @@ internal static unsafe class MathBlockBeta
         float sum = upperA + b;
         float slope = rise > 0.0f ? rise : 0.0f;
         float curve = sum * x * y;
-        // UGG override: UGG7001
-        // Why: 34 is twice the 17 at which the range ends.
         float end = 34.0f / (slope + MathBlockProbabilityCalls.SquareRoot(slope * slope + 34.0f * curve));
         // g is convex, so one Newton step puts the end beyond the true one. g'(v) = (a y - b x e^-v) / (y + x e^-v).
         float decay = MathBlockProbabilityCalls.Exponential(-end);
