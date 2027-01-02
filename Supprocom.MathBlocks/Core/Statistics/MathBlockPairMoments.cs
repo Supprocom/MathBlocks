@@ -277,7 +277,7 @@ internal static unsafe class MathBlockPairMoments
     }
 
     // The slope times the mean of x holds when the mean with its power, and the product here and in the scaled definition, are
-    // 0 or normal numbers, and the product is 0 only where a factor is.
+    // 0 or normal numbers, and the product is 0 only where a multiplier is.
     public static bool ProductHolds(
         float product,
         float quotient,

@@ -236,7 +236,16 @@ public static class MathBlockTypeSignatures
         if (!BitConverter.IsLittleEndian)
         {
             for (var index = 0; index < bytes.Length; index += sizeof(int))
-                Array.Reverse(bytes, index, sizeof(int));
+            {
+                var left = index;
+                var right = index + sizeof(int) - 1;
+                while (left < right)
+                {
+                    (bytes[left], bytes[right]) = (bytes[right], bytes[left]);
+                    left++;
+                    right--;
+                }
+            }
         }
         return Convert.ToHexString(SHA256.HashData(bytes));
     }

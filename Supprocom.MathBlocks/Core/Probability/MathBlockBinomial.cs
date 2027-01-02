@@ -56,8 +56,8 @@ internal static unsafe class MathBlockBinomial
         // Why: sixteen steps for every argument.
         for (int index = 1; index <= 16; index++)
         {
-            ulong factor = index <= k ? (ulong)(n - k + index) : (ulong)index;
-            value = value * factor / (ulong)index;
+            ulong multiplier = index <= k ? (ulong)(n - k + index) : (ulong)index;
+            value = value * multiplier / (ulong)index;
         }
 
         return value;
@@ -97,8 +97,8 @@ internal static unsafe class MathBlockBinomial
         low -= high - sum;
 
         // UGG override: UGG7001
-        // Why: e^130 times the smallest factor of the square root, above 1e-5, is above every float.
-        // Every exponent above 130 is +Infinity; above 64 a factor 2^64 is taken out, so that the exponential stays finite
+        // Why: e^130 times the smallest multiplier of the square root, above 1e-5, is above every float.
+        // Every exponent above 130 is +Infinity; above 64 a multiplier 2^64 is taken out, so that the exponential stays finite
         // where the square root brings the product back into range.
         bool beyond = high > 130.0f;
         high = beyond ? 130.0f : high;
