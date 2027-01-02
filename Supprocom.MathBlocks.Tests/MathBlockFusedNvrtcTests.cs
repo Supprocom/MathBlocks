@@ -1,6 +1,8 @@
 using System.Globalization;
+using System.Reflection;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
+using static Supprocom.MathBlocks.Tests.MathBlockFusedTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -11,6 +13,7 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockFusedNvrtcTests
 {
     private const string Architecture = "compute_86";
+    private const string UnitSeparator = "#ifndef CSHARP2CUDA_INTEGER_SEMANTICS_0_1";
 
     /// <summary>Gets the domain option sets of the fused and domain device tests, by name, with the defaults first.</summary>
     internal static IEnumerable<(string Name, MathBlockDomainOptions Options)> OptionSets()
@@ -29,23 +32,23 @@ public sealed class MathBlockFusedNvrtcTests
     // The expressions the fused device tests build, without their inputs (the source depends on the program only): the golden and the
     // multiply-add programs, one program per fused row form, one per elementwise form and sibling under every broadcast mask, the beta
     // expression of the domain test, and random programs with elementwise rows from the seed of the device test's generator.
-    internal static List<MathBlockFusedExpression> Expressions()
+    internal static List<ReflectedFusedExpression> Expressions()
     {
-        var expressions = new List<MathBlockFusedExpression>
+        var expressions = new List<ReflectedFusedExpression>
         {
-            MathBlockFusedExpression.Create(MathBlockFusedExpressionSourceTests.CreateGoldenProgram()),
+            ReflectedFusedExpression.Create(MathBlockFusedExpressionSourceTests.CreateGoldenProgram()),
             MathBlockFusedDomainTests.BetaExpression().Expression
         };
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var x = builder.Input("x", MathBlockType.Vector());
         var y = builder.Input("y", MathBlockType.Vector());
         var z = builder.Input("z", MathBlockType.Vector());
-        expressions.Add(MathBlockFusedExpression.Create(builder
+        expressions.Add(ReflectedFusedExpression.Create(builder
             .Output("a", builder.Apply("vector.add", 1, builder.Apply("vector.multiply", 1, x, y), z))
             .Output("b", builder.Apply("vector.subtract", 1, z, builder.Apply("vector.multiply", 1, y, y)))
             .Build()));
         foreach (var (identity, arguments, result) in MathBlockFusedTestSupport.Operations)
-            expressions.Add(MathBlockFusedExpression.Create(SingleOperation(identity, arguments, result)));
+            expressions.Add(ReflectedFusedExpression.Create(SingleOperation(identity, arguments, result)));
         foreach (var operation in MathBlockCatalog.Standard.Operations)
         {
             var form = operation.Identifier.StartsWith("elementwise.", StringComparison.Ordinal);
@@ -53,14 +56,14 @@ public sealed class MathBlockFusedNvrtcTests
                 continue;
             var arity = operation.Arity - (form ? 1 : 0);
             for (var mask = 1; mask < 1 << arity; mask++)
-                expressions.Add(MathBlockFusedExpression.Create(ElementwiseProgram(operation.Identifier, form, arity, mask)));
+                expressions.Add(ReflectedFusedExpression.Create(ElementwiseProgram(operation.Identifier, form, arity, mask)));
         }
         var random = new Random(611);
         for (var trial = 0; trial < 40; trial++)
-            expressions.Add(MathBlockFusedExpression.Create(MathBlockFusedTestSupport.CreateRandomProgram(
+            expressions.Add(ReflectedFusedExpression.Create(MathBlockFusedTestSupport.CreateRandomProgram(
                 random, random.Next(1, 7), random.Next(0, 3), random.Next(0, 3),
-                random.Next(1, MathBlockFusedExpression.MaximumOperationNodes + 1),
-                random.Next(1, MathBlockFusedExpression.MaximumOutputs + 1), elementwisePercent: 50)));
+                random.Next(1, ReflectedFusedExpression.MaximumOperationNodes + 1),
+                random.Next(1, ReflectedFusedExpression.MaximumOutputs + 1), elementwisePercent: 50)));
         return expressions;
     }
 
@@ -108,7 +111,7 @@ public sealed class MathBlockFusedNvrtcTests
         return builder.Output("out", builder.Apply(identifier, 1, [.. inputs])).Build();
     }
 
-    private static string FusedSource(IEnumerable<MathBlockFusedExpression> expressions) =>
+    private static string FusedSource(IEnumerable<ReflectedFusedExpression> expressions) =>
         string.Concat(expressions.DistinctBy(expression => expression.Fingerprint, StringComparer.Ordinal).Select(expression => expression.CudaSource + "\n"));
 
     private static void CompileUnder(string source, MathBlockDomainOptions options, bool fusedMultiplyAdd, string label)

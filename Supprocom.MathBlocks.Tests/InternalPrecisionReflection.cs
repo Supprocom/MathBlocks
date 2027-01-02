@@ -20,6 +20,7 @@ internal static class InternalPrecisionReflection
     internal static readonly Type DoubleRouteType = Library.GetType("Supprocom.MathBlocks.MathBlockDoubleRoute", throwOnError: true)!;
     internal static readonly Type DoubleVectorType = Library.GetType("Supprocom.MathBlocks.MathBlockDoubleVector", throwOnError: true)!;
     internal static readonly Type DoubleMatrixType = Library.GetType("Supprocom.MathBlocks.MathBlockDoubleMatrix", throwOnError: true)!;
+    internal static readonly Type FusedResultType = Library.GetType("Supprocom.MathBlocks.MathBlockFusedResult", throwOnError: true)!;
 
     internal static object SinglePrecision { get; } = Enum.Parse(PrecisionType, "Single");
     internal static object DoublePrecision { get; } = Enum.Parse(PrecisionType, "Double");
@@ -75,10 +76,10 @@ internal static class InternalPrecisionReflection
     private static readonly MethodInfo ExecutionResultPrecisionGetter =
         typeof(MathBlockExecutionResult).GetProperty("Precision", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
     private static readonly MethodInfo FusedResultPrecisionGetter =
-        typeof(MathBlockFusedResult).GetProperty("Precision", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
+        FusedResultType.GetProperty("Precision", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
 
     private static readonly MethodInfo FusedResultPrecisionSetter =
-        typeof(MathBlockFusedResult).GetProperty("Precision", InstanceFlags)!.GetSetMethod(nonPublic: true)!;
+        FusedResultType.GetProperty("Precision", InstanceFlags)!.GetSetMethod(nonPublic: true)!;
 
     private static readonly MethodInfo CodecDidNotFitMethod = CodecType.GetMethod("DidNotFit", StaticFlags)!;
     private static readonly MethodInfo CodecResultDidNotFitMethod = CodecType.GetMethod("ResultDidNotFit", StaticFlags)!;
@@ -163,11 +164,17 @@ internal static class InternalPrecisionReflection
     internal static object GetPrecision(MathBlockExecutionResult result) =>
         Invoke(ExecutionResultPrecisionGetter, result, null)!;
 
-    internal static object GetPrecision(MathBlockFusedResult result) =>
-        Invoke(FusedResultPrecisionGetter, result, null)!;
+    internal static object GetPrecision(MathBlockFusedTestSupport.ReflectedFusedResult result) =>
+        Invoke(FusedResultPrecisionGetter, result.Instance, null)!;
 
-    internal static void SetPrecision(MathBlockFusedResult result, object precision) =>
-        _ = Invoke(FusedResultPrecisionSetter, result, [precision]);
+    internal static object GetPrecision(object result) =>
+        Invoke(FusedResultPrecisionGetter, result is MathBlockFusedTestSupport.ReflectedFusedResult wrapped ? wrapped.Instance : result, null)!;
+
+    internal static void SetPrecision(MathBlockFusedTestSupport.ReflectedFusedResult result, object precision) =>
+        _ = Invoke(FusedResultPrecisionSetter, result.Instance, [precision]);
+
+    internal static void SetPrecision(object result, object precision) =>
+        _ = Invoke(FusedResultPrecisionSetter, result is MathBlockFusedTestSupport.ReflectedFusedResult wrapped ? wrapped.Instance : result, [precision]);
 
     internal static bool DidNotFit(MathBlockCudaSlotDescriptor slot, MathBlockValueKind kind) =>
         (bool)Invoke(CodecDidNotFitMethod, null, [slot, kind])!;

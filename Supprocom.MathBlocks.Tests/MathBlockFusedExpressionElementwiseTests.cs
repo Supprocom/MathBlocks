@@ -36,10 +36,10 @@ public sealed class MathBlockFusedExpressionElementwiseTests(ITestOutputHelper o
                 vectorInputs: random.Next(1, 7),
                 booleanInputs: random.Next(0, 3),
                 scalarInputs: random.Next(0, 3),
-                operations: random.Next(1, MathBlockFusedExpression.MaximumOperationNodes + 1),
-                outputs: random.Next(1, MathBlockFusedExpression.MaximumOutputs + 1),
+                operations: random.Next(1, ReflectedFusedExpression.MaximumOperationNodes + 1),
+                outputs: random.Next(1, ReflectedFusedExpression.MaximumOutputs + 1),
                 elementwisePercent: 40);
-            var fused = MathBlockFusedExpression.Create(program);
+            var fused = ReflectedFusedExpression.Create(program);
             var regime = (Regime)(trial % 3);
             var rows = trial % 7 == 0 ? random.Next(0, 3) : random.Next(1, 400);
             var inputs = CreateInputs(program, rows, regime, random);
@@ -71,9 +71,9 @@ public sealed class MathBlockFusedExpressionElementwiseTests(ITestOutputHelper o
         for (var trial = 0; trial < trials; trial++)
         {
             var program = CreateRandomProgram(
-                random, 4, 1, 1, trial == 0 ? MathBlockFusedExpression.MaximumOperationNodes : random.Next(8, 40), 4,
+                random, 4, 1, 1, trial == 0 ? ReflectedFusedExpression.MaximumOperationNodes : random.Next(8, 40), 4,
                 elementwisePercent: 50);
-            var fused = MathBlockFusedExpression.Create(program);
+            var fused = ReflectedFusedExpression.Create(program);
             var regime = trial == 3 ? Regime.Signed : Regime.Benign;
             var inputs = CreateInputs(program, FullRows, regime, random);
             var validity = CreateValidity(program, FullRows, random);
@@ -105,7 +105,7 @@ public sealed class MathBlockFusedExpressionElementwiseTests(ITestOutputHelper o
             {
                 foreach (var (name, program, inputs, validity) in CreateEdgeCases(source, mask))
                 {
-                    var fused = MathBlockFusedExpression.Create(program);
+                    var fused = ReflectedFusedExpression.Create(program);
                     AssertMatchesUnfused(program, inputs, validity, fused.EvaluateCoreCLR(inputs, validity), name);
                     var flags = program.Evaluate(inputs)["valid"].AsBooleanVector();
                     filled += flags.Count(flag => !flag);
@@ -168,7 +168,7 @@ public sealed class MathBlockFusedExpressionElementwiseTests(ITestOutputHelper o
         var computed = builder.Apply("elementwise-valid.scalar.logit", 1, x);
         var absolute = builder.Apply("vector.absolute", 1, logit);
         var program = builder.Output("logit", logit).Output("computed", computed).Output("absolute", absolute).Build();
-        var fused = MathBlockFusedExpression.Create(program);
+        var fused = ReflectedFusedExpression.Create(program);
         var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
         {
             ["x"] = MathBlockValue.Vector([0.25f, 0f, 1f, 2f, -0f, 0.75f]),
@@ -213,7 +213,7 @@ public sealed class MathBlockFusedExpressionElementwiseTests(ITestOutputHelper o
             ["upper"] = MathBlockValue.Vector([3f, 1f, 0f, -1f, 0f], metre),
             ["fill"] = MathBlockValue.Scalar(-7.25f, metre)
         };
-        var result = MathBlockFusedExpression.Create(program).EvaluateCoreCLR(inputs);
+        var result = ReflectedFusedExpression.Create(program).EvaluateCoreCLR(inputs);
         AssertMatchesUnfused(program, inputs, new Dictionary<string, MathBlockValue>(StringComparer.Ordinal), result, "units");
         Assert.Equal(MathBlockType.Vector(metre, 5), result.Outputs["floored"].Type);
         Assert.Contains(false, result.Outputs["valid"].AsBooleanVector());
@@ -235,7 +235,7 @@ public sealed class MathBlockFusedExpressionElementwiseTests(ITestOutputHelper o
             if (!sibling)
                 arguments.Add(builder.Constant(MathBlockValue.Scalar(-1f)));
             var program = builder.Output("y", builder.Apply(operation.Identifier, 1, [.. arguments])).Build();
-            var fused = MathBlockFusedExpression.Create(program);
+            var fused = ReflectedFusedExpression.Create(program);
             Assert.Single(fused.MaskNodeIndexes);
             fusable++;
         }
@@ -259,7 +259,7 @@ public sealed class MathBlockFusedExpressionElementwiseTests(ITestOutputHelper o
         var builder = new MathBlockProgramBuilder(new MathBlockRegistry([impostor]));
         var x = builder.Input("x", MathBlockType.Vector());
         builder.Output("y", builder.Apply(registered.Identifier, 1, x, builder.Constant(MathBlockValue.Scalar(0f))));
-        var exception = Assert.Throws<ArgumentException>(() => MathBlockFusedExpression.Create(builder.Build()));
+        var exception = Assert.Throws<ArgumentException>(() => ReflectedFusedExpression.Create(builder.Build()));
         Assert.Contains(
             "Operation node 2 (elementwise.scalar.cosine@1) is not the MathBlockCatalog.Standard operation",
             exception.Message,
@@ -340,7 +340,7 @@ public sealed class MathBlockFusedExpressionElementwiseTests(ITestOutputHelper o
 
     // x / y can be nonfinite; the arc-tangent form of the quotient, a clamp with a broadcast lower limit, a logit
     // sibling, and a form whose argument is another form.
-    internal static (MathBlockProgram Program, MathBlockFusedExpression Fused) CreateInvalidStateProgram()
+    internal static (MathBlockProgram Program, ReflectedFusedExpression Fused) CreateInvalidStateProgram()
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var x = builder.Input("x", MathBlockType.Vector());
@@ -354,7 +354,7 @@ public sealed class MathBlockFusedExpressionElementwiseTests(ITestOutputHelper o
         var nested = builder.Apply("elementwise.scalar.inverse-hyperbolic-tangent", 1, tangent, fill);
         var program = builder.Output("tangent", tangent).Output("clamped", clamped).Output("logit", logit)
             .Output("nested", nested).Build();
-        return (program, MathBlockFusedExpression.Create(program));
+        return (program, ReflectedFusedExpression.Create(program));
     }
 
     internal static IEnumerable<(string Name, Dictionary<string, MathBlockValue> Inputs)> CreateInvalidStateCases()

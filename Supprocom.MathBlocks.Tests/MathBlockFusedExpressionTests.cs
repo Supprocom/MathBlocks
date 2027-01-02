@@ -20,9 +20,9 @@ public sealed class MathBlockFusedExpressionTests
                 vectorInputs: random.Next(1, 7),
                 booleanInputs: random.Next(0, 3),
                 scalarInputs: random.Next(0, 3),
-                operations: random.Next(1, MathBlockFusedExpression.MaximumOperationNodes + 1),
-                outputs: random.Next(1, MathBlockFusedExpression.MaximumOutputs + 1));
-            var fused = MathBlockFusedExpression.Create(program);
+                operations: random.Next(1, ReflectedFusedExpression.MaximumOperationNodes + 1),
+                outputs: random.Next(1, ReflectedFusedExpression.MaximumOutputs + 1));
+            var fused = ReflectedFusedExpression.Create(program);
             var regime = (Regime)(trial % 3);
             var rows = trial % 7 == 0 ? random.Next(0, 3) : random.Next(1, 400);
             var inputs = CreateInputs(program, rows, regime, random);
@@ -44,7 +44,7 @@ public sealed class MathBlockFusedExpressionTests
         for (var trial = 0; trial < 6; trial++)
         {
             var program = CreateRandomProgram(random, 4, 1, 1, trial == 0 ? 64 : random.Next(8, 40), 4);
-            var fused = MathBlockFusedExpression.Create(program);
+            var fused = ReflectedFusedExpression.Create(program);
             var regime = (Regime)(trial % 3);
             var inputs = CreateInputs(program, FullRows, regime, random);
             var validity = CreateValidity(program, FullRows, random);
@@ -90,7 +90,7 @@ public sealed class MathBlockFusedExpressionTests
                         var (program, inputs) = CreateSingleOperation(
                             identity, arguments, left.AsSpan(start, count), right.AsSpan(start, count),
                             flags.AsSpan(start, count), scalar);
-                        var fused = MathBlockFusedExpression.Create(program);
+                        var fused = ReflectedFusedExpression.Create(program);
                         AssertMatchesUnfused(
                             program, inputs, None(),
                             fused.EvaluateCoreCLR(inputs), $"{identity} scalar {scalar:R} start {start}");
@@ -114,7 +114,7 @@ public sealed class MathBlockFusedExpressionTests
         var less = builder.Apply("vector.less-than", 1, sum, scaled);
         var program = builder.Output("sum", sum).Output("scaled", scaled).Output("less", less)
             .Output("x", x).Build();
-        var fused = MathBlockFusedExpression.Create(program);
+        var fused = ReflectedFusedExpression.Create(program);
 
         var cases = new[]
         {
@@ -184,7 +184,7 @@ public sealed class MathBlockFusedExpressionTests
             ["y"] = MathBlockValue.Vector([4f, -2f, 0.25f, 5f], metre),
             ["s"] = MathBlockValue.Scalar(-1.5f, metre)
         };
-        var fused = MathBlockFusedExpression.Create(program);
+        var fused = ReflectedFusedExpression.Create(program);
         AssertMatchesUnfused(program, inputs, None(), fused.EvaluateCoreCLR(inputs), "units");
         inputs["x"] = MathBlockValue.Vector([1f, 2f, 3.5f, 1f], metre);
         AssertMatchesUnfused(program, inputs, None(), fused.EvaluateCoreCLR(inputs), "units valid");
@@ -247,7 +247,7 @@ public sealed class MathBlockFusedExpressionTests
             ["deviation"] = deviationValid,
             ["correlation"] = correlationValid
         };
-        var result = MathBlockFusedExpression.Create(program).EvaluateCoreCLR(inputs, validity);
+        var result = ReflectedFusedExpression.Create(program).EvaluateCoreCLR(inputs, validity);
         AssertMatchesUnfused(program, inputs, validity, result, "window validity");
         var and = MathBlockCatalog.Standard.Get("boolean-vector.and");
         AssertSameValue(
@@ -276,7 +276,7 @@ public sealed class MathBlockFusedExpressionTests
             ["x"] = MathBlockValue.Invalid(MathBlockType.BooleanVector(2), "The window is wider than the series."),
             ["y"] = MathBlockValue.BooleanVector([true, false])
         };
-        var result = MathBlockFusedExpression.Create(program).EvaluateCoreCLR(inputs, validity);
+        var result = ReflectedFusedExpression.Create(program).EvaluateCoreCLR(inputs, validity);
         Assert.False(result.Validity["sum"].IsValid);
         Assert.Equal("The window is wider than the series.", result.Validity["sum"].InvalidReason);
         Assert.Equal([true, false], result.Validity["square"].AsBooleanVector());
@@ -303,16 +303,16 @@ public sealed class MathBlockFusedExpressionTests
             return builder.Build();
         }
 
-        var maximum = MathBlockFusedExpression.Create(Chain(64, 16, 4));
+        var maximum = ReflectedFusedExpression.Create(Chain(64, 16, 4));
         Assert.Equal(64, maximum.MaskNodeIndexes.Count);
         Assert.Equal(16, maximum.VectorInputNames.Count);
         Assert.Equal(4, maximum.OutputNames.Count);
 
-        var nodes = Assert.Throws<ArgumentException>(() => MathBlockFusedExpression.Create(Chain(65, 2, 1)));
+        var nodes = Assert.Throws<ArgumentException>(() => ReflectedFusedExpression.Create(Chain(65, 2, 1)));
         Assert.Contains("Operation node 66 (vector.add@1) exceeds the limit of 64 operation nodes", nodes.Message, StringComparison.Ordinal);
-        var inputs = Assert.Throws<ArgumentException>(() => MathBlockFusedExpression.Create(Chain(17, 17, 1)));
+        var inputs = Assert.Throws<ArgumentException>(() => ReflectedFusedExpression.Create(Chain(17, 17, 1)));
         Assert.Contains("Input 'x16' (node 16) exceeds the limit of 16 vector inputs", inputs.Message, StringComparison.Ordinal);
-        var outputs = Assert.Throws<ArgumentException>(() => MathBlockFusedExpression.Create(Chain(5, 2, 5)));
+        var outputs = Assert.Throws<ArgumentException>(() => ReflectedFusedExpression.Create(Chain(5, 2, 5)));
         Assert.Contains("has 5 outputs; a fused expression has at most 4", outputs.Message, StringComparison.Ordinal);
     }
 
@@ -327,7 +327,7 @@ public sealed class MathBlockFusedExpressionTests
             node = builder.Apply("vector.add", 1, node, inputs[index]);
         var program = builder.Output("a", node).Output("b", inputs[3]).Output("c", inputs[5])
             .Output("d", builder.Apply("vector.square", 1, node)).Build();
-        var fused = MathBlockFusedExpression.Create(program);
+        var fused = ReflectedFusedExpression.Create(program);
         var values = inputs.Select((_, index) => ($"x{index}", MathBlockValue.Vector([index, -index, 0.5f])))
             .ToDictionary(pair => pair.Item1, pair => pair.Item2, StringComparer.Ordinal);
         var validity = inputs.Select((_, index) => ($"x{index}", MathBlockValue.BooleanVector([index != 3, true, index % 2 == 0])))
@@ -346,7 +346,7 @@ public sealed class MathBlockFusedExpressionTests
             var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
             var x = builder.Input("x", type ?? MathBlockType.Vector());
             builder.Output("y", build(builder, x));
-            return Assert.Throws<ArgumentException>(() => MathBlockFusedExpression.Create(builder.Build()));
+            return Assert.Throws<ArgumentException>(() => ReflectedFusedExpression.Create(builder.Build()));
         }
 
         Assert.Contains(
@@ -394,7 +394,7 @@ public sealed class MathBlockFusedExpressionTests
         var series = windowBuilder.Input("x", MathBlockType.Vector());
         windowBuilder.Output("y", windowBuilder.Apply("window.vector.sum", 1, series,
             windowBuilder.Constant(MathBlockValue.Scalar(3f)), windowBuilder.Constant(MathBlockValue.Scalar(0f))));
-        var trailing = Assert.Throws<ArgumentException>(() => MathBlockFusedExpression.Create(windowBuilder.Build()));
+        var trailing = Assert.Throws<ArgumentException>(() => ReflectedFusedExpression.Create(windowBuilder.Build()));
         Assert.Contains("Operation node 3 (window.vector.sum@1) is Trailing", trailing.Message, StringComparison.Ordinal);
     }
 
@@ -415,7 +415,7 @@ public sealed class MathBlockFusedExpressionTests
         var builder = new MathBlockProgramBuilder(new MathBlockRegistry([impostor]));
         var x = builder.Input("x", MathBlockType.Vector());
         builder.Output("y", builder.Apply("vector.add", 1, x, x));
-        var exception = Assert.Throws<ArgumentException>(() => MathBlockFusedExpression.Create(builder.Build()));
+        var exception = Assert.Throws<ArgumentException>(() => ReflectedFusedExpression.Create(builder.Build()));
         Assert.Contains("Operation node 1 (vector.add@1) is not the MathBlockCatalog.Standard operation", exception.Message, StringComparison.Ordinal);
     }
 
@@ -453,7 +453,7 @@ public sealed class MathBlockFusedExpressionTests
         var x = builder.Input("x", MathBlockType.Vector());
         var y = builder.Input("y", MathBlockType.Vector());
         var s = builder.Input("s", MathBlockType.Scalar());
-        var fused = MathBlockFusedExpression.Create(
+        var fused = ReflectedFusedExpression.Create(
             builder.Output("z", builder.Apply("vector.scale", 1, builder.Apply("vector.add", 1, x, y), s)).Build());
         var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
         {
@@ -496,9 +496,9 @@ public sealed class MathBlockFusedExpressionTests
             return builder.Output("z", builder.Apply(operation, 1, x, y)).Build();
         }
 
-        var first = MathBlockFusedExpression.Create(Build("vector.add"));
-        var second = MathBlockFusedExpression.Create(Build("vector.add"));
-        var other = MathBlockFusedExpression.Create(Build("vector.subtract"));
+        var first = ReflectedFusedExpression.Create(Build("vector.add"));
+        var second = ReflectedFusedExpression.Create(Build("vector.add"));
+        var other = ReflectedFusedExpression.Create(Build("vector.subtract"));
         Assert.Equal(first.Fingerprint, second.Fingerprint);
         Assert.NotEqual(first.Fingerprint, other.Fingerprint, StringComparer.Ordinal);
         Assert.Equal(first.CudaSource, second.CudaSource);

@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Supprocom.MathBlocks.Tests.Proof;
 using Xunit.Abstractions;
+using static Supprocom.MathBlocks.Tests.MathBlockFusedTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -36,13 +37,13 @@ public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
         var failures = new List<string>();
         foreach (var (identifier, name, cpu) in new (string, string, Func<float, float>)[]
         {
-            ("vector.exponential", "exponential", MathBlockScalar.Exponential),
-            ("vector.natural-logarithm", "natural logarithm", MathBlockScalar.NaturalLogarithm),
+            ("vector.exponential", "exponential", ScalarExponential),
+            ("vector.natural-logarithm", "natural logarithm", ScalarNaturalLogarithm),
         })
         {
             var vector = MathBlockValue.Vector([0f]).Type;
             var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-            var expression = MathBlockFusedExpression.Create(builder.Output("y", builder.Apply(identifier, 1, builder.Input("x", vector))).Build());
+            var expression = ReflectedFusedExpression.Create(builder.Output("y", builder.Apply(identifier, 1, builder.Input("x", vector))).Build());
             VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var module, MathBlockCudaTestPtx.Compile(expression.CudaSource, "mathblocks-consumer.cu", MathBlockDomainOptions.Default)), "cuModuleLoadData");
             VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out var started, 0), "cuEventCreate");
             VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out var finished, 0), "cuEventCreate");
@@ -84,7 +85,7 @@ public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
             ("invalid mixed (every 16th row NaN or infinity)", () => InvalidMixed(exponential)),
         };
         classes.Add(exponential
-            ? ("spoof-exp-logratio", () => Tile(spoof.Ratios.Select(MathBlockScalar.NaturalLogarithm).ToArray()))
+            ? ("spoof-exp-logratio", () => Tile(spoof.Ratios.Select(ScalarNaturalLogarithm).ToArray()))
             : ("spoof-logratio", () => Tile(spoof.Ratios)));
         classes.Add(("spoof-price-level", () => Tile(spoof.Prices)));
 
