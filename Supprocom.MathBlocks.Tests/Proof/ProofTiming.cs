@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 
 namespace Supprocom.MathBlocks.Tests.Proof;
@@ -38,9 +37,9 @@ internal static class ProofTiming
         {
             var faults = MinorPageFaults();
             var collections = GC.CollectionCount(0);
-            var started = Stopwatch.GetTimestamp();
+            var started = MathBlockWindowCostBarTests.ThreadNanoseconds();
             run();
-            var elapsed = (float)Stopwatch.GetElapsedTime(started).TotalNanoseconds;
+            var elapsed = (float)(MathBlockWindowCostBarTests.ThreadNanoseconds() - started);
             all.Add(elapsed);
             // A collection of any generation counts as one of generation 0.
             if (GC.CollectionCount(0) == collections && MinorPageFaults() - faults <= allowed)
