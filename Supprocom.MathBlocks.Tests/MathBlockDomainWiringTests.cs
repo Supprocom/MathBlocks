@@ -164,8 +164,7 @@ public sealed class MathBlockDomainWiringTests
         var thrown = Assert.Throws<ArgumentOutOfRangeException>(() => operation.Evaluate(inputs, new MathBlockDomainOptions { MaximumGeneratedVectorLength = 268_435_456 }));
         Assert.Contains("MaximumGeneratedVectorLength", thrown.Message, StringComparison.Ordinal);
         Assert.Contains("268,435,455", thrown.Message, StringComparison.Ordinal);
-        Assert.Throws<ArgumentOutOfRangeException>(() => MathBlocksCoreCLRWorker.Create(new MathBlockDomainOptions { MaximumExplicitSubsetSize = 27 }));
-        Assert.Throws<ArgumentNullException>(() => MathBlocksCoreCLRWorker.Create(null!));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new MathBlocksCoreCLRWorker(new MathBlockDomainOptions { MaximumExplicitSubsetSize = 27 }));
     }
 
     /// <summary>Verifies a CoreCLR worker applies its options to every node of a program.</summary>
@@ -181,12 +180,12 @@ public sealed class MathBlockDomainWiringTests
             ["value"] = MathBlockValue.Scalar(2f),
             ["count"] = MathBlockValue.Scalar(1_500_000f)
         };
-        var worker = MathBlocksCoreCLRWorker.Create(new MathBlockDomainOptions { MaximumGeneratedVectorLength = 2_000_000 });
+        var worker = new MathBlocksCoreCLRWorker(new MathBlockDomainOptions { MaximumGeneratedVectorLength = 2_000_000 });
 
-        Assert.False(MathBlocksCoreCLRWorker.Shared.Execute(program, inputs)["result"].IsValid);
-        Assert.Equal(1_500_000, worker.Execute(program, inputs)["result"].AsVector().Count);
+        Assert.False(new MathBlocksCoreCLRWorker().Execute(program, inputs).Outputs["result"].IsValid);
+        Assert.Equal(1_500_000, worker.Execute(program, inputs).Outputs["result"].AsVector().Count);
         Assert.Equal(2_000_000, worker.DomainOptions.MaximumGeneratedVectorLength);
-        Assert.Same(MathBlockDomainOptions.Default, MathBlocksCoreCLRWorker.Shared.DomainOptions);
+        Assert.Same(MathBlockDomainOptions.Default, new MathBlocksCoreCLRWorker().DomainOptions);
     }
 
     /// <summary>Verifies the Taylor terms of the matrix exponential and the Newton steps of the cube root reach the operations and the elementwise form, and are range-checked.</summary>

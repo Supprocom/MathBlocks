@@ -10,7 +10,7 @@ public sealed class MathBlockEigenvalueScaleTests
     private static MathBlockValue Run(string identity, params MathBlockValue[] values)
     {
         var (program, inputs) = MathBlockCudaDomainDeviceTests.Build(identity, values);
-        return MathBlocksCoreCLRWorker.Shared.Execute(program, inputs)["result"];
+        return new MathBlocksCoreCLRWorker().Execute(program, inputs).Outputs["result"];
     }
 
     private static MathBlockMatrix Square(int size, params float[] values) => new(size, size, values);
@@ -27,13 +27,13 @@ public sealed class MathBlockEigenvalueScaleTests
         var aboveInput = MathBlockValue.Matrix(Square(3, 0f, 3e38f, 0f, 3e38f, 0f, 0f, 0f, 0f, 0f));
         var belowInput = MathBlockValue.Matrix(Square(2, 0f, 0f, 3e38f, 0f));
 
-        var above = matrixAdd.Evaluate(aboveInput, aboveInput);
-        var below = matrixAdd.Evaluate(belowInput, belowInput);
+        var above = matrixAdd.Evaluate([aboveInput, aboveInput]);
+        var below = matrixAdd.Evaluate([belowInput, belowInput]);
 
         Assert.False(above.IsValid);
         Assert.False(below.IsValid);
-        Assert.False(symmetricEigenvalues.Evaluate(above).IsValid);
-        Assert.False(symmetricEigenvalues.Evaluate(below).IsValid);
+        Assert.False(symmetricEigenvalues.Evaluate([above]).IsValid);
+        Assert.False(symmetricEigenvalues.Evaluate([below]).IsValid);
         Assert.Throws<ArgumentException>(() => new MathBlockMatrix(2, 2, [1f, float.NaN, 0f, 2f]));
         Assert.Throws<ArgumentException>(() => new MathBlockMatrix(2, 2, [1f, 0f, float.NaN, 2f]));
     }
@@ -43,7 +43,7 @@ public sealed class MathBlockEigenvalueScaleTests
     public void EntriesNearTheLargestFloatGiveTheirEigenvalues()
     {
         var values = MathBlockCatalog.Standard.Get("matrix.symmetric-eigenvalues")
-            .Evaluate(MathBlockValue.Matrix(Square(2, 0f, 1.8e38f, 1.8e38f, 1e38f)))
+            .Evaluate([MathBlockValue.Matrix(Square(2, 0f, 1.8e38f, 1.8e38f, 1e38f))])
             .AsVector();
         AssertClose(-1.3681539e38f, values[0]);
         AssertClose(2.3681539e38f, values[1]);
@@ -56,7 +56,7 @@ public sealed class MathBlockEigenvalueScaleTests
         var graph = new MathBlockGraph(3, [new MathBlockGraphEdge(0, 1, 3e38f), new MathBlockGraphEdge(0, 2, 3e38f)]);
         AssertClose(
             3e38f,
-            MathBlockCatalog.Standard.Get("graph.algebraic-connectivity").Evaluate(MathBlockValue.Graph(graph)).AsScalar());
+            MathBlockCatalog.Standard.Get("graph.algebraic-connectivity").Evaluate([MathBlockValue.Graph(graph)]).AsScalar());
     }
 
     /// <summary>Verifies the spectral norm of large entries.</summary>
@@ -66,7 +66,7 @@ public sealed class MathBlockEigenvalueScaleTests
         AssertClose(
             2e19f,
             MathBlockCatalog.Standard.Get("matrix.spectral-norm")
-                .Evaluate(MathBlockValue.Matrix(Square(2, 2e19f, 0f, 0f, 1f)), MathBlockValue.Scalar(32f))
+                .Evaluate([MathBlockValue.Matrix(Square(2, 2e19f, 0f, 0f, 1f)), MathBlockValue.Scalar(32f)])
                 .AsScalar());
     }
 

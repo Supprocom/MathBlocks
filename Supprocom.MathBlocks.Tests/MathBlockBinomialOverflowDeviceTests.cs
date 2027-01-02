@@ -50,7 +50,7 @@ public sealed class MathBlockBinomialOverflowDeviceTests
         var (first, second) = Rows(string.Equals(identity, BallotCount, StringComparison.Ordinal));
         var (program, inputs) = MathBlockCudaDomainDeviceTests.Build(identity, [MathBlockValue.Vector(first), MathBlockValue.Vector(second), MathBlockValue.Scalar(-1f)]);
 
-        var coreclr = MathBlocksCoreCLRWorker.Shared.Execute(program, inputs)["result"];
+        var coreclr = new MathBlocksCoreCLRWorker().Execute(program, inputs).Outputs["result"];
         var cuda = MathBlockCudaHarness.Execute(program, inputs)["result"];
 
         Assert.True(MathBlockDomainWiringTests.Same(coreclr, cuda), $"{identity}: the device differs from CoreCLR.");

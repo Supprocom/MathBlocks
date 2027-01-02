@@ -607,9 +607,10 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
             for (var index = 0; index < inputs.Length; index++)
                 made.SetValue(Make(inputs[index]), index);
             var operation = operations[identifier];
-            var evaluate = operation.GetType().GetMethod("Evaluate", [made.GetType()])!;
+            var listType = typeof(IReadOnlyList<>).MakeGenericType(Find("MathBlockValue"));
+            var evaluate = operation.GetType().GetMethod("Evaluate", [listType])!;
             return Expression.Lambda<Action>(
-                Expression.Call(Expression.Constant(operation), evaluate, Expression.Constant(made))).Compile();
+                Expression.Call(Expression.Constant(operation), evaluate, Expression.Constant(made, listType))).Compile();
         }
 
         // One run of a program of the newest versions, built here, on one thread, so that the thread's clock sees all of it.
@@ -625,7 +626,10 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
             }
 
             _ = Call(builder, "Output", "result", result);
-            var worker = Create("MathBlocksCoreCLRWorker", 1);
+            var workerType = Find("MathBlocksCoreCLRWorker");
+            var worker = workerType.GetConstructor([Find("MathBlockDomainOptions"), typeof(int)]) is { } constructor
+                ? constructor.Invoke([null, 1])
+                : Create("MathBlocksCoreCLRWorker", 1);
             var execute = worker.GetType().GetMethod("Execute")!;
             return Expression.Lambda<Func<object>>(Expression.Call(
                 Expression.Constant(worker), execute,
@@ -635,7 +639,8 @@ public sealed partial class MathBlockReleasedCostTests(ITestOutputHelper output)
         // The cells of a program's result as bits, none where the result is invalid.
         internal int[] Bits(Step[] steps, MathBlockValue[] inputs)
         {
-            var results = (IEnumerable)Program(steps, inputs)();
+            var execution = Program(steps, inputs)();
+            var results = (IEnumerable)(execution is IEnumerable enumerable ? enumerable : Property(execution, "Outputs"));
             var value = Property(results.Cast<object>().Single(), "Value");
             if (!(bool)Property(value, "IsValid"))
                 return [];

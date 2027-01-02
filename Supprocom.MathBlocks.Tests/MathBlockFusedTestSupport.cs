@@ -269,7 +269,7 @@ internal static class MathBlockFusedTestSupport
                 continue;
             if (!validity.TryGetValue(node.Name!, out var value))
                 continue;
-            combined = combined is { } previous ? and.Evaluate(previous, value) : value;
+            combined = combined is { } previous ? and.Evaluate([previous, value]) : value;
         }
         if (combined is { IsValid: false })
             return combined;
@@ -286,7 +286,7 @@ internal static class MathBlockFusedTestSupport
             var flags = sibling.Evaluate([.. node.Inputs.Take(node.Inputs.Count - 1).Select(input => values[input])]);
             if (!flags.IsValid)
                 return null;
-            combined = combined is { } previous ? and.Evaluate(previous, flags) : flags;
+            combined = combined is { } previous ? and.Evaluate([previous, flags]) : flags;
         }
         return combined ?? MathBlockValue.BooleanVector(new bool[rows].Select(_ => true));
     }

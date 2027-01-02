@@ -83,7 +83,7 @@ public sealed class MathBlockCudaDomainLargeDeviceTests
         int[] sampledRows = [0, 1, 2, size / 2, size - 2, size - 1];
 
         // The CoreCLR matrix is summarized and released before the CUDA run starts, so the two matrices are never held together.
-        var reference = Summarize(MathBlocksCoreCLRWorker.Create(item.Other).Execute(program, inputs)["result"], sampledRows);
+        var reference = Summarize(new MathBlocksCoreCLRWorker(item.Other).Execute(program, inputs).Outputs["result"], sampledRows);
         GC.Collect();
         GC.WaitForPendingFinalizers();
         Assert.True(reference.Valid, $"{name}: the CoreCLR result is invalid.");

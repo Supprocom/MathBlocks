@@ -73,32 +73,32 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
     [Fact]
     public void HyperbolicSineAndCosineKeepNaNAndSignsAtTheEdges()
     {
-        Assert.False(HyperbolicSineOperation.Evaluate(MathBlockValue.Scalar(float.NaN)).IsValid);
-        Assert.False(HyperbolicCosineOperation.Evaluate(MathBlockValue.Scalar(float.NaN)).IsValid);
-        Assert.False(HyperbolicSineOperation.Evaluate(MathBlockValue.Scalar(float.PositiveInfinity)).IsValid);
-        Assert.False(HyperbolicSineOperation.Evaluate(MathBlockValue.Scalar(float.NegativeInfinity)).IsValid);
-        Assert.False(HyperbolicCosineOperation.Evaluate(MathBlockValue.Scalar(float.NegativeInfinity)).IsValid);
-        var pos89 = HyperbolicSineOperation.Evaluate(MathBlockValue.Scalar(89f));
-        var neg89 = HyperbolicSineOperation.Evaluate(MathBlockValue.Scalar(-89f));
+        Assert.False(HyperbolicSineOperation.Evaluate([MathBlockValue.Scalar(float.NaN)]).IsValid);
+        Assert.False(HyperbolicCosineOperation.Evaluate([MathBlockValue.Scalar(float.NaN)]).IsValid);
+        Assert.False(HyperbolicSineOperation.Evaluate([MathBlockValue.Scalar(float.PositiveInfinity)]).IsValid);
+        Assert.False(HyperbolicSineOperation.Evaluate([MathBlockValue.Scalar(float.NegativeInfinity)]).IsValid);
+        Assert.False(HyperbolicCosineOperation.Evaluate([MathBlockValue.Scalar(float.NegativeInfinity)]).IsValid);
+        var pos89 = HyperbolicSineOperation.Evaluate([MathBlockValue.Scalar(89f)]);
+        var neg89 = HyperbolicSineOperation.Evaluate([MathBlockValue.Scalar(-89f)]);
         Assert.True(pos89.IsValid && pos89.AsScalar() > 0f);
         Assert.True(neg89.IsValid && neg89.AsScalar() < 0f);
-        Assert.False(HyperbolicSineOperation.Evaluate(MathBlockValue.Scalar(89.5f)).IsValid);
-        Assert.False(HyperbolicCosineOperation.Evaluate(MathBlockValue.Scalar(89.5f)).IsValid);
-        Assert.False(HyperbolicCosineOperation.Evaluate(MathBlockValue.Scalar(1e30f)).IsValid);
+        Assert.False(HyperbolicSineOperation.Evaluate([MathBlockValue.Scalar(89.5f)]).IsValid);
+        Assert.False(HyperbolicCosineOperation.Evaluate([MathBlockValue.Scalar(89.5f)]).IsValid);
+        Assert.False(HyperbolicCosineOperation.Evaluate([MathBlockValue.Scalar(1e30f)]).IsValid);
         Assert.Equal(
             BitConverter.SingleToInt32Bits(-0f),
-            BitConverter.SingleToInt32Bits(HyperbolicSineOperation.Evaluate(MathBlockValue.Scalar(-0f)).AsScalar()));
+            BitConverter.SingleToInt32Bits(HyperbolicSineOperation.Evaluate([MathBlockValue.Scalar(-0f)]).AsScalar()));
     }
 
     /// <summary>Verifies 34! is finite and valid and 35! is invalid, on the scalar block and the elementwise form with its validity sibling.</summary>
     [Fact]
     public void FactorialOf34IsValidAndOf35IsInvalid()
     {
-        var fact34 = FactorialOperation.Evaluate(MathBlockValue.Scalar(34f));
-        var fact33 = FactorialOperation.Evaluate(MathBlockValue.Scalar(33f));
+        var fact34 = FactorialOperation.Evaluate([MathBlockValue.Scalar(34f)]);
+        var fact33 = FactorialOperation.Evaluate([MathBlockValue.Scalar(33f)]);
         Assert.True(fact34.IsValid && float.IsFinite(fact34.AsScalar()));
         Assert.True(fact33.IsValid && float.IsFinite(fact33.AsScalar()));
-        Assert.False(FactorialOperation.Evaluate(MathBlockValue.Scalar(35f)).IsValid);
+        Assert.False(FactorialOperation.Evaluate([MathBlockValue.Scalar(35f)]).IsValid);
 
         var single34 = Run("combinatorics.factorial@1", [MathBlockValue.Scalar(34f)]);
         Assert.True(single34.IsValid);
@@ -123,7 +123,7 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
     private static MathBlockValue Run(string identity, IReadOnlyList<MathBlockValue> values)
     {
         var (program, inputs) = MathBlockCudaDomainDeviceTests.Build(identity, values);
-        return MathBlocksCoreCLRWorker.Shared.Execute(program, inputs)["result"];
+        return new MathBlocksCoreCLRWorker().Execute(program, inputs).Outputs["result"];
     }
 
     private sealed record SideOutcome(long Checked, int MaxUlp, float? Failing);
@@ -146,8 +146,8 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
         var pos = MathF.Abs(value);
         var neg = -pos;
         var operation = cosine ? HyperbolicCosineOperation : HyperbolicSineOperation;
-        var actualPos = operation.Evaluate(MathBlockValue.Scalar(pos)).AsScalar();
-        var actualNeg = operation.Evaluate(MathBlockValue.Scalar(neg)).AsScalar();
+        var actualPos = operation.Evaluate([MathBlockValue.Scalar(pos)]).AsScalar();
+        var actualNeg = operation.Evaluate([MathBlockValue.Scalar(neg)]).AsScalar();
         var actualPosBits = BitConverter.SingleToInt32Bits(actualPos);
         var actualNegBits = BitConverter.SingleToInt32Bits(actualNeg);
         var expectedSymmetryBits = cosine ? actualPosBits : actualPosBits ^ int.MinValue;
@@ -411,7 +411,7 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
         {
             if (chunk.Failing is { } value)
             {
-                var actual = operation.Evaluate(MathBlockValue.Scalar(value));
+                var actual = operation.Evaluate([MathBlockValue.Scalar(value)]);
                 var expected = cosine ? Math.Cosh(value) : Math.Sinh(value);
                 AssertEdgeValue(name, value, actual, expected);
             }

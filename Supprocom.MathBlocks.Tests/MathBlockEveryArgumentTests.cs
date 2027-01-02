@@ -169,7 +169,7 @@ public sealed class MathBlockEveryArgumentTests
     private static readonly MathBlockOperation MinimumAssignmentOperation = MathBlockCatalog.Standard.Get("transport.minimum-assignment", 2);
 
     private static float[] MinimumAssignment(MathBlockMatrix costs) =>
-        MinimumAssignmentOperation.Evaluate(MathBlockValue.Matrix(costs)).AsVector().ToArray();
+        MinimumAssignmentOperation.Evaluate([MathBlockValue.Matrix(costs)]).AsVector().ToArray();
 
     /// <summary>Verifies every reference argument is within one unit in the last place of the exact value.</summary>
     [Fact]
@@ -180,9 +180,9 @@ public sealed class MathBlockEveryArgumentTests
         {
             var value = BitConverter.UInt32BitsToSingle(argument);
             var scalar = MathBlockValue.Scalar(value);
-            Check("sine", SineOperation.Evaluate(scalar).AsScalar(), sine);
-            Check("cosine", CosineOperation.Evaluate(scalar).AsScalar(), cosine);
-            Check("tangent", TangentOperation.Evaluate(scalar).AsScalar(), tangent);
+            Check("sine", SineOperation.Evaluate([scalar]).AsScalar(), sine);
+            Check("cosine", CosineOperation.Evaluate([scalar]).AsScalar(), cosine);
+            Check("tangent", TangentOperation.Evaluate([scalar]).AsScalar(), tangent);
 
             void Check(string name, float actual, uint expected)
             {
@@ -197,9 +197,9 @@ public sealed class MathBlockEveryArgumentTests
         foreach (var value in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
         {
             var scalar = MathBlockValue.Scalar(value);
-            Assert.False(SineOperation.Evaluate(scalar).IsValid);
-            Assert.False(CosineOperation.Evaluate(scalar).IsValid);
-            Assert.False(TangentOperation.Evaluate(scalar).IsValid);
+            Assert.False(SineOperation.Evaluate([scalar]).IsValid);
+            Assert.False(CosineOperation.Evaluate([scalar]).IsValid);
+            Assert.False(TangentOperation.Evaluate([scalar]).IsValid);
         }
     }
 
@@ -211,9 +211,9 @@ public sealed class MathBlockEveryArgumentTests
         {
             var scalar = MathBlockValue.Scalar(value);
             Assert.Equal(
-                BitConverter.SingleToInt32Bits(OldSineOrCosine(value, 0)), BitConverter.SingleToInt32Bits(SineOperation.Evaluate(scalar).AsScalar()));
+                BitConverter.SingleToInt32Bits(OldSineOrCosine(value, 0)), BitConverter.SingleToInt32Bits(SineOperation.Evaluate([scalar]).AsScalar()));
             Assert.Equal(
-                BitConverter.SingleToInt32Bits(OldSineOrCosine(value, 1)), BitConverter.SingleToInt32Bits(CosineOperation.Evaluate(scalar).AsScalar()));
+                BitConverter.SingleToInt32Bits(OldSineOrCosine(value, 1)), BitConverter.SingleToInt32Bits(CosineOperation.Evaluate([scalar]).AsScalar()));
         }
     }
 
@@ -305,7 +305,7 @@ public sealed class MathBlockEveryArgumentTests
 
         Assert.Equal(Enumerable.Range(0, size).Select(row => (float)(size - 1 - row)), MinimumAssignment(products));
         Assert.Equal(Enumerable.Range(0, size).Select(row => (float)row), MinimumAssignment(differences));
-        var value = MathBlockCudaDeviceModule.GetOperation("transport.minimum-assignment@2").EvaluateCoreCLR(MathBlockValue.Matrix(products));
+        var value = MathBlockCudaDeviceModule.GetOperation("transport.minimum-assignment@2").EvaluateCoreCLR([MathBlockValue.Matrix(products)]);
         Assert.True(value.IsValid);
         Assert.Equal(MinimumAssignment(products), value.AsVector().ToArray());
     }
@@ -320,7 +320,7 @@ public sealed class MathBlockEveryArgumentTests
         var cases = SmallCosts().TakeLast(12).ToList();
         cases.Add(Square(50, (row, column) => (row + 1f) * (column + 1f)));
         cases.Add(Square(200, (_, _) => (float)((random.NextDouble() * 20) - 10)));
-        foreach (var costs in CollectionsMarshal.AsSpan(cases))
+        foreach (ref readonly var costs in CollectionsMarshal.AsSpan(cases))
         {
             var (coreclr, cuda) = Run("transport.minimum-assignment@2", [MathBlockValue.Matrix(costs)]);
 
@@ -347,7 +347,7 @@ public sealed class MathBlockEveryArgumentTests
         var expected = (long)((BigInteger)small * middle * large);
         Assert.True(expected > int.MaxValue);
         var value = MathBlockCatalog.Standard.Get("graph.triangle-count")
-            .Evaluate(MathBlockValue.Graph(new MathBlockGraph(small + middle + large, edges)));
+            .Evaluate([MathBlockValue.Graph(new MathBlockGraph(small + middle + large, edges))]);
 
         Assert.True(value.IsValid);
         Assert.Equal((float)expected, value.AsScalar());
@@ -379,7 +379,7 @@ public sealed class MathBlockEveryArgumentTests
     private static (MathBlockValue CoreCLR, MathBlockValue Cuda) Run(string identity, IReadOnlyList<MathBlockValue> values)
     {
         var (program, inputs) = MathBlockCudaDomainDeviceTests.Build(identity, values);
-        var coreclr = MathBlocksCoreCLRWorker.Shared.Execute(program, inputs)["result"];
+        var coreclr = new MathBlocksCoreCLRWorker().Execute(program, inputs).Outputs["result"];
         return (coreclr, MathBlockCudaHarness.Execute(program, inputs)["result"]);
     }
 
