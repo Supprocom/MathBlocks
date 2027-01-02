@@ -49,7 +49,11 @@ public static partial class MathBlockFormulaInterchange
         ArgumentNullException.ThrowIfNull(program);
         RequireFormat(format);
         if (output is not null)
+        {
+            if (string.IsNullOrWhiteSpace(output) || !string.Equals(output, output.Trim(), StringComparison.Ordinal))
+                throw new ArgumentException("A canonical output name is required.", nameof(output));
             return ExportCore(program, output, format, null);
+        }
         if (format == MathBlockFormulaFormat.OpenMath)
             return MathBlockOpenMath.Export(program);
         if (program.OutputCount == MathBlockInterchangeShapes.AnnotationOutputCount)
@@ -1762,6 +1766,11 @@ string.Equals(reader.GetAttribute("encoding"), profile.ExactAnnotationMediaType,
     {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
+        if (options.OutputName is { } outputName &&
+            (string.IsNullOrWhiteSpace(outputName) || !string.Equals(outputName, outputName.Trim(), StringComparison.Ordinal)))
+        {
+            throw new ArgumentException("A canonical output name is required.", nameof(options));
+        }
         MathBlockOpenMath.RequireOptions(options.OpenMathOptions);
     }
 

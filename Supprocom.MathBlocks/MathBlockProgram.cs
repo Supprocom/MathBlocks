@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
@@ -17,9 +18,9 @@ public sealed class MathBlockProgram
     private readonly bool[] keptWhole;
     private readonly Output[] outputs;
     private readonly IReadOnlyList<MathBlockProgramNode> planNodes;
-    private readonly Dictionary<string, MathBlockType> inputTypes;
-    private readonly Dictionary<string, MathBlockType> outputTypes;
-    private readonly Dictionary<string, int> outputNodeIndexes;
+    private readonly ReadOnlyDictionary<string, MathBlockType> inputTypes;
+    private readonly ReadOnlyDictionary<string, MathBlockType> outputTypes;
+    private readonly ReadOnlyDictionary<string, int> outputNodeIndexes;
 
     internal MathBlockProgram(
         IReadOnlyList<MathBlockProgramBuilder.NodeDefinition> definitions,
@@ -40,7 +41,7 @@ public sealed class MathBlockProgram
             if (node.Kind == MathBlockProgramBuilder.NodeKind.Input)
                 discoveredInputs.Add(node.InputName, node.Type);
         }
-        inputTypes = discoveredInputs;
+        inputTypes = new ReadOnlyDictionary<string, MathBlockType>(discoveredInputs);
 
         var discoveredOutputTypes = new Dictionary<string, MathBlockType>(StringComparer.Ordinal);
         var discoveredOutputNodes = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -50,8 +51,8 @@ public sealed class MathBlockProgram
             discoveredOutputTypes.Add(output.Name, nodes[output.NodeIndex].Type);
             discoveredOutputNodes.Add(output.Name, output.NodeIndex);
         }
-        outputTypes = discoveredOutputTypes;
-        outputNodeIndexes = discoveredOutputNodes;
+        outputTypes = new ReadOnlyDictionary<string, MathBlockType>(discoveredOutputTypes);
+        outputNodeIndexes = new ReadOnlyDictionary<string, int>(discoveredOutputNodes);
         rowOperations = MathBlockCollectionPrimitives.Map(
             nodes,
             node => node.Kind == MathBlockProgramBuilder.NodeKind.Operation
@@ -143,7 +144,7 @@ public sealed class MathBlockProgram
         return values;
     }
 
-    internal Dictionary<string, MathBlockValue> CreateOutputs(MathBlockValue[] values)
+    internal ReadOnlyDictionary<string, MathBlockValue> CreateOutputs(MathBlockValue[] values)
     {
         var result = new Dictionary<string, MathBlockValue>(outputs.Length, StringComparer.Ordinal);
         for (var index = 0; index < outputs.Length; index++)
@@ -151,7 +152,7 @@ public sealed class MathBlockProgram
             var output = outputs[index];
             result.Add(output.Name, PlannedOutput(output.NodeIndex, values[output.NodeIndex]));
         }
-        return result;
+        return new ReadOnlyDictionary<string, MathBlockValue>(result);
     }
 
     // An invalid operation output has the node's planned type, the type the program resolved at build time. That is

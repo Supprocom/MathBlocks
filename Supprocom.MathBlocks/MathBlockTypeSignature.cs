@@ -18,6 +18,8 @@ public sealed record MathBlockTypeSignature
         IReadOnlyList<MathBlockTypeOperand> operands)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(identity);
+        if (!Enum.IsDefined(ruleKind))
+            throw new ArgumentOutOfRangeException(nameof(ruleKind), ruleKind, "The type rule kind is not defined.");
         ArgumentNullException.ThrowIfNull(parameters);
         ArgumentNullException.ThrowIfNull(operands);
         Identity = identity;

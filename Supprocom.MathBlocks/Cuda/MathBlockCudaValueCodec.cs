@@ -92,6 +92,8 @@ public static class MathBlockCudaValueCodec
 
     internal static unsafe long GetPayloadByteCountLong(MathBlockValueKind kind, int capacity, MathBlockPrecision precision)
     {
+        if (!Enum.IsDefined(kind))
+            throw new ArgumentOutOfRangeException(nameof(kind), kind, "The value kind is not defined.");
         ArgumentOutOfRangeException.ThrowIfNegative(capacity);
         var layout = MathBlockElementLayout.For(precision);
         if (precision == MathBlockPrecision.Double &&

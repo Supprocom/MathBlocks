@@ -267,17 +267,17 @@ public sealed class MathBlockOperation
             throw new ArgumentException($"Operation '{Identity}' requires {Arity} inputs, but received {actual}.");
     }
 
-    private static string RequireIdentifier(string value)
+    private static string RequireIdentifier(string identifier)
     {
-        if (string.IsNullOrWhiteSpace(value))
-            throw new ArgumentException("An operation identifier is required.", nameof(value));
-        value = value.Trim();
-        for (var index = 0; index < value.Length; index++)
+        if (string.IsNullOrWhiteSpace(identifier))
+            throw new ArgumentException("An operation identifier is required.", nameof(identifier));
+        identifier = identifier.Trim();
+        for (var index = 0; index < identifier.Length; index++)
         {
-            var character = value[index];
+            var character = identifier[index];
             if (character is not (>= 'a' and <= 'z' or >= '0' and <= '9' or '.' or '-'))
-                throw new ArgumentException("An operation identifier contains an unsupported character.", nameof(value));
+                throw new ArgumentException("An operation identifier contains an unsupported character.", nameof(identifier));
         }
-        return value;
+        return identifier;
     }
 }

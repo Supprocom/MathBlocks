@@ -16,8 +16,18 @@ public sealed record MathBlockTypeOperand(int AcceptedKindMask, int UnitConstrai
     public const int DimensionlessUnit = -2;
 
     /// <summary>Gets the mask of a single kind.</summary>
-    public static int KindBit(MathBlockValueKind kind) => 1 << (int)kind;
+    public static int KindBit(MathBlockValueKind kind)
+    {
+        if (!Enum.IsDefined(kind))
+            throw new ArgumentOutOfRangeException(nameof(kind), kind, "The value kind is not defined.");
+        return 1 << (int)kind;
+    }
 
     /// <summary>Tests whether the operand accepts a kind.</summary>
-    public bool Accepts(MathBlockValueKind kind) => ((AcceptedKindMask >> (int)kind) & 1) != 0;
+    public bool Accepts(MathBlockValueKind kind)
+    {
+        if (!Enum.IsDefined(kind))
+            throw new ArgumentOutOfRangeException(nameof(kind), kind, "The value kind is not defined.");
+        return ((AcceptedKindMask >> (int)kind) & 1) != 0;
+    }
 }

@@ -1,11 +1,13 @@
+using System.Collections.ObjectModel;
+
 namespace Supprocom.MathBlocks;
 
 /// <summary>Holds the outputs of one program execution and the evaluations that ended at an iteration budget without converging.</summary>
 public sealed class MathBlockExecutionResult
 {
     internal MathBlockExecutionResult(
-        IReadOnlyDictionary<string, MathBlockValue> outputs,
-        IReadOnlyDictionary<string, long> nonConvergedEvaluations,
+        ReadOnlyDictionary<string, MathBlockValue> outputs,
+        ReadOnlyDictionary<string, long> nonConvergedEvaluations,
         MathBlockPrecision precision)
     {
         Outputs = outputs;

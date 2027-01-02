@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
@@ -91,7 +92,10 @@ public sealed class MathBlocksCoreCLRWorker
             }
         }
 
-        return new MathBlockExecutionResult(program.CreateOutputs(values), counts, domainOptions.Precision);
+        return new MathBlockExecutionResult(
+            program.CreateOutputs(values),
+            new ReadOnlyDictionary<string, long>(counts),
+            domainOptions.Precision);
     }
 
     private void ExecuteNode(

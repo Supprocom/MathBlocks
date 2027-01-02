@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Cuda;
 
@@ -8,7 +9,9 @@ namespace Supprocom.MathBlocks;
 internal static class MathBlockLimitCatalog
 {
     private const string DomainOptions = nameof(MathBlockDomainOptions);
-    private static readonly string[] NoDrivers = [];
+    private static readonly ReadOnlyCollection<string> NoDrivers = ReadOnlyCollection<string>.Empty;
+    private static readonly ReadOnlyCollection<string> DispatcherBlockSizeDrivers =
+        Array.AsReadOnly(["cuda.device-module.dispatcher-block-size"]);
 
     private sealed record DomainEntry(
         string Name,
@@ -20,7 +23,25 @@ internal static class MathBlockLimitCatalog
         string[] Operations,
         string Rule);
 
-    internal static List<MathBlockLimit> Resolve(MathBlockDomainOptions domain)
+    internal static ReadOnlyCollection<MathBlockLimit> Resolve(MathBlockDomainOptions domain) =>
+        ResolveList(domain).AsReadOnly();
+
+    internal static ReadOnlyCollection<MathBlockLimit> For(
+        string operationIdentity,
+        MathBlockDomainOptions domain)
+    {
+        var all = ResolveList(domain);
+        var result = new List<MathBlockLimit>();
+        foreach (ref readonly var limit in CollectionsMarshal.AsSpan(all))
+        {
+            if (limit.Operation is null || string.Equals(limit.Operation, operationIdentity, StringComparison.Ordinal))
+                result.Add(limit);
+        }
+
+        return result.AsReadOnly();
+    }
+
+    private static List<MathBlockLimit> ResolveList(MathBlockDomainOptions domain)
     {
         domain.Validate();
         var limits = new List<MathBlockLimit>();
@@ -35,21 +56,6 @@ internal static class MathBlockLimitCatalog
         AddNotation(limits);
         AddFixed(limits);
         return limits;
-    }
-
-    internal static List<MathBlockLimit> For(
-        string operationIdentity,
-        MathBlockDomainOptions domain)
-    {
-        var all = Resolve(domain);
-        var result = new List<MathBlockLimit>();
-        foreach (ref readonly var limit in CollectionsMarshal.AsSpan(all))
-        {
-            if (limit.Operation is null || string.Equals(limit.Operation, operationIdentity, StringComparison.Ordinal))
-                result.Add(limit);
-        }
-
-        return result;
     }
 
     private static void AddSlotLayout(List<MathBlockLimit> limits)
@@ -104,7 +110,7 @@ internal static class MathBlockLimitCatalog
 
             limits.Add(new MathBlockLimit(
                 "cuda.window.maximum-width", feature.Identity, MathBlockLimitKind.Derived, MathBlockLimitDevice.Cuda,
-                1, maximum, maximum, "rows", null, ["cuda.device-module.dispatcher-block-size"],
+                1, maximum, maximum, "rows", null, DispatcherBlockSizeDrivers,
                 "the largest width whose scratch values x 4 bytes x block size fit int byte offsets, floor((2^31 - 1) / (4 x block size)) values per thread; the plan throws above it"));
         }
     }
