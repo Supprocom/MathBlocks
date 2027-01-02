@@ -19,6 +19,9 @@ public sealed class SequenceTimingTests
     private const string SumOverOffsets = "sum-over-offsets";
     private const string MixedClass = nameof(ProofClass.Mixed);
 
+    private static readonly Type VectorMathType =
+        typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.MathBlockVectorMath", throwOnError: true)!;
+
     private static readonly string[] SiblingClasses = [nameof(ProofClass.Typical), nameof(ProofClass.Mixed), nameof(ProofClass.Invalid), nameof(ProofClass.AllFalse)];
 
     /// <summary>Times lead and lag against vector.gather@1 and checks bars (i), (iii) and (iv).</summary>
@@ -158,5 +161,5 @@ public sealed class SequenceTimingTests
     }
 
     private static long ReadCounter(string name) =>
-        (long)typeof(MathBlockVectorMath).GetField(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        (long)VectorMathType.GetField(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
 }

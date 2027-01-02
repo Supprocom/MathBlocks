@@ -11,6 +11,8 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 [Collection("CudaCard")]
 public sealed class EmptyInputPairsTests
 {
+    private static readonly MathBlockOperation OuterProductOperation = MathBlockCatalog.Standard.Get("matrix.outer-product");
+
     private static readonly (int First, int Second)[] Pairs = [(0, 0), (0, 3), (3, 0), (2, 4), (4, 2)];
 
     private static readonly string[] OneVector =
@@ -280,7 +282,7 @@ public sealed class EmptyInputPairsTests
     }
 
     private static MathBlockValue Matrix(int rows, int columns) =>
-        MathBlockValue.Matrix(MathBlockLinearAlgebra.OuterProduct(Ones(rows), Ones(columns)));
+        OuterProductOperation.Evaluate(MathBlockValue.Vector(Ones(rows)), MathBlockValue.Vector(Ones(columns)));
 
     private static float[] Ones(int length) => [.. Enumerable.Repeat(1f, length)];
 

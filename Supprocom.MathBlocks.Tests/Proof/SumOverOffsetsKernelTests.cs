@@ -16,6 +16,9 @@ public sealed class SumOverOffsetsKernelTests
     private const float Fill = 123.5f;
     private const float StaleValue = -9876.5f;
 
+    private static readonly Type VectorMathType =
+        typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.MathBlockVectorMath", throwOnError: true)!;
+
     private static readonly ValuesKernel Values = Bind<ValuesKernel>("SumOverOffsetsValues");
     private static readonly ValidityKernel Validity = Bind<ValidityKernel>("SumOverOffsetsValidity");
 
@@ -232,5 +235,5 @@ public sealed class SumOverOffsetsKernelTests
 
     private static T Bind<T>(string name)
         where T : Delegate =>
-        (T)Delegate.CreateDelegate(typeof(T), typeof(MathBlockVectorMath).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!);
+        (T)Delegate.CreateDelegate(typeof(T), VectorMathType.GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!);
 }

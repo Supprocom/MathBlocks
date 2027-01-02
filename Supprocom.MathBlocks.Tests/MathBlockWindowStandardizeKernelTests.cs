@@ -18,9 +18,14 @@ public sealed class MathBlockWindowStandardizeKernelTests
 
     private delegate bool LastFunction(ReadOnlySpan<float> values, out float last);
 
+    private static readonly MathBlockOperation StandardizeOperation = MathBlockCatalog.Standard.Get("vector.standardize");
+
+    private static readonly Type VectorMathType =
+        typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.MathBlockVectorMath", throwOnError: true)!;
+
     private static readonly DeviationFunction Deviation = (DeviationFunction)Delegate.CreateDelegate(
         typeof(DeviationFunction),
-        typeof(MathBlockVectorMath).GetMethod(
+        VectorMathType.GetMethod(
             "StandardizeDeviation",
             BindingFlags.NonPublic | BindingFlags.Static,
             null,
@@ -29,12 +34,12 @@ public sealed class MathBlockWindowStandardizeKernelTests
 
     private static readonly LastFunction Last = (LastFunction)Delegate.CreateDelegate(
         typeof(LastFunction),
-        typeof(MathBlockVectorMath).GetMethod(
+        VectorMathType.GetMethod(
             "StandardizeLast", BindingFlags.NonPublic | BindingFlags.Static)!);
 
     private static readonly Func<float, float, bool> Finite = (Func<float, float, bool>)Delegate.CreateDelegate(
         typeof(Func<float, float, bool>),
-        typeof(MathBlockVectorMath).GetMethod(
+        VectorMathType.GetMethod(
             "StandardizedFinite", BindingFlags.NonPublic | BindingFlags.Static)!);
 
     /// <summary>Gets a kind of non-finite value and the window position it sits at.</summary>
@@ -88,11 +93,11 @@ public sealed class MathBlockWindowStandardizeKernelTests
         for (var trial = 0; trial < 20_000; trial++)
         {
             var window = RandomWindow(random);
-            var expected = MathBlockVectorMath.Standardize(window);
-            var expectedValid = expected.All(float.IsFinite);
+            var expected = StandardizeOperation.Evaluate(MathBlockValue.Vector(window));
+            var expectedValid = expected.IsValid;
             var valid = Last(window, out var last);
-            if (valid != expectedValid || (valid && BitConverter.SingleToInt32Bits(last) != BitConverter.SingleToInt32Bits(expected[^1])))
-                failures.Add($"[{string.Join(',', window)}] valid {valid} vs {expectedValid}, last {last} vs {expected[^1]}");
+            if (valid != expectedValid || (valid && BitConverter.SingleToInt32Bits(last) != BitConverter.SingleToInt32Bits(expected.AsVector()[^1])))
+                failures.Add($"[{string.Join(',', window)}] valid {valid} vs {expectedValid}, last {last} vs {(expectedValid ? expected.AsVector()[^1] : float.NaN)}");
         }
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(20)));
@@ -111,9 +116,10 @@ public sealed class MathBlockWindowStandardizeKernelTests
         Assert.True(float.IsPositiveInfinity(maximum));
         Assert.True(float.IsPositiveInfinity(deviation));
         float[] nearOverflow = [3e38f, -3e38f, 3e38f, -3e38f, 1f];
-        var expected = MathBlockVectorMath.Standardize(nearOverflow);
-        Assert.Equal(expected.All(float.IsFinite), Last(nearOverflow, out var last));
-        Assert.Equal(BitConverter.SingleToInt32Bits(expected[^1]), BitConverter.SingleToInt32Bits(last));
+        var expected = StandardizeOperation.Evaluate(MathBlockValue.Vector(nearOverflow));
+        Assert.Equal(expected.IsValid, Last(nearOverflow, out var last));
+        Assert.True(expected.IsValid);
+        Assert.Equal(BitConverter.SingleToInt32Bits(expected.AsVector()[^1]), BitConverter.SingleToInt32Bits(last));
         float[] largest = [1f, -7f, 4f];
         Deviation(largest, 0f, out var rounded);
         Assert.Equal(7f, rounded);
@@ -197,7 +203,7 @@ public sealed class MathBlockWindowStandardizeKernelTests
         ];
         foreach (var window in windows)
         {
-            var expected = MathBlockVectorMath.Standardize(window);
+            var expected = StandardizeOperation.Evaluate(MathBlockValue.Vector(window)).AsVector();
             Assert.True(Last(window, out var last));
             Assert.Equal(BitConverter.SingleToInt32Bits(expected[^1]), BitConverter.SingleToInt32Bits(last));
         }

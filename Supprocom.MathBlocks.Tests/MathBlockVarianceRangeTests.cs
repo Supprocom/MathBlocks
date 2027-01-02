@@ -6,6 +6,11 @@ namespace Supprocom.MathBlocks.Tests;
 [Collection("CudaCard")]
 public sealed class MathBlockVarianceRangeTests
 {
+    private static readonly MathBlockOperation PopulationVarianceOperation = MathBlockCatalog.Standard.Get("statistics.population-variance");
+    private static readonly MathBlockOperation SampleVarianceOperation = MathBlockCatalog.Standard.Get("statistics.sample-variance");
+    private static readonly MathBlockOperation PopulationCovarianceOperation = MathBlockCatalog.Standard.Get("statistics.population-covariance");
+    private static readonly MathBlockOperation SampleCovarianceOperation = MathBlockCatalog.Standard.Get("statistics.sample-covariance");
+
     private static readonly float[] Left = [3f, -1.25f, 0.3f, 7f, -5.5f, 0.7f, 2f, -0.25f];
     private static readonly float[] Right = [1f, 2.5f, -0.3f, 4f, -6f, 0.1f, 5f, -1f];
 
@@ -18,8 +23,8 @@ public sealed class MathBlockVarianceRangeTests
     {
         var values = Wide();
         var expected = MathF.ScaleB(1f, 122);
-        AssertBits(expected, MathBlockStatistics.PopulationVariance(values));
-        AssertBits(MathF.ScaleB(64f / 63f, 122), MathBlockStatistics.SampleVariance(values));
+        AssertBits(expected, PopulationVariance(values));
+        AssertBits(MathF.ScaleB(64f / 63f, 122), SampleVariance(values));
     }
 
     /// <summary>Verifies f(x * 2^k) is f(x) * 2^2k.</summary>
@@ -29,8 +34,8 @@ public sealed class MathBlockVarianceRangeTests
         foreach (var k in (int[])[-50, -20, 20, 50])
         {
             var scaled = Scale(Left, k);
-            AssertBits(MathF.ScaleB(MathBlockStatistics.PopulationVariance(Left), 2 * k), MathBlockStatistics.PopulationVariance(scaled));
-            AssertBits(MathF.ScaleB(MathBlockStatistics.SampleVariance(Left), 2 * k), MathBlockStatistics.SampleVariance(scaled));
+            AssertBits(MathF.ScaleB(PopulationVariance(Left), 2 * k), PopulationVariance(scaled));
+            AssertBits(MathF.ScaleB(SampleVariance(Left), 2 * k), SampleVariance(scaled));
         }
     }
 
@@ -48,10 +53,10 @@ public sealed class MathBlockVarianceRangeTests
             products += (Left[index] - leftMean) * (Right[index] - rightMean);
         }
 
-        AssertBits(squares / Left.Length, MathBlockStatistics.PopulationVariance(Left));
-        AssertBits(squares / Left.Length * Left.Length / (Left.Length - 1f), MathBlockStatistics.SampleVariance(Left));
-        AssertBits(products / Left.Length, MathBlockStatistics.PopulationCovariance(Left, Right));
-        AssertBits(products / Left.Length * Left.Length / (Left.Length - 1f), MathBlockStatistics.SampleCovariance(Left, Right));
+        AssertBits(squares / Left.Length, PopulationVariance(Left));
+        AssertBits(squares / Left.Length * Left.Length / (Left.Length - 1f), SampleVariance(Left));
+        AssertBits(products / Left.Length, PopulationCovariance(Left, Right));
+        AssertBits(products / Left.Length * Left.Length / (Left.Length - 1f), SampleCovariance(Left, Right));
     }
 
     /// <summary>Verifies each window of a series whose magnitude jumps takes its own scales.</summary>
@@ -82,6 +87,18 @@ public sealed class MathBlockVarianceRangeTests
             }
         }
     }
+
+    private static float PopulationVariance(float[] values) =>
+        PopulationVarianceOperation.Evaluate(MathBlockValue.Vector(values)).AsScalar();
+
+    private static float SampleVariance(float[] values) =>
+        SampleVarianceOperation.Evaluate(MathBlockValue.Vector(values)).AsScalar();
+
+    private static float PopulationCovariance(float[] left, float[] right) =>
+        PopulationCovarianceOperation.Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+
+    private static float SampleCovariance(float[] left, float[] right) =>
+        SampleCovarianceOperation.Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
 
     private static MathBlockValue[] PairInputs(float[] series, int width) =>
         [MathBlockValue.Vector(series), MathBlockValue.Vector(series), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)];

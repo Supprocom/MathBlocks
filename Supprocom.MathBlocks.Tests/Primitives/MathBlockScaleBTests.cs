@@ -10,11 +10,14 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 public sealed class MathBlockScaleBTests
 {
-    private static readonly MethodInfo ScaleBMethod = typeof(MathBlockScalar).Assembly
+    private static readonly MathBlockOperation ExponentialOperation = MathBlockCatalog.Standard.Get("scalar.exponential");
+
+    private static readonly MethodInfo ScaleBMethod = typeof(MathBlockCatalog).Assembly
         .GetType("Supprocom.MathBlocks.MathBlockPrimitives", throwOnError: true)!
         .GetMethod("ScaleB", BindingFlags.Public | BindingFlags.Static, [typeof(float), typeof(int)])!;
 
-    private static readonly MethodInfo ReduceExponentialMethod = typeof(MathBlockScalar)
+    private static readonly MethodInfo ReduceExponentialMethod = typeof(MathBlockCatalog).Assembly
+        .GetType("Supprocom.MathBlocks.MathBlockScalar", throwOnError: true)!
         .GetMethod("ReduceExponential", BindingFlags.NonPublic | BindingFlags.Static)!;
 
     /// <summary>Gets (value, exponent, expected bits) cases at the subnormal boundaries and at exact ties.</summary>
@@ -97,7 +100,7 @@ public sealed class MathBlockScaleBTests
             object?[] arguments = [x, 0];
             var reduced = (float)ReduceExponentialMethod.Invoke(null, arguments)!;
             var expected = Reference(reduced, (int)arguments[1]!);
-            var actual = MathBlockScalar.Exponential(x);
+            var actual = ExponentialOperation.Evaluate(MathBlockValue.Scalar(x)).AsScalar();
             if (expected != 0f && expected < 1.1754943e-38f)
                 subnormal++;
             if (BitConverter.SingleToInt32Bits(expected) != BitConverter.SingleToInt32Bits(actual) && failures.Count < 20)
