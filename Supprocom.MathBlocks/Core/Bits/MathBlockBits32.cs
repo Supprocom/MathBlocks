@@ -10,30 +10,17 @@ namespace Supprocom.MathBlocks;
 internal static class MathBlockBits32
 {
     public const uint SignMask = 0x8000_0000u;
-    // UGG override: UGG7001
-    // Why: the fields of the IEEE format: its fraction width, the exponent field of infinity and of the smallest normal value, and the right shift
-    // from which no bit of a significand is left to round.
     public const int
         ExponentShift = 23,
         ExponentFieldMax = 0xff,
         SmallestNormalField = 1,
         ShiftedOut = ExponentShift + 2;
-    // UGG override: UGG7001
-    // Why: the exponent bias of IEEE single.
     public const int Bias = 127;
-    // UGG override: UGG7001
-    // Why: the bits of the single values 1/2 and 1.
     public const uint HalfBits = 0x3f00_0000u, OneBits = 0x3f80_0000u;
-    // UGG override: UGG7001
-    // Why: the binary exponent of the smallest subnormal value, derived from the bias and the fraction width of IEEE single.
-    public const int SmallestSubnormalExponent = 1 - Bias - ExponentShift;
-    // UGG override: UGG7001
-    // Why: the exponent field of IEEE single; C# has no constant expression that takes it from the type.
+    public const int SmallestSubnormalExponent = SmallestNormalField - Bias - ExponentShift;
     public const uint ExponentMask = 0x7f80_0000u;
     public const uint MantissaMask = 0x007f_ffffu;
     public const uint QuietNaNBit = 0x0040_0000u;
-    // UGG override: UGG7001
-    // Why: the implicit leading bit of the IEEE single significand, one above its fraction field.
     public const uint ImplicitBit = 0x0080_0000u;
     public const uint MagnitudeMask = 0x7fff_ffffu;
     public const uint CanonicalNaNBits = 0x7fc0_0000u;
@@ -44,7 +31,11 @@ internal static class MathBlockBits32
 
     public static bool IsNegative(float value) => (ToBits(value) & SignMask) != 0u;
 
-    public static bool IsNaN(float value) => (ToBits(value) & MagnitudeMask) > ExponentMask;
+    public static bool IsNaN(float value)
+    {
+        var bits = ToBits(value);
+        return (bits & ExponentMask) == ExponentMask && (bits & MantissaMask) != 0u;
+    }
 
     public static bool IsInfinity(float value) => (ToBits(value) & MagnitudeMask) == ExponentMask;
 
@@ -55,7 +46,7 @@ internal static class MathBlockBits32
     public static bool IsSubnormal(float value)
     {
         var magnitude = ToBits(value) & MagnitudeMask;
-        return magnitude != 0u && magnitude < ImplicitBit;
+        return magnitude != 0u && (magnitude & ExponentMask) == 0u;
     }
 
     // 1 for a positive value, -1 for a negative one, 0 for a zero of either sign and for NaN.
@@ -63,7 +54,7 @@ internal static class MathBlockBits32
     {
         var bits = ToBits(value);
         var magnitude = bits & MagnitudeMask;
-        if (magnitude == 0u || magnitude > ExponentMask)
+        if (magnitude == 0u || ((bits & ExponentMask) == ExponentMask && (bits & MantissaMask) != 0u))
             return 0;
         return (bits & SignMask) != 0u ? -1 : 1;
     }
@@ -166,9 +157,17 @@ internal static class MathBlockBits32
         var bits = ToBits(value);
         var exponent = (int)((bits >> ExponentShift) & 0xffu) - Bias;
         if (exponent < 0)
+        {
+            MathBlockTrace.RecordBranch(233);
             return FromBits(bits & SignMask);
+        }
+
         if (exponent >= ExponentShift)
+        {
+            MathBlockTrace.RecordBranch(233);
             return value;
+        }
+
         var fractionMask = (1u << (23 - exponent)) - 1u;
         return FromBits(bits & ~fractionMask);
     }
@@ -178,10 +177,15 @@ internal static class MathBlockBits32
         var bits = ToBits(value);
         var exponent = (int)((bits >> ExponentShift) & 0xffu) - Bias;
         if (exponent >= ExponentShift)
+        {
+            MathBlockTrace.RecordBranch(233);
             return value;
+        }
+
         var negative = (bits & SignMask) != 0u;
         if (exponent < 0)
         {
+            MathBlockTrace.RecordBranch(233);
             if ((bits & MagnitudeMask) == 0u)
                 return value;
             return FromBits(negative ? 0xbf80_0000u : 0u);
@@ -200,10 +204,15 @@ internal static class MathBlockBits32
         var bits = ToBits(value);
         var exponent = (int)((bits >> ExponentShift) & 0xffu) - Bias;
         if (exponent >= ExponentShift)
+        {
+            MathBlockTrace.RecordBranch(233);
             return value;
+        }
+
         var negative = (bits & SignMask) != 0u;
         if (exponent < 0)
         {
+            MathBlockTrace.RecordBranch(233);
             if ((bits & MagnitudeMask) == 0u)
                 return value;
             return FromBits(negative ? SignMask : 0x3f80_0000u);
@@ -224,11 +233,16 @@ internal static class MathBlockBits32
         var sign = bits & SignMask;
         var exponent = (int)((bits >> ExponentShift) & 0xffu) - Bias;
         if (exponent >= ExponentShift)
+        {
+            MathBlockTrace.RecordBranch(233);
             return value;
+        }
+
         if (exponent < 0)
         {
+            MathBlockTrace.RecordBranch(233);
             // Below 0.5 and exactly 0.5 the result is zero (0 is even); above 0.5 and below 1 it is 1.
-            return FromBits(exponent == -MathBlockSampleSizes.Single && (bits & MagnitudeMask) > HalfBits ? sign | OneBits : sign);
+            return FromBits(exponent == -MathBlockSampleSizes.Single && (bits & MantissaMask) != 0u ? sign | OneBits : sign);
         }
 
         var unit = 1u << (23 - exponent);
@@ -280,23 +294,34 @@ internal static class MathBlockBits32
 
         var target = biased + exponent;
         if (target >= ExponentFieldMax)
+        {
+            MathBlockTrace.RecordLimit(234, target, ExponentFieldMax);
             return FromBits(sign | ExponentMask);
-        if (target >= SmallestNormalField)
-            return FromBits(sign | ((uint)target << ExponentShift) | (significand & MantissaMask));
+        }
 
-        // Below 2^-126 the last bit is 2^-149: keep significand >> (1 - target) and round the bits shifted out. At a shift of 25 or more the value is
-        // below half of 2^-149 and rounds to zero.
-        var right = 1L - target;
-        if (right >= ShiftedOut)
-            return FromBits(sign);
-        var count = (int)right;
-        var quotient = significand >> count;
-        var remainder = significand & ((1u << count) - 1u);
-        var halfway = 1u << (count - 1);
-        if (remainder > halfway || (remainder == halfway && (quotient & 1u) != 0u))
-            quotient++;
-        // A carry into bit 23 gives 2^-126, whose encoding is the same bits.
-        return FromBits(sign | quotient);
+        if (target < SmallestNormalField)
+        {
+            MathBlockTrace.RecordBranch(235);
+            // Below 2^-126 the last bit is 2^-149: keep significand >> (1 - target) and round the bits shifted out. At a shift of 25 or more the value is
+            // below half of 2^-149 and rounds to zero.
+            var right = 1L - target;
+            if (right >= ShiftedOut)
+            {
+                MathBlockTrace.RecordLimit(236, right, ShiftedOut);
+                return FromBits(sign);
+            }
+
+            var count = (int)right;
+            var quotient = significand >> count;
+            var remainder = significand & ((1u << count) - 1u);
+            var halfway = 1u << (count - 1);
+            if (remainder > halfway || (remainder == halfway && (quotient & 1u) != 0u))
+                quotient++;
+            // A carry into bit 23 gives 2^-126, whose encoding is the same bits.
+            return FromBits(sign | quotient);
+        }
+
+        return FromBits(sign | ((uint)target << ExponentShift) | (significand & MantissaMask));
     }
 
     // value = mantissa * 2^exponent with |mantissa| in [0.5, 1); a zero, an infinity and a NaN give themselves and exponent 0.
@@ -327,7 +352,7 @@ internal static class MathBlockBits32
     {
         var bits = ToBits(value);
         var magnitude = bits & MagnitudeMask;
-        if (magnitude > ExponentMask || bits == ExponentMask)
+        if (((bits & ExponentMask) == ExponentMask && (bits & MantissaMask) != 0u) || bits == ExponentMask)
             return value;
         if (magnitude == 0u)
             return FromBits(1u);
@@ -339,7 +364,7 @@ internal static class MathBlockBits32
     {
         var bits = ToBits(value);
         var magnitude = bits & MagnitudeMask;
-        if (magnitude > ExponentMask || bits == (SignMask | ExponentMask))
+        if (((bits & ExponentMask) == ExponentMask && (bits & MantissaMask) != 0u) || bits == (SignMask | ExponentMask))
             return value;
         if (magnitude == 0u)
             return FromBits(SignMask | 1u);

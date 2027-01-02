@@ -13,24 +13,36 @@ namespace Supprocom.MathBlocks;
 // vector form (MathBlockWindowDistanceCorrelationKernel) and the device give the same bits.
 internal static unsafe class MathBlockDistanceEstimate
 {
-    // UGG override: UGG7001
-    // Why: up to this width all pairs of rows cost no more than the estimate.
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct SeriesExtremes
+    {
+        public float Low;
+        public float High;
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct SeriesFrame
+    {
+        public float CentredMiddle;
+        public float Half;
+        public float FirstScale;
+        public float SecondScale;
+    }
+
+    // Up to this width all pairs of rows cost no more than the estimate.
     public const int ExactWidth = 24;
 
-    // UGG override: UGG7001
-    // Why: the cuts at quantiles of the sample: its quarters, sorted places 4, 8 and 12.
+    // The cuts at quantiles of the sample: its quarters, sorted places 4, 8 and 12.
     public const int Inner = 3;
 
-    // UGG override: UGG7001
-    // Why: the cuts towards the ends of the range, each half of the way from the middle towards the end of the longer side.
+    // The cuts towards the ends of the range, each half of the way from the middle towards the end of the longer side.
     public const int Outer = 4;
 
     // The cut points of a series. SortCuts is a network for 7 of them, and the processor's vector form holds them in one
     // Vector256, so at most 8.
     public const int Cuts = Inner + Outer;
 
-    // UGG override: UGG7001
-    // Why: the rows of a series that give its middle and quantiles; the sorting network takes this many values.
+    // The rows of a series that give its middle and quantiles; the sorting network takes this many values.
     public const int Sample = 16;
 
     private const ulong Offsets = 0xA47D093F6C18E2B5UL;
@@ -40,7 +52,11 @@ internal static unsafe class MathBlockDistanceEstimate
     public static float Value(float* x, float* y, int width)
     {
         if (width <= ExactWidth)
+        {
+            MathBlockTrace.RecordLimit(225, width, ExactWidth);
             return Exact(x, y, width);
+        }
+
         return Estimate(x, y, width);
     }
 
@@ -55,6 +71,13 @@ internal static unsafe class MathBlockDistanceEstimate
     // The smallest and the largest value.
     public static void Extremes(float* values, int width, float* extremes)
     {
+        SeriesExtremes result = FindExtremes(values, width);
+        extremes[0] = result.Low;
+        extremes[1] = result.High;
+    }
+
+    private static SeriesExtremes FindExtremes(float* values, int width)
+    {
         float low = values[0];
         float high = low;
         for (int row = 1; row < width; row++)
@@ -64,14 +87,25 @@ internal static unsafe class MathBlockDistanceEstimate
             high = value > high ? value : high;
         }
 
-        extremes[0] = low;
-        extremes[1] = high;
+        SeriesExtremes result;
+        result.Low = low;
+        result.High = high;
+        return result;
     }
 
     // The centre and the scale of a series that is not constant: frame holds middle * half, half and two powers of two, whose
     // product puts the range into [1, 2). half is 1, and 1/2 where the range passes the largest float. Two factors, because
     // the power for a subnormal range passes the largest float too.
     public static void Scale(float smallest, float largest, float middle, float* frame)
+    {
+        SeriesFrame result = BuildFrame(smallest, largest, middle);
+        frame[0] = result.CentredMiddle;
+        frame[1] = result.Half;
+        frame[2] = result.FirstScale;
+        frame[3] = result.SecondScale;
+    }
+
+    private static SeriesFrame BuildFrame(float smallest, float largest, float middle)
     {
         float half = 1.0f;
         float range = largest - smallest;
@@ -81,19 +115,25 @@ internal static unsafe class MathBlockDistanceEstimate
             range = (largest * half) - (smallest * half);
         }
 
-        // UGG override: UGG7001
-        // Why: the smallest normal float, and 2^64.
         // The exponent of the range; a subnormal one is read after a multiplication by 2^64.
-        bool subnormal = range < 1.17549435e-38f;
-        float normal = subnormal ? range * 18446744073709551616.0f : range;
-        int exponent = ((System.BitConverter.SingleToInt32Bits(normal) >> 23) & 255) - 127;
-        exponent -= subnormal ? 64 : 0;
+        float normal = range;
+        int biasShift = 0;
+        if (range < 1.17549435e-38f)
+        {
+            MathBlockTrace.RecordBranch(226);
+            normal = range * 18446744073709551616.0f;
+            biasShift = 64;
+        }
+
+        int exponent = ((System.BitConverter.SingleToInt32Bits(normal) >> 23) & 255) - 127 - biasShift;
         int first = -exponent / 2;
         int second = -exponent - first;
-        frame[0] = middle * half;
-        frame[1] = half;
-        frame[2] = System.BitConverter.Int32BitsToSingle((127 + first) << 23);
-        frame[3] = System.BitConverter.Int32BitsToSingle((127 + second) << 23);
+        SeriesFrame result;
+        result.CentredMiddle = middle * half;
+        result.Half = half;
+        result.FirstScale = System.BitConverter.Int32BitsToSingle((127 + first) << 23);
+        result.SecondScale = System.BitConverter.Int32BitsToSingle((127 + second) << 23);
+        return result;
     }
 
     // A value centred and scaled. The added 0 makes a negative zero positive.
@@ -102,15 +142,33 @@ internal static unsafe class MathBlockDistanceEstimate
         return ((((value * frame[1]) - frame[0]) * frame[2]) * frame[3]) + 0.0f;
     }
 
+    private static float Centred(float value, SeriesFrame frame)
+    {
+        return ((((value * frame.Half) - frame.CentredMiddle) * frame.FirstScale) * frame.SecondScale) + 0.0f;
+    }
+
     // The Cuts cut points of one series before they are sorted: Inner quantiles of the sorted sample, then Outer points, each
     // half of the way to the farther end that is left.
     public static void Places(float* sorted, float* extremes, float* frame, float* cut)
     {
+        SeriesExtremes ext;
+        ext.Low = extremes[0];
+        ext.High = extremes[1];
+        SeriesFrame frm;
+        frm.CentredMiddle = frame[0];
+        frm.Half = frame[1];
+        frm.FirstScale = frame[2];
+        frm.SecondScale = frame[3];
+        Places(sorted, ext, frm, cut);
+    }
+
+    private static void Places(float* sorted, SeriesExtremes extremes, SeriesFrame frame, float* cut)
+    {
         for (int index = 0; index < Inner; index++)
             cut[index] = Centred(sorted[Sample * (index + 1) / (Inner + 1)], frame);
         // The middle is 0 here.
-        float high = Centred(extremes[1], frame);
-        float low = 0.0f - Centred(extremes[0], frame);
+        float high = Centred(extremes.High, frame);
+        float low = 0.0f - Centred(extremes.Low, frame);
         for (int index = Inner; index < Cuts; index++)
         {
             bool up = high >= low;
@@ -157,15 +215,15 @@ internal static unsafe class MathBlockDistanceEstimate
     }
 
     // The extremes and the frame of one series, with its sorted sample; false for a constant series.
-    private static bool Frame(float* values, int width, float* sorted, float* extremes, float* frame)
+    private static bool Frame(float* values, int width, float* sorted, SeriesExtremes* extremes, SeriesFrame* frame)
     {
-        Extremes(values, width, extremes);
-        if (!(extremes[1] > extremes[0]))
+        *extremes = FindExtremes(values, width);
+        if (!(extremes->High > extremes->Low))
             return false;
         for (int sample = 0; sample < Sample; sample++)
             sorted[sample] = values[SampleRow(sample, width)];
         Sort(sorted);
-        Scale(extremes[0], extremes[1], sorted[Sample / 2], frame);
+        *frame = BuildFrame(extremes->Low, extremes->High, sorted[Sample / 2]);
         return true;
     }
 
@@ -174,19 +232,15 @@ internal static unsafe class MathBlockDistanceEstimate
     private static float Exact(float* x, float* y, int width)
     {
         float* sorted = stackalloc float[Sample];
-        // UGG override: UGG7001
-        // Why: the smallest and the largest value.
-        float* extremes = stackalloc float[2];
-        // UGG override: UGG7001
-        // Why: the four numbers of a frame (Scale).
-        float* frame = stackalloc float[4];
+        SeriesExtremes extremes;
+        SeriesFrame frame;
         float* u = stackalloc float[ExactWidth];
         float* v = stackalloc float[ExactWidth];
-        if (!Frame(x, width, sorted, extremes, frame))
+        if (!Frame(x, width, sorted, &extremes, &frame))
             return System.BitConverter.Int32BitsToSingle(0x7FC00000);
         for (int row = 0; row < width; row++)
             u[row] = Centred(x[row], frame);
-        if (!Frame(y, width, sorted, extremes, frame))
+        if (!Frame(y, width, sorted, &extremes, &frame))
             return System.BitConverter.Int32BitsToSingle(0x7FC00000);
         for (int row = 0; row < width; row++)
             v[row] = Centred(y[row], frame);
@@ -243,22 +297,16 @@ internal static unsafe class MathBlockDistanceEstimate
     private static float Estimate(float* x, float* y, int width)
     {
         float* sorted = stackalloc float[Sample];
-        // UGG override: UGG7001
-        // Why: the smallest and the largest value.
-        float* extremes = stackalloc float[2];
-        // UGG override: UGG7001
-        // Why: the four numbers of a frame (Scale).
-        float* frameX = stackalloc float[4];
-        // UGG override: UGG7001
-        // Why: the four numbers of a frame (Scale).
-        float* frameY = stackalloc float[4];
+        SeriesExtremes extremes;
+        SeriesFrame frameX;
+        SeriesFrame frameY;
         float* cutX = stackalloc float[Cuts];
         float* cutY = stackalloc float[Cuts];
-        if (!Frame(x, width, sorted, extremes, frameX))
+        if (!Frame(x, width, sorted, &extremes, &frameX))
             return System.BitConverter.Int32BitsToSingle(0x7FC00000);
         Places(sorted, extremes, frameX, cutX);
         SortCuts(cutX);
-        if (!Frame(y, width, sorted, extremes, frameY))
+        if (!Frame(y, width, sorted, &extremes, &frameY))
             return System.BitConverter.Int32BitsToSingle(0x7FC00000);
         Places(sorted, extremes, frameY, cutY);
         SortCuts(cutY);
@@ -284,6 +332,8 @@ internal static unsafe class MathBlockDistanceEstimate
             joint[pair] = 0;
         float totalX = 0.0f;
         float totalY = 0.0f;
+        uint pending = 1U;
+        int lastRow = width - 1;
         for (int row = 0; row < width; row++)
         {
             float u = Centred(x[row], frameX);
@@ -300,11 +350,11 @@ internal static unsafe class MathBlockDistanceEstimate
                 belowY[cut] += e < 0.0f ? e : 0.0f;
             }
 
-            // UGG override: UGG7001
-            // Why: a word holds the bits of 32 rows.
-            if ((row & 31) == 31 || row == width - 1)
+            pending <<= 1;
+            if (pending == 0U || row == lastRow)
             {
                 Count(wordX, wordY, countX, countY, joint);
+                pending = 1U;
                 for (int cut = 0; cut < Cuts; cut++)
                 {
                     wordX[cut] = 0U;
@@ -411,6 +461,12 @@ internal static unsafe class MathBlockDistanceEstimate
         if (!(product > 0.0f))
             return System.BitConverter.Int32BitsToSingle(0x7FC00000);
         float root = MathBlockWindowRoot.Of(product);
-        return covariance > root ? 1.0f : MathBlockWindowRoot.Of(covariance / root);
+        if (covariance > root)
+        {
+            MathBlockTrace.RecordBranch(227);
+            return 1.0f;
+        }
+
+        return MathBlockWindowRoot.Of(covariance / root);
     }
 }
