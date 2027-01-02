@@ -53,16 +53,22 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
         {
             var source = File.ReadAllText(Path.Combine(
                 root,
-                    "MathBlocks.CudaSourceGenerator",
+                "MathBlocks.CudaSourceGenerator",
                 "TranslationUnits",
                 $"{family}Module.cs"));
-            // CSharp2CUDA 0.3.1 needs mutable pointer-array temporaries here, but
-            // every input slot remains read-only after the dispatcher boundary.
-            Assert.Contains("MathBlockSlot** inputs", source, StringComparison.Ordinal);
-            Assert.DoesNotContain("[CudaReadOnly] MathBlockSlot** inputs", source, StringComparison.Ordinal);
+            var dispatchStart = source.IndexOf("_dispatch\")]", StringComparison.Ordinal);
+            Assert.True(dispatchStart >= 0, $"{family}Module.cs must declare a *_dispatch entry point.");
+            var bodyStart = source.IndexOf('{', dispatchStart);
+            Assert.True(bodyStart > dispatchStart, $"{family}Module.cs dispatch entry point must have a body.");
+            var dispatchSignature = source[dispatchStart..bodyStart];
+            // CSharp2CUDA 0.3.1 needs mutable pointer-array temporaries on each family *_dispatch
+            // bridge, while public ABI entry points (mathblocks_window_run) and helpers
+            // (mathblocks_carried_amount) take [CudaReadOnly] MathBlockSlot** inputs directly.
+            Assert.Contains("MathBlockSlot** inputs", dispatchSignature, StringComparison.Ordinal);
+            Assert.DoesNotContain("[CudaReadOnly] MathBlockSlot** inputs", dispatchSignature, StringComparison.Ordinal);
             Assert.Contains(
                 "MathBlockSlot* first = Cuda.ReadOnly(input_count > 0 ? inputs[0] : null);",
-                source,
+                source[bodyStart..],
                 StringComparison.Ordinal);
         }
 
@@ -71,6 +77,14 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
         Assert.Contains(
             "const MathBlockSlot* const* inputs",
             MathBlockCudaDeviceModule.Source,
+            StringComparison.Ordinal);
+        var normalizedSource = string.Join(
+            ' ',
+            MathBlockCudaDeviceModule.Source.Split(Array.Empty<char>(), StringSplitOptions.RemoveEmptyEntries))
+            .Replace("( ", "(", StringComparison.Ordinal);
+        Assert.Contains(
+            MathBlockCudaDeviceModule.WindowRunSignature,
+            normalizedSource,
             StringComparison.Ordinal);
     }
 

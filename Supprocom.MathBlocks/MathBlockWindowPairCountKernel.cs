@@ -23,11 +23,8 @@ internal abstract class MathBlockWindowPairCountKernel : MathBlockWindowKernel
         return buffer;
     }
 
+    // Buffer is allocated by Padded with Vector256<float>.Count trailing NaN floats, so reading one unaligned vector of floats at index is typed and in bounds.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    protected static Vector256<float> Load(float[] buffer, int index)
-    {
-        // UGG override: UGG4002
-        // Why: buffer is allocated by Padded with Vector256<float>.Count trailing NaN floats, so reading one unaligned vector of floats at index is typed and in bounds.
-        return Unsafe.ReadUnaligned<Vector256<float>>(ref Unsafe.As<float, byte>(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(buffer), index)));
-    }
+    protected static Vector256<float> Load(float[] buffer, int index) =>
+        Vector256.LoadUnsafe(ref MemoryMarshal.GetArrayDataReference(buffer), (nuint)index);
 }
