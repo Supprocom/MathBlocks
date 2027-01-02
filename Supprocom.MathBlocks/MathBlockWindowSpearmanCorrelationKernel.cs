@@ -13,14 +13,6 @@ namespace Supprocom.MathBlocks;
 // Pearson's on the ranks, each sum rounded once, the bits of the 32-bit accumulation for every width up to 369.
 internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindowKernel
 {
-    // UGG override: UGG7001
-    // Why: flush interval in slots so partial double sums stay exact before folding into 128-bit integer totals.
-    private const int ExactSlots = 512;
-
-    // UGG override: UGG7001
-    // Why: up to 2^22, ExactSlots squared centred doubled ranks fit in double's 53-bit significand before folding into Int128.
-    private const int ExactDoubleWidth = 4_194_304;
-
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal override void Run(
         object? prepared,
@@ -33,7 +25,8 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
     {
         var first = inputs[0].AsVector().Span;
         var second = inputs[1].AsVector().Span;
-        var exactDouble = width <= ExactDoubleWidth;
+        var exactSlots = MathBlockCpuTuningOptions.Default.SpearmanExactSlots;
+        var exactDouble = (ulong)width * (ulong)width <= (MathBlockBits64.ImplicitBit + MathBlockBits64.ImplicitBit) / (ulong)exactSlots;
 
         var lanes = Vector256<float>.Count;
         var slots = checked((width + lanes - 1) / lanes * lanes);
@@ -54,7 +47,7 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
             var yOld = Unsafe.Add(ref y, slot);
             Unsafe.Add(ref x, slot) = first[row];
             Unsafe.Add(ref y, slot) = second[row];
-            var pass = Pass(ref x, ref xRank, slots, center, first[row], second[row], xOld, yOld, exactDouble);
+            var pass = Pass(ref x, ref xRank, slots, center, first[row], second[row], xOld, yOld, exactDouble, exactSlots);
 
             // The new member's slot went through the pass with the rank of the member it replaced: its own goes in its place.
             long xStale = Unsafe.Add(ref xRank, slot) - (width + 1);
@@ -94,7 +87,8 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
         float yEntering,
         float xLeaving,
         float yLeaving,
-        bool exactDouble)
+        bool exactDouble,
+        int exactSlots)
     {
         ref var y = ref Unsafe.Add(ref x, slots);
         ref var yRank = ref Unsafe.Add(ref xRank, slots);
@@ -144,8 +138,8 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
                 xy += (xLow * yLow) + (xHigh * yHigh);
                 xx += (xLow * xLow) + (xHigh * xHigh);
                 yy += (yLow * yLow) + (yHigh * yHigh);
-                // The products of this many slots are exact in double up to ExactDoubleWidth; the whole sums are in Int128.
-                if ((index + lanes) % ExactSlots == 0 || index + lanes == slots)
+                // The products of exactSlots slots stay exact in double when exactDouble holds; the whole sums are in Int128.
+                if ((index + lanes) % exactSlots == 0 || index + lanes == slots)
                 {
                     xySum += (long)Vector256.Sum(xy);
                     xxSum += (long)Vector256.Sum(xx);

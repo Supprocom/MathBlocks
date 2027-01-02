@@ -14,16 +14,13 @@ namespace Supprocom.MathBlocks;
 // sequential binary32 sum only for rows inside the exact rounding band around (2 - 2^-24) * 2^127.
 internal static partial class MathBlockVectorMath
 {
-    // UGG override: UGG7001
-    // Why: the chunk size of the parallel split; speed only, results do not depend on it.
-    private const int TargetChunkRows = 512;
-    // UGG override: UGG7001
-    // Why: the lane widths of the sweeps: four doubles or four flags in one vector, eight flags in a wide one, and the word of four true flags.
-    private const int QuadWidth = 4, FlagsPerVector = 4, FlagsPerWideVector = 8;
+    private const int FlagsPerVector = sizeof(uint);
+    private const int FlagsPerWideVector = sizeof(ulong);
+    private const int ByteSweepWidth = sizeof(ulong);
     private const uint FourTrueFlags = 0x0101_0101u;
-    // UGG override: UGG7001
-    // Why: which of the equivalent sweeps runs for a width; speed only, the rows are the same.
-    private const int ByteSweepWidth = 8, PackedSweepWidth = 16;
+    private static int TargetChunkRows => MathBlockCpuTuningOptions.Default.TargetChunkRows;
+    private static int QuadWidth => Vector256<double>.Count;
+    private static int PackedSweepWidth => Vector128<byte>.Count;
     private static readonly double HalfFloatMaxUlp = BitConverter.Int64BitsToDouble((1023L + 103L) << 52);
     private static readonly double FloatOverflowThreshold = (double)float.MaxValue + HalfFloatMaxUlp;
     private static readonly double DoubleUnitRoundoff = BitConverter.Int64BitsToDouble((1023L - 53L) << 52);

@@ -36,11 +36,6 @@ internal sealed class MathBlockFusedExpression
     // Why: a row operation reads at most three operands, a, b and c.
     private const int RowOperandCount = 3;
 
-    // UGG override: UGG7001
-    // Why: the number that the parallel loop of .NET takes for no limit.
-    // The value of ParallelOptions.MaxDegreeOfParallelism that sets no limit.
-    private const int UnlimitedConcurrency = -1;
-
     private const string ProjectionOfAComplexNode = "The argument of a projection is a complex node, which has both parts.";
 
     // The source of the limit: the device kernel ORs one 64-bit invalid mask (unsigned long long, atomicOr).
@@ -568,7 +563,7 @@ internal sealed class MathBlockFusedExpression
                 Array.Fill(target, true);
         }
 
-        var failed = rowProgram.Run(rows, RowsPerTask, UnlimitedConcurrency);
+        var failed = rowProgram.Run(rows, RowsPerTask);
         var mask = 0ul;
         for (var index = 0; index < steps.Length; index++)
         {

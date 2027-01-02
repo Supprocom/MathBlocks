@@ -14,17 +14,11 @@ namespace Supprocom.MathBlocks;
 /// </remarks>
 internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBlockWindowKernel
 {
-    // UGG override: UGG7001
-    // Why: the rows of a word of bits.
-    private const int WordRows = 64;
+    private const int WordRows = sizeof(ulong) * 8;
 
-    // UGG override: UGG7001
-    // Why: the floats of the Vector256 that holds the cuts of a series: Cuts of them, and the places after them unused.
-    private const int CutLanes = 8;
+    private static int CutLanes => Vector256<float>.Count;
 
-    // UGG override: UGG7001
-    // Why: ExactWidth rounded up to whole vectors of four.
-    private const int PaddedRows = (MathBlockDistanceEstimate.ExactWidth + 3) / 4 * 4;
+    private static int PaddedRows => (MathBlockDistanceEstimate.ExactWidth + Vector128<float>.Count - MathBlockSampleSizes.Single) / Vector128<float>.Count * Vector128<float>.Count;
 
     // The pairs of Green's network, the comparisons of MathBlockDistanceEstimate.Sort in its order.
     private static ReadOnlySpan<byte> Network =>
@@ -313,15 +307,9 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
         var covariance = 0f;
         var varianceX = 0f;
         var varianceY = 0f;
-        // UGG override: UGG7001
-        // Why: the four lanes of a Vector128.
-        var partsAB = stackalloc float[4];
-        // UGG override: UGG7001
-        // Why: as above.
-        var partsAA = stackalloc float[4];
-        // UGG override: UGG7001
-        // Why: as above.
-        var partsBB = stackalloc float[4];
+        var partsAB = stackalloc float[Vector128<float>.Count];
+        var partsAA = stackalloc float[Vector128<float>.Count];
+        var partsBB = stackalloc float[Vector128<float>.Count];
         for (var row = 0; row < width; row += Vector128<float>.Count)
         {
             var valueU = Vector128.Load(u + row);

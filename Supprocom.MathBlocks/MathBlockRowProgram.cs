@@ -6,18 +6,6 @@ namespace Supprocom.MathBlocks;
 // before the next block, and chunks of blocks run in parallel.
 internal sealed class MathBlockRowProgram
 {
-    // UGG override: UGG7001
-    // Why: the rows of one register: 4 KB of numbers, so the registers of a chain stay in the first-level cache.
-    private const int BlockRows = 1024;
-
-    // UGG override: UGG7001
-    // Why: the rows of a chunk of a program that calls a function for each row: enough work to be worth a task.
-    private const int EachRowChunkRows = 1024;
-
-    // UGG override: UGG7001
-    // Why: the fewest rows of a chunk of a program with a function that iterates: below it, a task costs more than its rows.
-    private const int IteratingChunkRows = 64;
-
     private readonly List<Step> steps = [];
     private MathBlockRowWork heaviest = MathBlockRowWork.Block;
     private int numberRegisters;
@@ -69,21 +57,25 @@ internal sealed class MathBlockRowProgram
         steps.Add(step);
     }
 
+    // Runs the steps over the rows with unlimited concurrency.
+    internal bool[] Run(int rows, int largestChunk) => Run(rows, largestChunk, maximumConcurrency: null);
+
     // Runs the steps over the rows and returns, for each step, whether it failed: its kernel did not compute every row.
     // An elementwise form never fails, because it writes its fill. The heaviest step sets the chunk: the largest chunk,
-    // less where a function is called for each row, and one chunk for each processor, of 64 rows at least, where a
-    // function iterates. A negative maximum concurrency stands for no limit.
-    internal bool[] Run(int rows, int largestChunk, int maximumConcurrency)
+    // less where a function is called for each row, and one chunk for each processor, of IteratingChunkRows at least, where a
+    // function iterates. A null or non-positive maximum concurrency stands for no limit.
+    internal bool[] Run(int rows, int largestChunk, int? maximumConcurrency)
     {
+        var tuning = MathBlockCpuTuningOptions.Default;
         var chunkRows = largestChunk;
         if (heaviest == MathBlockRowWork.EachRow)
         {
-            chunkRows = Math.Min(chunkRows, EachRowChunkRows);
+            chunkRows = Math.Min(chunkRows, tuning.EachRowChunkRows);
         }
         else if (heaviest == MathBlockRowWork.Iterating)
         {
-            var processors = maximumConcurrency < 0 ? Environment.ProcessorCount : maximumConcurrency;
-            chunkRows = Math.Min(chunkRows, Math.Max(IteratingChunkRows, (int)(((long)rows + processors - 1) / processors)));
+            var processors = maximumConcurrency is { } concurrency && concurrency > 0 ? concurrency : Environment.ProcessorCount;
+            chunkRows = Math.Min(chunkRows, Math.Max(tuning.IteratingChunkRows, (int)(((long)rows + processors - 1) / processors)));
         }
 
         AssignRegisters();
@@ -97,10 +89,13 @@ internal sealed class MathBlockRowProgram
         }
         else
         {
+            var options = new ParallelOptions();
+            if (maximumConcurrency is { } degree && degree > 0)
+                options.MaxDegreeOfParallelism = degree;
             Parallel.For(
                 0,
                 chunks,
-                new ParallelOptions { MaxDegreeOfParallelism = maximumConcurrency },
+                options,
                 chunk => RunChunk((int)((long)chunk * chunkRows), (int)Math.Min(rows, ((long)chunk + 1) * chunkRows), failed));
         }
 
@@ -144,14 +139,15 @@ internal sealed class MathBlockRowProgram
 
     private void RunChunk(int start, int end, bool[] failed)
     {
-        var numbers = ArrayPool<float>.Shared.Rent(numberRegisters * BlockRows);
-        var flags = ArrayPool<bool>.Shared.Rent(flagRegisters * BlockRows);
+        var blockRows = MathBlockCpuTuningOptions.Default.RowProgramBlockRows;
+        var numbers = ArrayPool<float>.Shared.Rent(numberRegisters * blockRows);
+        var flags = ArrayPool<bool>.Shared.Rent(flagRegisters * blockRows);
         try
         {
             var failedInBlock = new bool[steps.Count];
             while (start < end)
             {
-                var length = Math.Min(BlockRows, end - start);
+                var length = Math.Min(blockRows, end - start);
                 for (var index = 0; index < steps.Count; index++)
                 {
                     var step = steps[index];
@@ -161,20 +157,20 @@ internal sealed class MathBlockRowProgram
                         mayFail |= argument.Step >= 0 && failedInBlock[argument.Step];
                     var block = new MathBlockRowBlock
                     {
-                        First = Read(arguments[0], start, length, numbers, flags),
-                        Second = arguments.Length > MathBlockSampleSizes.Single ? Read(arguments[1], start, length, numbers, flags) : default,
+                        First = Read(arguments[0], start, length, numbers, flags, blockRows),
+                        Second = arguments.Length > MathBlockSampleSizes.Single ? Read(arguments[1], start, length, numbers, flags, blockRows) : default,
                         Third = arguments.Length > MathBlockSampleSizes.Pair
-                            ? Read(arguments[MathBlockSampleSizes.Pair], start, length, numbers, flags)
+                            ? Read(arguments[MathBlockSampleSizes.Pair], start, length, numbers, flags, blockRows)
                             : default,
                         IsForm = step.IsForm,
                         Fill = step.Fill,
                         ArgumentsMayFail = mayFail,
                         Numbers = step.Numbers is not { } number ? default
                             : number.NumberArray is { } numberArray ? numberArray.AsSpan(start, length)
-                            : numbers.AsSpan(number.Register * BlockRows, length),
+                            : numbers.AsSpan(number.Register * blockRows, length),
                         Flags = step.Flags is not { } flag ? default
                             : flag.FlagArray is { } flagArray ? flagArray.AsSpan(start, length)
-                            : flags.AsSpan(flag.Register * BlockRows, length),
+                            : flags.AsSpan(flag.Register * blockRows, length),
                         Domain = step.Domain
                     };
                     var computed = step.IsForm && mayFail ? RunTestedRows(step.Kernel, in block) : step.Kernel(in block);
@@ -222,19 +218,19 @@ internal sealed class MathBlockRowProgram
         return computed;
     }
 
-    private static MathBlockRowArgument Read(MathBlockRowValue value, int start, int length, float[] numbers, bool[] flags)
+    private static MathBlockRowArgument Read(MathBlockRowValue value, int start, int length, float[] numbers, bool[] flags, int blockRows)
     {
         if (value.IsFlag)
         {
             return value.Register >= 0
-                ? new MathBlockRowArgument((ReadOnlySpan<bool>)flags.AsSpan(value.Register * BlockRows, length))
+                ? new MathBlockRowArgument((ReadOnlySpan<bool>)flags.AsSpan(value.Register * blockRows, length))
                 : new MathBlockRowArgument(value.FlagArray is { } flagArray
                     ? flagArray.AsSpan(start, length)
                     : value.FlagColumn.Span.Slice(start, length));
         }
 
         if (value.Register >= 0)
-            return new MathBlockRowArgument((ReadOnlySpan<float>)numbers.AsSpan(value.Register * BlockRows, length));
+            return new MathBlockRowArgument((ReadOnlySpan<float>)numbers.AsSpan(value.Register * blockRows, length));
         if (value.NumberArray is { } numberArray)
             return new MathBlockRowArgument((ReadOnlySpan<float>)numberArray.AsSpan(start, length));
         return value.NumberColumn.IsEmpty

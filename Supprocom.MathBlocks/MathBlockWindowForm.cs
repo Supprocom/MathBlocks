@@ -43,6 +43,9 @@ internal sealed class MathBlockWindowForm
     [ThreadStatic]
     private static MathBlockValue[]?[]? listBuffers;
 
+    [ThreadStatic]
+    private static bool[]? validityFlagBuffers;
+
     // Computes the rows of the form (or of its validity sibling) into a caller-owned span, with the kernel's own row code,
     // so the rows are those of EvaluateForm and EvaluateValidity.
     internal MathBlockEvaluation RunInto(
@@ -56,9 +59,7 @@ internal sealed class MathBlockWindowForm
             return new MathBlockEvaluation(false, 0, context.NonConverged);
         var fill = validityForm ? 0f : inputs[source.Arity + 1].AsScalar();
         MathBlockSpanKernels.RequireLength(output, count);
-        // UGG override: UGG4002
-        // Why: the validity form writes one flag byte per row into the output memory, which is read back as flags.
-        var flags = validityForm ? System.Runtime.InteropServices.MemoryMarshal.Cast<float, bool>(output)[..count] : default;
+        var flags = validityForm ? GrowBool(ref validityFlagBuffers, count).AsSpan(0, count) : default;
         var values = validityForm ? default : output[..count];
         var buffer = MathBlockArityCache.Rent(ref listBuffers, inputs.Length);
         inputs.CopyTo(buffer);
@@ -74,11 +75,18 @@ internal sealed class MathBlockWindowForm
 
         if (validityForm)
         {
-            for (var row = count - 1; row >= 0; row--)
+            for (var row = 0; row < count; row++)
                 output[row] = flags[row] ? 1f : 0f;
         }
 
         return new MathBlockEvaluation(true, count, context.NonConverged);
+    }
+
+    private static bool[] GrowBool(ref bool[]? slot, int length)
+    {
+        if (slot is null || slot.Length < length)
+            slot = new bool[length];
+        return slot;
     }
 
     private bool TryResolveExtent(ReadOnlySpan<MathBlockValue> inputs, out int count, out int width)
