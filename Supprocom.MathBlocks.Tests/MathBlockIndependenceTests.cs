@@ -186,14 +186,18 @@ public sealed partial class MathBlockIndependenceTests
             "ExpectedRepositoryCommit",
             File.ReadAllText(projectPath),
             StringComparison.Ordinal);
+        var releaseNotes = document.Descendants("PackageReleaseNotes").Single().Value;
+        Assert.Contains("Removed: CUDA host runner", releaseNotes, StringComparison.Ordinal);
+        Assert.Contains("Changed: CUDA ABI is version 4", releaseNotes, StringComparison.Ordinal);
+        Assert.Contains("MathBlockFormulaInterchange.Export", releaseNotes, StringComparison.Ordinal);
+        Assert.Contains("MathBlockBatchEvaluator", releaseNotes, StringComparison.Ordinal);
         Assert.Contains(
-            "Dual-licensed: Commercial or AGPL-3.0.",
-            document.Descendants("PackageReleaseNotes").Single().Value,
+            "window.statistics.distance-correlation and window-valid.statistics.distance-correlation are version 2",
+            releaseNotes,
             StringComparison.Ordinal);
-        Assert.Contains(
-            "window.statistics.theil-sen-slope is version 2",
-            document.Descendants("PackageReleaseNotes").Single().Value,
-            StringComparison.Ordinal);
+        Assert.Contains("Supprocom Commercial License 4.1", releaseNotes, StringComparison.Ordinal);
+        Assert.Contains("Dual-licensed: Commercial or AGPL-3.0.", releaseNotes, StringComparison.Ordinal);
+        Assert.Contains("Security support until December 2031", releaseNotes, StringComparison.Ordinal);
         Assert.Equal(
             Version.Parse(document.Descendants("Version").Single().Value + ".0"),
             typeof(MathBlockCatalog).Assembly.GetName().Version);
@@ -354,7 +358,7 @@ string.Equals(item.Attribute("PackagePath")?.Value, "docs/development.md", Strin
         Assert.DoesNotContain("System.Reflection", source, StringComparison.Ordinal);
         Assert.DoesNotContain("InternalsVisibleTo", source, StringComparison.Ordinal);
         Assert.Contains("--formula-smoke", source, StringComparison.Ordinal);
-        Assert.Contains("MathBlockFormulaInterchange.Profile", source, StringComparison.Ordinal);
+        Assert.Contains("MathBlockFormulaInterchange.Export", source, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies public tree uses only cudaaccelerator identity.</summary>
@@ -391,7 +395,7 @@ string.Equals(item.Attribute("PackagePath")?.Value, "docs/development.md", Strin
             }
         }
 
-        Assert.Equal(1, vendorOptionCount);
+        Assert.Equal(5, vendorOptionCount);
         Assert.Empty(failures);
         return;
 
@@ -403,10 +407,11 @@ string.Equals(item.Attribute("PackagePath")?.Value, "docs/development.md", Strin
 
             var source = File.ReadAllText(file);
             var optionIndex = source.IndexOf(requiredVendorOption, StringComparison.Ordinal);
-            if (optionIndex >= 0)
+            while (optionIndex >= 0)
             {
                 vendorOptionCount++;
                 source = source.Remove(optionIndex, requiredVendorOption.Length);
+                optionIndex = source.IndexOf(requiredVendorOption, StringComparison.Ordinal);
             }
             if (source.Contains(legacyToken, StringComparison.OrdinalIgnoreCase))
                 failures.Add(relative);

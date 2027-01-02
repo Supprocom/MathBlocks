@@ -19,39 +19,21 @@
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>mathematics;openmath;mathml;content-mathml;operation-contract;computation-graph;coreclr;cuda;deterministic;numerics</PackageTags>
-    <PackageReleaseNotes>New: 102 operations. window-masked.* calculates a window from the rows that are present, up to a number of missing rows that you set, and window-masked-valid.* says which results are valid. sequence.exponential-moving-average, vector.cumulative-sum, path.cumulative-deviation, path.hysteresis and path.reflected-cumulative-sum have masked forms too.
-New: import reads standard Content MathML and OpenMath, such as the output of SymPy's mathml(expression, printer='content'), and every operation by its name.
-New: MathBlockFormulaInterchange.Profile3 exports standard operators wherever their meaning is exactly the same.
-New on CUDA: mathblocks_operation_row evaluates one row of vector.equal, vector.greater-than, vector.less-than, vector.select, boolean-vector.and, boolean-vector.not, boolean-vector.or, boolean-vector.xor or an elementwise operation in your own kernel. MathBlockCudaDeviceModule.OperationRowSignature holds its signature. A comparison with a NaN gives a valid 0, and a NaN used as a Boolean counts as true, so check your inputs first if NaN means "no value" to you. Use this function instead of mathblocks_elementwise_row, which will be removed in 0.7.7.
-Changed: window.statistics.theil-sen-slope and window-valid.statistics.theil-sen-slope are version 2, and version 1 is gone. From a width of 10, the slope is the median of the slopes at eight distances instead of all pairs, so results differ from version 1. statistics.theil-sen-slope still uses all pairs.
-Changed: statistics.pseudomedian, window.statistics.pseudomedian and window-valid.statistics.pseudomedian are version 2, and version 1 is gone. From 17 values on, the result is an estimate from 16 of them, corrected by a count over all pairs, so results differ from version 1.
-Changed: a saved formula with version 1 of one of these five operations is refused, and the message names version 2. A later release can stop supporting other operations in the same way.
-Changed: matrix and vector functions throw an ArgumentException for shapes that don't fit, and their operations give an invalid result.
-Changed: a CUDA plan of more than 2,147,483,647 bytes throws an InvalidOperationException that names the planned size and the limit.
-Changed: window.statistics.distance-correlation and window-valid.statistics.distance-correlation round each series to steps of at most width / 67,108,864 of the window's range, so results differ from 0.7.5 and from statistics.distance-correlation. Values closer together than a step count as equal, so a few very large values in a wide window can hide the rest and bring the result close to 0.
-Changed: window.statistics.spearman-correlation gives no value above a width of 3,024,616, and window.statistics.theil-sen-slope above 453,500,362, on the processor and on the card (0.7.5: 2,097,151 and 2,048 on the card, no limit on the processor).
-Changed: on the card, the largest width of the order statistics is 16,986,086 at the default block size (0.7.5: 4,194,303 for median and quantile, 2,097,151 for the interquartile range and the median absolute deviation, 2,047 for the pseudomedian, none for rank).
-Changed: on the card, window.* and window-valid.* of vector.geometric-mean, statistics.raw-moment, path.power-variation, information.gini-impurity and the four information entropies take widths up to 536,870,657 instead of 4,194,303.
-CUDA: mathblocks_window_pair_series and mathblocks_window_pair_values give the same results as in 0.7.5. For very large or very small numbers, the twelve window operations now give a value where mathblocks_window_pair_values gives NaN or a less accurate number. docs/cuda-integration.md describes both functions.
-Changed: a program reports an error of one of its operations directly, not inside an AggregateException.
-Faster: vector, Boolean vector and elementwise operations that follow each other in a program run together over blocks of rows.
-Faster: windows of median, quantile, interquartile range, median absolute deviation, pseudomedian, rank, Spearman correlation, distance correlation and Theil-Sen slope.
-More accurate: sin, cos, tan, sinh, cosh, tanh, asinh, acosh, atanh, logistic, logit, softplus, log1p, pow and the operations that use them. Results can differ from 0.7.5.
-More accurate: window-accurate variance and deviation are now the window's exact variance, rounded once; results differ from 0.7.5 in the last places; windows that 0.7.5 refused as too small or too large have a value now.
-Fixed for very large and very small values: complex.divide, matrix.exponential, geometry.delaunay-graph, transport.energy-distance, weighted mean and variance, covariance, covariance-matrix, linear-slope and linear-intercept.
-Fixed: windows of covariance, linear-slope, linear-intercept, weighted-mean and weighted-population-variance, with and without missing rows, give the operation's own result on that window for very large and very small values too. Until now, CoreCLR and CUDA could differ there.
-Fixed: window.statistics.distance-correlation and window-valid.statistics.distance-correlation give values from a width of 46,341 on. On the card, the largest width is 33,554,208 at the default block size.
-Fixed: CUDA gives the same result as CoreCLR in the cases that the notes of 0.7.4 list as still different: empty vectors, matrices without rows or columns, empty graphs, graph.hodge-potential for a graph with one vertex, and matrix.smallest-symmetric-eigenvalue and matrix.largest-symmetric-eigenvalue for matrices with very large entries.
-Fixed: matrix.frobenius-norm accepts matrices that aren't square.
-Fixed: transform.walsh-hadamard gives an invalid result for a length that isn't a power of two.
-Fixed: TryRead from a TextReader threw an exception instead of failing when a short document was over MaximumDocumentCharacters.
-Fixed: a refused document throws a FormatException that names the element, its line and column, and what is accepted instead.
-New: the causality label Lagged says that output row t reads input rows t - k through t, k being a lag input. sequence.lag, sequence.lag-valid and sequence.difference have it instead of Expanding, so the catalog's causality fingerprint changes.
-Changed: MathBlockCudaValueCodec.ReadValue throws an InvalidOperationException for a result that is larger than its slot, where 0.7.6 gave an invalid value, and for an operation the dispatcher refuses because its slot holds too little working memory.
+    <PackageReleaseNotes>Removed: CUDA host runner (MathBlocksCUDAWorker, MathBlocksCUDAProgram, MathBlockRollingOrderStatisticWorkPlan, MathBlocksCudaOptions, MathBlockCudaLaunch, MathBlockCudaNvrtcLibrary, MathBlockCudaDeviceModule.CompilePtx, MathBlocksWindowBatch, MathBlockExecutionResult.DoubleRoute, MathBlockFusedResult, MathBlockLimitKind.Launch, and the CUDA-options overloads of MathBlockCudaOperationContract.EvaluateCoreCLR, MathBlockLimits.Resolve, and MathBlockLimits.For). Compile MathBlockCudaDeviceModule.ComposeSource with MathBlockCudaDeviceModule.CompileOptions and launch via the CUDA driver.
+Changed: CUDA ABI is version 4 (56-byte slots, ScratchBytes at offset 48, MathBlockCudaValueCodec.WriteHeader takes scratchBytes). Device source rejects flush-to-zero compilation unless compiled with --ftz=false or MATHBLOCKS_ALLOW_FLUSH_TO_ZERO is defined. MathBlockCudaValueCodec.ReadValue throws InvalidOperationException on excess elements.
+Removed: MathBlockOpenMath and multi-method exchange types. Use MathBlockFormulaInterchange.Export, Import, and TryImport.
+Removed: 13 static math classes (MathBlockScalar through MathBlockVectorMath). Use MathBlockCatalog.Standard.
+Removed: MathBlockFormulaBuilder. Use MathBlockProgramBuilder.
+Removed: MathBlocksCoreCLRWorker.Create, Shared, and ExecuteWithDiagnostics. Use new MathBlocksCoreCLRWorker(domainOptions, maximumConcurrency) and Execute, which returns MathBlockExecutionResult.
+Removed: MathBlockOperation.Evaluate(params) and MathBlockCudaOperationContract.EvaluateCoreCLR(params). Use list overloads such as Evaluate([a, b]).
+Removed: MathBlockFusedExpression, ConsumerRowFunctionSource, WriteJson, contract ...Rule fields, individual Row...Signature constants (use MathBlockCudaDeviceModule.RowFunctionSignatures), and MathBlockCudaSlotAbi, MathBlockCudaGraphEdgeAbi, and MathBlockCudaRunAbi (use MathBlockCudaSlotLayout, MathBlockCudaGraphEdgeLayout, and MathBlockCudaRunLayout).
+New: MathBlockBatchEvaluator, MathBlockBatchFormula, MathBlockBatchStep, and MathBlockSharedPairEvaluator for zero-allocation single-threaded CPU batch formula evaluation, 64x64 shared-child fire bits, and paired window statistics.
+Changed: window.statistics.distance-correlation and window-valid.statistics.distance-correlation are version 2 (fixed-cost estimate matching CoreCLR and CUDA; version 1 is gone).
+Faster: fixed-cost probability operations (binomial, poisson, beta), long-column distance correlation, and paired window evaluation (mathblocks_window_run).
 Compile your kernels again and discard stored device state: the source, operation table, ABI and type rule fingerprints differ from 0.7.5.
 This version comes with version 4.1 of the Supprocom Commercial License.
 Dual-licensed: Commercial or AGPL-3.0. The Supprocom Commercial License 4.1 comes with a subscription (https://supprocom.mkn8rn.com/); see the COMMERCIAL-LICENSE file.
-Security support until January 2032</PackageReleaseNotes>
+Security support until December 2031</PackageReleaseNotes>
     <EnablePackageValidation>true</EnablePackageValidation>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
