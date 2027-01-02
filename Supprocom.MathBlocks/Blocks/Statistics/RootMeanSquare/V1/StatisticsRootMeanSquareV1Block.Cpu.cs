@@ -15,8 +15,22 @@ internal static partial class MathBlockStatistics
     // values), divided by the count, and the root divided by the scale.
     internal static float RootMeanSquareSpan(ReadOnlySpan<float> values, Span<float> scratch)
     {
-        var scaled = scratch[..values.Length];
-        var scale = MathBlockSquareScale.Apply(values, scaled);
-        return Math.Sqrt(MathBlockVectorMath.DotSelfSpan(scaled, scratch) / values.Length) / scale;
+        var largestBits = MathBlockWindowReductionKernel.MaxMagnitudeBits(values);
+        if (largestBits > MathBlockBits32.ExponentMask)
+            return Math.NaN;
+
+        var scale = MathBlockScale.Of(MathBlockBits32.FromBits(largestBits));
+        if (scale == 1f)
+            return Math.Sqrt(MathBlockVectorMath.DotSelfSpan(values, scratch) / values.Length);
+
+        if (largestBits < MathBlockBits32.ImplicitBit)
+            return MathBlockBits32.ScaleB(Math.Sqrt(MathBlockVectorMath.SumSquaresAllSubnormal(values) / values.Length), -MathBlockBits32.Bias);
+
+        var scaleBits = MathBlockBits32.ToBits(scale);
+        var power = (int)(scaleBits >> MathBlockBits32.ExponentShift) - MathBlockBits32.Bias;
+        var sumSquares = scaleBits >= MathBlockWindowReductionKernel.MinFastScaleBits
+            ? MathBlockVectorMath.SumSquaresFastScale(values, scale, MathBlockBits32.FromBits(scaleBits - MathBlockWindowReductionKernel.SubnormalScaleShift))
+            : MathBlockVectorMath.SumSquaresGeneralScale(values, scale);
+        return MathBlockBits32.ScaleB(Math.Sqrt(sumSquares / values.Length), -power);
     }
 }
