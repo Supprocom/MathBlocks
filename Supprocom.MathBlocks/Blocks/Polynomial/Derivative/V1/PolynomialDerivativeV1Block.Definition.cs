@@ -9,7 +9,7 @@ internal static partial class MatrixMathBlocks
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
         MathBlockTypeRules.RequireDimensionless(types[0]);
-        var count = types[0].Rows;
+        var count = types[0].Rows > 0 ? types[0].Rows : 0;
         if (count == 0)
             return MathBlockType.Vector(length: count + 1);
         var reduced = count - 1;
