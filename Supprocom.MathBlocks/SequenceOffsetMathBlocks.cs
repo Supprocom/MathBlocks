@@ -19,6 +19,9 @@ internal static partial class VectorMathBlocks
     private static readonly MathBlockValue offsetSampleValidity = MathBlockValue.BooleanVector([true, true, true, true, true]);
     private static readonly MathBlockValue offsetSampleCounts = MathBlockValue.Vector([0f, 1f, 2f, 3f, 4f]);
 
+    [ThreadStatic]
+    private static bool[]? offsetRowValidScratch;
+
     private enum OffsetKind
     {
         FirstTrue,
@@ -73,7 +76,7 @@ internal static partial class VectorMathBlocks
         MathBlockValue expected) => MathBlockOperationFactory.Create(
         validity ? identifier + "-valid" : identifier,
         types => OffsetType(types, kind, validity),
-        inputs => EvaluateOffsets(inputs, kind, validity),
+        (inputs, outputType, _) => EvaluateOffsets(inputs, outputType, kind, validity),
         sample,
         expected,
         2e-6f,
@@ -110,7 +113,7 @@ internal static partial class VectorMathBlocks
         return MathBlockType.Vector(kind == OffsetKind.FirstTrue ? default : types[0].Unit, rows);
     }
 
-    private static MathBlockValue EvaluateOffsets(IReadOnlyList<MathBlockValue> inputs, OffsetKind kind, bool validity)
+    private static MathBlockValue EvaluateOffsets(IReadOnlyList<MathBlockValue> inputs, MathBlockType outputType, OffsetKind kind, bool validity)
     {
         var x = inputs[0].AsVector();
         var flags = inputs[1].AsBooleanVector();
@@ -121,10 +124,7 @@ internal static partial class VectorMathBlocks
         else if (!MathBlockVectorMath.CountsAreValid(counts.Span))
             reason = OffsetCountsInvalid;
         if (reason is not null || !TryReadOffsets(inputs, out var start, out var end))
-        {
-            return MathBlockOperationFactory.Invalid(
-                types => OffsetType(types, kind, validity), inputs, reason ?? OffsetRangeInvalid);
-        }
+            return MathBlockValue.Invalid(outputType, reason ?? OffsetRangeInvalid);
         return validity
             ? EvaluateOffsetValidity(inputs, kind, start, end)
             : EvaluateOffsetValues(inputs, kind, start, end);
@@ -161,7 +161,7 @@ internal static partial class VectorMathBlocks
         var fill = inputs[inputs.Count - 1].AsScalar();
         // first-true-offset writes every row of both arrays, so its value array needs no clearing.
         var values = kind == OffsetKind.FirstTrue ? GC.AllocateUninitializedArray<float>(x.Length) : new float[x.Length];
-        var rowValid = new bool[x.Length];
+        var rowValid = OffsetRowValidScratch(x.Length);
         if (kind == OffsetKind.FirstTrue)
         {
             MathBlockVectorMath.FirstTrueOffsetValues(x, flags, counts, start, end, inputs[5].AsScalar(), fill, values, rowValid);
@@ -172,5 +172,12 @@ internal static partial class VectorMathBlocks
         else
             MathBlockVectorMath.MaximumOverOffsetsValues(x, flags, counts, start, end, fill, values, rowValid);
         return MathBlockValue.Vector(values, inputs[0].Type.Unit, true);
+    }
+
+    private static Span<bool> OffsetRowValidScratch(int length)
+    {
+        if (offsetRowValidScratch is null || offsetRowValidScratch.Length < length)
+            offsetRowValidScratch = new bool[length];
+        return offsetRowValidScratch.AsSpan(0, length);
     }
 }
