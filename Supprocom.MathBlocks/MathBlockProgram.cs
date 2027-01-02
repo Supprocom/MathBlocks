@@ -98,7 +98,7 @@ public sealed class MathBlockProgram
     /// <summary>Evaluates the typed graph with named input values.</summary>
     public IReadOnlyDictionary<string, MathBlockValue> Evaluate(
         IReadOnlyDictionary<string, MathBlockValue> inputs) =>
-        MathBlocksCoreCLRWorker.Shared.Execute(this, inputs);
+        MathBlocksCoreCLRWorker.Shared.Execute(this, inputs).Outputs;
 
     internal Node[] Nodes => nodes;
     internal IReadOnlyList<Depth> Depths => depths;

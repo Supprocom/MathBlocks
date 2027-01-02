@@ -21,7 +21,7 @@ public static class MathBlockLimits
 
     /// <summary>Writes the limits as a JSON array with stable field names and order.</summary>
     /// <remarks>Each object has the fields name, operation, kind, device, minimum, maximum, value, unit, option, drivenBy and rule, in that order. Kind and device are the enum member names; absent values are null.</remarks>
-    public static void WriteJson(Utf8JsonWriter writer, IReadOnlyList<MathBlockLimit> limits)
+    internal static void WriteJson(Utf8JsonWriter writer, IReadOnlyList<MathBlockLimit> limits)
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(limits);
