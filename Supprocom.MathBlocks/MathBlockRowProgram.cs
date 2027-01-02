@@ -38,9 +38,8 @@ internal sealed class MathBlockRowProgram
         var flagResult = operation.Result == MathBlockFusedKind.Flag;
         if (lift is null)
         {
-            // UGG override: UGG4003
-            // Why: every operation that computes a row and is no elementwise form has a kernel.
-            var kernel = operation.Kernel!;
+            var kernel = operation.Kernel
+                ?? throw new InvalidOperationException($"Row operation '{operation.Identity}' has no kernel.");
             AddStep(new Step(kernel, arguments, flagResult ? null : result, flagResult ? result : null, false, 0f, domain));
         }
         else if (flagResult)

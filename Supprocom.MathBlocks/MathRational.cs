@@ -13,10 +13,14 @@ public readonly record struct MathRational
 
     private readonly int denominator;
 
+    /// <summary>Creates a normalized whole-number rational value.</summary>
+    public MathRational(int numerator)
+        : this(numerator, UnitDenominator)
+    {
+    }
+
     /// <summary>Creates a normalized rational number.</summary>
-    // UGG override: UGG7002
-    // Why: a rational written without a denominator is a whole number.
-    public MathRational(int numerator, int denominator = 1)
+    public MathRational(int numerator, int denominator)
     {
         if (denominator == 0)
             throw new DivideByZeroException("A rational denominator cannot be zero.");

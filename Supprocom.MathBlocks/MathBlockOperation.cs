@@ -146,17 +146,14 @@ public sealed class MathBlockOperation
     internal Func<float, float, float>? BinaryKernel { get; set; }
     internal Func<float, float, float, MathBlockDomainContext, float>? TernaryDomainKernel { get; set; }
 
-    // UGG override: UGG4003
-    // Why: a caller asks for the kernel that the source's arity has, and only sources with that kernel are taken.
-    internal Func<float, float> RowUnaryKernel => UnaryKernel!;
+    internal Func<float, float> RowUnaryKernel =>
+        UnaryKernel ?? throw new InvalidOperationException($"Operation '{Identity}' has no unary row kernel.");
 
-    // UGG override: UGG4003
-    // Why: a caller asks for the kernel that the source's arity has, and only sources with that kernel are taken.
-    internal Func<float, float, float> RowBinaryKernel => BinaryKernel!;
+    internal Func<float, float, float> RowBinaryKernel =>
+        BinaryKernel ?? throw new InvalidOperationException($"Operation '{Identity}' has no binary row kernel.");
 
-    // UGG override: UGG4003
-    // Why: a caller asks for the kernel that the source's arity has, and only sources with that kernel are taken.
-    internal Func<float, float, float, MathBlockDomainContext, float> RowTernaryKernel => TernaryDomainKernel!;
+    internal Func<float, float, float, MathBlockDomainContext, float> RowTernaryKernel =>
+        TernaryDomainKernel ?? throw new InvalidOperationException($"Operation '{Identity}' has no ternary row kernel.");
 
     /// <summary>Validates input types and resolves the operation output type.</summary>
     public MathBlockType ResolveOutputType(IReadOnlyList<MathBlockType> inputTypes)

@@ -3,14 +3,21 @@ namespace Supprocom.MathBlocks;
 /// <summary>Defines the Math Block Regression Case contract.</summary>
 public sealed class MathBlockRegressionCase
 {
+    /// <summary>Defines one input and expected-result case for an operation with the default tolerance.</summary>
+    public MathBlockRegressionCase(
+        string name,
+        IEnumerable<MathBlockValue> inputs,
+        MathBlockValue expected)
+        : this(name, inputs, expected, 1e-5f)
+    {
+    }
+
     /// <summary>Defines one input and expected-result case for an operation.</summary>
-    // UGG override: UGG7002
-    // Why: the tolerance of a case that states none; every caller can pass its own.
     public MathBlockRegressionCase(
         string name,
         IEnumerable<MathBlockValue> inputs,
         MathBlockValue expected,
-        float tolerance = 1e-5f)
+        float tolerance)
     {
         Name = RequireText(name, nameof(name));
         ArgumentNullException.ThrowIfNull(inputs);

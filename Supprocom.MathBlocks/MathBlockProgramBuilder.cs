@@ -33,10 +33,12 @@ public sealed class MathBlockProgramBuilder
         return nodes.Count - 1;
     }
 
+    /// <summary>Adds a version-1 operation node over earlier node indices.</summary>
+    public int Apply(string identifier, params int[] inputs) =>
+        Apply(identifier, MathBlockOperationFactory.FirstVersion, inputs);
+
     /// <summary>Adds an operation node over earlier node indices.</summary>
-    // UGG override: UGG7002
-    // Why: version 1 is the first published version of an operation, the one a caller gets who names none.
-    public int Apply(string identifier, int version = 1, params int[] inputs)
+    public int Apply(string identifier, int version, params int[] inputs)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         var operation = registry.Get(identifier, version);
@@ -95,19 +97,17 @@ public sealed class MathBlockProgramBuilder
         private NodeDefinition(
             NodeKind kind,
             MathBlockType type,
-            string? name = null,
-            MathBlockValue value = default,
-            MathBlockOperation? operation = null,
-            int[]? inputs = null)
+            string? name,
+            MathBlockValue value,
+            MathBlockOperation? operation,
+            int[] inputs)
         {
             Kind = kind;
             Type = type;
             Name = name;
             Value = value;
             Operation = operation;
-            // UGG override: UGG3103
-            // Why: input and constant nodes take no inputs, so their factories leave the list unset and it is empty.
-            Inputs = inputs ?? [];
+            Inputs = inputs;
         }
 
         public NodeKind Kind { get; }
@@ -125,11 +125,12 @@ public sealed class MathBlockProgramBuilder
         public virtual MathBlockProgram.Node ToNode() => new(this);
 
         public static NodeDefinition Input(string name, MathBlockType type) => new InputDefinition(name, type);
-        public static NodeDefinition Constant(MathBlockValue value) => new(NodeKind.Constant, value.Type, value: value);
+        public static NodeDefinition Constant(MathBlockValue value) => new(NodeKind.Constant, value.Type, null, value, null, []);
         public static NodeDefinition CreateOperation(MathBlockOperation operation, int[] inputs, MathBlockType type) =>
             new OperationDefinition(operation, MathBlockCollectionPrimitives.Copy(inputs), type);
 
-        private sealed class InputDefinition(string name, MathBlockType type) : NodeDefinition(NodeKind.Input, type, name)
+        private sealed class InputDefinition(string name, MathBlockType type)
+            : NodeDefinition(NodeKind.Input, type, name, default, null, [])
         {
             public override string InputName { get; } = name;
 
@@ -137,7 +138,7 @@ public sealed class MathBlockProgramBuilder
         }
 
         private sealed class OperationDefinition(MathBlockOperation operation, int[] inputs, MathBlockType type)
-            : NodeDefinition(NodeKind.Operation, type, operation: operation, inputs: inputs)
+            : NodeDefinition(NodeKind.Operation, type, null, default, operation, inputs)
         {
             public override MathBlockOperation AppliedOperation { get; } = operation;
 

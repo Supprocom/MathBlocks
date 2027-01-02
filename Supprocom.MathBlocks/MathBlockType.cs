@@ -7,17 +7,27 @@ namespace Supprocom.MathBlocks;
 /// <param name="Unit">The unit value.</param>
 /// <param name="Rows">The rows value.</param>
 /// <param name="Columns">The columns value.</param>
-// UGG override: UGG7002
-// Why: zero marks an unfixed dimension matching any count.
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct MathBlockType(
     MathBlockValueKind Kind,
     MathBlockUnit Unit,
-    int Rows = 0,
-    int Columns = 0)
+    int Rows,
+    int Columns)
 {
     // A row or column count of a shape that is not fixed: the type accepts a value with any count there.
     internal const int NotFixed = 0;
+
+    /// <summary>Creates a type with unfixed dimensions.</summary>
+    public MathBlockType(MathBlockValueKind kind, MathBlockUnit unit)
+        : this(kind, unit, NotFixed, NotFixed)
+    {
+    }
+
+    /// <summary>Creates a type with a fixed row count and unfixed column count.</summary>
+    public MathBlockType(MathBlockValueKind kind, MathBlockUnit unit, int rows)
+        : this(kind, unit, rows, NotFixed)
+    {
+    }
 
     /// <summary>Creates a scalar type with the specified unit.</summary>
     public static MathBlockType Scalar(MathBlockUnit unit = default) =>
