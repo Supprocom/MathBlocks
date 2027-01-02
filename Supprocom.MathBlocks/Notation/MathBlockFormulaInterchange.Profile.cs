@@ -152,11 +152,11 @@ public static partial class MathBlockFormulaInterchange
         FormulaArtifactAuthority[] authority =
         [
             new("mathblocks_formula2.ocd", 867, "636193DEAE17ED7FE7E273F05DEDC2ADE8199BE43F927138B4C4B6E7215BFCD8", true),
-            new("mathblocks_formula_mappings2.xml", 190017, "3123C24E1BFF47A0E565439B92E443642BEFD6796004CACD20A4E0B0301C1767", true),
+            new("mathblocks_formula_mappings2.xml", 190017, "47EC5C6367BD0761FDCE1E872A29EEA3B0399FE8A7A377BEA9B3DD3C833120EF", true),
             new("mathblocks_formula_mappings2.rnc", 807, "5D22E5A508C6C61AB3511EAAE39024A279B23F6F48AB2D10AB57CABCD97CCA4C", true),
             new("mathblocks_formula_mathml2.rnc", 968, "BADF0F363AB72F719D49DC1FD98F29B5EDD9BAD58D26DE9B2CE8F043258FA514", true),
             new("mathblocks_formula_openmath2.rnc", 1325, "59F98994C52081453EA271697F4364A220EDD80FF58574606DDBB8C6A1EFC31A", true),
-            new("mathblocks_formula_operations2.ocd", 181249, "8929344418257C7057E1F5DA6A82A2C3300104B84DC957410987A1962ADE52B7", true),
+            new("mathblocks_formula_operations2.ocd", 181249, "E1A14A529188F7DBB521D47BB5556D0ABF9CA08B4225304DC9F5C7ED1E22859A", true),
             new("mathblocks_formula_profile2.cdg", 2144, "40CCDFDB3219C40F8020F88067276F1EA13406B73B3DF371C6CB27A9A5004037", true),
             new("mathblocks_formula_values2.ocd", 2891, "1B1EDF0AEF7872088D93C6867B8324AA2376D6B151DDF02EC2EB4CCCBDEDDDBD", true),
             new("README.md", 4638, "A008572EEDDC1AB2E2819104FF28B7941228712B1C836E5789F1EA2803FA37DC", false)
@@ -177,11 +177,11 @@ public static partial class MathBlockFormulaInterchange
         FormulaArtifactAuthority[] authority =
         [
             new("mathblocks_formula3.ocd", 867, "3DA69A989B6EDD0395790B584225EEEA7798ADA18F67CE8FA5D6859AD044D8AC", true),
-            new("mathblocks_formula_mappings3.xml", 186980, "664911411215878B955725E5E290168686FE12B9E646B5BA71B106820D064613", true),
+            new("mathblocks_formula_mappings3.xml", 186980, "80F5C1807814B850617804B1A48D41557A339CCA936A4F41BE71807707BB2818", true),
             new("mathblocks_formula_mappings3.rnc", 807, "05CF240FC20468B5F07C0F5898472447258CA359849D8BE44BC6D9AEF0D4A293", true),
             new("mathblocks_formula_mathml3.rnc", 968, "B0047C8DF435248FC8889E1569ECF403C166A3AFEF42EA4BD166072DE8A094DE", true),
             new("mathblocks_formula_openmath3.rnc", 1325, "4B8265C7C81EF0A8E02B553DC24AFAE1B3DE974D467815750AA7C4EC610AC7A9", true),
-            new("mathblocks_formula_operations3.ocd", 181249, "543A622E42F38A9EF64C7D528D86C6C29B8D8C5B46DDA8A6E6587C1E861E0874", true),
+            new("mathblocks_formula_operations3.ocd", 181249, "B17126C77CB2A72677CD318ADF5D9124DFB29D918C263F1E8590CDE106446BB3", true),
             new("mathblocks_formula_profile3.cdg", 2750, "58DDCF32457C183B234191AD5304446EA6B059523EFE11EB2C2F102C7571CF76", true),
             new("mathblocks_formula_values3.ocd", 2891, "0CCE8B07C4EB4DA3FA10DA20DC3D230CA2C274047DD0317FAD0CDC5BB055214D", true),
             new("README.md", 1967, "74CB609C9CB07D9B497DD2AFA57E53C4B6B23956AF9C86424BB5DA5BC4F18586", false)
