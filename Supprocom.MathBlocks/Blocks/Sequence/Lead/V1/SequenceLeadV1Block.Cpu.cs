@@ -14,10 +14,11 @@ internal static partial class MathBlockVectorMath
         Span<float> values)
     {
         var count = x.Length;
-        for (var row = 0; row < count; row++)
-        {
-            var found = row < count - distance && counts[row + distance] >= distance && available[row + distance];
-            values[row] = found ? x[row + distance] : fill;
-        }
+        var shift = Math.Min(distance, count);
+        var validCount = count - shift;
+        if (validCount > 0)
+            ShiftValuesCore(x[shift..count], available[shift..count], counts[shift..count], distance, fill, values[..validCount]);
+        if (validCount < count)
+            values[validCount..count].Fill(fill);
     }
 }
