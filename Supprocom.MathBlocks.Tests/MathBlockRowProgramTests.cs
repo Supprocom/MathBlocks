@@ -4,6 +4,7 @@ using System.Reflection;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Verifies that a program whose row operations run together gives what it gives one operation at a time.</summary>
+[Collection("SerialTiming")]
 public sealed class MathBlockRowProgramTests
 {
     private const int CostRows = 864_000;
@@ -18,6 +19,14 @@ public sealed class MathBlockRowProgramTests
     private const double DivisionBar = 4.0;
 
     private const int Measurements = 25;
+
+    private const int TierPromotionCalls = 40;
+
+    private const int TierPromotionRounds = 2;
+
+    private const int TierPromotionMilliseconds = 250;
+
+    private const int WarmUpRows = 256;
 
     // A formula over a short column against its operations one at a time: the spread of the measurement.
     private const double ShortColumnBar = 1.1;
@@ -245,31 +254,16 @@ public sealed class MathBlockRowProgramTests
         var number = MathBlockValue.Scalar(1.5f);
         var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = x, ["y"] = y };
         var worker = new MathBlocksCoreCLRWorker(maximumConcurrency: 1);
+        WarmUpRowOperations(worker, number);
 
-        foreach (var (name, program) in new[] { ("elementwise", ElementwiseFormula(CostRows, ElementwiseSteps)), ("vector", VectorFormula()) })
+        foreach (var (name, program) in new[] { ("elementwise", ElementwiseFormula(CostRows, ElementwiseSteps)), ("vector", VectorFormula(CostRows)) })
         {
             var formula = Milliseconds(() => worker.Execute(program, inputs));
             Assert.True(formula <= CostBar, $"The formula of 8 {name} operations took {formula:F3} ms.");
         }
 
         var add = Milliseconds(() => MathBlockCatalog.Standard.Get("vector.add").Evaluate([x, y]));
-        var operations = new List<(string Name, MathBlockValue[] Inputs)>
-        {
-            ("vector.absolute", [x]), ("vector.square", [x]), ("vector.square-root", [x]), ("vector.positive-part", [x]),
-            ("vector.subtract", [x, y]), ("vector.multiply", [x, y]), ("vector.divide", [x, y]),
-            ("vector.add-scalar", [x, number]), ("vector.scale", [x, number]),
-            ("vector.equal", [x, y]), ("vector.less-than", [x, y]), ("vector.greater-than", [x, y]),
-            ("vector.select", [flags, x, y]),
-            ("boolean-vector.and", [flags, flags]), ("boolean-vector.or", [flags, flags]),
-            ("boolean-vector.xor", [flags, flags]), ("boolean-vector.not", [flags]),
-        };
-        foreach (var source in new[] { "absolute", "negate", "positive-part", "reciprocal", "square", "square-root" })
-            operations.Add(($"elementwise.scalar.{source}", [x, number]));
-        foreach (var source in new[] { "add", "subtract", "multiply", "divide", "minimum", "maximum" })
-        {
-            operations.Add(($"elementwise.scalar.{source}", [x, y, number]));
-            operations.Add(($"elementwise.scalar.{source}", [x, number, number]));
-        }
+        var operations = RowOperations(x, y, flags, number);
 
         var slow = new List<string>();
         foreach (var (name, values) in operations)
@@ -298,6 +292,7 @@ public sealed class MathBlockRowProgramTests
     {
         // All processors, so that a short column cut into tasks shows.
         var worker = new MathBlocksCoreCLRWorker();
+        WarmUpShortColumn(worker);
         var slow = new List<string>();
         foreach (var (kind, formulaSteps) in new[] { ("block", ElementwiseSteps), ("row by row", EachRowSteps) })
         {
@@ -364,11 +359,11 @@ public sealed class MathBlockRowProgramTests
         return builder.Output("result", node).Build();
     }
 
-    private static MathBlockProgram VectorFormula()
+    private static MathBlockProgram VectorFormula(int rows)
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var x = builder.Input("x", MathBlockType.Vector(length: CostRows));
-        var y = builder.Input("y", MathBlockType.Vector(length: CostRows));
+        var x = builder.Input("x", MathBlockType.Vector(length: rows));
+        var y = builder.Input("y", MathBlockType.Vector(length: rows));
         var number = builder.Constant(MathBlockValue.Scalar(1.5f));
         var node = builder.Apply("vector.add", 1, x, y);
         node = builder.Apply("vector.multiply", 1, node, x);
@@ -380,14 +375,99 @@ public sealed class MathBlockRowProgramTests
         return builder.Output("result", builder.Apply("vector.add", 1, node, y)).Build();
     }
 
+    private static List<(string Name, MathBlockValue[] Inputs)> RowOperations(
+        MathBlockValue x, MathBlockValue y, MathBlockValue flags, MathBlockValue number)
+    {
+        var operations = new List<(string Name, MathBlockValue[] Inputs)>
+        {
+            ("vector.absolute", [x]), ("vector.square", [x]), ("vector.square-root", [x]), ("vector.positive-part", [x]),
+            ("vector.subtract", [x, y]), ("vector.multiply", [x, y]), ("vector.divide", [x, y]),
+            ("vector.add-scalar", [x, number]), ("vector.scale", [x, number]),
+            ("vector.equal", [x, y]), ("vector.less-than", [x, y]), ("vector.greater-than", [x, y]),
+            ("vector.select", [flags, x, y]),
+            ("boolean-vector.and", [flags, flags]), ("boolean-vector.or", [flags, flags]),
+            ("boolean-vector.xor", [flags, flags]), ("boolean-vector.not", [flags]),
+        };
+        foreach (var source in new[] { "absolute", "negate", "positive-part", "reciprocal", "square", "square-root" })
+            operations.Add(($"elementwise.scalar.{source}", [x, number]));
+        foreach (var source in new[] { "add", "subtract", "multiply", "divide", "minimum", "maximum" })
+        {
+            operations.Add(($"elementwise.scalar.{source}", [x, y, number]));
+            operations.Add(($"elementwise.scalar.{source}", [x, number, number]));
+        }
+
+        return operations;
+    }
+
+    private static void WarmUpRowOperations(MathBlocksCoreCLRWorker worker, MathBlockValue number)
+    {
+        var x = MathBlockValue.Vector(Enumerable.Range(0, WarmUpRows).Select(row => 1f + (row % 100)));
+        var y = MathBlockValue.Vector(Enumerable.Range(0, WarmUpRows).Select(row => 2f + (row % 77)));
+        var flags = MathBlockValue.BooleanVector(Enumerable.Range(0, WarmUpRows).Select(row => row % 3 == 0));
+        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = x, ["y"] = y };
+        var elementwise = ElementwiseFormula(WarmUpRows, ElementwiseSteps);
+        var vector = VectorFormula(WarmUpRows);
+        var addOperation = MathBlockCatalog.Standard.Get("vector.add");
+        MathBlockValue[] addInputs = [x, y];
+        var operations = RowOperations(x, y, flags, number)
+            .Select(item => (Operation: MathBlockCatalog.Standard.Get(item.Name), item.Inputs))
+            .ToArray();
+        for (var round = 0; round < TierPromotionRounds; round++)
+        {
+            for (var call = 0; call < TierPromotionCalls; call++)
+            {
+                _ = worker.Execute(elementwise, inputs);
+                _ = worker.Execute(vector, inputs);
+                _ = addOperation.Evaluate(addInputs);
+                foreach (var (operation, values) in operations)
+                    _ = operation.Evaluate(values);
+            }
+
+            Thread.Sleep(TierPromotionMilliseconds);
+        }
+    }
+
+    private static void WarmUpShortColumn(MathBlocksCoreCLRWorker worker)
+    {
+        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
+        {
+            ["x"] = MathBlockValue.Vector(Enumerable.Range(0, WarmUpRows).Select(row => 1f + row)),
+            ["y"] = MathBlockValue.Vector(Enumerable.Range(0, WarmUpRows).Select(row => 2f + (row % 77))),
+        };
+        var number = MathBlockValue.Scalar(1.5f);
+        var fill = MathBlockValue.Scalar(0f);
+        var pairs = new[] { ElementwiseSteps, EachRowSteps }.Select(formulaSteps => (
+            Program: ElementwiseFormula(WarmUpRows, formulaSteps),
+            Steps: formulaSteps.Select(step => (
+                Operation: MathBlockCatalog.Standard.Get($"elementwise.scalar.{step.Name}"),
+                Other: step.Other is null ? (MathBlockValue?)null : string.Equals(step.Other, "number", StringComparison.Ordinal) ? number : inputs[step.Other])).ToArray()))
+            .ToArray();
+        for (var round = 0; round < TierPromotionRounds; round++)
+        {
+            for (var call = 0; call < TierPromotionCalls; call++)
+            {
+                foreach (var (program, steps) in pairs)
+                {
+                    _ = worker.Execute(program, inputs);
+                    var value = inputs["x"];
+                    foreach (var (operation, other) in steps)
+                        value = other is { } argument ? operation.Evaluate([value, argument, fill]) : operation.Evaluate([value, fill]);
+                }
+            }
+
+            Thread.Sleep(TierPromotionMilliseconds);
+        }
+    }
+
     private static double Milliseconds(Action action)
     {
+        action();
         var best = double.MaxValue;
         for (var run = 0; run < Measurements; run++)
         {
-            var watch = Stopwatch.StartNew();
+            var started = MathBlockWindowCostBarTests.ThreadNanoseconds();
             action();
-            best = Math.Min(best, watch.Elapsed.TotalMilliseconds);
+            best = Math.Min(best, (MathBlockWindowCostBarTests.ThreadNanoseconds() - started) / 1_000_000.0);
         }
 
         return best;

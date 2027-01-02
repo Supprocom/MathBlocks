@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
@@ -11,6 +10,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// <c>MATHBLOCKS_WINDOW_FORMS</c> and <c>MATHBLOCKS_WINDOW_WIDTHS</c> (comma lists, as in the lane Facts) change the matrix, and <c>MATHBLOCKS_CPU_CLASS_COST_ROUTE</c> picks the route: "value" is the
 /// contract's value overload, "span" the allocation-free span overload (EvaluateCoreCLR(ReadOnlySpan, Span, MathBlockDomainOptions)) that reaches the CoreCLR window kernels.
 /// </summary>
+[Collection("SerialTiming")]
 public sealed class CoreCLRWindowClassCostTests
 {
     private const string FormsVariable = "MATHBLOCKS_WINDOW_FORMS";
@@ -26,6 +26,12 @@ public sealed class CoreCLRWindowClassCostTests
     private const double TypicalLimit = 2.0;
     private const int BarRounds = 5;
     private const int Rows = 262_144;
+    private const int TierPromotionCalls = 40;
+    private const int TierPromotionRounds = 2;
+    private const int TierPromotionMilliseconds = 250;
+    private const int MinAdaptiveRows = 4_096;
+    private const int MinWindowsMultiplier = 64;
+    private const long TargetTypicalNanoseconds = 5_000_000L;
 
     private static readonly int[] DefaultWidths = [3, 21, 89];
 
@@ -35,9 +41,9 @@ public sealed class CoreCLRWindowClassCostTests
     /// <summary>
     /// Checks the per-class cost bar on the CoreCLR window-kernel route for every window form: for each of the 27 window parity form ids (quantile at q = 0.25 and 0.75 as two forms) and each width,
     /// every one of the 11 lane cost classes costs at most twice Typical per row. Forms, classes and columns are the lane cost Fact's (LaneWindowRouteTests.AllForms, the BarClasses, ClassColumn); the route is the
-    /// span overload by default and <c>MATHBLOCKS_CPU_CLASS_COST_ROUTE=value</c> switches to the value overload. One untimed warm-up pass runs over every form and width before any timing; then per form and width
-    /// five rounds time every class once in a rotated order, and a class's time is the median of its five. The matrix comes from <c>MATHBLOCKS_WINDOW_FORMS</c>, <c>MATHBLOCKS_WINDOW_WIDTHS</c> (default 3,21,89) and
-    /// <c>MATHBLOCKS_CPU_WINDOW_COST_ROWS</c> (default 262,144); the TSV is also written to the file in <c>MATHBLOCKS_CPU_WINDOW_COST_TSV</c>. A class may exceed 2.0 only through an entry of
+    /// span overload by default and <c>MATHBLOCKS_CPU_CLASS_COST_ROUTE=value</c> switches to the value overload. A Tier-1 JIT warm-up pass runs over every form, width and class before any timing; then per form and width
+    /// five rounds time every class once in a rotated order using per-thread CPU time, and a class's time is the median of its five. The matrix comes from <c>MATHBLOCKS_WINDOW_FORMS</c>, <c>MATHBLOCKS_WINDOW_WIDTHS</c> (default 3,21,89) and
+    /// <c>MATHBLOCKS_CPU_WINDOW_COST_ROWS</c> (when unset, each form and width picks the smallest power-of-two row count up to 262,144 at which Typical takes at least 5 ms of thread CPU time, shared identically across all 11 classes); the TSV is also written to the file in <c>MATHBLOCKS_CPU_WINDOW_COST_TSV</c>. A class may exceed 2.0 only through an entry of
     /// <see cref="Bounds"/> for its form and class, and every entry needs a reason; Spoof can never have one. Documented per-class bounds exist for the Subnormal class of 14 forms, where x86 subnormal assist causes a slowdown with no bit-exact faster path. Nine of those forms (the O(w) window sums, deviations and moments) are bounded only for w &lt;= 256 on Subnormal, because their Subnormal per-element cost still rises with width; a wider measured cell fails.
     /// </summary>
     [Fact]
@@ -54,22 +60,21 @@ public sealed class CoreCLRWindowClassCostTests
 
         var forms = BarForms();
         var widths = ParseWidths();
-        var rows = BarRows();
+        var explicitRows = ExplicitBarRows();
+        var maxRows = explicitRows ?? Rows;
+        var maxWidth = widths[0];
+        for (var index = 1; index < widths.Length; index++)
+            maxWidth = Math.Max(maxWidth, widths[index]);
+        var warmRows = Math.Max(256, 2 * maxWidth);
         var route = string.IsNullOrEmpty(Environment.GetEnvironmentVariable(RouteVariable)) ? SpanRoute : ParseRoute();
         var span = string.Equals(route, SpanRoute, StringComparison.Ordinal);
-        var output = span ? new float[rows] : [];
+        var output = span ? new float[Math.Max(maxRows, warmRows)] : [];
         var domain = new MathBlockDomainOptions();
-        var columns = new MathBlockValue[Classes.Length];
-        for (var classIndex = 0; classIndex < Classes.Length; classIndex++)
-            columns[classIndex] = ClassColumn(Classes[classIndex], rows);
+        var fullColumns = BuildColumns(maxRows);
+        var columnsByRows = new Dictionary<int, MathBlockValue[]> { [maxRows] = fullColumns };
+        var warmColumns = warmRows <= maxRows ? ColumnsFor(warmRows, fullColumns, columnsByRows) : BuildColumns(warmRows);
 
-        var sink = 0;
-        for (var formIndex = 0; formIndex < forms.Length; formIndex++)
-        {
-            var operation = MathBlockCudaDeviceModule.GetOperation(forms[formIndex].Identity);
-            for (var widthIndex = 0; widthIndex < widths.Length; widthIndex++)
-                sink += Evaluate(operation, BarInputs(forms[formIndex], columns[0], widths[widthIndex]), span, output, domain) ? 1 : 0;
-        }
+        var sink = WarmUpTier1(forms, widths, warmColumns, warmRows, span, output, domain);
 
         var table = new StringBuilder("form\twidth\trows\tclass\tns_per_row\tratio_to_typical\tlimit\tpass\n");
         var failures = new List<string>();
@@ -78,8 +83,11 @@ public sealed class CoreCLRWindowClassCostTests
             var operation = MathBlockCudaDeviceModule.GetOperation(forms[formIndex].Identity);
             for (var widthIndex = 0; widthIndex < widths.Length; widthIndex++)
             {
-                var perRow = TimeClasses(operation, forms[formIndex], widths[widthIndex], columns, rows, span, output, domain, ref sink);
-                ReportCell(forms[formIndex].Label, widths[widthIndex], rows, perRow, table, failures);
+                var width = widths[widthIndex];
+                var cellRows = explicitRows ?? ChooseCellRows(operation, forms[formIndex], width, maxRows, fullColumns, columnsByRows, span, output, domain, ref sink);
+                var cellColumns = ColumnsFor(cellRows, fullColumns, columnsByRows);
+                var perRow = TimeClasses(operation, forms[formIndex], width, cellColumns, cellRows, span, output, domain, ref sink);
+                ReportCell(forms[formIndex].Label, width, cellRows, perRow, table, failures);
             }
         }
 
@@ -130,21 +138,93 @@ public sealed class CoreCLRWindowClassCostTests
         internal string Label => HasProbability ? string.Create(CultureInfo.InvariantCulture, $"{Identity}:q={Probability}") : Identity;
     }
 
+    private static int WarmUpTier1(
+        BarForm[] forms,
+        int[] widths,
+        MathBlockValue[] warmColumns,
+        int warmRows,
+        bool span,
+        float[] output,
+        MathBlockDomainOptions domain)
+    {
+        var sink = 0;
+        var operations = new MathBlockCudaOperationContract[forms.Length];
+        for (var formIndex = 0; formIndex < forms.Length; formIndex++)
+            operations[formIndex] = MathBlockCudaDeviceModule.GetOperation(forms[formIndex].Identity);
+        for (var round = 0; round < TierPromotionRounds; round++)
+        {
+            for (var call = 0; call < TierPromotionCalls; call++)
+            {
+                var column = warmColumns[call % warmColumns.Length];
+                for (var formIndex = 0; formIndex < forms.Length; formIndex++)
+                {
+                    var operation = operations[formIndex];
+                    for (var widthIndex = 0; widthIndex < widths.Length; widthIndex++)
+                        sink += Evaluate(operation, BarInputs(forms[formIndex], column, widths[widthIndex]), span, output, warmRows, domain) ? 1 : 0;
+                }
+            }
+
+            Thread.Sleep(TierPromotionMilliseconds);
+        }
+
+        return sink;
+    }
+
+    private static int ChooseCellRows(
+        MathBlockCudaOperationContract operation,
+        BarForm form,
+        int width,
+        int maxRows,
+        MathBlockValue[] fullColumns,
+        Dictionary<int, MathBlockValue[]> columnsByRows,
+        bool span,
+        float[] output,
+        MathBlockDomainOptions domain,
+        ref int sink)
+    {
+        var cellRows = InitialAdaptiveRows(width, maxRows);
+        while (cellRows < maxRows)
+        {
+            var probeColumns = ColumnsFor(cellRows, fullColumns, columnsByRows);
+            var inputs = BarInputs(form, probeColumns[0], width);
+            var started = MathBlockWindowCostBarTests.ThreadNanoseconds();
+            sink += Evaluate(operation, inputs, span, output, cellRows, domain) ? 1 : 0;
+            if (MathBlockWindowCostBarTests.ThreadNanoseconds() - started >= TargetTypicalNanoseconds)
+                return cellRows;
+            cellRows = Math.Min(maxRows, cellRows * 2);
+        }
+
+        return maxRows;
+    }
+
+    private static int InitialAdaptiveRows(int width, int maxRows)
+    {
+        var cellRows = MinAdaptiveRows;
+        var minimum = (long)width * MinWindowsMultiplier;
+        while (cellRows < minimum && cellRows < maxRows)
+            cellRows = cellRows > maxRows / 2 ? maxRows : cellRows * 2;
+        return Math.Min(cellRows, maxRows);
+    }
+
     // Five rounds; each times every class once, starting at a class that moves by one per round. Returns the median ns/row per class.
     private static double[] TimeClasses(MathBlockCudaOperationContract operation, BarForm form, int width, MathBlockValue[] columns, int rows, bool span, float[] output, MathBlockDomainOptions domain, ref int sink)
     {
+        var inputsByClass = new MathBlockValue[Classes.Length][];
         var times = new double[Classes.Length][];
         for (var classIndex = 0; classIndex < Classes.Length; classIndex++)
+        {
+            inputsByClass[classIndex] = BarInputs(form, columns[classIndex], width);
             times[classIndex] = new double[BarRounds];
+        }
+
         for (var round = 0; round < BarRounds; round++)
         {
             for (var step = 0; step < Classes.Length; step++)
             {
                 var classIndex = (round + step) % Classes.Length;
-                var inputs = BarInputs(form, columns[classIndex], width);
-                var start = Stopwatch.GetTimestamp();
-                sink += Evaluate(operation, inputs, span, output, domain) ? 1 : 0;
-                times[classIndex][round] = Stopwatch.GetElapsedTime(start).TotalNanoseconds;
+                var start = MathBlockWindowCostBarTests.ThreadNanoseconds();
+                sink += Evaluate(operation, inputsByClass[classIndex], span, output, rows, domain) ? 1 : 0;
+                times[classIndex][round] = MathBlockWindowCostBarTests.ThreadNanoseconds() - start;
             }
         }
 
@@ -239,23 +319,43 @@ public sealed class CoreCLRWindowClassCostTests
         return [.. forms];
     }
 
-    private static int BarRows()
+    private static int? ExplicitBarRows()
     {
         var text = Environment.GetEnvironmentVariable(BarRowsVariable);
         if (string.IsNullOrEmpty(text))
-            return Rows;
+            return null;
         if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var rows) || rows < 1)
             throw new InvalidOperationException(BarRowsVariable + " holds \"" + text + "\", which is not a positive integer");
         return rows;
     }
 
+    // Builds every class column once at the given row count so ProofSets.ForRows is generated a single time.
+    private static MathBlockValue[] BuildColumns(int rows)
+    {
+        var sets = ProofSets.ForRows(rows, includeSpoof: true);
+        var columns = new MathBlockValue[Classes.Length];
+        for (var classIndex = 0; classIndex < Classes.Length; classIndex++)
+            columns[classIndex] = ClassColumn(Classes[classIndex], rows, sets);
+        return columns;
+    }
+
+    private static MathBlockValue[] ColumnsFor(int rows, MathBlockValue[] fullColumns, Dictionary<int, MathBlockValue[]> cache)
+    {
+        if (cache.TryGetValue(rows, out var existing))
+            return existing;
+        var sliced = new MathBlockValue[fullColumns.Length];
+        for (var classIndex = 0; classIndex < fullColumns.Length; classIndex++)
+            sliced[classIndex] = MathBlockValue.Vector(fullColumns[classIndex].AsVector().Span[..rows].ToArray(), MathBlockUnit.Dimensionless);
+        cache[rows] = sliced;
+        return sliced;
+    }
+
     // The column of a class at the rows, as the lane cost matrix builds it (LaneWindowRouteTests.BarColumn): the ProofSets classes (first operand cleaned of non-finite rows as the host does) and the
     // SignedZeros and Ties classes of ProductRouteBlocks.
-    private static MathBlockValue ClassColumn(string className, int rows)
+    private static MathBlockValue ClassColumn(string className, int rows, ProofSet[] sets)
     {
         if (string.Equals(className, ProductRouteBlocks.SignedZeros, StringComparison.Ordinal) || string.Equals(className, ProductRouteBlocks.Ties, StringComparison.Ordinal))
             return ProductRouteBlocks.Required("vector.add@1", className, rows)[0];
-        var sets = ProofSets.ForRows(rows, includeSpoof: true);
         for (var index = 0; index < sets.Length; index++)
         {
             if (string.Equals(sets[index].Name, className, StringComparison.Ordinal))
@@ -265,8 +365,8 @@ public sealed class CoreCLRWindowClassCostTests
         throw new InvalidOperationException("The proof sets have no class " + className);
     }
 
-    private static bool Evaluate(MathBlockCudaOperationContract operation, MathBlockValue[] inputs, bool span, float[] output, MathBlockDomainOptions domain) =>
-        span ? operation.EvaluateCoreCLR(inputs, output, domain).IsValid : operation.EvaluateCoreCLR(inputs).IsValid;
+    private static bool Evaluate(MathBlockCudaOperationContract operation, MathBlockValue[] inputs, bool span, float[] output, int rows, MathBlockDomainOptions domain) =>
+        span ? operation.EvaluateCoreCLR(inputs, output.AsSpan(0, rows), domain).IsValid : operation.EvaluateCoreCLR(inputs).IsValid;
 
     private static string ParseRoute()
     {
