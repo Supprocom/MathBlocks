@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests.Proof;
@@ -20,6 +21,15 @@ public sealed class ZeroCrossingNonFiniteRouteTests
     private const int BlockSize = 128;
     private const int Seed = 20251205;
     private const int ShownDifferences = 5;
+
+    private static readonly Func<MathBlockValue, string, IReadOnlyList<int>, float, IReadOnlyList<MathBlockValue>> EvaluateWindowBatch =
+        typeof(MathBlockCatalog).Assembly
+            .GetType("Supprocom.MathBlocks.MathBlocksWindowBatch", throwOnError: true)!
+            .GetMethod(
+                "Evaluate",
+                BindingFlags.Public | BindingFlags.Static,
+                [typeof(MathBlockValue), typeof(string), typeof(IReadOnlyList<int>), typeof(float)])!
+            .CreateDelegate<Func<MathBlockValue, string, IReadOnlyList<int>, float, IReadOnlyList<MathBlockValue>>>();
 
     private static readonly Case[] Cases =
     [
@@ -161,7 +171,7 @@ public sealed class ZeroCrossingNonFiniteRouteTests
     private static Outcome BatchCore(MathBlockValue series)
     {
         {
-            var form = MathBlocksWindowBatch.Evaluate(series, Form, [Width], Fill)[0];
+            var form = EvaluateWindowBatch(series, Form, [Width], Fill)[0];
             return Outcome.From("batch", form, null);
         }
     }

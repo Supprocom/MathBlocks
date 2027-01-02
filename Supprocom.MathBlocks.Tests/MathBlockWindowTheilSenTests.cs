@@ -16,6 +16,8 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
     private const string Source = "statistics.theil-sen-slope";
     private const float Sentinel = -7f;
 
+    private static readonly MathBlockOperation TheilSenSlopeOperation = MathBlockCatalog.Standard.Get(Source);
+
     /// <summary>Up to width nine every pair distance is sampled, so every row equals the exact source numerically.</summary>
     [Theory]
     [InlineData(0)]
@@ -45,7 +47,7 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
             {
                 x.AsSpan(row - width + 1, width).CopyTo(windowX);
                 y.AsSpan(row - width + 1, width).CopyTo(windowY);
-                var exact = MathBlockStatistics.TheilSenSlope(windowX, windowY);
+                var exact = TheilSenSlope(windowX, windowY);
                 var isValid = float.IsFinite(exact);
                 var expected = isValid ? exact : Sentinel;
                 Assert.True(
@@ -394,7 +396,7 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
             {
                 var start = window * width;
                 results[window] = values[start + width - 1];
-                exact[window] = MathBlockStatistics.TheilSenSlope(x.AsSpan(start, width).ToArray(), y.AsSpan(start, width).ToArray());
+                exact[window] = TheilSenSlope(x.AsSpan(start, width).ToArray(), y.AsSpan(start, width).ToArray());
             });
             var ratio = ErrorOverExactVariation(results, exact);
             lines.Add(string.Create(CultureInfo.InvariantCulture, $"{kind} w={width}: error {ratio:G3} of the exact value's standard deviation"));
@@ -404,6 +406,12 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
         var text = string.Join(Environment.NewLine, lines);
         output.WriteLine(text);
         Assert.True(within, text);
+    }
+
+    private static float TheilSenSlope(float[] x, float[] y)
+    {
+        var result = TheilSenSlopeOperation.Evaluate(MathBlockValue.Vector(x), MathBlockValue.Vector(y));
+        return result.IsValid ? result.AsScalar() : float.NaN;
     }
 
     private static (double Largest, double Rms, double Spread) MeasureWindowErrors(
@@ -423,7 +431,7 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
             {
                 x.AsSpan(start, width).CopyTo(buffers.X);
                 y.AsSpan(start, width).CopyTo(buffers.Y);
-                var reference = MathBlockStatistics.TheilSenSlope(buffers.X, buffers.Y);
+                var reference = TheilSenSlope(buffers.X, buffers.Y);
                 exact[start] = reference;
                 errors[start] = Math.Abs(values[start + width - 1] - reference);
                 return buffers;

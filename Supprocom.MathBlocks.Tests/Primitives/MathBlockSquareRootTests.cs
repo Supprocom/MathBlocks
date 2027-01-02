@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Reflection;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -9,6 +10,12 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 public sealed class MathBlockSquareRootTests
 {
+    private static readonly MathBlockOperation SquareRootOperation = MathBlockCatalog.Standard.Get("scalar.square-root");
+    private static readonly Func<float, float> SquareRootKernel =
+        (Func<float, float>)typeof(MathBlockOperation)
+            .GetProperty("RowUnaryKernel", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .GetValue(SquareRootOperation)!;
+
     /// <summary>Verifies seeded inputs across the normal and subnormal range give correctly rounded results.</summary>
     [Fact]
     public void SquareRootIsCorrectlyRounded()
@@ -19,7 +26,7 @@ public sealed class MathBlockSquareRootTests
         foreach (var value in Inputs(random))
         {
             count++;
-            if (!IsCorrectlyRounded(value, MathBlockScalar.SquareRoot(value)))
+            if (!IsCorrectlyRounded(value, SquareRoot(value)))
                 failures.Add(value);
         }
 
@@ -28,7 +35,7 @@ public sealed class MathBlockSquareRootTests
             failures.Count == 0,
             $"{failures.Count} of {count} inputs are not correctly rounded; first 10:{Environment.NewLine}" +
             string.Join(Environment.NewLine, failures.Take(10).Select(value =>
-                $"sqrt({value:R}) = {MathBlockScalar.SquareRoot(value):R} (0x{BitConverter.SingleToInt32Bits(MathBlockScalar.SquareRoot(value)):X8})")));
+                $"sqrt({value:R}) = {SquareRoot(value):R} (0x{BitConverter.SingleToInt32Bits(SquareRoot(value)):X8})")));
     }
 
     /// <summary>Verifies the special values keep their results.</summary>
@@ -38,7 +45,12 @@ public sealed class MathBlockSquareRootTests
     [InlineData(float.PositiveInfinity, 0x7F800000)]
     [InlineData(4f, 0x40000000)]
     public void SpecialValuesKeepTheirResults(float value, long expectedBits) =>
-        Assert.Equal(expectedBits, BitConverter.SingleToInt32Bits(MathBlockScalar.SquareRoot(value)));
+        Assert.Equal(expectedBits, BitConverter.SingleToInt32Bits(SquareRoot(value)));
+
+    private static float SquareRoot(float value) =>
+        float.IsFinite(value)
+            ? SquareRootOperation.Evaluate(MathBlockValue.Scalar(value)).AsScalar()
+            : SquareRootKernel(value);
 
     private static IEnumerable<float> Inputs(Random random)
     {

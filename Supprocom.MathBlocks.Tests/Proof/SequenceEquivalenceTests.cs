@@ -18,6 +18,9 @@ public sealed class SequenceEquivalenceTests
     private const int MaximumFailures = 20;
     private const int MixRows = 1500;
 
+    private static readonly Type VectorMathType =
+        typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.MathBlockVectorMath", throwOnError: true)!;
+
     private static readonly int[] SegmentLengths = [1, 2, 3, 5, 11, 1000];
 
     // The counts that the random series of sum and maximum, and of the prefix difference, take in turn.
@@ -539,7 +542,7 @@ public sealed class SequenceEquivalenceTests
     private static float MathBlockSimdLimit() => BitConverter.Int32BitsToSingle((127 - 100) << 23);
 
     private static long ReadCounter(string name) =>
-        (long)typeof(MathBlockVectorMath).GetField(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        (long)VectorMathType.GetField(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
 
     // Contiguity counts that restart every 40 rows (kind 0), or never (kind 1), or every 5 rows (kind 2), or every 3 rows (kind 3).
     private static float[] Contiguous(int length, int kind) => ProofCounts.Build(2, length, 1, kind switch { 0 => 40, 1 => int.MaxValue, 2 => 5, _ => 3 });

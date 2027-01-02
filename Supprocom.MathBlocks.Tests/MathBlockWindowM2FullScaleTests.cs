@@ -1,3 +1,4 @@
+using System.Reflection;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowM2TestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -7,6 +8,15 @@ public sealed class MathBlockWindowM2FullScaleTests
 {
     private const int FullLength = 302_893;
     private const float Sentinel = 4_321.75f;
+
+    private static readonly Func<MathBlockValue, string, IReadOnlyList<MathBlockValue>, IReadOnlyList<int>, float, IReadOnlyList<MathBlockValue>> EvaluateWindowBatch =
+        typeof(MathBlockCatalog).Assembly
+            .GetType("Supprocom.MathBlocks.MathBlocksWindowBatch", throwOnError: true)!
+            .GetMethod(
+                "Evaluate",
+                BindingFlags.Public | BindingFlags.Static,
+                [typeof(MathBlockValue), typeof(string), typeof(IReadOnlyList<MathBlockValue>), typeof(IReadOnlyList<int>), typeof(float)])!
+            .CreateDelegate<Func<MathBlockValue, string, IReadOnlyList<MathBlockValue>, IReadOnlyList<int>, float, IReadOnlyList<MathBlockValue>>>();
 
     private static readonly int[] Widths = [2, 17, 96];
 
@@ -161,7 +171,7 @@ public sealed class MathBlockWindowM2FullScaleTests
             var operation = MathBlocksWindowBatchTests.Resolve(identity);
             foreach (var parameters in MathBlocksWindowBatchTests.Parameters(identity).Take(1))
             {
-                var results = MathBlocksWindowBatch.Evaluate(x, identity, parameters, Widths, 0f);
+                var results = EvaluateWindowBatch(x, identity, parameters, Widths, 0f);
                 for (var widthIndex = 0; widthIndex < Widths.Length; widthIndex++)
                 {
                     var alone = operation.Evaluate([x, .. parameters, MathBlockValue.Scalar(Widths[widthIndex]), MathBlockValue.Scalar(0f)]);

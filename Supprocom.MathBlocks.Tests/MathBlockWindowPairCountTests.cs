@@ -12,6 +12,10 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
 {
     private const float Fill = -7f;
 
+    private static readonly MathBlockOperation RecurrenceRateOperation = MathBlockCatalog.Standard.Get("path.recurrence-rate");
+    private static readonly MathBlockOperation KendallTauBOperation = MathBlockCatalog.Standard.Get("statistics.kendall-tau-b");
+    private static readonly MathBlockOperation SpearmanCorrelationOperation = MathBlockCatalog.Standard.Get("statistics.spearman-correlation");
+
     private static readonly string[] Sources = ["statistics.kendall-tau-b", "path.recurrence-rate", "statistics.spearman-correlation"];
 
     private static readonly string[] Classes = ["ordinary", "tied", "constant", "zeros", "subnormal", "extreme", "mixed", "trend"];
@@ -73,7 +77,9 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
                     return (local.Error, local.Source, local.Fills + (form[end] == Fill ? 0 : 1));
                 return (
                     Math.Max(local.Error, Math.Abs(form[end] - exact)),
-                    Math.Max(local.Source, Math.Abs(MathBlockStatistics.SpearmanCorrelation(x, y) - exact)),
+                    Math.Max(
+                        local.Source,
+                        Math.Abs(EvaluateScalarOrNaN(SpearmanCorrelationOperation, MathBlockValue.VectorOwned(x, default), MathBlockValue.VectorOwned(y, default)) - exact)),
                     local.Fills);
             }, local =>
             {
@@ -298,15 +304,21 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
             var left = first.AsSpan(start, width).ToArray();
             result[end] = source switch
             {
-                "path.recurrence-rate" => MathBlockPath.RecurrenceRate(left, 0.5f),
-                "statistics.kendall-tau-b" => MathBlockStatistics.KendallTauB(left, second.AsSpan(start, width).ToArray()),
+                "path.recurrence-rate" => EvaluateScalarOrNaN(RecurrenceRateOperation, MathBlockValue.VectorOwned(left, default), MathBlockValue.Scalar(0.5f)),
+                "statistics.kendall-tau-b" => EvaluateScalarOrNaN(KendallTauBOperation, MathBlockValue.VectorOwned(left, default), MathBlockValue.VectorOwned(second.AsSpan(start, width).ToArray(), default)),
                 _ => width <= WidestExactWidth
-                    ? MathBlockStatistics.SpearmanCorrelation(left, second.AsSpan(start, width).ToArray())
+                    ? EvaluateScalarOrNaN(SpearmanCorrelationOperation, MathBlockValue.VectorOwned(left, default), MathBlockValue.VectorOwned(second.AsSpan(start, width).ToArray(), default))
                     : WholeNumberSpearman(left, second.AsSpan(start, width).ToArray())
             };
         }
 
         return result;
+    }
+
+    private static float EvaluateScalarOrNaN(MathBlockOperation operation, params MathBlockValue[] inputs)
+    {
+        var result = operation.Evaluate(inputs);
+        return result.IsValid ? result.AsScalar() : float.NaN;
     }
 
     // Pearson on the average ranks with every sum a whole number, for the widths past the 32-bit accumulation's exact range.

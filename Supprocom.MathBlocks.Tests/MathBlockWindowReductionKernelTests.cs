@@ -1,3 +1,4 @@
+using System.Reflection;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowKernelTestSupport;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowM2TestSupport;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
@@ -11,6 +12,42 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockWindowReductionKernelTests
 {
     private const float Sentinel = -98_765.25f;
+
+    private static readonly Func<float, float> NaturalLogarithmKernel =
+        (Func<float, float>)typeof(MathBlockOperation)
+            .GetProperty("RowUnaryKernel", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .GetValue(MathBlockCatalog.Standard.Get("scalar.natural-logarithm"))!;
+
+    private static readonly Type VectorMathType =
+        typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.MathBlockVectorMath", throwOnError: true)!;
+
+    private static readonly Type StatisticsType =
+        typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.MathBlockStatistics", throwOnError: true)!;
+
+    private static readonly Func<IReadOnlyList<float>, float[]> SortRaw =
+        VectorMathType
+            .GetMethod("Sort", BindingFlags.Public | BindingFlags.Static, [typeof(IReadOnlyList<float>)])!
+            .CreateDelegate<Func<IReadOnlyList<float>, float[]>>();
+
+    private static readonly Func<IReadOnlyList<float>, float, float> QuantileRaw =
+        VectorMathType
+            .GetMethod("Quantile", BindingFlags.Public | BindingFlags.Static, [typeof(IReadOnlyList<float>), typeof(float)])!
+            .CreateDelegate<Func<IReadOnlyList<float>, float, float>>();
+
+    private static readonly Func<IReadOnlyList<float>, float> MedianRaw =
+        VectorMathType
+            .GetMethod("Median", BindingFlags.Public | BindingFlags.Static, [typeof(IReadOnlyList<float>)])!
+            .CreateDelegate<Func<IReadOnlyList<float>, float>>();
+
+    private static readonly Func<IReadOnlyList<float>, float> InterquartileRangeRaw =
+        StatisticsType
+            .GetMethod("InterquartileRange", BindingFlags.Public | BindingFlags.Static, [typeof(IReadOnlyList<float>)])!
+            .CreateDelegate<Func<IReadOnlyList<float>, float>>();
+
+    private static readonly Func<IReadOnlyList<float>, float> MedianAbsoluteDeviationRaw =
+        StatisticsType
+            .GetMethod("MedianAbsoluteDeviation", BindingFlags.Public | BindingFlags.Static, [typeof(IReadOnlyList<float>)])!
+            .CreateDelegate<Func<IReadOnlyList<float>, float>>();
 
     private static readonly string[] Sources =
     [
@@ -86,12 +123,12 @@ public sealed class MathBlockWindowReductionKernelTests
     [Fact]
     public void NaturalLogarithmOfNonfiniteZeroAndNegativeValuesDoesNotThrow()
     {
-        Assert.True(float.IsNegativeInfinity(MathBlockScalar.NaturalLogarithm(0f)));
-        Assert.True(float.IsNegativeInfinity(MathBlockScalar.NaturalLogarithm(-0f)));
-        Assert.True(float.IsNaN(MathBlockScalar.NaturalLogarithm(-1f)));
-        Assert.True(float.IsNaN(MathBlockScalar.NaturalLogarithm(float.NaN)));
-        Assert.True(float.IsNaN(MathBlockScalar.NaturalLogarithm(float.NegativeInfinity)));
-        Assert.True(float.IsPositiveInfinity(MathBlockScalar.NaturalLogarithm(float.PositiveInfinity)));
+        Assert.True(float.IsNegativeInfinity(NaturalLogarithmKernel(0f)));
+        Assert.True(float.IsNegativeInfinity(NaturalLogarithmKernel(-0f)));
+        Assert.True(float.IsNaN(NaturalLogarithmKernel(-1f)));
+        Assert.True(float.IsNaN(NaturalLogarithmKernel(float.NaN)));
+        Assert.True(float.IsNaN(NaturalLogarithmKernel(float.NegativeInfinity)));
+        Assert.True(float.IsPositiveInfinity(NaturalLogarithmKernel(float.PositiveInfinity)));
     }
 
     /// <summary>
@@ -131,17 +168,22 @@ public sealed class MathBlockWindowReductionKernelTests
     public void PublicQuantileAndMedianKeepTheirBits()
     {
         float[] values = [0f, -0f, 2f, 2f, -0f, 1f, 0f];
+        var vector = MathBlockValue.Vector(values);
+        var quantile = MathBlockCatalog.Standard.Get("vector.quantile");
         // The stable sort keeps the zeros in input order (+0, -0, -0, +0), so sorted position 3 is +0.
-        var sorted = MathBlockVectorMath.Sort(values);
+        var sorted = MathBlockCatalog.Standard.Get("vector.sort").Evaluate(vector).AsVector();
+        var median = MathBlockCatalog.Standard.Get("vector.median").Evaluate(vector).AsScalar();
 
         Assert.Equal(0, BitConverter.SingleToInt32Bits(sorted[3]));
-        Assert.Equal(0, BitConverter.SingleToInt32Bits(MathBlockVectorMath.Median(values)));
+        Assert.Equal(0, BitConverter.SingleToInt32Bits(median));
         Assert.Equal(
-            BitConverter.SingleToInt32Bits(MathBlockVectorMath.Quantile(values, 0.5f)),
-            BitConverter.SingleToInt32Bits(MathBlockVectorMath.Median(values)));
+            BitConverter.SingleToInt32Bits(quantile.Evaluate(vector, MathBlockValue.Scalar(0.5f)).AsScalar()),
+            BitConverter.SingleToInt32Bits(median));
         Assert.Equal(
-            BitConverter.SingleToInt32Bits(MathBlockVectorMath.Quantile(values, 0.75f) - MathBlockVectorMath.Quantile(values, 0.25f)),
-            BitConverter.SingleToInt32Bits(MathBlockStatistics.InterquartileRange(values)));
+            BitConverter.SingleToInt32Bits(
+                quantile.Evaluate(vector, MathBlockValue.Scalar(0.75f)).AsScalar() -
+                quantile.Evaluate(vector, MathBlockValue.Scalar(0.25f)).AsScalar()),
+            BitConverter.SingleToInt32Bits(MathBlockCatalog.Standard.Get("statistics.interquartile-range").Evaluate(vector).AsScalar()));
     }
 
     /// <summary>
@@ -198,10 +240,10 @@ public sealed class MathBlockWindowReductionKernelTests
     {
         float[] values = [3f, float.NaN, float.PositiveInfinity, -1f, float.NegativeInfinity, float.NaN, 0f];
 
-        Assert.Equal(values.Length, MathBlockVectorMath.Sort(values).Length);
-        _ = MathBlockVectorMath.Quantile(values, 0.25f);
-        _ = MathBlockVectorMath.Median(values);
-        _ = MathBlockStatistics.InterquartileRange(values);
-        _ = MathBlockStatistics.MedianAbsoluteDeviation(values);
+        Assert.Equal(values.Length, SortRaw(values).Length);
+        _ = QuantileRaw(values, 0.25f);
+        _ = MedianRaw(values);
+        _ = InterquartileRangeRaw(values);
+        _ = MedianAbsoluteDeviationRaw(values);
     }
 }
