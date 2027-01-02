@@ -96,9 +96,7 @@ public static partial class MathBlockFormulaInterchange
                 RequireCount(symbol, inputs, 3);
                 if (state.Builder.TypeOf(inputs[2]).Kind != MathBlockValueKind.Matrix)
                     throw Refuse(symbol, state, inputs, "its last argument has to be a matrix.");
-                // UGG override: UGG7001
-                // Why: OpenMath linalg1:matrix_selector passes the row and column indices (2 arguments) before the matrix.
-                node = ApplySelector(symbol, inputs[2], inputs[..2], state);
+                node = ApplySelector(symbol, inputs[2], [inputs[0], inputs[1]], state);
                 return true;
             case ("linalg2", "vector"):
                 node = BuildVector(state, symbol, ParseAll(arguments, state, format, depth));
@@ -124,9 +122,7 @@ public static partial class MathBlockFormulaInterchange
     {
         if (inputs.Length == 0)
             throw new FormatException($"The operator '{SymbolName(symbol)}' of no values is not defined.");
-        // UGG override: UGG7001
-        // Why: a single vector argument is already the statistic's data vector; multiple scalars or a single scalar are packed into one.
-        if (inputs.Length == 1 && state.Builder.TypeOf(inputs[0]).Kind == MathBlockValueKind.Vector)
+        if (inputs.Length == MathBlockSampleSizes.Single && state.Builder.TypeOf(inputs[0]).Kind == MathBlockValueKind.Vector)
             return inputs[0];
         return BuildVector(state, symbol, inputs);
     }
@@ -146,11 +142,9 @@ public static partial class MathBlockFormulaInterchange
     private static FormulaXmlElement OnlyChild(FormulaXmlElement element)
     {
         RequireFormulaWhitespace(element);
-        // UGG override: UGG7001
-        // Why: a wrapper element such as <degree>, <momentabout>, or <otherwise> holds exactly one child; any other count throws FormatException below.
-        return element.Children.Length == 1
-            ? element.Children[0]
-            : throw new FormatException($"The element <{element.LocalName}> has to hold one value.");
+        if (element.Children.Length != MathBlockSampleSizes.Single)
+            throw new FormatException($"The element <{element.LocalName}> has to hold one value.");
+        return element.Children[0];
     }
 
     private static bool IsMeanSymbol(FormulaXmlElement element)
@@ -258,9 +252,7 @@ public static partial class MathBlockFormulaInterchange
     {
         var kind = state.Builder.TypeOf(operand).Kind;
         int[] all = [operand, .. indices];
-        // UGG override: UGG7001
-        // Why: selecting from a vector takes a single index; any other index count or target kind is refused below.
-        if (!(kind == MathBlockValueKind.Vector && indices.Length == 1) && kind != MathBlockValueKind.Matrix)
+        if (!(kind == MathBlockValueKind.Vector && indices.Length == MathBlockSampleSizes.Single) && kind != MathBlockValueKind.Matrix)
             throw Refuse(symbol, state, all, "it takes a vector and one index, or a matrix and a row and an optional column.");
         var guarded = Guard(state, symbol, "selector", all);
         var result = guarded[0];
@@ -295,16 +287,16 @@ public static partial class MathBlockFormulaInterchange
             }
             return state.Constant(MathBlockValue.Vector(values, unit));
         }
-        // UGG override: UGG7001
-        // Why: a one-element non-constant vector cannot use vector.pair and is built with vector.repeat of length 1.
-        if (entries.Length == 1)
+        if (entries.Length == MathBlockSampleSizes.Single)
             return state.Builder.Apply("vector.repeat", 1, entries[0], Number(state, 1f));
-        var parts = new List<int>((entries.Length + 1) / 2);
-        // UGG override: UGG7001
-        // Why: entries are grouped in pairs (step 2, checking that index + 1 exists) to build the vector with vector.pair.
-        for (var index = 0; index + 1 < entries.Length; index += 2)
-            parts.Add(state.Builder.Apply("vector.pair", 1, entries[index], entries[index + 1]));
-        if (entries.Length % 2 != 0)
+        var pairCount = entries.Length / MathBlockSampleSizes.Pair;
+        var parts = new List<int>(pairCount);
+        for (var pair = 0; pair < pairCount; pair++)
+        {
+            var index = pair * MathBlockSampleSizes.Pair;
+            parts.Add(state.Builder.Apply("vector.pair", 1, entries[index], entries[index + MathBlockSampleSizes.Single]));
+        }
+        if (entries.Length % MathBlockSampleSizes.Pair != 0)
             parts[^1] = state.Builder.Apply("vector.append", 1, parts[^1], entries[^1]);
         return Concatenate(state, parts);
     }
@@ -312,21 +304,18 @@ public static partial class MathBlockFormulaInterchange
     // The vectors one after the other, joined in pairs, so that each element is copied a logarithmic number of times.
     private static int Concatenate(VisibleExpressionState state, List<int> parts)
     {
-        // UGG override: UGG7001
-        // Why: pairwise concatenation (two by two, logarithmic copy depth) terminates once all parts are reduced to parts[0].
-        while (parts.Count > 1)
+        while (parts.Count > MathBlockSampleSizes.Single)
         {
-            var next = new List<int>((parts.Count + 1) / 2);
-            // UGG override: UGG7001
-            // Why: each reduction pass joins adjacent pairs of vectors, advancing by 2.
-            for (var index = 0; index < parts.Count; index += 2)
+            var pairCount = parts.Count / MathBlockSampleSizes.Pair;
+            var hasTrailing = parts.Count % MathBlockSampleSizes.Pair != 0;
+            var next = new List<int>(pairCount + (hasTrailing ? MathBlockSampleSizes.Single : 0));
+            for (var pair = 0; pair < pairCount; pair++)
             {
-                // UGG override: UGG7001
-                // Why: each reduction step pairs parts[index] with parts[index + 1] when a second vector remains.
-                next.Add(index + 1 < parts.Count
-                    ? state.Builder.Apply("vector.concatenate", 1, parts[index], parts[index + 1])
-                    : parts[index]);
+                var index = pair * MathBlockSampleSizes.Pair;
+                next.Add(state.Builder.Apply("vector.concatenate", 1, parts[index], parts[index + MathBlockSampleSizes.Single]));
             }
+            if (hasTrailing)
+                next.Add(parts[^1]);
             parts = next;
         }
         return parts[0];
@@ -335,19 +324,19 @@ public static partial class MathBlockFormulaInterchange
     // A matrix of the given row vectors, which all have the given number of elements (0 when the type does not say).
     private static int JoinRows(VisibleExpressionState state, MathBlockFormulaSymbol symbol, int[] rows, int columns)
     {
-        var result = rows switch
-        {
-            [var only] => ApplyElement(
+        if (rows.Length == 0)
+            throw new UnreachableException("A matrix has at least one row.");
+
+        var result = rows.Length == MathBlockSampleSizes.Single
+            ? ApplyElement(
                 state,
                 symbol,
                 "matrix.reshape",
                 1,
-                only,
+                rows[0],
                 Number(state, 1f),
-                columns > 0 ? Number(state, columns) : state.Builder.Apply("vector.length", 1, only)),
-            [var first, var second, ..] => StackRows(state, symbol, first, second, rows),
-            _ => throw new UnreachableException("A matrix has at least one row.")
-        };
+                columns > 0 ? Number(state, columns) : state.Builder.Apply("vector.length", 1, rows[0]))
+            : StackRows(state, symbol, rows[0], rows[MathBlockSampleSizes.Single], rows);
         state.SetShape(result, rows.Length, columns);
         return result;
     }

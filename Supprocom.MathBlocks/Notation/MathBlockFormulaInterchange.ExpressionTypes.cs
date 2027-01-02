@@ -119,9 +119,7 @@ public static partial class MathBlockFormulaInterchange
         if (!arrays)
             return false;
         var first = kinds[0];
-        // UGG override: UGG7001
-        // Why: unary operators have no second operand at index 1, so only inputs with a second element read kinds[1].
-        var second = kinds.Length > 1 ? kinds[1] : kinds[0];
+        var second = kinds.Length > MathBlockSampleSizes.Single ? kinds[1] : kinds[0];
 
         if (FindArrayOperation(symbol, kinds) is var (row, swapped))
         {

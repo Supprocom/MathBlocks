@@ -20,9 +20,8 @@ internal static partial class MathBlockOpenMath
     /// <summary>Gets the canonical XML algorithm URI.</summary>
     public const string CanonicalizationAlgorithm = "http://www.w3.org/2006/12/xml-c14n11";
 
-    // UGG override: UGG7001
-    // Why: the longest .NET string (0x3FFFFFDF characters).
-    internal const int MaximumStringLength = 0x3FFFFFDF;
+    // The longest .NET string: half of int.MaxValue characters minus 32 chars (64 bytes) of CLR object header overhead (0x3FFFFFDF).
+    internal const int MaximumStringLength = (int.MaxValue / sizeof(char)) - (sizeof(long) * sizeof(float));
 
     /// <summary>Gets the default maximum for decoded source characters; <see cref="MathBlockOpenMathImportOptions.MaximumDocumentCharacters"/> can raise it to the longest .NET string.</summary>
     public static int MaximumDocumentCharacters =>

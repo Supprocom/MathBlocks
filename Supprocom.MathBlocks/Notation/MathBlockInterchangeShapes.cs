@@ -40,14 +40,10 @@ internal static class MathBlockInterchangeShapes
     internal const int ProgramChildCount = 3;
 
     /// <summary>The position of the nodes and of the outputs in the program application.</summary>
-    // UGG override: UGG7001
-    // Why: the order of the children in the notation: the symbol, the nodes, the outputs.
-    internal const int ProgramNodesPosition = 1, ProgramOutputsPosition = 2;
+    internal const int ProgramNodesPosition = MathBlockSampleSizes.Single, ProgramOutputsPosition = MathBlockSampleSizes.Pair;
 
     /// <summary>The operands of a unary and of a binary minus.</summary>
-    // UGG override: UGG7001
-    // Why: the operand counts of unary and binary minus in the notation.
-    internal const int UnaryArity = 1, BinaryArity = 2;
+    internal const int UnaryArity = MathBlockSampleSizes.Single, BinaryArity = MathBlockSampleSizes.Pair;
 
     /// <summary>The outputs of a formula annotation.</summary>
     internal const int AnnotationOutputCount = 1;

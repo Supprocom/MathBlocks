@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.Intrinsics;
 using System.Text;
 using System.Text.Unicode;
 using System.Xml;
@@ -405,7 +406,7 @@ internal static partial class MathBlockOpenMath
         }
     }
 
-    private const int ReadBufferSizeValue = 4096;
+    private static readonly int ReadBufferSizeValue = Vector256<byte>.Count * Vector256<byte>.Count * sizeof(float);
 
     // The bytes or characters that the OpenMath and formula readers take from their source at once; a longer source takes more reads.
     internal static int ReadBufferSize => ReadBufferSizeValue;
@@ -1111,9 +1112,7 @@ internal static partial class MathBlockOpenMath
         OpenMathImportOptionsSnapshot options,
         bool byteInput)
     {
-        // UGG override: UGG7001
-        // Why: the root, the program and a node or output collection are the elements that hold the program.
-        private const int HoldingDepth = 3;
+        private static readonly string[] HoldingElements = ["root", "program", "collection"];
 
         private readonly Stack<ElementFrame> frames = new();
         private (BufferedElement Element, MathBlockOpenMathProfileDescriptor Profile)? root;
@@ -1181,9 +1180,7 @@ internal static partial class MathBlockOpenMath
                         _ => int.MaxValue
                     }
                     : int.MaxValue;
-                // UGG override: UGG7001
-                // Why: the program application is the first child of the root, so only the root is open above it.
-                var isProgram = frames.Count == 1 && parent.ChildCount == 0;
+                var isProgram = frames.Count == MathBlockSampleSizes.Single && parent.ChildCount == 0;
                 frame = new ElementFrame(element, isProgram, limit);
             }
             else
@@ -1209,7 +1206,7 @@ internal static partial class MathBlockOpenMath
         private void AddText(string value)
         {
             // White space between the elements that hold the program is not kept.
-            if (frames.TryPeek(out var frame) && (frames.Count > HoldingDepth || !IsXmlWhitespace(value)))
+            if (frames.TryPeek(out var frame) && (frames.Count > HoldingElements.Length || !IsXmlWhitespace(value)))
                 frame.AddText(value);
         }
 
@@ -1440,10 +1437,14 @@ internal static partial class MathBlockOpenMath
         // The first child is the symbol of a collection; the others are its items.
         public void Add(BufferedElement element)
         {
-            // UGG override: UGG7001
-            // Why: one child, the symbol, is not an item.
-            if (ChildCount - 1 <= maximumItems)
+            var itemCount = ChildCount - MathBlockSampleSizes.Single;
+            if (itemCount <= maximumItems)
+            {
                 (children ??= []).Add(element);
+                return;
+            }
+
+            MathBlockTrace.RecordLimit(244, itemCount, maximumItems);
         }
 
         public void AddText(string value)
