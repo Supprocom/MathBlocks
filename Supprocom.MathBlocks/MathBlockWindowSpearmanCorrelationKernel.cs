@@ -181,19 +181,13 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Vector256<T> Load<T>(ref T start, int index)
-    {
-        // UGG override: UGG4002
-        // Why: reads one Vector256<T> from the rented float or int ring buffer padded to a multiple of lanes.
-        return Unsafe.ReadUnaligned<Vector256<T>>(ref Unsafe.As<T, byte>(ref Unsafe.Add(ref start, index)));
-    }
+        where T : unmanaged =>
+        Vector256.LoadUnsafe(ref start, (nuint)index);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void Store<T>(ref T start, int index, Vector256<T> value)
-    {
-        // UGG override: UGG4002
-        // Why: writes one Vector256<T> to the rented float or int ring buffer padded to a multiple of lanes.
-        Unsafe.WriteUnaligned(ref Unsafe.As<T, byte>(ref Unsafe.Add(ref start, index)), value);
-    }
+        where T : unmanaged =>
+        value.StoreUnsafe(ref start, (nuint)index);
 
     [StructLayout(LayoutKind.Auto)]
     private readonly record struct RowPass(int XLess, int XEqual, int YLess, int YEqual, Int128 Xy, Int128 Xx, Int128 Yy);
