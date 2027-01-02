@@ -9,7 +9,7 @@ public sealed class MathBlockBufferSizeTests
 
     private static readonly int BufferSize = (int)typeof(MathBlockFormulaInterchange).Assembly
         .GetType("Supprocom.MathBlocks.MathBlockOpenMath", throwOnError: true)!
-        .GetField("ReadBufferSize", BindingFlags.Static | BindingFlags.NonPublic)!.GetRawConstantValue()!;
+        .GetProperty("ReadBufferSize", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
 
     private static MathBlockProgram Program()
     {
@@ -57,7 +57,7 @@ public sealed class MathBlockBufferSizeTests
     public void ASequenceOneLongerThanTheFirstCapacityIsCopied()
     {
         var primitives = typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.MathBlockCollectionPrimitives", throwOnError: true)!;
-        var capacity = (int)primitives.GetField("InitialCapacity", BindingFlags.Static | BindingFlags.NonPublic)!.GetRawConstantValue()!;
+        var capacity = (int)primitives.GetProperty("InitialCapacity", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
         var copy = primitives.GetMethod("CopyEnumerable")!.MakeGenericMethod(typeof(int));
         var values = Enumerable.Range(0, capacity + 1);
 
