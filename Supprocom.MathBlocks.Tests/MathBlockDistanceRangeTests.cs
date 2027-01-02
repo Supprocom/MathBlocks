@@ -27,22 +27,22 @@ public sealed class MathBlockDistanceRangeTests
     private static MathBlockValue Points(params MathBlockPoint[] points) => MathBlockValue.PointSet(new MathBlockPointSet(points));
 
     private static MathBlockValue DistanceValue(MathBlockPoint first, MathBlockPoint second) =>
-        MathBlockCatalog.Standard.Get("geometry.distance").Evaluate(Points(first), Points(second));
+        MathBlockCatalog.Standard.Get("geometry.distance").Evaluate([Points(first), Points(second)]);
 
     private static float Distance(MathBlockPoint first, MathBlockPoint second) =>
         DistanceValue(first, second).AsScalar();
 
     private static float PointToSegmentDistance(MathBlockPoint point, MathBlockPoint start, MathBlockPoint end) =>
-        MathBlockCatalog.Standard.Get("geometry.point-to-segment-distance").Evaluate(Points(point), Points(start, end)).AsScalar();
+        MathBlockCatalog.Standard.Get("geometry.point-to-segment-distance").Evaluate([Points(point), Points(start, end)]).AsScalar();
 
     private static float Circumradius(MathBlockPoint first, MathBlockPoint second, MathBlockPoint third) =>
-        MathBlockCatalog.Standard.Get("geometry.circumradius").Evaluate(Points(first, second, third)).AsScalar();
+        MathBlockCatalog.Standard.Get("geometry.circumradius").Evaluate([Points(first, second, third)]).AsScalar();
 
     private static float HausdorffDistance(MathBlockPoint[] first, MathBlockPoint[] second) =>
-        MathBlockCatalog.Standard.Get("geometry.hausdorff-distance").Evaluate(Points(first), Points(second)).AsScalar();
+        MathBlockCatalog.Standard.Get("geometry.hausdorff-distance").Evaluate([Points(first), Points(second)]).AsScalar();
 
     private static float DiscreteFrechetDistance(MathBlockPoint[] first, MathBlockPoint[] second) =>
-        MathBlockCatalog.Standard.Get("geometry.discrete-frechet-distance").Evaluate(Points(first), Points(second)).AsScalar();
+        MathBlockCatalog.Standard.Get("geometry.discrete-frechet-distance").Evaluate([Points(first), Points(second)]).AsScalar();
 
     /// <summary>Verifies distances, segment distances and circumradii whose squares or products leave the range.</summary>
     [Fact]

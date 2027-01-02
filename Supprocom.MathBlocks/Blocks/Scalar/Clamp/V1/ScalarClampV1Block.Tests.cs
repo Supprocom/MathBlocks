@@ -13,16 +13,16 @@ public sealed class ScalarClampV1BlockTests
         var clamp = MathBlockCatalog.Standard.Get("scalar.clamp");
         var unit = MathBlockUnit.Basis0;
 
-        var result = clamp.Evaluate(
+        var result = clamp.Evaluate([
             MathBlockValue.Scalar(1f, unit),
             MathBlockValue.Scalar(3f, unit),
-            MathBlockValue.Scalar(2f, unit));
+            MathBlockValue.Scalar(2f, unit)]);
 
         Assert.False(result.IsValid);
         Assert.Equal(MathBlockType.Scalar(unit), result.Type);
-        Assert.False(clamp.Evaluate(MathBlockValue.Scalar(0f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(-1f)).IsValid);
-        Assert.True(clamp.Evaluate(MathBlockValue.Scalar(5f), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(2f)).IsValid);
-        Assert.True(clamp.Evaluate(MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f), MathBlockValue.Scalar(-0f)).IsValid);
+        Assert.False(clamp.Evaluate([MathBlockValue.Scalar(0f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(-1f)]).IsValid);
+        Assert.True(clamp.Evaluate([MathBlockValue.Scalar(5f), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(2f)]).IsValid);
+        Assert.True(clamp.Evaluate([MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f), MathBlockValue.Scalar(-0f)]).IsValid);
     }
 
     /// <summary>Gets (value, lower, upper, expected) cases at signed zeros.</summary>
@@ -47,10 +47,10 @@ public sealed class ScalarClampV1BlockTests
     [MemberData(nameof(SignedZeroCases))]
     public void SignedZerosFollowTheMathClampRule(float value, float lower, float upper, float expected)
     {
-        var result = MathBlockCatalog.Standard.Get("scalar.clamp").Evaluate(
+        var result = MathBlockCatalog.Standard.Get("scalar.clamp").Evaluate([
             MathBlockValue.Scalar(value),
             MathBlockValue.Scalar(lower),
-            MathBlockValue.Scalar(upper));
+            MathBlockValue.Scalar(upper)]);
 
         Assert.True(result.IsValid);
         Assert.Equal(BitConverter.SingleToInt32Bits(expected), BitConverter.SingleToInt32Bits(result.AsScalar()));

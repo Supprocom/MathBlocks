@@ -13,7 +13,7 @@ public sealed class ComplexMatrixPickV1BlockTests
         var values = MathBlockValue.ComplexVector(
             [new Complex(0f, 0f), new Complex(0f, 0f), new Complex(0f, 0f), new Complex(0f, 0f), new Complex(0f, 0f)]);
 
-        var result = operation.Evaluate(nodes, values);
+        var result = operation.Evaluate([nodes, values]);
 
         Assert.False(result.IsValid);
         Assert.Equal(operation.ResolveOutputType([nodes.Type, values.Type]), result.Type);

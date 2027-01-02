@@ -62,20 +62,20 @@ public sealed class MathBlockElementwiseLiftTests
     public void TheLiftsGiveEachRowItsOwnValidity()
     {
         var divide = MathBlockCatalog.Standard.Get("elementwise.scalar.divide");
-        var result = divide.Evaluate(MathBlockValue.Vector([6f, 1f, -3f, 3.16e38f]), MathBlockValue.Vector([3f, 0f, 2f, 1e-10f]), MathBlockValue.Scalar(-1f));
+        var result = divide.Evaluate([MathBlockValue.Vector([6f, 1f, -3f, 3.16e38f]), MathBlockValue.Vector([3f, 0f, 2f, 1e-10f]), MathBlockValue.Scalar(-1f)]);
         Assert.Equal([2f, -1f, -1.5f, -1f], result.AsVector().ToArray());
         var valid = MathBlockCatalog.Standard.Get("elementwise-valid.scalar.divide")
-            .Evaluate(MathBlockValue.Vector([6f, 1f, -3f, 3.16e38f]), MathBlockValue.Vector([3f, 0f, 2f, 1e-10f]));
+            .Evaluate([MathBlockValue.Vector([6f, 1f, -3f, 3.16e38f]), MathBlockValue.Vector([3f, 0f, 2f, 1e-10f])]);
         Assert.Equal([true, false, true, false], valid.AsBooleanVector().ToArray());
 
         var logarithm = MathBlockCatalog.Standard.Get("elementwise.scalar.natural-logarithm")
-            .Evaluate(MathBlockValue.Vector([1f, 0f, -1f, MathF.E]), MathBlockValue.Scalar(-9f));
+            .Evaluate([MathBlockValue.Vector([1f, 0f, -1f, MathF.E]), MathBlockValue.Scalar(-9f)]);
         Assert.Equal([0f, -9f, -9f, 1f], logarithm.AsVector().ToArray());
-        var root = MathBlockCatalog.Standard.Get("elementwise-valid.scalar.square-root").Evaluate(MathBlockValue.Vector([4f, -4f, 0f]));
+        var root = MathBlockCatalog.Standard.Get("elementwise-valid.scalar.square-root").Evaluate([MathBlockValue.Vector([4f, -4f, 0f])]);
         Assert.Equal([true, false, true], root.AsBooleanVector().ToArray());
-        var square = MathBlockCatalog.Standard.Get("elementwise-valid.scalar.square").Evaluate(MathBlockValue.Vector([3f, 1e25f]));
+        var square = MathBlockCatalog.Standard.Get("elementwise-valid.scalar.square").Evaluate([MathBlockValue.Vector([3f, 1e25f])]);
         Assert.Equal([true, false], square.AsBooleanVector().ToArray());
-        var vectorTwin = MathBlockCatalog.Standard.Get("vector.divide", 1).Evaluate(MathBlockValue.Vector([6f, 1f]), MathBlockValue.Vector([3f, 0f]));
+        var vectorTwin = MathBlockCatalog.Standard.Get("vector.divide", 1).Evaluate([MathBlockValue.Vector([6f, 1f]), MathBlockValue.Vector([3f, 0f])]);
         Assert.False(vectorTwin.IsValid);
     }
 

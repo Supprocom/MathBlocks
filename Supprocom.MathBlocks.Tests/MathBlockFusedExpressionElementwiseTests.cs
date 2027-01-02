@@ -252,7 +252,7 @@ public sealed class MathBlockFusedExpressionElementwiseTests(ITestOutputHelper o
             1,
             registered.Arity,
             registered.ResolveOutputType,
-            registered.Evaluate,
+            inputs => registered.Evaluate(inputs),
             registered.RegressionCases,
             registered.PerformanceCase,
             MathBlockCausalityInfo.Pointwise);
