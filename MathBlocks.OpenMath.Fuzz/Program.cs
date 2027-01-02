@@ -1,8 +1,11 @@
 using System.Text;
-using MathBlocks.OpenMath.Fuzz;
 using SharpFuzz;
 using Supprocom.MathBlocks;
 
+const int MaximumInputBytes = 262_144;
+const int MaximumNodes = 512;
+const int MaximumOutputs = 512;
+const int MaximumValueElements = 4_096;
 // --replay and the corpus directory.
 const int ReplayArgumentCount = 2;
 
@@ -21,7 +24,7 @@ if (args.Length != 0)
 
 Fuzzer.LibFuzzer.Run(source =>
 {
-    if (source.Length <= FuzzLimits.Default.MaximumInputBytes)
+    if (source.Length <= MaximumInputBytes)
         Exercise(source.ToArray());
 });
 
@@ -84,18 +87,18 @@ static void CheckRoundTrip(MathBlockProgram program, MathBlockFormulaInterchange
 
 static MathBlockFormulaInterchangeOptions CreateOptions() => new()
 {
-    MaximumDocumentCharacters = FuzzLimits.Default.MaximumInputBytes,
-    MaximumNodes = FuzzLimits.Default.MaximumNodes,
-    MaximumOutputs = FuzzLimits.Default.MaximumOutputs,
-    MaximumValueElements = FuzzLimits.Default.MaximumValueElements
+    MaximumDocumentCharacters = MaximumInputBytes,
+    MaximumNodes = MaximumNodes,
+    MaximumOutputs = MaximumOutputs,
+    MaximumValueElements = MaximumValueElements
 };
 
 static MathBlockFormulaInterchangeOptions CreateVisibleOptions() => new()
 {
-    MaximumDocumentCharacters = FuzzLimits.Default.MaximumInputBytes,
-    MaximumNodes = FuzzLimits.Default.MaximumNodes,
-    MaximumOutputs = FuzzLimits.Default.MaximumOutputs,
-    MaximumValueElements = FuzzLimits.Default.MaximumValueElements,
+    MaximumDocumentCharacters = MaximumInputBytes,
+    MaximumNodes = MaximumNodes,
+    MaximumOutputs = MaximumOutputs,
+    MaximumValueElements = MaximumValueElements,
     InputTypes = new Dictionary<string, MathBlockType>(StringComparer.Ordinal),
     OutputName = "result"
 };

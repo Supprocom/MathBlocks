@@ -183,6 +183,9 @@ internal static partial class MathBlockSpanKernels
             return Result(alwaysFinite || MathBlockSimd.AllFinite(slice), rows, context);
         };
 
+    // The rows that the row kernels take at a time where the flags are turned into numbers; any other count gives the same results.
+    private const int FlagRun = 1024;
+
     // A vector operation with a number for each row. It is invalid as a whole when one row is not computed.
     private static SpanEvaluator VectorNumbers(string scalarIdentity)
     {
@@ -223,11 +226,10 @@ internal static partial class MathBlockSpanKernels
             }
             else
             {
-                var flagRun = MathBlockCpuTuningOptions.Default.FlagRun;
-                Span<bool> run = stackalloc bool[flagRun];
-                for (var start = 0; start < rows; start += flagRun)
+                Span<bool> run = stackalloc bool[FlagRun];
+                for (var start = 0; start < rows; start += FlagRun)
                 {
-                    var length = Math.Min(flagRun, rows - start);
+                    var length = Math.Min(FlagRun, rows - start);
                     kernel(new MathBlockRowBlock
                     {
                         First = first.Slice(start, length),
@@ -322,11 +324,10 @@ internal static partial class MathBlockSpanKernels
                 return Result(true, count, context);
             }
 
-            var flagRun = MathBlockCpuTuningOptions.Default.FlagRun;
-            Span<bool> run = stackalloc bool[flagRun];
-            for (var start = 0; start < count; start += flagRun)
+            Span<bool> run = stackalloc bool[FlagRun];
+            for (var start = 0; start < count; start += FlagRun)
             {
-                var length = Math.Min(flagRun, count - start);
+                var length = Math.Min(FlagRun, count - start);
                 // UGG override: UGG7001
                 // Why: this is the elementwise form, which writes its fill.
                 kernel(new MathBlockRowBlock

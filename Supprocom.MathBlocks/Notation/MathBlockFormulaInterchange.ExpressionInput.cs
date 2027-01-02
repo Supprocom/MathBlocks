@@ -19,7 +19,7 @@ public static partial class MathBlockFormulaInterchange
     private const int SmallestRadix = 2, LargestRadix = DecimalRadix + 'z' - 'a' + 1;
 
     // How many leading digits the two rounding bounds are formed from; it decides only the work, because unequal bounds are settled by an exact comparison.
-    private static int FirstRoundingDigits => MathBlockBlockTuningOptions.Default.FirstRoundingDigits;
+    private const int FirstRoundingDigits = 64;
 
     private const long ExponentClamp = 4L * int.MaxValue;
 

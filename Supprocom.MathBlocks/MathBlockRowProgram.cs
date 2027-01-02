@@ -6,6 +6,15 @@ namespace Supprocom.MathBlocks;
 // before the next block, and chunks of blocks run in parallel.
 internal sealed class MathBlockRowProgram
 {
+    // The rows of one register: 4 KB of numbers, so the registers of a chain stay in the first-level cache.
+    private const int BlockRows = 1024;
+
+    // The rows of a chunk of a program that calls a function for each row: enough work to be worth a task.
+    private const int EachRowChunkRows = 1024;
+
+    // The fewest rows of a chunk of a program with a function that iterates: below it, a task costs more than its rows.
+    private const int IteratingChunkRows = 64;
+
     private readonly List<Step> steps = [];
     private MathBlockRowWork heaviest = MathBlockRowWork.Block;
     private int numberRegisters;
@@ -66,17 +75,16 @@ internal sealed class MathBlockRowProgram
     // where a function iterates. A null or non-positive maximum concurrency stands for no limit.
     internal bool[] Run(int rows, int largestChunk, int? maximumConcurrency)
     {
-        var tuning = MathBlockCpuTuningOptions.Default;
         var chunkRows = largestChunk;
         if (heaviest == MathBlockRowWork.EachRow)
         {
-            chunkRows = Math.Min(chunkRows, tuning.EachRowChunkRows);
+            chunkRows = Math.Min(chunkRows, EachRowChunkRows);
         }
         else if (heaviest == MathBlockRowWork.Iterating)
         {
             var iteratingChunk = maximumConcurrency is { } concurrency && concurrency > 0
-                ? Math.Max(tuning.IteratingChunkRows, (int)(((long)rows + concurrency - 1) / concurrency))
-                : tuning.IteratingChunkRows;
+                ? Math.Max(IteratingChunkRows, (int)(((long)rows + concurrency - 1) / concurrency))
+                : IteratingChunkRows;
             chunkRows = Math.Min(chunkRows, iteratingChunk);
         }
 
@@ -141,15 +149,14 @@ internal sealed class MathBlockRowProgram
 
     private void RunChunk(int start, int end, bool[] failed)
     {
-        var blockRows = MathBlockCpuTuningOptions.Default.RowProgramBlockRows;
-        var numbers = ArrayPool<float>.Shared.Rent(numberRegisters * blockRows);
-        var flags = ArrayPool<bool>.Shared.Rent(flagRegisters * blockRows);
+        var numbers = ArrayPool<float>.Shared.Rent(numberRegisters * BlockRows);
+        var flags = ArrayPool<bool>.Shared.Rent(flagRegisters * BlockRows);
         try
         {
             var failedInBlock = new bool[steps.Count];
             while (start < end)
             {
-                var length = Math.Min(blockRows, end - start);
+                var length = Math.Min(BlockRows, end - start);
                 for (var index = 0; index < steps.Count; index++)
                 {
                     var step = steps[index];
@@ -159,20 +166,20 @@ internal sealed class MathBlockRowProgram
                         mayFail |= argument.Step >= 0 && failedInBlock[argument.Step];
                     var block = new MathBlockRowBlock
                     {
-                        First = Read(arguments[0], start, length, numbers, flags, blockRows),
-                        Second = arguments.Length > MathBlockSampleSizes.Single ? Read(arguments[1], start, length, numbers, flags, blockRows) : default,
+                        First = Read(arguments[0], start, length, numbers, flags),
+                        Second = arguments.Length > MathBlockSampleSizes.Single ? Read(arguments[1], start, length, numbers, flags) : default,
                         Third = arguments.Length > MathBlockSampleSizes.Pair
-                            ? Read(arguments[MathBlockSampleSizes.Pair], start, length, numbers, flags, blockRows)
+                            ? Read(arguments[MathBlockSampleSizes.Pair], start, length, numbers, flags)
                             : default,
                         IsForm = step.IsForm,
                         Fill = step.Fill,
                         ArgumentsMayFail = mayFail,
                         Numbers = step.Numbers is not { } number ? default
                             : number.NumberArray is { } numberArray ? numberArray.AsSpan(start, length)
-                            : numbers.AsSpan(number.Register * blockRows, length),
+                            : numbers.AsSpan(number.Register * BlockRows, length),
                         Flags = step.Flags is not { } flag ? default
                             : flag.FlagArray is { } flagArray ? flagArray.AsSpan(start, length)
-                            : flags.AsSpan(flag.Register * blockRows, length),
+                            : flags.AsSpan(flag.Register * BlockRows, length),
                         Domain = step.Domain
                     };
                     var computed = step.IsForm && mayFail ? RunTestedRows(step.Kernel, in block) : step.Kernel(in block);
@@ -220,19 +227,19 @@ internal sealed class MathBlockRowProgram
         return computed;
     }
 
-    private static MathBlockRowArgument Read(MathBlockRowValue value, int start, int length, float[] numbers, bool[] flags, int blockRows)
+    private static MathBlockRowArgument Read(MathBlockRowValue value, int start, int length, float[] numbers, bool[] flags)
     {
         if (value.IsFlag)
         {
             return value.Register >= 0
-                ? new MathBlockRowArgument((ReadOnlySpan<bool>)flags.AsSpan(value.Register * blockRows, length))
+                ? new MathBlockRowArgument((ReadOnlySpan<bool>)flags.AsSpan(value.Register * BlockRows, length))
                 : new MathBlockRowArgument(value.FlagArray is { } flagArray
                     ? flagArray.AsSpan(start, length)
                     : value.FlagColumn.Span.Slice(start, length));
         }
 
         if (value.Register >= 0)
-            return new MathBlockRowArgument((ReadOnlySpan<float>)numbers.AsSpan(value.Register * blockRows, length));
+            return new MathBlockRowArgument((ReadOnlySpan<float>)numbers.AsSpan(value.Register * BlockRows, length));
         if (value.NumberArray is { } numberArray)
             return new MathBlockRowArgument((ReadOnlySpan<float>)numberArray.AsSpan(start, length));
         return value.NumberColumn.IsEmpty

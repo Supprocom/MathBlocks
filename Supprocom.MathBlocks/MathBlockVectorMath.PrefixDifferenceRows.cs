@@ -23,6 +23,8 @@ internal static partial class MathBlockVectorMath
 {
     private static readonly uint[] PrefixValidityPatterns = BuildPrefixValidityPatterns();
 
+    // The tile size of the prefix pass; speed only.
+    private const int PrefixTileRows = 1024;
     private const uint AllFourScaled = 0x0101_0101u;
     // UGG override: UGG7001
     // Why: 2^50 and 2^49, the thresholds of the scaled summation of tiny values.
@@ -212,13 +214,11 @@ internal static partial class MathBlockVectorMath
         var gap = -1;
         var computed = 0;
 
-        var tileRows = MathBlockCpuTuningOptions.Default.PrefixTileRows;
-
         // A 64-bit counter: the step past the last row can exceed int.MaxValue.
-        for (long nextTile = first; nextTile <= last; nextTile += tileRows)
+        for (long nextTile = first; nextTile <= last; nextTile += PrefixTileRows)
         {
             var tileFirst = (int)nextTile;
-            var tileLast = (int)Math.Min(last, nextTile + tileRows - 1);
+            var tileLast = (int)Math.Min(last, nextTile + PrefixTileRows - 1);
             var needed = tileLast + highReach + 1;
             if (computed < needed)
             {

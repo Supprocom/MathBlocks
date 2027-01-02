@@ -6,6 +6,9 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class MathBlockVectorMath
 {
+    // One pass of the lanes takes 32 rows, four at a time; the row kernel takes the rest, with the same result.
+    private const int SumOverOffsetsLaneRows = 32;
+
     // Row row of sequence.sum-over-offsets@1: 0.0 plus x[row + start] .. x[row + end] added left to right, so 0.0 + -0.0 is 0.0.
     // The row is invalid when a row of the span is unreachable or unavailable, or when a running sum is not finite.
     internal static bool SumOverOffsetsRow(
@@ -89,9 +92,8 @@ internal static partial class MathBlockVectorMath
         ref var origin = ref MemoryMarshal.GetReference(x);
         ref var output = ref MemoryMarshal.GetReference(values);
         ref var flags = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(rowValid));
-        var laneRows = MathBlockBlockTuningOptions.Default.SumOverOffsetsLaneRows;
         var quadRows = Vector128<float>.Count;
-        for (; row + (laneRows - quadRows) <= lastBlock; row += laneRows)
+        for (; row + (SumOverOffsetsLaneRows - quadRows) <= lastBlock; row += SumOverOffsetsLaneRows)
         {
             var at = (nuint)(row + (long)start);
             Vector128<float> s0 = default, s1 = default, s2 = default, s3 = default, s4 = default, s5 = default, s6 = default, s7 = default;

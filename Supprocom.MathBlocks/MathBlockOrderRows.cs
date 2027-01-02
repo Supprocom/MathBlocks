@@ -10,7 +10,7 @@ namespace Supprocom.MathBlocks;
 // changes from row to row and the order statistics are taken over it. Without a presence series every value is present.
 internal static unsafe class MathBlockOrderRows
 {
-    internal static int FewestGroupRows => MathBlockCpuTuningOptions.Default.FewestGroupRows;
+    internal const int FewestGroupRows = 4096;
     // UGG override: UGG7001
     // Why: radix-sort digit width that splits a 32-bit float order key into three passes (3 * 11 >= 32).
     private const int DigitBits = 11;
