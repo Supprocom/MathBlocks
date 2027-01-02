@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Runtime.Intrinsics;
 
 namespace Supprocom.MathBlocks;
 
@@ -6,8 +7,8 @@ namespace Supprocom.MathBlocks;
 // before the next block, and chunks of blocks run in parallel.
 internal sealed class MathBlockRowProgram
 {
-    // The rows of one register: one OS page of single-precision numbers (4 KB on 4 KB pages), so a chain stays in L1 cache.
-    private static readonly int BlockRows = Environment.SystemPageSize / sizeof(float);
+    // The rows of one register: 1024 single-precision numbers (32 * 32 = 4 KB), so a chain stays in L1 cache.
+    private static readonly int BlockRows = Vector256<byte>.Count * Vector256<byte>.Count;
 
     // The rows of a chunk of a program that calls a function for each row: enough work to be worth a task.
     private const int EachRowChunkRows = 1024;

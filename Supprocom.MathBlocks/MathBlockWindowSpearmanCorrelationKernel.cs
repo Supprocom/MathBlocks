@@ -13,8 +13,8 @@ namespace Supprocom.MathBlocks;
 // Pearson's on the ranks, each sum rounded once, the bits of the 32-bit accumulation for every width up to 369.
 internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindowKernel
 {
-    // Flush interval in slots (one OS page of binary64 accumulators) so partial double sums stay exact before folding into 128-bit integer totals.
-    private static readonly int ExactSlots = Environment.SystemPageSize / sizeof(double);
+    // Flush interval in slots (512 = 32 * 16) so partial double sums stay exact before folding into 128-bit integer totals.
+    private static readonly int ExactSlots = Vector256<byte>.Count * Vector128<byte>.Count;
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal override void Run(
