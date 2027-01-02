@@ -20,29 +20,33 @@ if (options.Length == 0 || options.Length % 2 != 0)
 string? outputOption = null;
 var samples = new Dictionary<string, string>(StringComparer.Ordinal);
 var profileVersion = 1;
-// UGG override: UGG7001
-// Why: command-line options are passed as name-value pairs.
-for (var index = 0; index < options.Length; index += 2)
+// Command-line options are passed as name-value pairs.
+var index = 0;
+while (index < options.Length)
 {
-    switch (options[index])
+    var optionName = options[index];
+    index++;
+    var optionValue = options[index];
+    index++;
+    switch (optionName)
     {
         case "--output":
-            outputOption = options[index + 1];
+            outputOption = optionValue;
             break;
         case "--sample" or "--catalog-sample" when !formula:
         case "--openmath-sample" or "--mathml-sample" when formula:
-            samples[options[index]] = options[index + 1];
+            samples[optionName] = optionValue;
             break;
         case "--profile":
-            if (options[index + 1] is not ("1" or "2") && !(formula && options[index + 1] is "3"))
+            if (optionValue is not ("1" or "2") && !(formula && optionValue is "3"))
             {
-                Console.Error.WriteLine($"The {label} version '{options[index + 1]}' is not supported.");
+                Console.Error.WriteLine($"The {label} version '{optionValue}' is not supported.");
                 return 2;
             }
-            profileVersion = int.Parse(options[index + 1], CultureInfo.InvariantCulture);
+            profileVersion = int.Parse(optionValue, CultureInfo.InvariantCulture);
             break;
         default:
-            Console.Error.WriteLine($"The {label} generator option '{options[index]}' is not supported.");
+            Console.Error.WriteLine($"The {label} generator option '{optionName}' is not supported.");
             return 2;
     }
 }
@@ -101,7 +105,15 @@ void WriteFormulaSample(string path, MathBlockProgram program, MathBlockFormulaF
             program,
             "result",
             format,
-            MathBlockFormulaInterchange.Profiles[profileVersion - FormulaProfileArtifacts.FirstProfileVersion]));
+            PublishedFormulaProfile(profileVersion)));
+
+static MathBlockFormulaProfileDescriptor PublishedFormulaProfile(int version) => version switch
+{
+    FormulaProfileArtifacts.FirstProfileVersion => MathBlockFormulaInterchange.Profile,
+    FormulaProfileArtifacts.SecondProfileVersion => MathBlockFormulaInterchange.Profile2,
+    FormulaProfileArtifacts.ThirdProfileVersion => MathBlockFormulaInterchange.Profile3,
+    _ => throw new ArgumentOutOfRangeException(nameof(version))
+};
 
 MathBlockOpenMathProfileDescriptor PublishedOpenMathProfile() =>
     profileVersion == OpenMathProfileArtifacts.FirstProfileVersion ? MathBlockOpenMath.Profile : MathBlockOpenMath.Profile2;

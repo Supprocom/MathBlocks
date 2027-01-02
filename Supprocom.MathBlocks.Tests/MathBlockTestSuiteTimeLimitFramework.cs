@@ -16,18 +16,15 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 public sealed class MathBlockTestSuiteTimeLimitFramework : XunitTestFramework
 {
-    // UGG override: UGG7001
-    // Why: hard 30-minute limit on the entire test suite run.
+    // Hard 30-minute limit on the entire test suite run.
     internal const int MaximumDurationMinutes = 30;
 
     internal static readonly TimeSpan MaximumDuration = TimeSpan.FromMinutes(MaximumDurationMinutes);
 
-    // UGG override: UGG7001
-    // Why: a full run above 15 minutes passes, and its line says that the next patch should make the tests faster.
+    // A full run above 15 minutes passes, and its line says that the next patch should make the tests faster.
     internal static readonly TimeSpan NotedDuration = TimeSpan.FromMinutes(15);
 
-    // UGG override: UGG7001
-    // Why: half-second polling interval for the dedicated time-limit watchdog thread.
+    // Half-second polling interval for the dedicated time-limit watchdog thread.
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(500);
 
     private readonly WatchdogState state;
