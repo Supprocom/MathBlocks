@@ -45,7 +45,6 @@ public sealed partial class MathBlockCudaWorkerTests
                 else if (coreclr.Type.Kind == MathBlockValueKind.BooleanVector)
                     filledRows += coreclr.AsBooleanVector().Count(value => !value);
                 var cuda = ExecuteElementwiseCase(
-                    worker,
                     elementwiseCase.Operation,
                     elementwiseCase.Prototype ?? elementwiseCase.Inputs,
                     elementwiseCase.Inputs);
@@ -119,7 +118,6 @@ public sealed partial class MathBlockCudaWorkerTests
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var nodes = Enumerable.Range(0, 3).Select(index => builder.Input($"input-{index}", MathBlockType.Scalar())).ToArray();
         var program = builder.Output("result", builder.Apply("scalar.clamp", 1, nodes)).Build();
-        MathBlockValue[] prototype = [MathBlockValue.Scalar(5f), MathBlockValue.Scalar(0f), MathBlockValue.Scalar(3f)];
         var failures = new List<string>();
         var invalid = 0;
         foreach (var item in cases)

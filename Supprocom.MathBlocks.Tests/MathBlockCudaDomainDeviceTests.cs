@@ -170,10 +170,12 @@ public sealed class MathBlockCudaDomainDeviceTests : IClassFixture<MathBlockCuda
 
         var (program, inputs) = Build(identity, [MathBlockValue.Matrix(new MathBlockMatrix(size, size, entries))]);
         var domain = new MathBlockDomainOptions { JacobiRotationMultiplier = 1 };
-        using var compiled = MathBlockCudaHarness.Compile(program, inputs, domain);
 
-        Assert.Equal(1L, compiled.ExecuteWithDiagnostics(inputs).NonConvergedEvaluations[identity]);
-        var second = compiled.ExecuteWithDiagnostics(Build(identity, [MathBlockValue.Matrix(new MathBlockMatrix(size, size, diagonal))]).Inputs);
+        Assert.Equal(1L, MathBlockCudaHarness.Run(program, inputs, domain).NonConvergedEvaluations[identity]);
+        var second = MathBlockCudaHarness.Run(
+            program,
+            Build(identity, [MathBlockValue.Matrix(new MathBlockMatrix(size, size, diagonal))]).Inputs,
+            domain);
 
         Assert.Empty(second.NonConvergedEvaluations);
     }

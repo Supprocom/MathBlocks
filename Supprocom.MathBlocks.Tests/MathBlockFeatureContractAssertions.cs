@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -13,7 +14,7 @@ internal static class MathBlockFeatureContractAssertions
         Assert.NotEmpty(operation.PerformanceCase.Inputs);
         Assert.InRange(operation.PerformanceCase.MaximumWarmLatencyMicroseconds, float.Epsilon, 1_000f);
         Assert.Equal(operation.Arity, operation.PerformanceCase.Inputs.Count);
-        Assert.Contains(identity, MathBlockCudaDeviceModule.Operations.Select(operation => operation.Identity), StringComparer.Ordinal);
+        Assert.Contains(identity, MathBlockCudaDeviceModule.Operations.Select(contract => contract.Identity), StringComparer.Ordinal);
 
         foreach (var regression in operation.RegressionCases)
         {

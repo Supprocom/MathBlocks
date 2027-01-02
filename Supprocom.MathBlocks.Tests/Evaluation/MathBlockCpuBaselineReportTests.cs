@@ -80,7 +80,7 @@ public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
         var meanProgramOutput = worker.Execute(meanProgram, meanInputs)["out"].AsVector();
         var meanBatchValid = evaluator.Evaluate(meanFormula, meanColumns, BaselineRows, batchValues, batchValidMask);
         Assert.Equal(expectedValidRows, meanBatchValid);
-        AssertExactValidRowsBitParity(meanProgramOutput.Span, batchValues, batchValidMask, WindowWidth - 1, BaselineRows);
+        AssertExactValidRowsBitParity(meanProgramOutput.ToArray(), batchValues, batchValidMask, WindowWidth - 1, BaselineRows);
 
         var meanProgramTiming = MeasureMedian(TimedRuns, () => _ = worker.Execute(meanProgram, meanInputs));
         var meanBatchTiming = MeasureMedian(TimedRuns, () =>
@@ -89,7 +89,7 @@ public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
         var pearsonProgramOutput = worker.Execute(pearsonProgram, pearsonInputs)["out"].AsVector();
         var pearsonBatchValid = evaluator.Evaluate(pearsonFormula, pearsonColumns, BaselineRows, batchValues, batchValidMask);
         Assert.Equal(expectedValidRows, pearsonBatchValid);
-        AssertExactValidRowsBitParity(pearsonProgramOutput.Span, batchValues, batchValidMask, WindowWidth - 1, BaselineRows);
+        AssertExactValidRowsBitParity(pearsonProgramOutput.ToArray(), batchValues, batchValidMask, WindowWidth - 1, BaselineRows);
 
         var pearsonProgramTiming = MeasureMedian(TimedRuns, () => _ = worker.Execute(pearsonProgram, pearsonInputs));
         var pearsonBatchTiming = MeasureMedian(TimedRuns, () =>

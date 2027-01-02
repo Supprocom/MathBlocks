@@ -25,7 +25,7 @@ public sealed class MathBlockCudaLargerInputDeviceTests
     public void EachFamilyThatNeedsScratchHasOneOperationThatNeedsMoreForTheLargerInput()
     {
         var families = new HashSet<MathBlockCudaOperationFamily>();
-        foreach (var identity in Identities.Select(row => (string)row[0]))
+        foreach (var identity in Identities.Cast<object[]>().Select(row => (string)row[0]))
         {
             var contract = MathBlockCudaDeviceModule.GetOperation(identity);
             Assert.True(families.Add(contract.Family), identity);
