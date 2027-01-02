@@ -274,21 +274,50 @@ internal static unsafe class MathBlockMaskedExpansion
         if (!(missingValue >= 0f) || missingValue != Math.Truncate(missingValue) || !(missingValue < widthValue))
             return MathBlockOperationFactory.Invalid(resolver, inputs, "The maximum missing is not an integer below the width.");
 
+        if (count == 0)
+        {
+            return validity
+                ? MathBlockValue.BooleanVector([], true)
+                : MathBlockValue.Vector([], kind == Hysteresis ? default : inputs[0].Type.Unit, true);
+        }
+
         // A width of more than count + 1 rows leaves every row invalid (the seed is at row 0 or later) and a maximum missing of
         // count or more never fires, so both are limited, which keeps the arithmetic in int and the work bounded.
         var width = widthValue < (float)count + MathBlockSampleSizes.Single ? (int)widthValue : count + MathBlockSampleSizes.Single;
         var missing = missingValue < count ? (int)missingValue : count;
         var fill = validity ? 0f : inputs[4 + parameters].AsScalar();
-        var series = x.Span.ToArray();
-        var flags = new int[count];
+        var flags = flagsScratch;
+        if (flags is null || flags.Length < count)
+            flagsScratch = flags = new int[count];
         var presence = present.Span;
         for (var index = 0; index < count; index++)
             flags[index] = presence[index] ? 1 : 0;
-        var values = new float[count];
-        var valid = new int[count];
-        var decayTable = new float[missing + MathBlockSampleSizes.Pair];
-        var finite = 1;
-        fixed (float* seriesPointer = series)
+
+        var validLength = validity ? count : MathBlockSampleSizes.Single;
+        var valid = validScratch;
+        if (valid is null || valid.Length < validLength)
+            validScratch = valid = new int[validLength];
+
+        var decayLength = missing + MathBlockSampleSizes.Pair;
+        var decayTable = decayScratch;
+        if (decayTable is null || decayTable.Length < decayLength)
+            decayScratch = decayTable = new float[decayLength];
+
+        float[] values;
+        if (validity)
+        {
+            var scratchValues = valuesScratch;
+            if (scratchValues is null || scratchValues.Length < MathBlockSampleSizes.Single)
+                valuesScratch = scratchValues = new float[MathBlockSampleSizes.Single];
+            values = scratchValues;
+        }
+        else
+        {
+            values = new float[count];
+        }
+
+        int finite;
+        fixed (float* seriesPointer = x.Span)
         fixed (int* flagsPointer = flags)
         fixed (float* tablePointer = decayTable)
         fixed (float* valuesPointer = values)

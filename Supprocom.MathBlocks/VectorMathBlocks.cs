@@ -70,10 +70,17 @@ internal static partial class MathBlockVectorMath
         return result;
     }
 
+    [ThreadStatic]
+    private static int[]? rollingExtremeDequeScratch;
+
     private static float[] RollingExtreme(IReadOnlyList<float> values, int width, bool minimum)
     {
-        var result = new float[values.Count - width + 1];
-        RollingExtremeSpan(MathBlockSpans.AsSpan(values), width, minimum, new int[values.Count], result);
+        var span = MathBlockSpans.AsSpan(values);
+        var result = new float[span.Length - width + 1];
+        var deque = rollingExtremeDequeScratch;
+        if (deque is null || deque.Length < span.Length)
+            rollingExtremeDequeScratch = deque = new int[span.Length];
+        RollingExtremeSpan(span, width, minimum, deque.AsSpan(0, span.Length), result);
         return result;
     }
 

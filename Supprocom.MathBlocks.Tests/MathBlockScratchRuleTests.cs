@@ -193,7 +193,7 @@ public sealed partial class MathBlockScratchRuleTests
             ("polynomial.elementary-symmetric@1", [three, MathBlockValue.Scalar(4f)]),
             ("transport.uniform-wasserstein@1", [pair, pair, MathBlockValue.Scalar(0.5f)]),
             ("matrix.principal-minors@1", [large]),
-            ("transport.minimum-assignment@1", [large])
+            ("transport.minimum-assignment@2", [large])
         ];
 
         var failures = new List<string>();

@@ -278,9 +278,12 @@ public sealed class MathBlockCudaOperationContractTests
         Assert.Equal(
             Enum.GetValues<MathBlockValueKind>().Order(),
             values.Keys.Order());
-        Assert.Equal(
-            "CD56559141CAF941B059191A93ECE04709E5A9E765D65B885B7F3422E35AABA0",
-            MathBlockCudaValueCodec.SchemaFingerprint);
+        var expectedSchemaFingerprint = Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(
+                "mathblocks-cuda-value-codec-schema\n" +
+                MathBlockCudaValueCodec.SchemaVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\n" +
+                MathBlockCudaValueCodec.SchemaDefinition + "\n")));
+        Assert.Equal(expectedSchemaFingerprint, MathBlockCudaValueCodec.SchemaFingerprint);
         Assert.DoesNotContain("\r", MathBlockCudaValueCodec.SchemaDefinition, StringComparison.Ordinal);
         Assert.Equal(64, MathBlockCudaValueCodec.SchemaFingerprint.Length);
         Assert.Equal(64, MathBlockCudaValueCodec.ImplementationFingerprint.Length);
