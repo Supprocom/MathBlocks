@@ -36,6 +36,7 @@ public sealed class MathBlockCudaCostPerRowTests
     /// <summary>Verifies the cost per row of the longest series against that of the shortest.</summary>
     [Theory]
     [Trait("Category", "Performance")]
+    [Trait("Category", "CudaDevice")]
     [MemberData(nameof(Cases))]
     public void CUDADeviceCostPerRowDoesNotGrowWithTheSeries(string operation)
     {

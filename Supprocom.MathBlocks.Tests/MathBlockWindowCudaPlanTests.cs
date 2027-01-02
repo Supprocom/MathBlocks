@@ -61,40 +61,40 @@ public sealed class MathBlockWindowCudaPlanTests
     /// The order statistics (IQR, MAD, median, pseudomedian, quantile), for n rows at width w and blocks of 128 threads. A block sorts a
     /// group of max(8 x 128, 4w) rows up to width 32 or max(16 x 128, 4w) above it, and the w - 1 before them, at most n:
     /// the capacity c. Its scratch is the larger of two arrays of 64-bit sort keys, 16c bytes, and the ranks and sorted
-    /// values, 8c bytes, with one state per thread: ceil(c/64) words of 8 bytes, then ceil(c/16384) coarse counts,
-    /// ceil(c/512) block counts and 4 cursors of 4 bytes, rounded up to 8 bytes. A thread's share is that divided by 4 x 128,
-    /// rounded up to an even number of floats, and the block takes 128 shares.
+    /// values, 8c bytes, with one state per thread: ceil(c/64) + ceil(c/4096) + ceil(c/262144) words of 8 bytes, then
+    /// ceil(c/16384) coarse counts, ceil(c/512) block counts and 6 cursor ints of 4 bytes, rounded up to 8 bytes. A thread's
+    /// share is that divided by 4 x 128, rounded up to an even number of floats, and the block takes 128 shares.
     /// </para>
     /// <para>
-    /// n 1,000, w 17: c = 1,000; state 16 words and 1 + 2 + 4 counts, 156, so 160 bytes; max(16,000, 8,000 + 128 x 160 =
-    /// 28,480); 56 floats: 56 x 4 x 128 = 28,672 bytes.
-    /// n 302,893, w 96: c = 2,048 + 95 = 2,143; state 34 words and 1 + 5 + 4 counts, 312 bytes; max(34,288, 17,144 +
-    /// 39,936 = 57,080); 112 floats: 57,344 bytes.
-    /// n 1,000,000, w 256: c = 2,303; state 36 words and 10 counts, 328 bytes; max(36,848, 60,408); 118 floats: 60,416 bytes.
-    /// n 1,000,000, w 1,024: c = 5,119; state 80 words and 1 + 11 + 4 counts, 704 bytes; max(81,904,
-    /// 131,064); 256 floats: 131,072 bytes.
+    /// n 1,000, w 17: c = 1,000; state 18 words and 1 + 2 + 6 ints, 180, so 184 bytes; max(16,000, 8,000 + 128 x 184 =
+    /// 31,552); 62 floats: 62 x 4 x 128 = 31,744 bytes.
+    /// n 302,893, w 96: c = 2,048 + 95 = 2,143; state 36 words and 1 + 5 + 6 ints, 336 bytes; max(34,288, 17,144 +
+    /// 43,008 = 60,152); 118 floats: 60,416 bytes.
+    /// n 1,000,000, w 256: c = 2,303; state 38 words and 1 + 5 + 6 ints, 352 bytes; max(36,848, 63,480); 124 floats: 63,488 bytes.
+    /// n 1,000,000, w 1,024: c = 5,119; state 83 words and 1 + 10 + 6 ints, 732, so 736 bytes; max(81,904,
+    /// 135,160); 264 floats: 135,168 bytes.
     /// </para>
     /// </summary>
     [Theory]
     [InlineData("statistics.theil-sen-slope", 302_893, 96, 0)]
-    [InlineData("statistics.pseudomedian", 302_893, 96, 57_344)]
+    [InlineData("statistics.pseudomedian", 302_893, 96, 60_416)]
     [InlineData("statistics.distance-correlation", 302_893, 96, 0)]
     [InlineData("statistics.distance-correlation", 65_536, 256, 0)]
-    [InlineData("statistics.interquartile-range", 1_000, 17, 28_672)]
-    [InlineData("statistics.median-absolute-deviation", 1_000, 17, 28_672)]
+    [InlineData("statistics.interquartile-range", 1_000, 17, 31_744)]
+    [InlineData("statistics.median-absolute-deviation", 1_000, 17, 31_744)]
     [InlineData("statistics.spearman-correlation", 1_000, 17, 1_024)]
     [InlineData("statistics.spearman-correlation", 5_000, 1_984, 63_488)]
     [InlineData("statistics.spearman-correlation", 5_000, 2_500, 80_896)]
-    [InlineData("vector.quantile", 1_000, 17, 28_672)]
-    [InlineData("vector.median", 302_893, 96, 57_344)]
-    [InlineData("vector.median", 65_536, 256, 60_416)]
-    [InlineData("vector.median", 1_000_000, 256, 60_416)]
-    [InlineData("vector.median", 1_000_000, 1_024, 131_072)]
+    [InlineData("vector.quantile", 1_000, 17, 31_744)]
+    [InlineData("vector.median", 302_893, 96, 60_416)]
+    [InlineData("vector.median", 65_536, 256, 63_488)]
+    [InlineData("vector.median", 1_000_000, 256, 63_488)]
+    [InlineData("vector.median", 1_000_000, 1_024, 135_168)]
     [InlineData("vector.geometric-mean", 1_000, 17, 1_024)]
     [InlineData("statistics.theil-sen-slope", 6, 3, 0)]
-    [InlineData("vector.median", 6, 3, 5_120)]
+    [InlineData("vector.median", 6, 3, 8_192)]
     [InlineData("statistics.theil-sen-slope", 6, 1, 0)]
-    [InlineData("statistics.pseudomedian", 6, 1, 5_120)]
+    [InlineData("statistics.pseudomedian", 6, 1, 8_192)]
     [InlineData("vector.sum", 302_893, 96, 0)]
     [InlineData("statistics.kendall-tau-b", 302_893, 96, 6_144)]
     [InlineData("path.recurrence-rate", 302_893, 96, 2_048)]
@@ -163,7 +163,8 @@ public sealed class MathBlockWindowCudaPlanTests
             Path.GetDirectoryName(ThisFile())!, "..", "MathBlocks.CudaSourceGenerator", "TranslationUnits", "WindowModule.cs"));
 
         Assert.Equal(128 * values * sizeof(float), plan.ScratchBytes);
-        Assert.Contains("MathBlockWindowScratchSize.Values(opcode / 2, width, count, (int)Cuda.BlockDim.X)", kernel, StringComparison.Ordinal);
+        Assert.Contains("int lanes = (int)Cuda.BlockDim.X;", kernel, StringComparison.Ordinal);
+        Assert.Contains("MathBlockWindowScratchSize.Values(opcode / 2, width, count, lanes)", kernel, StringComparison.Ordinal);
     }
 
     private static string ThisFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
