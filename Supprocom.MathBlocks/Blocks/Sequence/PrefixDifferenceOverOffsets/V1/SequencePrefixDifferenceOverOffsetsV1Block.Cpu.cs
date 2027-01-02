@@ -30,8 +30,6 @@ internal static partial class MathBlockVectorMath
             return PrefixDifferenceWhole("The start and end offsets must be integers.");
         if (start > end)
             return PrefixDifferenceWhole("The start offset must not exceed the end offset.");
-        if (!CountsAreValid(counts.Span))
-            return PrefixDifferenceWhole("Every count must be a non-negative integer.");
         return PrefixDifferenceRowsOf(values.Span, available.Span, counts.Span, start, end, fill, wantValues, wantValid);
     }
 
