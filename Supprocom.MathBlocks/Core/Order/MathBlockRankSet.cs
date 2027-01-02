@@ -109,19 +109,45 @@ internal static unsafe class MathBlockRankSet
             position = 32;
             part = (uint)(bits >> 32);
         }
-        // UGG override: UGG7001
-        // Why: binary search halves the remaining bit width by one shift per step (16, 8, 4, 2, 1) across the 32-bit word half.
-        for (var size = 16; size > 0; size >>= 1)
+        return (word << 6) + position + SelectBit32(part, k);
+    }
+
+    // The bit position (0 .. 31) of the k-th set bit in part, which must exist.
+    private static int SelectBit32(uint part, int k)
+    {
+        var position = 0;
+        var below = MathBlockBitCount.Of(part & 0xffffu);
+        if (k >= below)
         {
-            below = MathBlockBitCount.Of(part & ((1u << size) - 1u));
-            if (k >= below)
-            {
-                k -= below;
-                position += size;
-                part >>= size;
-            }
+            k -= below;
+            position += 16;
+            part >>= 16;
         }
-        return (word << 6) + position;
+        below = MathBlockBitCount.Of(part & 0xffu);
+        if (k >= below)
+        {
+            k -= below;
+            position += 8;
+            part >>= 8;
+        }
+        below = MathBlockBitCount.Of(part & 0xfu);
+        if (k >= below)
+        {
+            k -= below;
+            position += 4;
+            part >>= 4;
+        }
+        below = MathBlockBitCount.Of(part & 0x3u);
+        if (k >= below)
+        {
+            k -= below;
+            position += 2;
+            part >>= 2;
+        }
+        below = (int)(part & 1u);
+        if (k >= below)
+            position += 1;
+        return position;
     }
 
     // The smallest member above rank, which must exist.

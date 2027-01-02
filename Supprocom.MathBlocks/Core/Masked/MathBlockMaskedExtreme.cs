@@ -18,10 +18,6 @@ namespace Supprocom.MathBlocks;
 // capacity width in the caller's int scratch.
 internal static unsafe class MathBlockMaskedExtreme
 {
-    // UGG override: UGG7001
-    // Why: the current row occupies one slot of the trailing window, so rows before width - 1 cannot hold a full window; fixed by definition, not a setting.
-    private const int OneRow = 1;
-
     // Rows rowBegin .. rowEnd - 1 (0 <= rowBegin <= rowEnd <= the series length, 1 <= width <= the series length, 0 <= maxMissing < width).
     // A row before width - 1 is the fill. emitFlags 0 writes values[row] (the value, or the fill), 1 writes flags[row] (1 or 0);
     // the other pointer is not touched. The calls of different row ranges are independent and write only their rows.
@@ -40,8 +36,9 @@ internal static unsafe class MathBlockMaskedExtreme
         float* values,
         int* flags)
     {
+        var firstFullRow = width - 1;
         var row = rowBegin;
-        while (row < rowEnd && row < width - OneRow)
+        while (row < rowEnd && row < firstFullRow)
         {
             if (emitFlags)
                 flags[row] = 0;

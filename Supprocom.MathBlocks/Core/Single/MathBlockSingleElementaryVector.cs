@@ -376,8 +376,7 @@ internal static class MathBlockSingleElementaryVector
                 upperResult *= upper;
             }
 
-            // UGG override: UGG7001
-            // Why: binary exponentiation halves the remaining integer exponent by one bit per iteration.
+            // Binary exponentiation halves the remaining integer exponent by one bit per iteration.
             remaining >>= 1;
             if (remaining != 0)
             {

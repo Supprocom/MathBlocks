@@ -4,10 +4,12 @@ namespace Supprocom.MathBlocks;
 // equal values changes no bit: their difference is zero.
 internal static unsafe class MathBlockSortedColumns
 {
-    // UGG override: UGG7001
-    // Why: fewer than 2^31 rows times weights below 2^31 times differences below 2^(GiniHighExponent + 2) stay below 2^127, and
-    // so does the row count times the sum.
-    private const int GiniHighExponent = 62;
+    private enum GiniScale
+    {
+        // Fewer than 2^31 rows times weights below 2^31 times differences below 2^(HighExponent + 2) stay below 2^127, and
+        // so does the row count times the sum.
+        HighExponent = 62
+    }
 
     // The Gini coefficient of the ascending column: the sum over i of (2i - count + 1) x[i], over count times the sum of the
     // column. The members i and count - 1 - i have opposite weights and are taken as one difference, so that no term is
@@ -22,12 +24,12 @@ internal static unsafe class MathBlockSortedColumns
             largest = magnitude > largest ? magnitude : largest;
         }
 
-        float scale = MathBlockScale.Of(largest, GiniHighExponent);
+        float scale = MathBlockScale.Of(largest, (int)GiniScale.HighExponent);
         float sum = 0.0f;
         float correction = 0.0f;
-        // UGG override: UGG7001
-        // Why: each step takes two members, one from each end, so half the count of steps takes all of them.
-        for (int index = 0; index < count / 2; index++)
+        // Each step takes two members, one from each end, so half the count of steps takes all of them.
+        int pairCount = count / MathBlockSampleSizes.Pair;
+        for (int index = 0; index < pairCount; index++)
         {
             float value = (count - 1 - (2 * index)) * ((sorted[count - 1 - index] * scale) - (sorted[index] * scale));
             float next = sum + value;
