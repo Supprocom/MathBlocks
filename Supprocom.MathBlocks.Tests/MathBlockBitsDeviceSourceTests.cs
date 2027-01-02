@@ -12,10 +12,27 @@ public sealed class MathBlockBitsDeviceSourceTests
 {
     private const string Architecture = "compute_86";
 
+    private const string DeviceTracePrelude =
+        "#ifndef MATHBLOCKS_DEVICE_TRACE_DEFINED\n" +
+        "#define MATHBLOCKS_DEVICE_TRACE_DEFINED 1\n" +
+        "__device__ unsigned int* mathblocks_device_trace_flags = nullptr;\n" +
+        "static __device__ __forceinline__ void mathblocks_trace_record(int site_id)\n" +
+        "{\n" +
+        "    unsigned int* flags = mathblocks_device_trace_flags;\n" +
+        "    if (flags != nullptr)\n" +
+        "        atomicOr(&flags[(site_id >> 5) & 7], 1u << (site_id & 31));\n" +
+        "}\n" +
+        "static __device__ __forceinline__ void RecordBranch(int site_id) { mathblocks_trace_record(site_id); }\n" +
+        "static __device__ __forceinline__ void RecordLimit(int site_id, long long observed, long long limit) { (void)observed; (void)limit; mathblocks_trace_record(site_id); }\n" +
+        "static __device__ __forceinline__ void RecordSaturation(int site_id) { mathblocks_trace_record(site_id); }\n" +
+        "static __device__ __forceinline__ void RecordSkip(int site_id) { mathblocks_trace_record(site_id); }\n" +
+        "#endif\n\n";
+
     private static readonly string[] UnitFiles =
     [
         Path.Combine("Supprocom.MathBlocks", "MathBlockSampleSizes.cs"),
         Path.Combine("Supprocom.MathBlocks", "Core", "Bits", "MathBlockBits32.cs"),
+        Path.Combine("MathBlocks.CudaSourceGenerator", "TranslationUnits", "Shared", "MathBlockTrace.cs"),
         Path.Combine("MathBlocks.CudaSourceGenerator", "TranslationUnits", "MathBlockBitsSweep.cs"),
         Path.Combine("MathBlocks.CudaSourceGenerator", "TranslationUnits", "MathBlockBitsDevice.cs")
     ];
@@ -28,7 +45,7 @@ public sealed class MathBlockBitsDeviceSourceTests
             UnitFiles.Select(file => Path.Combine(root, file)).ToArray(),
             options: new CudaTranspilationOptions { NewLine = "\n", SourceRoot = root });
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Diagnostics));
-        return result.Source;
+        return DeviceTracePrelude + result.Source;
     }
 
     /// <summary>Verifies the translation succeeds and both kernels are in the CUDA source.</summary>
