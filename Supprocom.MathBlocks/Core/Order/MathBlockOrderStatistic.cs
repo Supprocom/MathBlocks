@@ -14,15 +14,23 @@ internal static unsafe class MathBlockOrderStatistic
     internal const int Pseudomedian = 3;
     internal const int Rank = 4;
 
-    // UGG override: UGG7001
-    // Why: windows up to ShortWidthLimit sort smaller groups so two blocks per multiprocessor stay in cache.
-    internal const long ShortWidthLimit = 32L;
-    // UGG override: UGG7001
-    // Why: short windows (at most ShortWidthLimit) assign 8 window rows per lane to keep working sets in cache.
-    internal const long ShortRowsPerLane = 8L;
-    // UGG override: UGG7001
-    // Why: wider windows assign 16 window rows per lane to amortize sorting and rank-set setup across more sliding rows.
-    internal const long WideRowsPerLane = 16L;
+    private enum CursorSlot
+    {
+        PrimaryRank = 0,
+        SecondaryRank = 1,
+        UpperRunRank = 2,
+        PrimaryBelow = 3,
+        SecondaryBelow = 4,
+        UpperRunBelow = 5,
+        Count = 6
+    }
+
+    private enum CursorSide
+    {
+        Primary = 0,
+        Secondary = 1,
+        UpperRun = 2
+    }
 
     // The scratch of the order-statistic windows, one formula for the plan and the device. A block of lanes threads takes a
     // group of at most GroupRows window ends at a time: 8 rows per thread up to width 32, 16 rows per thread above it, and at
@@ -31,7 +39,17 @@ internal static unsafe class MathBlockOrderStatistic
     // values before it, never more than the series has (rows), are its capacity.
     internal static long GroupRows(long width, long lanes)
     {
-        long rowsPerLane = width > 0L && width <= ShortWidthLimit ? ShortRowsPerLane : WideRowsPerLane;
+        long rowsPerLane;
+        if (width > 0L && width <= 32L)
+        {
+            MathBlockTrace.RecordLimit(112, width, 32L);
+            rowsPerLane = 8L;
+        }
+        else
+        {
+            rowsPerLane = 16L;
+        }
+
         long byLanes = rowsPerLane * lanes;
         long byWidth = 4L * width;
         return byLanes > byWidth ? byLanes : byWidth;
@@ -119,17 +137,13 @@ internal static unsafe class MathBlockOrderStatistic
                     while ((word & 255) == 0 && before + counts[word >> 8] <= place)
                     {
                         before += counts[word >> 8];
-                        // UGG override: UGG7001
-                        // Why: a coarse block is 256 words.
-                        word += 256;
+                        word += 1 << 8;
                     }
                     var blocks = counts + MathBlockRankSet.CoarseLength(capacity);
                     while ((word & 7) == 0 && before + blocks[word >> 3] <= place)
                     {
                         before += blocks[word >> 3];
-                        // UGG override: UGG7001
-                        // Why: a block is 8 words.
-                        word += 8;
+                        word += 1 << 3;
                     }
                 }
                 members = MathBlockBitCount.Of(words[word]);
@@ -143,28 +157,40 @@ internal static unsafe class MathBlockOrderStatistic
         return MathBlockPseudomedian.Value(samples, count, width, sorted, words, capacity, smallest, largest);
     }
 
-    // UGG override: UGG7001
-    // Why: sliding a window keeps three cursors (6 ints): three ranks, then the count of members below each. The first is at the
+    // Sliding a window keeps three cursors (6 ints): three ranks, then the count of members below each. The first is at the
     // kind's probability; the second at the interquartile range's upper one, or with the third at the two ends of the median
     // absolute deviation's run of nearest members. Start places them on the first computed window, Track updates counts across
     // removal (-1) or addition (1), and Value walks them to their places instead of searching each row.
-    internal const int Cursors = 6;
+    internal const int Cursors = (int)CursorSlot.Count;
 
     internal static void Start(int kind, ulong* words, int* counts, int capacity, int width, float probability, int* cursor)
     {
-        // UGG override: UGG7001
-        // Why: half of the numbers are ranks and half are places.
-        for (var side = 0; side < Cursors / 2; side++)
+        var primaryPlace = Place(kind, (int)CursorSide.Primary, width, probability);
+        cursor[0] = MathBlockRankSet.Kth(words, counts, capacity, primaryPlace);
+        cursor[3] = primaryPlace;
+
+        if (kind == MedianAbsoluteDeviation || kind == InterquartileRange)
         {
-            var rank = -1;
-            var place = 0;
-            if (side == 0 || kind == MedianAbsoluteDeviation || (side == 1 && kind == InterquartileRange))
-            {
-                place = Place(kind, side, width, probability);
-                rank = MathBlockRankSet.Kth(words, counts, capacity, place);
-            }
-            cursor[side] = rank;
-            cursor[Cursors / 2 + side] = place;
+            var secondaryPlace = Place(kind, (int)CursorSide.Secondary, width, probability);
+            cursor[1] = MathBlockRankSet.Kth(words, counts, capacity, secondaryPlace);
+            cursor[4] = secondaryPlace;
+        }
+        else
+        {
+            cursor[1] = -1;
+            cursor[4] = 0;
+        }
+
+        if (kind == MedianAbsoluteDeviation)
+        {
+            var upperPlace = Place(kind, (int)CursorSide.UpperRun, width, probability);
+            cursor[2] = MathBlockRankSet.Kth(words, counts, capacity, upperPlace);
+            cursor[5] = upperPlace;
+        }
+        else
+        {
+            cursor[2] = -1;
+            cursor[5] = 0;
         }
     }
 
@@ -185,9 +211,13 @@ internal static unsafe class MathBlockOrderStatistic
         {
             var lower = (width - 1) / 2;
             var from = (width - 1 - lower) / 2;
-            // UGG override: UGG7001
-            // Why: side 1 is the first member of the run and side 2 the last.
-            return side == 1 ? from : from + lower;
+            switch ((CursorSide)side)
+            {
+                case CursorSide.Secondary:
+                    return from;
+                default:
+                    return from + lower;
+            }
         }
         var at = kind == Quantile ? probability : (kind == InterquartileRange ? (side == 0 ? 0.25f : 0.75f) : 0.5f);
         return (int)System.MathF.Floor(at * (width - 1));
@@ -227,10 +257,11 @@ internal static unsafe class MathBlockOrderStatistic
         var upper = (int)System.MathF.Ceiling(position);
         var weight = position - lower;
         var lowerValue = sorted[rank];
-        // UGG override: UGG7001
-        // Why: a width-1 window has only one member, so there is no next member to interpolate with.
         if (width == 1)
+        {
+            MathBlockTrace.RecordBranch(113);
             return lowerValue;
+        }
         var upperValue = upper == lower ? lowerValue : sorted[MathBlockRankSet.Next(words, capacity, rank)];
         return lowerValue * (1.0f - weight) + upperValue * weight;
     }
@@ -386,6 +417,7 @@ internal static unsafe class MathBlockOrderStatistic
         {
             if (grows && counts != null && from + 1 < most)
             {
+                MathBlockTrace.RecordBranch(114);
                 var head = MathBlockRankSet.Kth(words, counts, capacity, most - 1);
                 var tail = MathBlockRankSet.Kth(words, counts, capacity, most + lower);
                 if (!(Distance(sorted[tail], median) > Distance(sorted[head], median)))

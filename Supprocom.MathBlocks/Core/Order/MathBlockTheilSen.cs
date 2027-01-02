@@ -13,64 +13,53 @@ namespace Supprocom.MathBlocks;
 // Plain static methods over pointers, one source for CoreCLR and the device.
 internal static unsafe class MathBlockTheilSen
 {
-    // UGG override: UGG7001
-    // Why: windows wider than ExactWidthLimit sample 8 fixed lags spanning roughly 12% to 71% of the window width.
+    // Windows with more than DistanceCount lags sample 8 fixed lags spanning roughly 12% to 71% of the window width.
     internal const int DistanceCount = 8;
-    // UGG override: UGG7001
-    // Why: up to width 9 there are at most 8 lags (at most 36 pairs), so all pairs are evaluated exactly without sampling.
-    private const int ExactWidthLimit = 9;
 
-    // UGG override: UGG7001
-    // Why: the bracket's size only sets how often a pass collects it again, so it changes speed and no result bit.
     // The distinct slopes a bracket holds: 32 on each side of a pivot after a pass over the window. A move of one row changes
     // at most 16 slopes, so the median stays inside for many rows, and the state stays small enough for a thread's stack.
     private const int Capacity = 64;
 
-    // UGG override: UGG7001
-    // Why: a place in the state, whose layout is this list.
+    private enum FloatSlot
+    {
+        Low = Capacity,
+        High,
+        Count
+    }
+
+    private enum IntSlot
+    {
+        Below = Capacity,
+        Held,
+        Inside,
+        Slopes,
+        BadRows,
+        BadSlopes,
+        Lags
+    }
+
     // The floats and the ints of one thread's state.
-    internal const int FloatState = Capacity + 2;
-    // UGG override: UGG7001
-    // Why: a place in the state, whose layout is this list.
-    internal const int IntState = Capacity + 6 + DistanceCount;
+    internal const int FloatState = (int)FloatSlot.Count;
+    internal const int IntState = (int)IntSlot.Lags + DistanceCount;
 
     // Places in the float state after the held slopes.
-    private const int Low = Capacity;
-    // UGG override: UGG7001
-    // Why: a place in the state, whose layout is this list.
-    private const int High = Capacity + 1;
+    private const int Low = (int)FloatSlot.Low;
+    private const int High = (int)FloatSlot.High;
 
     // Places in the int state after the copies: the slopes <= low, the held slopes, the sum of their copies, all slopes of the
     // window, its rows with a value that is not finite, its pairs without a finite difference or slope, and the distances.
-    private const int Below = Capacity;
-    // UGG override: UGG7001
-    // Why: a place in the state, whose layout is this list.
-    private const int Held = Capacity + 1;
-    // UGG override: UGG7001
-    // Why: a place in the state, whose layout is this list.
-    private const int Inside = Capacity + 2;
-    // UGG override: UGG7001
-    // Why: a place in the state, whose layout is this list.
-    private const int Slopes = Capacity + 3;
-    // UGG override: UGG7001
-    // Why: a place in the state, whose layout is this list.
-    private const int BadRows = Capacity + 4;
-    // UGG override: UGG7001
-    // Why: a place in the state, whose layout is this list.
-    private const int BadSlopes = Capacity + 5;
-    // UGG override: UGG7001
-    // Why: a place in the state, whose layout is this list.
-    private const int Lags = Capacity + 6;
+    private const int Below = (int)IntSlot.Below;
+    private const int Held = (int)IntSlot.Held;
+    private const int Inside = (int)IntSlot.Inside;
+    private const int Slopes = (int)IntSlot.Slopes;
+    private const int BadRows = (int)IntSlot.BadRows;
+    private const int BadSlopes = (int)IntSlot.BadSlopes;
+    private const int Lags = (int)IntSlot.Lags;
 
     // The kinds of a pair.
     internal const int Counted = 0;
     private const int NotCounted = 1;
     internal const int Bad = 2;
-
-    // UGG override: UGG7001
-    // Why: the bits of the largest finite IEEE 754 single.
-    // The ordinal of the largest finite float.
-    private const int LargestOrdinal = 0x7f7fffff;
 
     // Sets the state to the window of width >= 2 values ending at end.
     internal static void Begin(float* x, float* y, int end, int width, float* held, int* tally)
@@ -156,7 +145,17 @@ internal static unsafe class MathBlockTheilSen
         return true;
     }
 
-    internal static int LagCount(int width) => width <= ExactWidthLimit ? width - 1 : DistanceCount;
+    internal static int LagCount(int width)
+    {
+        int allLags = width - 1;
+        if (allLags > DistanceCount)
+        {
+            MathBlockTrace.RecordLimit(118, allLags, DistanceCount);
+            return DistanceCount;
+        }
+
+        return allLags;
+    }
 
     internal static int BadRow(float* x, float* y, int row) => float.IsFinite(x[row]) && float.IsFinite(y[row]) ? 0 : 1;
 
@@ -223,7 +222,7 @@ internal static unsafe class MathBlockTheilSen
                 return;
             }
 
-            bool full;
+            bool full = false;
             bool top;
             if (collecting)
             {
@@ -231,14 +230,24 @@ internal static unsafe class MathBlockTheilSen
                 if (notAbove < count && held[notAbove] == pivot)
                     notAbove++;
                 top = slope > pivot;
-                full = (top ? count - notAbove : notAbove) == Capacity / 2;
+                int halfCapacity = Capacity >> 1;
+                int sideCount = top ? count - notAbove : notAbove;
+                if (sideCount == halfCapacity)
+                {
+                    MathBlockTrace.RecordLimit(122, sideCount, halfCapacity);
+                    full = true;
+                }
             }
             else
             {
-                full = count == Capacity;
-                // UGG override: UGG7001
-                // Why: the median lies in the upper half when twice its place is not below the count.
-                top = 2 * (((tally[Slopes] - 1) >> 1) - tally[Below]) < tally[Inside];
+                if (count == Capacity)
+                {
+                    MathBlockTrace.RecordLimit(123, count, Capacity);
+                    full = true;
+                }
+
+                int medianOffset = ((tally[Slopes] - 1) >> 1) - tally[Below];
+                top = medianOffset + medianOffset < tally[Inside];
             }
 
             if (!full)
@@ -334,13 +343,14 @@ internal static unsafe class MathBlockTheilSen
         bool above = lower >= 0;
         int missing = above ? upper - tally[Inside] + 1 : -lower;
         float pivot = above ? held[High] : held[Low];
-        // UGG override: UGG7001
-        // Why: the median comes to lie a quarter of the capacity inside the bracket; it changes speed and no result bit.
-        if (missing > Capacity / 4)
+        int quarterCapacity = Capacity >> 2;
+        if (missing > quarterCapacity)
         {
+            MathBlockTrace.RecordLimit(120, missing, quarterCapacity);
             int count = tally[Held];
-            int low = above && count > 0 ? Ordinal(held[count - 1]) : -LargestOrdinal;
-            int high = !above && count > 0 ? Ordinal(held[0]) : LargestOrdinal;
+            int largestOrdinal = Ordinal(float.PositiveInfinity) - 1;
+            int low = above && count > 0 ? Ordinal(held[count - 1]) : -largestOrdinal;
+            int high = !above && count > 0 ? Ordinal(held[0]) : largestOrdinal;
             pivot = Bisect(x, y, end, width, tally, low, high, target);
         }
 
@@ -397,10 +407,12 @@ internal static unsafe class MathBlockTheilSen
             }
 
             int distance = notAbove - 1 - target;
-            // UGG override: UGG7001
-            // Why: the median comes to lie a quarter of the capacity inside the bracket; it changes speed and no result bit.
-            if (distance >= -(Capacity / 4) && distance <= Capacity / 4)
+            int quarterCapacity = Capacity >> 2;
+            if (distance >= -quarterCapacity && distance <= quarterCapacity)
+            {
+                MathBlockTrace.RecordBranch(121);
                 return trial;
+            }
             if (notAbove > target)
                 high = Ordinal(largest);
             else
@@ -424,44 +436,22 @@ internal static unsafe class MathBlockTheilSen
     // width >= 10, avoiding resonance on periodic series and bounding total pairs below 5 * width.
     internal static int NextLag(int width, int index, int previous)
     {
-        if (width <= ExactWidthLimit)
+        int allLags = width - 1;
+        if (allLags <= DistanceCount)
+        {
+            MathBlockTrace.RecordBranch(119);
             return index + 1;
-        long numerator = LagNumerator(index);
+        }
+
+        System.ReadOnlySpan<int> numerators = stackalloc int[8]
+        {
+            125, 207, 295, 373, 449, 536, 627, 731
+        };
+        long numerator = numerators[index];
         int raw = (int)(((width * numerator) + 512L) >> 10);
         int lag = raw > previous ? raw : previous + 1;
-        if ((lag & 1) != (index & 1) && lag + 1 < width - (DistanceCount - 1 - index))
+        if ((lag & 1) != (index & 1) && lag + 1 < width - (numerators.Length - 1 - index))
             lag++;
         return lag;
-    }
-
-    private static int LagNumerator(int index)
-    {
-        if (index == 0)
-            return 125;
-        // UGG override: UGG7001
-        // Why: lag table slot 1 of the 8 fixed distances (207/1024 of window width).
-        if (index == 1)
-            return 207;
-        // UGG override: UGG7001
-        // Why: lag table slot 2 of the 8 fixed distances (295/1024 of window width).
-        if (index == 2)
-            return 295;
-        // UGG override: UGG7001
-        // Why: lag table slot 3 of the 8 fixed distances (373/1024 of window width).
-        if (index == 3)
-            return 373;
-        // UGG override: UGG7001
-        // Why: lag table slot 4 of the 8 fixed distances (449/1024 of window width).
-        if (index == 4)
-            return 449;
-        // UGG override: UGG7001
-        // Why: lag table slot 5 of the 8 fixed distances (536/1024 of window width).
-        if (index == 5)
-            return 536;
-        // UGG override: UGG7001
-        // Why: lag table slot 6 of the 8 fixed distances (627/1024 of window width).
-        if (index == 6)
-            return 627;
-        return 731;
     }
 }
