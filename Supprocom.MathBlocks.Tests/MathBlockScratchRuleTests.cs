@@ -195,6 +195,7 @@ public sealed partial class MathBlockScratchRuleTests
         var size = MathBlockDomainOptions.Default.MaximumExplicitSubsetSize + 1;
         var large = MathBlockValue.Matrix(new MathBlockMatrix(size, size, new float[size * size]));
         var three = MathBlockValue.Vector([1f, 2f, 3f]);
+        var emptyNonSquare = MathBlockCatalog.Standard.Get("matrix.outer-product").Evaluate([three, MathBlockValue.Vector([])]);
         var pair = MathBlockValue.Vector([1f, 2f]);
         var two = MathBlockValue.Scalar(2f);
         (string Identity, MathBlockValue[] Inputs)[] cases =
@@ -211,7 +212,8 @@ public sealed partial class MathBlockScratchRuleTests
             ("polynomial.elementary-symmetric@1", [three, MathBlockValue.Scalar(4f)]),
             ("transport.uniform-wasserstein@1", [pair, pair, MathBlockValue.Scalar(0.5f)]),
             ("matrix.principal-minors@1", [large]),
-            ("transport.minimum-assignment@2", [large])
+            ("combinatorics.nonempty-subset-sums@1", [MathBlockValue.Vector(new float[size])]),
+            ("transport.minimum-assignment@2", [emptyNonSquare])
         ];
 
         var failures = new List<string>();

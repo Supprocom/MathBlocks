@@ -8,7 +8,7 @@ using static Supprocom.MathBlocks.Tests.LaunchMemory;
 
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Verifies the CUDA device trace bitmask defaults to null, activates live on the GPU, and bridges observed words to MathBlockEvents.</summary>
+/// <summary>Verifies the CUDA device trace bitmask defaults to null, activates live on CUDA, and bridges observed words to MathBlockEvents.</summary>
 [Trait("Category", "CudaDevice")]
 public sealed class MathBlockDeviceTraceTests
 {
@@ -69,10 +69,10 @@ public sealed class MathBlockDeviceTraceTests
         AssertTracePreludePresent(MathBlockCudaTypeRuleModule.Source);
     }
 
-    /// <summary>Verifies device trace flags default to null, record exact site bits when bound on the GPU, emit EventSource observations, and return to null cleanly.</summary>
+    /// <summary>Verifies device trace flags default to null, record exact site bits when bound on the CUDA device, emit EventSource observations, and return to null cleanly.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
-    public void DeviceTraceFlagsDefaultToNullActivateLiveOnGpuAndEmitEventSourceObservations()
+    public void DeviceTraceFlagsDefaultToNullActivateLiveOnCudaAndEmitEventSourceObservations()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
 

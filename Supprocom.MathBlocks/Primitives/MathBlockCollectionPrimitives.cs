@@ -1,4 +1,3 @@
-using System.Numerics;
 using System.Runtime.Intrinsics;
 
 namespace Supprocom.MathBlocks;
@@ -447,7 +446,7 @@ internal static class MathBlockCollectionPrimitives
     // it and larger elements after it. Precondition: values[left..right] contains no NaN.
     internal static void SelectFloatRange(Span<float> values, int left, int right, int target, Span<float> scratch)
     {
-        var remainingDepth = 8 + (2 * BitOperations.Log2((uint)(right - left + 1)));
+        var remainingDepth = 8 + (2 * (MathBlockBitCount.Length((ulong)(uint)(right - left + 1)) - MathBlockSampleSizes.Single));
 
         while (left < right)
         {
