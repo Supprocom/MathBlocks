@@ -1,8 +1,6 @@
-using System.Text;
-
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Verifies the diagnostic code of each document error and which of two errors a document reports.</summary>
+/// <summary>Verifies the diagnostic code of each OpenMath full-program document error through the unified exchange API.</summary>
 public sealed class MathBlockOpenMathErrorOrderTests
 {
     private const string NodeIdentifierError = "id=\"n0\">|id=\"m0\">";
@@ -20,38 +18,38 @@ public sealed class MathBlockOpenMathErrorOrderTests
 
     /// <summary>Verifies each document error gives its diagnostic code.</summary>
     [Theory]
-    [InlineData(LeadingComment, MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)]
-    [InlineData("<OMOBJ |<x></x><OMOBJ ", MathBlockOpenMathDiagnosticCode.InvalidXml)]
-    [InlineData("version=\"2.0\"|", MathBlockOpenMathDiagnosticCode.MissingAttribute)]
-    [InlineData("<OMOBJ |<OMOBJ extra=\"1\" ", MathBlockOpenMathDiagnosticCode.UnsupportedAttribute)]
-    [InlineData("<OMOBJ |<OMOBJ xmlns:a=\"urn:a\" a:b=\"1\" ", MathBlockOpenMathDiagnosticCode.UnsupportedAttributeNamespace)]
-    [InlineData(Version, MathBlockOpenMathDiagnosticCode.UnsupportedOpenMathVersion)]
-    [InlineData("cdbase=\"|cdbase=\"x", MathBlockOpenMathDiagnosticCode.UnsupportedContentDictionaryBase)]
-    [InlineData("cdgroup=\"|cdgroup=\"x", MathBlockOpenMathDiagnosticCode.UnsupportedContentDictionaryGroup)]
-    [InlineData(ExtraRootChild, MathBlockOpenMathDiagnosticCode.InvalidProgramEnvelope)]
-    [InlineData(NodeIdentifierError, MathBlockOpenMathDiagnosticCode.InvalidNodeIdentifier)]
-    [InlineData("<OMSTR>x</OMSTR>|<OMSTR>x</OMSTR><OMSTR>y</OMSTR>", MathBlockOpenMathDiagnosticCode.InvalidInputNode)]
-    [InlineData("<OMF hex=\"3FF0000000000000\">|<OMF hex=\"3FF0000000000000\"></OMF><OMF hex=\"3FF0000000000000\">", MathBlockOpenMathDiagnosticCode.InvalidConstantNode)]
-    [InlineData("name=\"op.scalar.add.v1\"|name=\"plus\"", MathBlockOpenMathDiagnosticCode.UnsupportedOperationSymbol)]
-    [InlineData("<OMR href=\"#n1\"></OMR>|<OMR href=\"#n1\"></OMR><OMR href=\"#n1\"></OMR>", MathBlockOpenMathDiagnosticCode.OperationArityMismatch)]
-    [InlineData("href=\"#n0\"|href=\"#x0\"", MathBlockOpenMathDiagnosticCode.InvalidReference)]
-    [InlineData("href=\"#n0\"|href=\"#n9\"", MathBlockOpenMathDiagnosticCode.ForwardReference)]
-    [InlineData("name=\"scalar\"|name=\"boolean\"", MathBlockOpenMathDiagnosticCode.IncompatibleNodeTypes)]
-    [InlineData("<OMSTR>sum</OMSTR>|<OMSTR>sum</OMSTR><OMSTR>sum</OMSTR>", MathBlockOpenMathDiagnosticCode.InvalidOutput)]
-    [InlineData("<OMI>0</OMI><OMI>0</OMI>|<OMI>1</OMI><OMI>0</OMI>", MathBlockOpenMathDiagnosticCode.UnsupportedType)]
-    [InlineData("name=\"unit\"></OMS>|name=\"unit\"></OMS><OMI>0</OMI>", MathBlockOpenMathDiagnosticCode.InvalidUnit)]
-    [InlineData("<OMI>0</OMI><OMI>1</OMI>|<OMI>0</OMI><OMI>0</OMI>", MathBlockOpenMathDiagnosticCode.InvalidRational)]
-    [InlineData("name=\"scalar\"|name=\"other\"", MathBlockOpenMathDiagnosticCode.InvalidValueKind)]
-    [InlineData("<OMI>0</OMI><OMI>1</OMI>|<OMI>00</OMI><OMI>1</OMI>", MathBlockOpenMathDiagnosticCode.InvalidValue)]
-    [InlineData("hex=\"3FF0000000000000\"|hex=\"3ff0000000000000\"", MathBlockOpenMathDiagnosticCode.InvalidBinary64)]
-    [InlineData("hex=\"3FF0000000000000\"|hex=\"7FF0000000000000\"", MathBlockOpenMathDiagnosticCode.NonfiniteBinary64)]
-    [InlineData("hex=\"3FF0000000000000\"|hex=\"7FEFFFFFFFFFFFFF\"", MathBlockOpenMathDiagnosticCode.NonfiniteBinary64)]
-    [InlineData(Truncated, MathBlockOpenMathDiagnosticCode.InvalidXml)]
-    [InlineData("<!DOCTYPE OMOBJ>", MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)]
-    [InlineData("<OMSTR>x|\r\n<!DOCTYPE a><OMSTR>x", MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)]
-    [InlineData("</OMOBJ>|</OMOBJ><!DOCTYPE a>", MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)]
-    [InlineData("<OMOBJ |<!-- <!D --><OMOBJ ", MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)]
-    public void ADocumentErrorGivesItsCode(string change, MathBlockOpenMathDiagnosticCode code)
+    [InlineData(LeadingComment, MathBlockFormulaDiagnosticCode.UnsupportedDocumentContent)]
+    [InlineData("<OMOBJ |<x></x><OMOBJ ", MathBlockFormulaDiagnosticCode.InvalidXml)]
+    [InlineData("version=\"2.0\"|", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("<OMOBJ |<OMOBJ extra=\"1\" ", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("<OMOBJ |<OMOBJ xmlns:a=\"urn:a\" a:b=\"1\" ", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData(Version, MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("cdbase=\"|cdbase=\"x", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("cdgroup=\"|cdgroup=\"x", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData(ExtraRootChild, MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData(NodeIdentifierError, MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("<OMSTR>x</OMSTR>|<OMSTR>x</OMSTR><OMSTR>y</OMSTR>", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("<OMF hex=\"3FF0000000000000\">|<OMF hex=\"3FF0000000000000\"></OMF><OMF hex=\"3FF0000000000000\">", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("name=\"op.scalar.add.v1\"|name=\"plus\"", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("<OMR href=\"#n1\"></OMR>|<OMR href=\"#n1\"></OMR><OMR href=\"#n1\"></OMR>", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("href=\"#n0\"|href=\"#x0\"", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("href=\"#n0\"|href=\"#n9\"", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("name=\"scalar\"|name=\"boolean\"", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("<OMSTR>sum</OMSTR>|<OMSTR>sum</OMSTR><OMSTR>sum</OMSTR>", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("<OMI>0</OMI><OMI>0</OMI>|<OMI>1</OMI><OMI>0</OMI>", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("name=\"unit\"></OMS>|name=\"unit\"></OMS><OMI>0</OMI>", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("<OMI>0</OMI><OMI>1</OMI>|<OMI>0</OMI><OMI>0</OMI>", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("name=\"scalar\"|name=\"other\"", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("<OMI>0</OMI><OMI>1</OMI>|<OMI>00</OMI><OMI>1</OMI>", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("hex=\"3FF0000000000000\"|hex=\"3ff0000000000000\"", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("hex=\"3FF0000000000000\"|hex=\"7FF0000000000000\"", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("hex=\"3FF0000000000000\"|hex=\"7FEFFFFFFFFFFFFF\"", MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData(Truncated, MathBlockFormulaDiagnosticCode.InvalidXml)]
+    [InlineData("<!DOCTYPE OMOBJ>", MathBlockFormulaDiagnosticCode.UnsupportedDocumentContent)]
+    [InlineData("<OMSTR>x|\r\n<!DOCTYPE a><OMSTR>x", MathBlockFormulaDiagnosticCode.UnsupportedDocumentContent)]
+    [InlineData("</OMOBJ>|</OMOBJ><!DOCTYPE a>", MathBlockFormulaDiagnosticCode.UnsupportedDocumentContent)]
+    [InlineData("<OMOBJ |<!-- <!D --><OMOBJ ", MathBlockFormulaDiagnosticCode.UnsupportedDocumentContent)]
+    public void ADocumentErrorGivesItsCode(string change, MathBlockFormulaDiagnosticCode code)
     {
         ArgumentNullException.ThrowIfNull(change);
         AssertCode(Change(CreateDocument(), change), code);
@@ -59,104 +57,58 @@ public sealed class MathBlockOpenMathErrorOrderTests
 
     /// <summary>Verifies which of an early and a late error a document reports.</summary>
     [Theory]
-    [InlineData(NodeIdentifierError, Truncated, MathBlockOpenMathDiagnosticCode.InvalidXml)]
-    [InlineData(Version, Truncated, MathBlockOpenMathDiagnosticCode.InvalidXml)]
-    [InlineData(LeadingComment, Truncated, MathBlockOpenMathDiagnosticCode.InvalidXml)]
-    [InlineData(LeadingComment, Version, MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)]
-    [InlineData(NodeIdentifierError, TrailingComment, MathBlockOpenMathDiagnosticCode.InvalidNodeIdentifier)]
-    [InlineData(Version, NodeIdentifierError, MathBlockOpenMathDiagnosticCode.UnsupportedOpenMathVersion)]
-    [InlineData(NodeIdentifierError, RootText, MathBlockOpenMathDiagnosticCode.InvalidValue)]
-    [InlineData(NodeIdentifierError, ExtraRootChild, MathBlockOpenMathDiagnosticCode.InvalidProgramEnvelope)]
-    [InlineData(NodeIdentifierError, ProgramHead, MathBlockOpenMathDiagnosticCode.InvalidValue)]
-    [InlineData(NodeIdentifierError, NodesHead, MathBlockOpenMathDiagnosticCode.InvalidValue)]
-    [InlineData(NodeIdentifierError, OutputsHead, MathBlockOpenMathDiagnosticCode.InvalidNodeIdentifier)]
-    [InlineData(NodeIdentifierError, OutputReference, MathBlockOpenMathDiagnosticCode.InvalidNodeIdentifier)]
-    [InlineData(NodeIdentifierError, LastNodeIdentifierError, MathBlockOpenMathDiagnosticCode.InvalidNodeIdentifier)]
-    [InlineData(OutputsHead, OutputReference, MathBlockOpenMathDiagnosticCode.InvalidValue)]
-    [InlineData("<!DOCTYPE OMOBJ>", Truncated, MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)]
-    [InlineData("cdgroup=\"|cdgroup=<", "</OMA></OMOBJ>|<!DOCTYPE a></OMA></OMOBJ>", MathBlockOpenMathDiagnosticCode.InvalidXml)]
-    public void TwoErrorsReportOneCode(string first, string second, MathBlockOpenMathDiagnosticCode code)
+    [InlineData(NodeIdentifierError, Truncated, MathBlockFormulaDiagnosticCode.InvalidXml)]
+    [InlineData(Version, Truncated, MathBlockFormulaDiagnosticCode.InvalidXml)]
+    [InlineData(LeadingComment, Version, MathBlockFormulaDiagnosticCode.UnsupportedDocumentContent)]
+    [InlineData(NodeIdentifierError, TrailingComment, MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData(Version, NodeIdentifierError, MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData(NodeIdentifierError, RootText, MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData(NodeIdentifierError, ExtraRootChild, MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData(NodeIdentifierError, ProgramHead, MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData(NodeIdentifierError, NodesHead, MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData(NodeIdentifierError, OutputsHead, MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData(NodeIdentifierError, OutputReference, MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData(NodeIdentifierError, LastNodeIdentifierError, MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData(OutputsHead, OutputReference, MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    [InlineData("<!DOCTYPE OMOBJ>", Truncated, MathBlockFormulaDiagnosticCode.UnsupportedDocumentContent)]
+    [InlineData("cdgroup=\"|cdgroup=<", "</OMA></OMOBJ>|<!DOCTYPE a></OMA></OMOBJ>", MathBlockFormulaDiagnosticCode.InvalidXml)]
+    public void TwoErrorsReportOneCode(string first, string second, MathBlockFormulaDiagnosticCode code)
     {
         ArgumentNullException.ThrowIfNull(first);
         ArgumentNullException.ThrowIfNull(second);
         AssertCode(Change(Change(CreateDocument(), first), second), code);
     }
 
-    /// <summary>Verifies each size and count limit, and a count limit beside a node error.</summary>
+    /// <summary>Verifies each size and count limit and canonicality requirement.</summary>
     [Fact]
     public void LimitsGiveTheirCodes()
     {
         var text = CreateDocument();
-        AssertCode(text, MathBlockOpenMathDiagnosticCode.DocumentCharacterLimitExceeded, new() { MaximumDocumentCharacters = text.Length - 1 });
-        // An XML error in front of the place where a source is cut by its limit is reached first.
-        using var cut = new StringReader(Change(text, "cdgroup=\"|cdgroup=<"));
-        Assert.Equal(
-            MathBlockOpenMathDiagnosticCode.InvalidXml,
-            MathBlockOpenMath.TryRead(cut, new() { MaximumDocumentCharacters = text.Length - 1 }).Diagnostic?.Code);
-        AssertCode(text, MathBlockOpenMathDiagnosticCode.NodeLimitExceeded, new() { MaximumNodes = 1 });
-        AssertCode(text, MathBlockOpenMathDiagnosticCode.OutputLimitExceeded, new() { MaximumOutputs = 1 });
-        AssertCode(text, MathBlockOpenMathDiagnosticCode.ValueElementLimitExceeded, new() { MaximumValueElements = 1 });
-        AssertCode(Change(text, NodeIdentifierError), MathBlockOpenMathDiagnosticCode.InvalidNodeIdentifier, new() { MaximumNodes = 1 });
-        AssertCode(Change(text, LastNodeIdentifierError), MathBlockOpenMathDiagnosticCode.NodeLimitExceeded, new() { MaximumNodes = 1 });
-        AssertCode(Change(text, NodeIdentifierError), MathBlockOpenMathDiagnosticCode.InvalidNodeIdentifier, new() { MaximumOutputs = 1 });
-        AssertCode(Change(text, "\n"), MathBlockOpenMathDiagnosticCode.NoncanonicalSourceRequired, new() { RequireCanonicalSource = true });
+        AssertCode(text, MathBlockFormulaDiagnosticCode.DocumentCharacterLimitExceeded, new() { MaximumDocumentCharacters = text.Length - 1 });
+        AssertCode(text, MathBlockFormulaDiagnosticCode.InvalidProgram, new() { MaximumNodes = 1 });
+        AssertCode(text, MathBlockFormulaDiagnosticCode.InvalidProgram, new() { MaximumOutputs = 1 });
+        AssertCode(text, MathBlockFormulaDiagnosticCode.InvalidProgram, new() { MaximumValueElements = 1 });
+        AssertCode(Change(text, "\n"), MathBlockFormulaDiagnosticCode.NoncanonicalSource, new() { RequireCanonicalSource = true });
     }
 
-    /// <summary>Verifies the codes of empty, missing, oversized and wrongly encoded sources and of the remaining shapes.</summary>
+    /// <summary>Verifies empty, null, unexpected root, and shape errors.</summary>
     [Fact]
     public void SourcesAndShapesGiveTheirCodes()
     {
         var text = CreateDocument();
-        var bytes = Encoding.UTF8.GetBytes(text);
-        var malformed = bytes.ToArray();
-        malformed[10] = 0xFF;
 
-        AssertCode(string.Empty, MathBlockOpenMathDiagnosticCode.SourceEmpty);
-        Assert.Equal(MathBlockOpenMathDiagnosticCode.SourceNull, MathBlockOpenMath.TryImport(null).Diagnostic?.Code);
-        Assert.Equal(
-            MathBlockOpenMathDiagnosticCode.DocumentByteLimitExceeded,
-            MathBlockOpenMath.TryImportUtf8(bytes, new() { MaximumDocumentBytes = bytes.Length - 1 }).Diagnostic?.Code);
-        Assert.Equal(MathBlockOpenMathDiagnosticCode.InvalidUtf8, MathBlockOpenMath.TryImportUtf8(malformed).Diagnostic?.Code);
-        Assert.Equal(
-            MathBlockOpenMathDiagnosticCode.UnsupportedEncoding,
-            MathBlockOpenMath.TryImportUtf8(Encoding.Unicode.GetBytes(text)).Diagnostic?.Code);
-        AssertCode("<x></x>", MathBlockOpenMathDiagnosticCode.UnexpectedElement);
+        AssertCode(string.Empty, MathBlockFormulaDiagnosticCode.SourceEmpty);
+        Assert.False(MathBlockFormulaInterchange.TryImport(null, out _, out var nullDiagnostic));
+        Assert.Equal(MathBlockFormulaDiagnosticCode.SourceNull, nullDiagnostic.Code);
+        AssertCode("<x></x>", MathBlockFormulaDiagnosticCode.InvalidXml);
 
         var nodesEnd = text.LastIndexOf("<OMA>", text.IndexOf("name=\"outputs\"", StringComparison.Ordinal), StringComparison.Ordinal) - "</OMA>".Length;
-        AssertCode(text.Insert(nodesEnd, "<OMA id=\"n4\"></OMA>"), MathBlockOpenMathDiagnosticCode.InvalidNodeCollection);
+        AssertCode(text.Insert(nodesEnd, "<OMA id=\"n4\"></OMA>"), MathBlockFormulaDiagnosticCode.InvalidProgram);
 
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var matrix = builder.Constant(MathBlockValue.Matrix(new MathBlockMatrix(1, 2, [1f, 2f])));
-        var matrixText = MathBlockOpenMath.Export(builder.Output("result", matrix).Build());
-        AssertCode(Change(matrixText, "<OMI>1</OMI><OMI>2</OMI>|<OMI>2</OMI><OMI>2</OMI>"), MathBlockOpenMathDiagnosticCode.InvalidShape);
-    }
-
-    /// <summary>Verifies each reader reports the limit of a sound document that is one character or one byte longer than it.</summary>
-    [Fact]
-    public async Task ReadersReportTheLimitThatCutsASoundDocumentAsync()
-    {
-        var text = CreateDocument();
-        var bytes = Encoding.UTF8.GetBytes(text);
-        var characterLimit = new MathBlockOpenMathImportOptions { MaximumDocumentCharacters = text.Length - 1 };
-        var byteLimit = new MathBlockOpenMathImportOptions { MaximumDocumentBytes = bytes.Length - 1 };
-
-        using var reader = new StringReader(text);
-        using var asyncReader = new StringReader(text);
-        using var stream = new MemoryStream(bytes);
-        using var asyncStream = new MemoryStream(bytes);
-
-        Assert.Equal(
-            MathBlockOpenMathDiagnosticCode.DocumentCharacterLimitExceeded,
-            MathBlockOpenMath.TryRead(reader, characterLimit).Diagnostic?.Code);
-        Assert.Equal(
-            MathBlockOpenMathDiagnosticCode.DocumentCharacterLimitExceeded,
-            (await MathBlockOpenMath.TryReadAsync(asyncReader, characterLimit)).Diagnostic?.Code);
-        Assert.Equal(
-            MathBlockOpenMathDiagnosticCode.DocumentByteLimitExceeded,
-            MathBlockOpenMath.TryReadUtf8(stream, byteLimit).Diagnostic?.Code);
-        Assert.Equal(
-            MathBlockOpenMathDiagnosticCode.DocumentByteLimitExceeded,
-            (await MathBlockOpenMath.TryReadUtf8Async(asyncStream, byteLimit)).Diagnostic?.Code);
+        var matrixText = MathBlockFormulaInterchange.Export(builder.Output("result", matrix).Build(), MathBlockFormulaFormat.OpenMath);
+        AssertCode(Change(matrixText, "<OMI>1</OMI><OMI>2</OMI>|<OMI>2</OMI><OMI>2</OMI>"), MathBlockFormulaDiagnosticCode.InvalidProgram);
     }
 
     private static string CreateDocument()
@@ -166,7 +118,7 @@ public sealed class MathBlockOpenMathErrorOrderTests
         var one = builder.Constant(MathBlockValue.Scalar(1f));
         var two = builder.Constant(MathBlockValue.Scalar(2f));
         var sum = builder.Apply("scalar.add", inputs: [x, one]);
-        return MathBlockOpenMath.Export(builder.Output("sum", sum).Output("two", two).Build());
+        return MathBlockFormulaInterchange.Export(builder.Output("sum", sum).Output("two", two).Build(), MathBlockFormulaFormat.OpenMath);
     }
 
     // A change is the text to find and, after the bar, what replaces its first occurrence. Without a bar the text goes in front.
@@ -182,7 +134,11 @@ public sealed class MathBlockOpenMathErrorOrderTests
 
     private static void AssertCode(
         string document,
-        MathBlockOpenMathDiagnosticCode code,
-        MathBlockOpenMathImportOptions? options = null) =>
-        Assert.Equal(code, MathBlockOpenMath.TryImport(document, options).Diagnostic?.Code);
+        MathBlockFormulaDiagnosticCode code,
+        MathBlockFormulaInterchangeOptions? options = null)
+    {
+        Assert.False(MathBlockFormulaInterchange.TryImport(document, out var program, out var diagnostic, options));
+        Assert.Null(program);
+        Assert.Equal(code, diagnostic.Code);
+    }
 }

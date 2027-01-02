@@ -9,10 +9,12 @@ public sealed class MathBlockFormulaImportNamedOperationTests
         ["target"] = MathBlockType.Vector()
     };
 
-    private static float Run(MathBlockFormulaFormat format, string source)
+    private static float Run(string source)
     {
-        var imported = MathBlockFormulaInterchange.Import(source, format, Series, "correlation");
-        var result = imported.Program.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
+        var imported = MathBlockFormulaInterchange.Import(
+            source,
+            new MathBlockFormulaInterchangeOptions { InputTypes = Series, OutputName = "correlation" });
+        var result = imported.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
         {
             ["prediction"] = MathBlockValue.Vector([1f, 2f, 3f, 4f]),
             ["target"] = MathBlockValue.Vector([2f, 4f, 5f, 9f])
@@ -34,8 +36,8 @@ public sealed class MathBlockFormulaImportNamedOperationTests
     {
         var mathMl = $"<apply><csymbol {dictionary}>{name}</csymbol><ci>prediction</ci><ci>target</ci></apply>";
         var openMath = $"<OMA><OMS {dictionary} name=\"{name}\"/><OMV name=\"prediction\"/><OMV name=\"target\"/></OMA>";
-        Assert.InRange(Run(MathBlockFormulaFormat.ContentMathMl, mathMl), Expected - 1e-6f, Expected + 1e-6f);
-        Assert.InRange(Run(MathBlockFormulaFormat.OpenMath, openMath), Expected - 1e-6f, Expected + 1e-6f);
+        Assert.InRange(Run(mathMl), Expected - 1e-6f, Expected + 1e-6f);
+        Assert.InRange(Run(openMath), Expected - 1e-6f, Expected + 1e-6f);
     }
 
     /// <summary>Verifies that a piece can name an operation, and that the operation is calculated whichever piece is chosen.</summary>
@@ -46,7 +48,7 @@ public sealed class MathBlockFormulaImportNamedOperationTests
             $"<piecewise><piece>{value}<apply><gt/><ci>s</ci><cn>0</cn></apply></piece><otherwise><cn>7</cn></otherwise></piecewise>";
         var types = new Dictionary<string, MathBlockType>(Series, StringComparer.Ordinal) { ["s"] = MathBlockType.Scalar() };
         MathBlockValue Evaluate(string value, float s) =>
-            MathBlockFormulaInterchange.Import(Piecewise(value), MathBlockFormulaFormat.ContentMathMl, types, "result").Program
+            MathBlockFormulaInterchange.Import(Piecewise(value), new MathBlockFormulaInterchangeOptions { InputTypes = types, OutputName = "result" })
                 .Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
                 {
                     ["prediction"] = MathBlockValue.Vector([1f, 2f, 3f, 4f]),

@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Describes one operation use in imported program order.</summary>
 [DebuggerDisplay("{Ordinal}: node {NodeIndex}, {Operation.Identity}")]
-public sealed class MathBlockOpenMathOperationOccurrence
+internal sealed class MathBlockOpenMathOperationOccurrence
 {
     internal MathBlockOpenMathOperationOccurrence(
         int ordinal,

@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Describes one standard operation in an OpenMath profile.</summary>
 [DebuggerDisplay("{Operation.Identity}: {Symbol.Dictionary}:{Symbol.Name}")]
-public sealed class MathBlockOpenMathOperationDefinition
+internal sealed class MathBlockOpenMathOperationDefinition
 {
     internal MathBlockOpenMathOperationDefinition(
         MathBlockOperation operation,

@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Describes one Formula Interchange profile.</summary>
 [DebuggerDisplay("Formula profile {ProfileVersion}, {Operations.Count} operations")]
-public sealed class MathBlockFormulaProfileDescriptor
+internal sealed class MathBlockFormulaProfileDescriptor
 {
     private const string PublishedBase =
         "https://raw.githubusercontent.com/Supprocom/MathBlocks/main/formula/v";

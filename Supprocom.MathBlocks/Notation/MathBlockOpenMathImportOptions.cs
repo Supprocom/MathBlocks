@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Specifies resource and metadata rules for an OpenMath import.</summary>
-public sealed class MathBlockOpenMathImportOptions
+internal sealed class MathBlockOpenMathImportOptions
 {
     /// <summary>Gets the compatibility-preserving option set.</summary>
     public static MathBlockOpenMathImportOptions Default { get; } = new();

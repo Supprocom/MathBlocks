@@ -19,7 +19,7 @@ public sealed class MathBlockFormulaImportRefusalTests
     public void ARefusalNamesTheElementItsPlaceAndWhatIsAccepted(string source, string element, string place, string accepted)
     {
         var failure = Assert.Throws<FormatException>(
-            () => MathBlockFormulaInterchange.Import(source, MathBlockFormulaFormat.ContentMathMl, Types, "result"));
+            () => MathBlockFormulaInterchange.Import(source, new MathBlockFormulaInterchangeOptions { InputTypes = Types, OutputName = "result" }));
         Assert.Contains(element, failure.Message, StringComparison.Ordinal);
         Assert.Contains(place, failure.Message, StringComparison.Ordinal);
         Assert.Contains(accepted, failure.Message, StringComparison.Ordinal);
@@ -35,7 +35,7 @@ public sealed class MathBlockFormulaImportRefusalTests
     public void ARefusalOfTheDocumentGivesItsPlace(string source, string reason, string place)
     {
         var failure = Assert.Throws<FormatException>(
-            () => MathBlockFormulaInterchange.Import(source, MathBlockFormulaFormat.ContentMathMl, Types, "result"));
+            () => MathBlockFormulaInterchange.Import(source, new MathBlockFormulaInterchangeOptions { InputTypes = Types, OutputName = "result" }));
         Assert.Contains(reason, failure.Message, StringComparison.Ordinal);
         Assert.Contains(place, failure.Message, StringComparison.Ordinal);
     }

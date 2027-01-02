@@ -36,7 +36,7 @@ public static partial class MathBlockFormulaInterchange
     /// <summary>
     /// Imports the visible expression using explicit input types instead of the exact annotation.
     /// </summary>
-    public static MathBlockFormulaImportResult Import(
+    internal static MathBlockFormulaImportResult Import(
         string source,
         MathBlockFormulaFormat format,
         IReadOnlyDictionary<string, MathBlockType> inputTypes,
@@ -47,7 +47,7 @@ public static partial class MathBlockFormulaInterchange
     /// Imports the visible expression using explicit input types and the specified size ceilings.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static MathBlockFormulaImportResult Import(
+    internal static MathBlockFormulaImportResult Import(
         string source,
         MathBlockFormulaFormat format,
         IReadOnlyDictionary<string, MathBlockType> inputTypes,
@@ -106,7 +106,7 @@ public static partial class MathBlockFormulaInterchange
     /// <summary>
     /// Imports a visible UTF-8 expression using explicit input types instead of the exact annotation.
     /// </summary>
-    public static MathBlockFormulaImportResult ImportUtf8(
+    internal static MathBlockFormulaImportResult ImportUtf8(
         ReadOnlySpan<byte> source,
         MathBlockFormulaFormat format,
         IReadOnlyDictionary<string, MathBlockType> inputTypes,
@@ -117,7 +117,7 @@ public static partial class MathBlockFormulaInterchange
     /// Imports a visible UTF-8 expression using explicit input types and the specified size ceilings.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static MathBlockFormulaImportResult ImportUtf8(
+    internal static MathBlockFormulaImportResult ImportUtf8(
         ReadOnlySpan<byte> source,
         MathBlockFormulaFormat format,
         IReadOnlyDictionary<string, MathBlockType> inputTypes,
@@ -478,6 +478,10 @@ public static partial class MathBlockFormulaInterchange
         var at = element is null ? "At" : $"At <{element}>,";
         var located = new FormatException($"{message} {at} line {line}, column {column}.", cause);
         located.Data[LocatedDataKey] = true;
+        if (line > 0)
+            located.Data[MathBlockOpenMath.DiagnosticLineKey] = line;
+        if (column > 0)
+            located.Data[MathBlockOpenMath.DiagnosticColumnKey] = column;
         return located;
     }
 

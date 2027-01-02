@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockOpenMath
+internal static partial class MathBlockOpenMath
 {
     /// <summary>Writes canonical UTF-8 asynchronously to a caller-owned stream.</summary>
     public static async Task WriteUtf8Async(

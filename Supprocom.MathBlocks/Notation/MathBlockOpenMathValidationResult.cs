@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Contains a complete document-validation result.</summary>
 [DebuggerDisplay("IsValid = {IsValid}, Canonicality = {Canonicality}")]
-public sealed class MathBlockOpenMathValidationResult
+internal sealed class MathBlockOpenMathValidationResult
 {
     internal MathBlockOpenMathValidationResult(
         bool isValid,

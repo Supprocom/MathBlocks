@@ -52,8 +52,8 @@ public sealed class MathBlockFormulaImportSymPyTests
     {
         var values = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = x, ["y"] = y, ["z"] = z };
         var types = values.ToDictionary(item => item.Key, item => item.Value.Type with { Rows = 0 }, StringComparer.Ordinal);
-        var imported = MathBlockFormulaInterchange.Import(source, MathBlockFormulaFormat.ContentMathMl, types, "result");
-        var result = imported.Program.Evaluate(values)["result"];
+        var imported = MathBlockFormulaInterchange.Import(source, new MathBlockFormulaInterchangeOptions { InputTypes = types, OutputName = "result" });
+        var result = imported.Evaluate(values)["result"];
         Assert.True(result.IsValid, result.InvalidReason);
         return result;
     }

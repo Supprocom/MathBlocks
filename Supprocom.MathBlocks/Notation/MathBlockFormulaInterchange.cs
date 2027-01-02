@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using System.Xml;
@@ -8,47 +9,162 @@ using Code = Supprocom.MathBlocks.MathBlockFormulaDiagnosticCode;
 namespace Supprocom.MathBlocks;
 
 /// <summary>
-/// Imports and exports exact single-output formulas as OpenMath or Strict Content MathML.
+/// Exports and imports MathBlocks programs and formulas as OpenMath or Content MathML.
 /// </summary>
 public static partial class MathBlockFormulaInterchange
 {
     /// <summary>Gets the maximum accepted formula-document character count.</summary>
     // UGG override: UGG7001
     // Why: the published default formula-document limit, six times the OpenMath character limit; import options can raise it.
-    public const int MaximumDocumentCharacters =
+    internal const int MaximumDocumentCharacters =
         MathBlockOpenMath.MaximumDocumentCharacters * 6;
 
     /// <summary>Gets the maximum accepted UTF-8 formula-document byte count.</summary>
     // UGG override: UGG7001
     // Why: three UTF-8 bytes are the most one UTF-16 code unit takes, derived from the character limit.
-    public const int MaximumDocumentUtf8Bytes = MaximumDocumentCharacters * 3 + 3;
+    internal const int MaximumDocumentUtf8Bytes = MaximumDocumentCharacters * 3 + 3;
 
     /// <summary>Gets the maximum number of buffered visible-expression elements.</summary>
     // UGG override: UGG7001
     // Why: the published limit on buffered expression elements.
-    public const int MaximumExpressionElements = 16 * 1024;
+    internal const int MaximumExpressionElements = 16 * 1024;
 
     /// <summary>Gets the maximum visible-expression nesting depth.</summary>
     // UGG override: UGG7001
     // Why: the published limit on expression nesting depth.
-    public const int MaximumExpressionDepth = 256;
+    internal const int MaximumExpressionDepth = 256;
 
     private const string OpenMathNamespace = "http://www.openmath.org/OpenMath";
     private const string MathMlNamespace = "http://www.w3.org/1998/Math/MathML";
+    private const string DefaultOutputName = "result";
+    private const string ExactAnnotationMediaTypePrefix =
+        "application/vnd.supprocom.mathblocks.openmath-profile";
     private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
+    private static readonly IReadOnlyDictionary<string, MathBlockType> EmptyBindings =
+        new Dictionary<string, MathBlockType>(StringComparer.Ordinal);
+    private static readonly Dictionary<MathBlockOpenMathDiagnosticCode, Code> OpenMathCodeMap = new()
+    {
+        [MathBlockOpenMathDiagnosticCode.SourceNull] = Code.SourceNull,
+        [MathBlockOpenMathDiagnosticCode.SourceEmpty] = Code.SourceEmpty,
+        [MathBlockOpenMathDiagnosticCode.DocumentCharacterLimitExceeded] = Code.DocumentCharacterLimitExceeded,
+        [MathBlockOpenMathDiagnosticCode.DocumentByteLimitExceeded] = Code.DocumentByteLimitExceeded,
+        [MathBlockOpenMathDiagnosticCode.InvalidUtf8] = Code.InvalidUtf8,
+        [MathBlockOpenMathDiagnosticCode.InvalidXml] = Code.InvalidXml,
+        [MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent] = Code.UnsupportedDocumentContent,
+        [MathBlockOpenMathDiagnosticCode.NoncanonicalSourceRequired] = Code.NoncanonicalSource,
+        [MathBlockOpenMathDiagnosticCode.ProgramNull] = Code.ProgramNull,
+        [MathBlockOpenMathDiagnosticCode.OperationOutsideProfile] = Code.OperationOutsideProfile
+    };
+
+    /// <summary>
+    /// Exports a program or one selected output as canonical OpenMath or Content MathML in the oldest
+    /// published profile that contains every exported operation.
+    /// </summary>
+    public static string Export(
+        MathBlockProgram program,
+        MathBlockFormulaFormat format,
+        string? output = null)
+    {
+        ArgumentNullException.ThrowIfNull(program);
+        RequireFormat(format);
+        if (output is not null)
+            return ExportCore(program, output, format, null);
+        if (format == MathBlockFormulaFormat.OpenMath)
+            return MathBlockOpenMath.Export(program);
+        if (program.OutputCount == MathBlockInterchangeShapes.AnnotationOutputCount)
+            return ExportCore(program, program.GetOutputName(0), MathBlockFormulaFormat.ContentMathMl, null);
+        throw new InvalidOperationException(
+            "Content MathML export requires a single output; specify an output name.");
+    }
+
+    /// <summary>
+    /// Imports an OpenMath or Content MathML document, auto-detecting its format and profile.
+    /// </summary>
+    public static MathBlockProgram Import(
+        string source,
+        MathBlockFormulaInterchangeOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var effectiveOptions = options ?? MathBlockFormulaInterchangeOptions.Default;
+        RequireOptions(effectiveOptions);
+        if (source.Length == 0)
+            throw MathBlockOpenMath.InvalidFormat(Code.SourceEmpty, "The formula source is empty.");
+        if (source.Length > effectiveOptions.MaximumDocumentCharacters)
+            throw MathBlockOpenMath.InvalidFormat(Code.DocumentCharacterLimitExceeded, "The formula source exceeds the character limit.");
+
+        var kind = InspectDocument(source, effectiveOptions);
+        var outputName = effectiveOptions.OutputName ?? DefaultOutputName;
+        if (effectiveOptions.InputTypes is { } inputTypes)
+        {
+            var format = kind is DocumentKind.AnnotatedOpenMath or
+                DocumentKind.OpenMathProgram or
+                DocumentKind.StandardOpenMath
+                ? MathBlockFormulaFormat.OpenMath
+                : MathBlockFormulaFormat.ContentMathMl;
+            return Import(source, format, inputTypes, outputName, effectiveOptions).Program;
+        }
+
+        return kind switch
+        {
+            DocumentKind.OpenMathProgram =>
+                MathBlockOpenMath.Import(source, effectiveOptions.OpenMathOptions).Program,
+            DocumentKind.AnnotatedOpenMath =>
+                ImportCore(source, MathBlockFormulaFormat.OpenMath, PublishedProfiles, effectiveOptions).Program,
+            DocumentKind.AnnotatedContentMathMl =>
+                ImportCore(source, MathBlockFormulaFormat.ContentMathMl, PublishedProfiles, effectiveOptions).Program,
+            DocumentKind.StandardOpenMath =>
+                Import(source, MathBlockFormulaFormat.OpenMath, EmptyBindings, outputName, effectiveOptions).Program,
+            DocumentKind.StandardContentMathMl =>
+                Import(source, MathBlockFormulaFormat.ContentMathMl, EmptyBindings, outputName, effectiveOptions).Program,
+            _ => throw new UnreachableException("Unknown formula document kind.")
+        };
+    }
+
+    /// <summary>
+    /// Attempts to import an OpenMath or Content MathML document, auto-detecting its format and profile.
+    /// </summary>
+    public static bool TryImport(
+        string? source,
+        [NotNullWhen(true)] out MathBlockProgram? program,
+        [NotNullWhen(false)] out MathBlockFormulaDiagnostic? diagnostic,
+        MathBlockFormulaInterchangeOptions? options = null)
+    {
+        var effectiveOptions = options ?? MathBlockFormulaInterchangeOptions.Default;
+        RequireOptions(effectiveOptions);
+        if (source is null)
+        {
+            program = null;
+            diagnostic = new MathBlockFormulaDiagnostic(
+                Code.SourceNull,
+                "The formula source is null.");
+            return false;
+        }
+        try
+        {
+            program = Import(source, effectiveOptions);
+            diagnostic = null;
+            return true;
+        }
+        catch (FormatException exception)
+        {
+            program = null;
+            diagnostic = CreateDiagnostic(exception);
+            return false;
+        }
+    }
 
     /// <summary>
     /// Exports one selected output as a canonical formula document in the lowest profile that
     /// contains every operation reachable from that output.
     /// </summary>
-    public static string Export(
+    internal static string Export(
         MathBlockProgram program,
         string outputName,
         MathBlockFormulaFormat format) =>
         ExportCore(program, outputName, format, null);
 
     /// <summary>Exports one selected output as a canonical formula document in the specified profile.</summary>
-    public static string Export(
+    internal static string Export(
         MathBlockProgram program,
         string outputName,
         MathBlockFormulaFormat format,
@@ -59,14 +175,14 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Exports one selected output as canonical UTF-8 in its lowest covering profile.</summary>
-    public static byte[] ExportUtf8(
+    internal static byte[] ExportUtf8(
         MathBlockProgram program,
         string outputName,
         MathBlockFormulaFormat format) =>
         StrictUtf8.GetBytes(ExportCore(program, outputName, format, null));
 
     /// <summary>Exports one selected output as canonical UTF-8 in the specified profile.</summary>
-    public static byte[] ExportUtf8(
+    internal static byte[] ExportUtf8(
         MathBlockProgram program,
         string outputName,
         MathBlockFormulaFormat format,
@@ -74,14 +190,14 @@ public static partial class MathBlockFormulaInterchange
         StrictUtf8.GetBytes(Export(program, outputName, format, profile));
 
     /// <summary>Gets the exact canonical UTF-8 byte count in the lowest covering profile.</summary>
-    public static int GetUtf8ByteCount(
+    internal static int GetUtf8ByteCount(
         MathBlockProgram program,
         string outputName,
         MathBlockFormulaFormat format) =>
         StrictUtf8.GetByteCount(ExportCore(program, outputName, format, null));
 
     /// <summary>Gets the exact canonical UTF-8 byte count in the specified profile.</summary>
-    public static int GetUtf8ByteCount(
+    internal static int GetUtf8ByteCount(
         MathBlockProgram program,
         string outputName,
         MathBlockFormulaFormat format,
@@ -89,7 +205,7 @@ public static partial class MathBlockFormulaInterchange
         StrictUtf8.GetByteCount(Export(program, outputName, format, profile));
 
     /// <summary>Tries to write one canonical formula into a supplied UTF-8 destination.</summary>
-    public static bool TryWriteUtf8(
+    internal static bool TryWriteUtf8(
         MathBlockProgram program,
         string outputName,
         MathBlockFormulaFormat format,
@@ -101,7 +217,7 @@ public static partial class MathBlockFormulaInterchange
             out bytesWritten);
 
     /// <summary>Tries to write one canonical formula in the specified profile into a UTF-8 destination.</summary>
-    public static bool TryWriteUtf8(
+    internal static bool TryWriteUtf8(
         MathBlockProgram program,
         string outputName,
         MathBlockFormulaFormat format,
@@ -114,7 +230,7 @@ public static partial class MathBlockFormulaInterchange
             out bytesWritten);
 
     /// <summary>Writes one canonical formula through a caller-owned buffer writer.</summary>
-    public static void WriteUtf8(
+    internal static void WriteUtf8(
         MathBlockProgram program,
         string outputName,
         MathBlockFormulaFormat format,
@@ -125,7 +241,7 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Writes one canonical formula in the specified profile through a buffer writer.</summary>
-    public static void WriteUtf8(
+    internal static void WriteUtf8(
         MathBlockProgram program,
         string outputName,
         MathBlockFormulaFormat format,
@@ -137,7 +253,7 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Writes one canonical formula to a caller-owned character writer.</summary>
-    public static void Write(
+    internal static void Write(
         MathBlockProgram program,
         string outputName,
         MathBlockFormulaFormat format,
@@ -148,7 +264,7 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Writes one canonical formula in the specified profile to a character writer.</summary>
-    public static void Write(
+    internal static void Write(
         MathBlockProgram program,
         string outputName,
         MathBlockFormulaFormat format,
@@ -160,7 +276,7 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Writes one canonical formula to a caller-owned byte stream.</summary>
-    public static void WriteUtf8(
+    internal static void WriteUtf8(
         MathBlockProgram program,
         string outputName,
         MathBlockFormulaFormat format,
@@ -173,7 +289,7 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Writes one canonical formula in the specified profile to a byte stream.</summary>
-    public static void WriteUtf8(
+    internal static void WriteUtf8(
         MathBlockProgram program,
         string outputName,
         MathBlockFormulaFormat format,
@@ -187,7 +303,7 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Writes one canonical formula asynchronously to a caller-owned byte stream.</summary>
-    public static async Task WriteUtf8Async(
+    internal static async Task WriteUtf8Async(
         MathBlockProgram program,
         string outputName,
         MathBlockFormulaFormat format,
@@ -203,7 +319,7 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Writes one canonical formula asynchronously to a caller-owned character writer.</summary>
-    public static async Task WriteAsync(
+    internal static async Task WriteAsync(
         MathBlockProgram program,
         string outputName,
         MathBlockFormulaFormat format,
@@ -219,7 +335,7 @@ public static partial class MathBlockFormulaInterchange
     /// <summary>
     /// Gets the lowest supported profile that contains every operation reachable from one output.
     /// </summary>
-    public static MathBlockFormulaProfileDescriptor SelectProfile(
+    internal static MathBlockFormulaProfileDescriptor SelectProfile(
         MathBlockProgram program,
         string outputName) =>
         CreateSelection(program, outputName, PublishedProfiles, null).Profile;
@@ -267,14 +383,14 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Imports one canonical formula document.</summary>
-    public static MathBlockFormulaImportResult Import(
+    internal static MathBlockFormulaImportResult Import(
         string source,
         MathBlockFormulaFormat format) =>
         Import(source, format, MathBlockFormulaInterchangeOptions.Default);
 
     /// <summary>Imports one canonical formula document with the specified size ceilings.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static MathBlockFormulaImportResult Import(
+    internal static MathBlockFormulaImportResult Import(
         string source,
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options)
@@ -343,14 +459,14 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Imports one canonical formula from contiguous UTF-8.</summary>
-    public static MathBlockFormulaImportResult ImportUtf8(
+    internal static MathBlockFormulaImportResult ImportUtf8(
         ReadOnlySpan<byte> source,
         MathBlockFormulaFormat format) =>
         ImportUtf8(source, format, MathBlockFormulaInterchangeOptions.Default);
 
     /// <summary>Imports one canonical formula from contiguous UTF-8 with the specified size ceilings.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static MathBlockFormulaImportResult ImportUtf8(
+    internal static MathBlockFormulaImportResult ImportUtf8(
         ReadOnlySpan<byte> source,
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options)
@@ -371,14 +487,14 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Imports one canonical formula from segmented UTF-8.</summary>
-    public static MathBlockFormulaImportResult ImportUtf8(
+    internal static MathBlockFormulaImportResult ImportUtf8(
         ReadOnlySequence<byte> source,
         MathBlockFormulaFormat format) =>
         ImportUtf8(source, format, MathBlockFormulaInterchangeOptions.Default);
 
     /// <summary>Imports one canonical formula from segmented UTF-8 with the specified size ceilings.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static MathBlockFormulaImportResult ImportUtf8(
+    internal static MathBlockFormulaImportResult ImportUtf8(
         ReadOnlySequence<byte> source,
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options)
@@ -392,12 +508,12 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Normalizes an already canonical formula and verifies its exact annotation.</summary>
-    public static string Normalize(string source, MathBlockFormulaFormat format) =>
+    internal static string Normalize(string source, MathBlockFormulaFormat format) =>
         Normalize(source, format, MathBlockFormulaInterchangeOptions.Default);
 
     /// <summary>Normalizes an already canonical formula with the specified size ceilings and verifies its exact annotation.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static string Normalize(
+    internal static string Normalize(
         string source,
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options)
@@ -408,14 +524,14 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Normalizes a canonical UTF-8 formula.</summary>
-    public static byte[] NormalizeUtf8(
+    internal static byte[] NormalizeUtf8(
         ReadOnlySpan<byte> source,
         MathBlockFormulaFormat format) =>
         NormalizeUtf8(source, format, MathBlockFormulaInterchangeOptions.Default);
 
     /// <summary>Normalizes a canonical UTF-8 formula with the specified size ceilings.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static byte[] NormalizeUtf8(
+    internal static byte[] NormalizeUtf8(
         ReadOnlySpan<byte> source,
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options)
@@ -425,14 +541,14 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Reads one canonical formula from a caller-owned character reader.</summary>
-    public static MathBlockFormulaImportResult Read(
+    internal static MathBlockFormulaImportResult Read(
         TextReader source,
         MathBlockFormulaFormat format) =>
         Read(source, format, MathBlockFormulaInterchangeOptions.Default);
 
     /// <summary>Reads one canonical formula from a caller-owned character reader with the specified size ceilings.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static MathBlockFormulaImportResult Read(
+    internal static MathBlockFormulaImportResult Read(
         TextReader source,
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options)
@@ -444,17 +560,15 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Reads one canonical formula asynchronously from a character reader.</summary>
-#pragma warning disable RS0027 // The overload with options has a required token and one parameter more; callers of this shipped signature still bind here.
-    public static Task<MathBlockFormulaImportResult> ReadAsync(
+    internal static Task<MathBlockFormulaImportResult> ReadAsync(
         TextReader source,
         MathBlockFormulaFormat format,
         CancellationToken cancellationToken = default) =>
         ReadAsync(source, format, MathBlockFormulaInterchangeOptions.Default, cancellationToken);
-#pragma warning restore RS0027
 
     /// <summary>Reads one canonical formula asynchronously from a character reader with the specified size ceilings.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static async Task<MathBlockFormulaImportResult> ReadAsync(
+    internal static async Task<MathBlockFormulaImportResult> ReadAsync(
         TextReader source,
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options,
@@ -474,14 +588,14 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Reads one canonical UTF-8 formula from a caller-owned stream.</summary>
-    public static MathBlockFormulaImportResult ReadUtf8(
+    internal static MathBlockFormulaImportResult ReadUtf8(
         Stream source,
         MathBlockFormulaFormat format) =>
         ReadUtf8(source, format, MathBlockFormulaInterchangeOptions.Default);
 
     /// <summary>Reads one canonical UTF-8 formula from a caller-owned stream with the specified size ceilings.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static MathBlockFormulaImportResult ReadUtf8(
+    internal static MathBlockFormulaImportResult ReadUtf8(
         Stream source,
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options)
@@ -495,17 +609,15 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Reads one canonical UTF-8 formula asynchronously from a caller-owned stream.</summary>
-#pragma warning disable RS0027 // The overload with options has a required token and one parameter more; callers of this shipped signature still bind here.
-    public static Task<MathBlockFormulaImportResult> ReadUtf8Async(
+    internal static Task<MathBlockFormulaImportResult> ReadUtf8Async(
         Stream source,
         MathBlockFormulaFormat format,
         CancellationToken cancellationToken = default) =>
         ReadUtf8Async(source, format, MathBlockFormulaInterchangeOptions.Default, cancellationToken);
-#pragma warning restore RS0027
 
     /// <summary>Reads one canonical UTF-8 formula asynchronously from a caller-owned stream with the specified size ceilings.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static async Task<MathBlockFormulaImportResult> ReadUtf8Async(
+    internal static async Task<MathBlockFormulaImportResult> ReadUtf8Async(
         Stream source,
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options,
@@ -527,14 +639,14 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Attempts to import one canonical formula document.</summary>
-    public static MathBlockFormulaImportAttempt TryImport(
+    internal static MathBlockFormulaImportAttempt TryImport(
         string? source,
         MathBlockFormulaFormat format) =>
         TryImport(source, format, MathBlockFormulaInterchangeOptions.Default);
 
     /// <summary>Attempts to import one canonical formula document with the specified size ceilings.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static MathBlockFormulaImportAttempt TryImport(
+    internal static MathBlockFormulaImportAttempt TryImport(
         string? source,
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options)
@@ -559,14 +671,14 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Attempts to import one canonical formula from contiguous UTF-8.</summary>
-    public static MathBlockFormulaImportAttempt TryImportUtf8(
+    internal static MathBlockFormulaImportAttempt TryImportUtf8(
         ReadOnlySpan<byte> source,
         MathBlockFormulaFormat format) =>
         TryImportUtf8(source, format, MathBlockFormulaInterchangeOptions.Default);
 
     /// <summary>Attempts to import one canonical formula from contiguous UTF-8 with the specified size ceilings.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static MathBlockFormulaImportAttempt TryImportUtf8(
+    internal static MathBlockFormulaImportAttempt TryImportUtf8(
         ReadOnlySpan<byte> source,
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options)
@@ -583,14 +695,14 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Attempts to import one canonical formula from segmented UTF-8.</summary>
-    public static MathBlockFormulaImportAttempt TryImportUtf8(
+    internal static MathBlockFormulaImportAttempt TryImportUtf8(
         ReadOnlySequence<byte> source,
         MathBlockFormulaFormat format) =>
         TryImportUtf8(source, format, MathBlockFormulaInterchangeOptions.Default);
 
     /// <summary>Attempts to import one canonical formula from segmented UTF-8 with the specified size ceilings.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static MathBlockFormulaImportAttempt TryImportUtf8(
+    internal static MathBlockFormulaImportAttempt TryImportUtf8(
         ReadOnlySequence<byte> source,
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options)
@@ -607,14 +719,14 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Attempts to read one canonical formula from a character reader.</summary>
-    public static MathBlockFormulaImportAttempt TryRead(
+    internal static MathBlockFormulaImportAttempt TryRead(
         TextReader? source,
         MathBlockFormulaFormat format) =>
         TryRead(source, format, MathBlockFormulaInterchangeOptions.Default);
 
     /// <summary>Attempts to read one canonical formula from a character reader with the specified size ceilings.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static MathBlockFormulaImportAttempt TryRead(
+    internal static MathBlockFormulaImportAttempt TryRead(
         TextReader? source,
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options)
@@ -639,14 +751,14 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Attempts to read one canonical UTF-8 formula from a stream.</summary>
-    public static MathBlockFormulaImportAttempt TryReadUtf8(
+    internal static MathBlockFormulaImportAttempt TryReadUtf8(
         Stream? source,
         MathBlockFormulaFormat format) =>
         TryReadUtf8(source, format, MathBlockFormulaInterchangeOptions.Default);
 
     /// <summary>Attempts to read one canonical UTF-8 formula from a stream with the specified size ceilings.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static MathBlockFormulaImportAttempt TryReadUtf8(
+    internal static MathBlockFormulaImportAttempt TryReadUtf8(
         Stream? source,
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options)
@@ -671,14 +783,14 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Validates one formula document completely.</summary>
-    public static MathBlockFormulaValidationResult Validate(
+    internal static MathBlockFormulaValidationResult Validate(
         string? source,
         MathBlockFormulaFormat format) =>
         Validate(source, format, MathBlockFormulaInterchangeOptions.Default);
 
     /// <summary>Validates one formula document completely with the specified size ceilings.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static MathBlockFormulaValidationResult Validate(
+    internal static MathBlockFormulaValidationResult Validate(
         string? source,
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options)
@@ -688,77 +800,20 @@ public static partial class MathBlockFormulaInterchange
     }
 
     /// <summary>Validates one contiguous UTF-8 formula completely.</summary>
-    public static MathBlockFormulaValidationResult ValidateUtf8(
+    internal static MathBlockFormulaValidationResult ValidateUtf8(
         ReadOnlySpan<byte> source,
         MathBlockFormulaFormat format) =>
         ValidateUtf8(source, format, MathBlockFormulaInterchangeOptions.Default);
 
     /// <summary>Validates one contiguous UTF-8 formula completely with the specified size ceilings.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
-    public static MathBlockFormulaValidationResult ValidateUtf8(
+    internal static MathBlockFormulaValidationResult ValidateUtf8(
         ReadOnlySpan<byte> source,
         MathBlockFormulaFormat format,
         MathBlockFormulaInterchangeOptions options)
     {
         var attempt = TryImportUtf8(source, format, options);
         return new MathBlockFormulaValidationResult(attempt.Succeeded, attempt.Diagnostic);
-    }
-
-    /// <summary>Checks whether one selected output can be exported by a supported profile.</summary>
-    public static MathBlockFormulaValidationResult ValidateProgram(
-        MathBlockProgram? program,
-        string? outputName,
-        MathBlockFormulaFormat format) =>
-        ValidateProgramCore(program, outputName, format, null);
-
-    /// <summary>Checks whether one selected output can be exported by the specified profile.</summary>
-    public static MathBlockFormulaValidationResult ValidateProgram(
-        MathBlockProgram? program,
-        string? outputName,
-        MathBlockFormulaFormat format,
-        MathBlockFormulaProfileDescriptor profile)
-    {
-        ArgumentNullException.ThrowIfNull(profile);
-        return ValidateProgramCore(program, outputName, format, profile);
-    }
-
-    private static MathBlockFormulaValidationResult ValidateProgramCore(
-        MathBlockProgram? program,
-        string? outputName,
-        MathBlockFormulaFormat format,
-        MathBlockFormulaProfileDescriptor? profile)
-    {
-        RequireFormat(format);
-        if (program is null)
-        {
-            return new MathBlockFormulaValidationResult(
-                false,
-                new MathBlockFormulaDiagnostic(
-                    MathBlockFormulaDiagnosticCode.ProgramNull,
-                    "The MathBlocks program is null."));
-        }
-        // UGG override: UGG3103
-        // Why: the failure is returned: an invalid validation result with a diagnostic that carries the exception message.
-        try
-        {
-            // UGG override: UGG4003
-            // Why: the check of the arguments above leaves a non-null output name here.
-            _ = ExportCore(program, outputName!, format, profile);
-            return new MathBlockFormulaValidationResult(true, null);
-        }
-        catch (Exception exception) when (exception is ArgumentException or KeyNotFoundException or InvalidOperationException)
-        {
-            var code = exception switch
-            {
-                ArgumentException => MathBlockFormulaDiagnosticCode.InvalidOutputName,
-                KeyNotFoundException => MathBlockFormulaDiagnosticCode.MissingOutput,
-                _ when exception.Data.Contains(OutsideProfileKey) => MathBlockFormulaDiagnosticCode.OperationOutsideProfile,
-                _ => MathBlockFormulaDiagnosticCode.InvalidProgram
-            };
-            return new MathBlockFormulaValidationResult(
-                false,
-                new MathBlockFormulaDiagnostic(code, exception.Message));
-        }
     }
 
     // The readers of both notations: a source over its limit is read up to the limit and reported as cut.
@@ -831,12 +886,240 @@ public static partial class MathBlockFormulaInterchange
     private static T Uncut<T>((T Content, bool Cut) read, Code code, string message) =>
         read.Cut ? throw MathBlockOpenMath.InvalidFormat(code, message) : read.Content;
 
-    // UGG override: UGG3103
-    // Why: a refusal that names no code gets the general code; the diagnostic carries the message itself.
-    private static MathBlockFormulaDiagnostic CreateDiagnostic(FormatException exception) =>
-        new(
-            MathBlockOpenMath.TryReadDiagnostic<Code>(exception, MathBlockOpenMath.DiagnosticCodeKey, out var code) ? code : Code.InvalidProgram,
-            exception.Message);
+    private static MathBlockFormulaDiagnostic CreateDiagnostic(FormatException exception)
+    {
+        var xml = MathBlockOpenMath.FindInnerException<XmlException>(exception);
+        var line = MathBlockOpenMath.GetDiagnosticInteger(exception, MathBlockOpenMath.DiagnosticLineKey);
+        var column = MathBlockOpenMath.GetDiagnosticInteger(exception, MathBlockOpenMath.DiagnosticColumnKey);
+        if (xml is not null)
+        {
+            line ??= xml.LineNumber > 0 ? xml.LineNumber : null;
+            column ??= xml.LinePosition > 0 ? xml.LinePosition : null;
+        }
+        return new MathBlockFormulaDiagnostic(
+            ReadFormulaDiagnosticCode(exception),
+            exception.Message,
+            line,
+            column);
+    }
+
+    // Exception.Data is an untyped dictionary; the diagnostic code is read and normalized here.
+    [UnnecessaryGuardGuard.GuardBoundary]
+    private static Code ReadFormulaDiagnosticCode(FormatException exception)
+    {
+        var raw = exception.Data[MathBlockOpenMath.DiagnosticCodeKey];
+        if (raw is Code formulaCode)
+            return formulaCode;
+        if (raw is MathBlockOpenMathDiagnosticCode openMathCode &&
+            OpenMathCodeMap.TryGetValue(openMathCode, out var mapped))
+        {
+            return mapped;
+        }
+        if (raw is null && MathBlockOpenMath.FindInnerException<XmlException>(exception) is not null)
+            return Code.InvalidXml;
+        return Code.InvalidProgram;
+    }
+
+    private static FormatException InvalidLocatedFormat(
+        Code code,
+        string message,
+        IXmlLineInfo? position,
+        Exception? innerException = null)
+    {
+        var exception = MathBlockOpenMath.InvalidFormat(code, message, innerException);
+        if (position is not null && position.LineNumber > 0)
+        {
+            exception.Data[MathBlockOpenMath.DiagnosticLineKey] = position.LineNumber;
+            exception.Data[MathBlockOpenMath.DiagnosticColumnKey] = position.LinePosition;
+        }
+        return exception;
+    }
+
+    private static DocumentKind InspectDocument(string source, MathBlockFormulaInterchangeOptions options)
+    {
+        var settings = new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersInDocument = options.MaximumDocumentCharacters,
+            IgnoreComments = false,
+            IgnoreProcessingInstructions = false,
+            IgnoreWhitespace = false,
+            CloseInput = true
+        };
+        try
+        {
+            using var input = new StringReader(source);
+            using var reader = XmlReader.Create(input, settings);
+            while (reader.Read())
+            {
+                if (reader.NodeType is XmlNodeType.Comment or
+                    XmlNodeType.ProcessingInstruction or
+                    XmlNodeType.DocumentType)
+                {
+                    if (options.InputTypes is not null)
+                        throw Located("The formula document contains unsupported content.", reader);
+                    throw InvalidLocatedFormat(
+                        Code.UnsupportedDocumentContent,
+                        "The formula document contains unsupported content.",
+                        reader as IXmlLineInfo);
+                }
+                if (reader.NodeType != XmlNodeType.Element)
+                    continue;
+                if (options.InputTypes is not null)
+                {
+                    var isOpenMath =
+                        (string.Equals(reader.LocalName, "OMOBJ", StringComparison.Ordinal) &&
+                            (reader.NamespaceURI.Length == 0 || string.Equals(reader.NamespaceURI, OpenMathNamespace, StringComparison.Ordinal))) ||
+                        string.Equals(reader.NamespaceURI, OpenMathNamespace, StringComparison.Ordinal) ||
+                        (reader.NamespaceURI.Length == 0 && IsBareOpenMathElement(reader.LocalName));
+                    return isOpenMath ? DocumentKind.StandardOpenMath : DocumentKind.StandardContentMathMl;
+                }
+                return ClassifyRootElement(reader);
+            }
+            throw MathBlockOpenMath.InvalidFormat(Code.InvalidXml, "The formula source is not valid XML.");
+        }
+        catch (XmlException exception)
+        {
+            if (options.InputTypes is not null)
+            {
+                throw exception.LineNumber > 0
+                    ? Located($"The formula source is not valid XML. {exception.Message}", null, exception.LineNumber, exception.LinePosition, exception)
+                    : MathBlockOpenMath.InvalidFormat(Code.InvalidXml, $"The formula source is not valid XML. {exception.Message}", exception);
+            }
+            throw MathBlockOpenMath.InvalidFormat(Code.InvalidXml, "The formula source is not valid XML.", exception);
+        }
+    }
+
+    private static DocumentKind ClassifyRootElement(XmlReader reader)
+    {
+        if (string.Equals(reader.LocalName, "OMOBJ", StringComparison.Ordinal) &&
+            string.Equals(reader.NamespaceURI, OpenMathNamespace, StringComparison.Ordinal))
+        {
+            return ClassifyOpenMathRoot(reader);
+        }
+        if (string.Equals(reader.LocalName, "math", StringComparison.Ordinal) &&
+            string.Equals(reader.NamespaceURI, MathMlNamespace, StringComparison.Ordinal))
+        {
+            return ClassifyMathMlRoot(reader);
+        }
+        if ((reader.NamespaceURI.Length == 0 || string.Equals(reader.NamespaceURI, OpenMathNamespace, StringComparison.Ordinal)) &&
+            IsBareOpenMathElement(reader.LocalName))
+        {
+            return DocumentKind.StandardOpenMath;
+        }
+        if ((reader.NamespaceURI.Length == 0 || string.Equals(reader.NamespaceURI, MathMlNamespace, StringComparison.Ordinal)) &&
+            IsBareContentElement(reader.LocalName))
+        {
+            return DocumentKind.StandardContentMathMl;
+        }
+        throw InvalidLocatedFormat(
+            Code.InvalidXml,
+            "The formula document root does not match its format.",
+            reader as IXmlLineInfo);
+    }
+
+    private static DocumentKind ClassifyOpenMathRoot(XmlReader reader)
+    {
+        var contentDictionaryGroup = reader.GetAttribute("cdgroup");
+        var contentDictionaryBase = reader.GetAttribute("cdbase");
+        if (contentDictionaryGroup is not null &&
+            contentDictionaryGroup.Contains("mathblocks_formula_profile", StringComparison.Ordinal))
+        {
+            return DocumentKind.AnnotatedOpenMath;
+        }
+        if ((contentDictionaryGroup is not null &&
+                contentDictionaryGroup.Contains("mathblocks_profile", StringComparison.Ordinal)) ||
+            (contentDictionaryBase is not null &&
+                contentDictionaryBase.Contains("/openmath/v", StringComparison.Ordinal)))
+        {
+            return DocumentKind.OpenMathProgram;
+        }
+        if (reader.IsEmptyElement)
+            return DocumentKind.StandardOpenMath;
+        var childDepth = reader.Depth + 1;
+        if (!TryReadChildElement(reader, childDepth))
+            return DocumentKind.StandardOpenMath;
+        if (string.Equals(reader.LocalName, "OMA", StringComparison.Ordinal) &&
+            string.Equals(reader.NamespaceURI, OpenMathNamespace, StringComparison.Ordinal) &&
+            !reader.IsEmptyElement &&
+            TryReadChildElement(reader, childDepth + 1) &&
+            string.Equals(reader.LocalName, "OMS", StringComparison.Ordinal) &&
+            string.Equals(reader.NamespaceURI, OpenMathNamespace, StringComparison.Ordinal) &&
+            reader.GetAttribute("cd") is { } dictionary &&
+            dictionary.StartsWith("mathblocks_program", StringComparison.Ordinal))
+        {
+            return DocumentKind.OpenMathProgram;
+        }
+        return DocumentKind.StandardOpenMath;
+    }
+
+    private static DocumentKind ClassifyMathMlRoot(XmlReader reader)
+    {
+        var contentDictionaryGroup = reader.GetAttribute("cdgroup");
+        if (contentDictionaryGroup is not null &&
+            contentDictionaryGroup.Contains("mathblocks_formula_profile", StringComparison.Ordinal))
+        {
+            return DocumentKind.AnnotatedContentMathMl;
+        }
+        if (reader.IsEmptyElement)
+            return DocumentKind.StandardContentMathMl;
+        var semanticsDepth = reader.Depth + 1;
+        if (!TryReadChildElement(reader, semanticsDepth))
+            return DocumentKind.StandardContentMathMl;
+        if (!string.Equals(reader.LocalName, "semantics", StringComparison.Ordinal) ||
+            !string.Equals(reader.NamespaceURI, MathMlNamespace, StringComparison.Ordinal) ||
+            reader.IsEmptyElement)
+        {
+            return DocumentKind.StandardContentMathMl;
+        }
+        var annotationDepth = semanticsDepth + 1;
+        while (reader.Read())
+        {
+            if (reader.NodeType is XmlNodeType.Comment or
+                XmlNodeType.ProcessingInstruction or
+                XmlNodeType.DocumentType)
+            {
+                throw InvalidLocatedFormat(
+                    Code.UnsupportedDocumentContent,
+                    "The formula document contains unsupported content.",
+                    reader as IXmlLineInfo);
+            }
+            if (reader.NodeType == XmlNodeType.EndElement && reader.Depth == semanticsDepth)
+                break;
+            if (reader.NodeType == XmlNodeType.Element &&
+                reader.Depth == annotationDepth &&
+                string.Equals(reader.LocalName, "annotation", StringComparison.Ordinal) &&
+                string.Equals(reader.NamespaceURI, MathMlNamespace, StringComparison.Ordinal) &&
+                reader.GetAttribute("encoding") is { } encoding &&
+                encoding.StartsWith(ExactAnnotationMediaTypePrefix, StringComparison.Ordinal))
+            {
+                return DocumentKind.AnnotatedContentMathMl;
+            }
+        }
+        return DocumentKind.StandardContentMathMl;
+    }
+
+    private static bool TryReadChildElement(XmlReader reader, int childDepth)
+    {
+        while (reader.Read())
+        {
+            if (reader.NodeType is XmlNodeType.Comment or
+                XmlNodeType.ProcessingInstruction or
+                XmlNodeType.DocumentType)
+            {
+                throw InvalidLocatedFormat(
+                    Code.UnsupportedDocumentContent,
+                    "The formula document contains unsupported content.",
+                    reader as IXmlLineInfo);
+            }
+            if (reader.NodeType == XmlNodeType.EndElement && reader.Depth < childDepth)
+                return false;
+            if (reader.NodeType == XmlNodeType.Element && reader.Depth == childDepth)
+                return true;
+        }
+        return false;
+    }
 
     private static FormulaSelection CreateSelection(
         MathBlockProgram program,
@@ -917,16 +1200,15 @@ public static partial class MathBlockFormulaInterchange
         bool[] reachable,
         Lazy<MathBlockFormulaProfileDescriptor>[] profiles)
     {
-        MathBlockFormulaProfileDescriptor? highest = null;
-        for (var index = 0; index < profiles.Length; index++)
+        var tried = profiles[0].Value;
+        if (FindReachableOperationOutside(nodes, reachable, tried) < 0)
+            return tried;
+        for (var index = 1; index < profiles.Length; index++)
         {
-            highest = profiles[index].Value;
-            if (FindReachableOperationOutside(nodes, reachable, highest) < 0)
-                return highest;
+            tried = profiles[index].Value;
+            if (FindReachableOperationOutside(nodes, reachable, tried) < 0)
+                return tried;
         }
-        // UGG override: UGG4003
-        // Why: the loop over the profiles runs at least once, so a profile has been tried.
-        var tried = highest!;
         var outside = FindReachableOperationOutside(nodes, reachable, tried);
         _ = RequireMapping(tried, nodes[outside].Operation, true);
         return tried;
@@ -1385,9 +1667,10 @@ public static partial class MathBlockFormulaInterchange
                     XmlNodeType.ProcessingInstruction or
                     XmlNodeType.DocumentType)
                 {
-                    throw MathBlockOpenMath.InvalidFormat(
+                    throw InvalidLocatedFormat(
                         Code.UnsupportedDocumentContent,
-                        "The formula document contains unsupported content.");
+                        "The formula document contains unsupported content.",
+                        reader as IXmlLineInfo);
                 }
                 if (reader.NodeType != XmlNodeType.Element)
                     continue;
@@ -1403,9 +1686,10 @@ public static partial class MathBlockFormulaInterchange
                     if (!string.Equals(reader.LocalName, expectedName, StringComparison.Ordinal) ||
 !string.Equals(reader.NamespaceURI, expectedNamespace, StringComparison.Ordinal))
                     {
-                        throw MathBlockOpenMath.InvalidFormat(
+                        throw InvalidLocatedFormat(
                             Code.InvalidXml,
-                            "The formula document root does not match its format.");
+                            "The formula document root does not match its format.",
+                            reader as IXmlLineInfo);
                     }
                     profile = SelectDocumentProfile(reader.GetAttribute("cdgroup"), profiles);
                 }
@@ -1417,7 +1701,7 @@ string.Equals(reader.LocalName, "OMSTR", StringComparison.Ordinal) &&
 string.Equals(reader.NamespaceURI, OpenMathNamespace, StringComparison.Ordinal))
                     {
                         if (exact is not null)
-                            throw MathBlockOpenMath.InvalidFormat(Code.DuplicateExactAnnotation, "The formula has duplicate exact annotations.");
+                            throw InvalidLocatedFormat(Code.DuplicateExactAnnotation, "The formula has duplicate exact annotations.", reader as IXmlLineInfo);
                         exact = reader.ReadElementContentAsString();
                         awaitingOpenMathValue = false;
                         standing = true;
@@ -1436,7 +1720,7 @@ string.Equals(reader.NamespaceURI, MathMlNamespace, StringComparison.Ordinal) &&
 string.Equals(reader.GetAttribute("encoding"), profile.ExactAnnotationMediaType, StringComparison.Ordinal))
                 {
                     if (exact is not null)
-                        throw MathBlockOpenMath.InvalidFormat(Code.DuplicateExactAnnotation, "The formula has duplicate exact annotations.");
+                        throw InvalidLocatedFormat(Code.DuplicateExactAnnotation, "The formula has duplicate exact annotations.", reader as IXmlLineInfo);
                     exact = reader.ReadElementContentAsString();
                     standing = true;
                 }
@@ -1505,4 +1789,13 @@ string.Equals(reader.GetAttribute("encoding"), profile.ExactAnnotationMediaType,
         MathBlockFormulaProfileDescriptor Profile);
 
     private readonly record struct ExpressionFrame(FormulaPart Part, bool Close);
+
+    private enum DocumentKind
+    {
+        OpenMathProgram,
+        AnnotatedOpenMath,
+        AnnotatedContentMathMl,
+        StandardOpenMath,
+        StandardContentMathMl
+    }
 }

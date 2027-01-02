@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Contains one formula document or program validation outcome.</summary>
 [DebuggerDisplay("IsValid = {IsValid}")]
-public sealed class MathBlockFormulaValidationResult
+internal sealed class MathBlockFormulaValidationResult
 {
     internal MathBlockFormulaValidationResult(
         bool isValid,

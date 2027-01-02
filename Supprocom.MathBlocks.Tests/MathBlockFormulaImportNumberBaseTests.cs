@@ -14,10 +14,12 @@ public sealed class MathBlockFormulaImportNumberBaseTests
         var source = $"<math xmlns=\"{MathMlNamespace}\"><cn{cnAttributes}>{text}</cn></math>";
         var imported = MathBlockFormulaInterchange.Import(
             source,
-            MathBlockFormulaFormat.ContentMathMl,
-            new Dictionary<string, MathBlockType>(StringComparer.Ordinal),
-            "result");
-        return imported.Program.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal))["result"].AsScalar();
+            new MathBlockFormulaInterchangeOptions
+            {
+                InputTypes = new Dictionary<string, MathBlockType>(StringComparer.Ordinal),
+                OutputName = "result"
+            });
+        return imported.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal))["result"].AsScalar();
     }
 
     private static FormatException Refused(string cnAttributes, string text) =>
@@ -467,11 +469,11 @@ public sealed class MathBlockFormulaImportNumberBaseTests
             var program = builder.Output("result", constant).Build();
             foreach (var format in new[] { MathBlockFormulaFormat.OpenMath, MathBlockFormulaFormat.ContentMathMl })
             {
-                var source = MathBlockFormulaInterchange.Export(program, "result", format);
-                var imported = MathBlockFormulaInterchange.Import(source, format);
-                var back = imported.Program.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal))["result"].AsScalar();
+                var source = MathBlockFormulaInterchange.Export(program, format, "result");
+                var imported = MathBlockFormulaInterchange.Import(source);
+                var back = imported.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal))["result"].AsScalar();
                 Assert.Equal(bits, BitConverter.SingleToInt32Bits(back));
-                Assert.Equal(program.Fingerprint, imported.Program.Fingerprint);
+                Assert.Equal(program.Fingerprint, imported.Fingerprint);
             }
         }
     }

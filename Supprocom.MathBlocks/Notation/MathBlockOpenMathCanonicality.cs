@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Identifies the canonical state of a validated OpenMath document.</summary>
-public enum MathBlockOpenMathCanonicality
+internal enum MathBlockOpenMathCanonicality
 {
     /// <summary>Identifies the <c>Canonical</c> value.</summary>
     Canonical,

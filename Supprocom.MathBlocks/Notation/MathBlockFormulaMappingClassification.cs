@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Classifies how one operation is expressed by a formula vocabulary.</summary>
-public enum MathBlockFormulaMappingClassification
+internal enum MathBlockFormulaMappingClassification
 {
     /// <summary>The operation maps to one content-dictionary symbol application.</summary>
     DirectMapping = 1,

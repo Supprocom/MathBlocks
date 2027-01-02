@@ -6,21 +6,21 @@ public sealed class MathBlockFormulaImportStandardConstantTests
     private const string MathMl = "http://www.w3.org/1998/Math/MathML";
     private const string OpenMath = "http://www.openmath.org/OpenMath";
 
-    private static MathBlockValue Run(MathBlockFormulaFormat format, string source, params float[] values)
+    private static MathBlockValue Run(string source, params float[] values)
     {
         var bindings = new Dictionary<string, MathBlockType>(StringComparer.Ordinal) { ["x"] = MathBlockType.Scalar() };
-        var imported = MathBlockFormulaInterchange.Import(source, format, bindings, "result");
+        var imported = MathBlockFormulaInterchange.Import(source, new MathBlockFormulaInterchangeOptions { InputTypes = bindings, OutputName = "result" });
         var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal);
-        if (values.Length > 0 && imported.Program.Inputs.ContainsKey("x"))
+        if (values.Length > 0 && imported.Inputs.ContainsKey("x"))
             inputs["x"] = MathBlockValue.Scalar(values[0]);
-        return imported.Program.Evaluate(inputs)["result"];
+        return imported.Evaluate(inputs)["result"];
     }
 
     private static MathBlockValue Element(string body, params float[] values) =>
-        Run(MathBlockFormulaFormat.ContentMathMl, $"<math xmlns=\"{MathMl}\">{body}</math>", values);
+        Run($"<math xmlns=\"{MathMl}\">{body}</math>", values);
 
     private static MathBlockValue Om(string body, params float[] values) =>
-        Run(MathBlockFormulaFormat.OpenMath, $"<OMOBJ xmlns=\"{OpenMath}\" version=\"2.0\">{body}</OMOBJ>", values);
+        Run($"<OMOBJ xmlns=\"{OpenMath}\" version=\"2.0\">{body}</OMOBJ>", values);
 
     /// <summary>Verifies that each constant is the exact value rounded once, alone and as the Strict and OpenMath symbol.</summary>
     [Theory]
@@ -83,12 +83,12 @@ public sealed class MathBlockFormulaImportStandardConstantTests
     {
         ArgumentNullException.ThrowIfNull(body);
         var bindings = new Dictionary<string, MathBlockType>(StringComparer.Ordinal) { ["x"] = MathBlockType.Scalar() };
-        var original = MathBlockFormulaInterchange.Import($"<math xmlns=\"{MathMl}\">{body}</math>", MathBlockFormulaFormat.ContentMathMl, bindings, "result");
+        var original = MathBlockFormulaInterchange.Import($"<math xmlns=\"{MathMl}\">{body}</math>", new MathBlockFormulaInterchangeOptions { InputTypes = bindings, OutputName = "result" });
         foreach (var format in new[] { MathBlockFormulaFormat.OpenMath, MathBlockFormulaFormat.ContentMathMl })
         {
-            var exported = MathBlockFormulaInterchange.Export(original.Program, "result", format);
-            var again = MathBlockFormulaInterchange.Import(exported, format);
-            Assert.Equal(original.Program.Fingerprint, again.Program.Fingerprint);
+            var exported = MathBlockFormulaInterchange.Export(original, format, "result");
+            var again = MathBlockFormulaInterchange.Import(exported);
+            Assert.Equal(original.Fingerprint, again.Fingerprint);
         }
     }
 }

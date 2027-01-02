@@ -6,7 +6,7 @@ using Code = Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode;
 namespace Supprocom.MathBlocks;
 
 /// <summary>Imports, exports, validates, and describes the MathBlocks OpenMath profiles.</summary>
-public static partial class MathBlockOpenMath
+internal static partial class MathBlockOpenMath
 {
     /// <summary>Gets the supported OpenMath standard version.</summary>
     public const string StandardVersion = "2.0";

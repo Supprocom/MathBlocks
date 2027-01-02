@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Identifies one source position in a Profile 1 document.</summary>
 [DebuggerDisplay("{ProfilePath}, line {Line}, column {Column}")]
-public sealed class MathBlockOpenMathSourceLocation
+internal sealed class MathBlockOpenMathSourceLocation
 {
     internal MathBlockOpenMathSourceLocation(string profilePath, int line, int column)
     {

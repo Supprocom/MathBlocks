@@ -1,184 +1,79 @@
-using System.Buffers;
-using System.Text;
-
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Contains regression tests for Math Block Open Math Validation Tests.</summary>
+/// <summary>Verifies canonicality, normalization via re-export, and diagnostics on MathBlockFormulaInterchange.</summary>
 public sealed class MathBlockOpenMathValidationTests
 {
-    /// <summary>Verifies validation reports validity canonicality and first difference.</summary>
+    /// <summary>Verifies canonical and noncanonical documents behave consistently under RequireCanonicalSource.</summary>
     [Fact]
-    public void ValidationReportsValidityCanonicalityAndFirstDifference()
+    public void CanonicalAndNoncanonicalDocumentsRespectRequireCanonicalSource()
     {
-        var canonical = MathBlockOpenMath.Export(CreateSampleProgram());
-        var canonicalResult = MathBlockOpenMath.Validate(canonical);
-        var noncanonical = string.Concat("\n", canonical);
-        var noncanonicalResult = MathBlockOpenMath.Validate(noncanonical);
-        var invalidResult = MathBlockOpenMath.Validate("<invalid>");
-        var nullResult = MathBlockOpenMath.Validate(null);
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var x = builder.Input("x", MathBlockType.Scalar());
+        var one = builder.Constant(MathBlockValue.Scalar(1f));
+        var program = builder.Output("sum", builder.Apply("scalar.add", inputs: [x, one])).Build();
 
-        Assert.True(canonicalResult.IsValid);
-        Assert.Equal(MathBlockOpenMathCanonicality.Canonical, canonicalResult.Canonicality);
-        Assert.Null(canonicalResult.Diagnostic);
-        Assert.Null(canonicalResult.DifferenceIndex);
-        Assert.Null(canonicalResult.DifferenceUnit);
+        var canonical = MathBlockFormulaInterchange.Export(program, MathBlockFormulaFormat.OpenMath);
+        var noncanonical = string.Concat(" ", canonical);
 
-        Assert.True(noncanonicalResult.IsValid);
-        Assert.Equal(MathBlockOpenMathCanonicality.Noncanonical, noncanonicalResult.Canonicality);
-        Assert.Equal(0, noncanonicalResult.DifferenceIndex);
-        Assert.Equal(MathBlockOpenMathDifferenceUnit.Character, noncanonicalResult.DifferenceUnit);
+        Assert.True(MathBlockFormulaInterchange.TryImport(
+            canonical,
+            out var canonicalProgram,
+            out var canonicalDiagnostic,
+            new MathBlockFormulaInterchangeOptions { RequireCanonicalSource = true }));
+        Assert.Null(canonicalDiagnostic);
+        Assert.Equal(program.Fingerprint, canonicalProgram.Fingerprint);
 
-        Assert.False(invalidResult.IsValid);
-        Assert.Equal(MathBlockOpenMathCanonicality.NotApplicable, invalidResult.Canonicality);
-        Assert.NotNull(invalidResult.Diagnostic);
-        Assert.Null(invalidResult.DifferenceIndex);
-        Assert.False(nullResult.IsValid);
-        Assert.Equal(MathBlockOpenMathDiagnosticCode.SourceNull, nullResult.Diagnostic?.Code);
+        Assert.False(MathBlockFormulaInterchange.TryImport(
+            noncanonical,
+            out var rejectedProgram,
+            out var rejectedDiagnostic,
+            new MathBlockFormulaInterchangeOptions { RequireCanonicalSource = true }));
+        Assert.Null(rejectedProgram);
+        Assert.Equal(MathBlockFormulaDiagnosticCode.NoncanonicalSource, rejectedDiagnostic.Code);
+
+        var normalized = MathBlockFormulaInterchange.Export(
+            MathBlockFormulaInterchange.Import(noncanonical),
+            MathBlockFormulaFormat.OpenMath);
+        Assert.Equal(canonical, normalized);
     }
 
-    /// <summary>Verifies utf 8 validation detects abomfor contiguous and segmented input.</summary>
+    /// <summary>Verifies null source and invalid XML report structured diagnostics.</summary>
     [Fact]
-    public void UTF8ValidationDetectsABOMForContiguousAndSegmentedInput()
+    public void NullAndInvalidSourcesReportStructuredDiagnostics()
     {
-        var canonical = MathBlockOpenMath.ExportUtf8(CreateSampleProgram());
-        var withBom = new byte[canonical.Length + 3];
-        new byte[] { 0xEF, 0xBB, 0xBF }.CopyTo(withBom, 0);
-        canonical.CopyTo(withBom, 3);
+        Assert.False(MathBlockFormulaInterchange.TryImport(null, out var nullProgram, out var nullDiagnostic));
+        Assert.Null(nullProgram);
+        Assert.Equal(MathBlockFormulaDiagnosticCode.SourceNull, nullDiagnostic.Code);
+        Assert.Null(nullDiagnostic.Line);
+        Assert.Null(nullDiagnostic.Column);
 
-        var contiguous = MathBlockOpenMath.ValidateUtf8(withBom);
-        var segmented = MathBlockOpenMath.ValidateUtf8(CreateSequence(withBom, 2));
-
-        Assert.True(contiguous.IsValid);
-        Assert.Equal(MathBlockOpenMathCanonicality.Noncanonical, contiguous.Canonicality);
-        Assert.Equal(0, contiguous.DifferenceIndex);
-        Assert.Equal(MathBlockOpenMathDifferenceUnit.Byte, contiguous.DifferenceUnit);
-        Assert.True(segmented.IsValid);
-        Assert.Equal(contiguous.Canonicality, segmented.Canonicality);
-        Assert.Equal(contiguous.DifferenceIndex, segmented.DifferenceIndex);
+        Assert.False(MathBlockFormulaInterchange.TryImport("<OMOBJ xmlns=\"http://www.openmath.org/OpenMath\">\n<broken", out var brokenProgram, out var brokenDiagnostic));
+        Assert.Null(brokenProgram);
+        Assert.Equal(MathBlockFormulaDiagnosticCode.InvalidXml, brokenDiagnostic.Code);
+        Assert.Equal(2, brokenDiagnostic.Line);
+        Assert.NotNull(brokenDiagnostic.Column);
     }
 
-    /// <summary>Verifies normalization is exact and idempotent for all memory forms.</summary>
+    /// <summary>Verifies export rejects null and custom-operation programs.</summary>
     [Fact]
-    public void NormalizationIsExactAndIdempotentForAllMemoryForms()
+    public void ExportRejectsNullAndOutsideProfilePrograms()
     {
-        var canonical = MathBlockOpenMath.Export(CreateSampleProgram());
-        var noncanonical = string.Concat("\n", canonical);
-        var bytes = Encoding.UTF8.GetBytes(noncanonical);
+        Assert.Throws<ArgumentNullException>(() => MathBlockFormulaInterchange.Export(null!, MathBlockFormulaFormat.OpenMath));
 
-        Assert.Equal(canonical, MathBlockOpenMath.Normalize(noncanonical));
-        Assert.Equal(canonical, MathBlockOpenMath.Normalize(canonical));
-        Assert.Equal(Encoding.UTF8.GetBytes(canonical), MathBlockOpenMath.NormalizeUtf8(bytes));
-        Assert.Equal(
-            Encoding.UTF8.GetBytes(canonical),
-            MathBlockOpenMath.NormalizeUtf8(CreateSequence(bytes, 3)));
-    }
-
-    /// <summary>Verifies stream normalization preserves endpoints and invalid destinations async.</summary>
-    [Fact]
-    public async Task StreamNormalizationPreservesEndpointsAndInvalidDestinationsAsync()
-    {
-        var canonical = MathBlockOpenMath.Export(CreateSampleProgram());
-        var noncanonical = string.Concat("\n", canonical);
-
-        using var source = new StringReader(noncanonical);
-        using var destination = new StringWriter();
-        MathBlockOpenMath.Normalize(source, destination);
-        Assert.Equal(canonical, destination.ToString());
-        Assert.Equal(-1, source.Peek());
-
-        using var asyncSource = new StringReader(noncanonical);
-        using var asyncDestination = new StringWriter();
-        await MathBlockOpenMath.NormalizeAsync(asyncSource, asyncDestination);
-        Assert.Equal(canonical, asyncDestination.ToString());
-
-        using var byteSource = new MemoryStream(Encoding.UTF8.GetBytes(noncanonical));
-        using var byteDestination = new MemoryStream();
-        MathBlockOpenMath.NormalizeUtf8(byteSource, byteDestination);
-        Assert.Equal(Encoding.UTF8.GetBytes(canonical), byteDestination.ToArray());
-        Assert.True(byteSource.CanRead);
-        Assert.True(byteDestination.CanWrite);
-
-        await using var asyncByteSource = new MemoryStream(Encoding.UTF8.GetBytes(noncanonical));
-        await using var asyncByteDestination = new MemoryStream();
-        await MathBlockOpenMath.NormalizeUtf8Async(asyncByteSource, asyncByteDestination);
-        Assert.Equal(Encoding.UTF8.GetBytes(canonical), asyncByteDestination.ToArray());
-
-        using var invalidSource = new StringReader("<invalid>");
-        using var unchangedDestination = new StringWriter();
-        unchangedDestination.Write("unchanged");
-        Assert.Throws<FormatException>(
-            () => MathBlockOpenMath.Normalize(invalidSource, unchangedDestination));
-        Assert.Equal("unchanged", unchangedDestination.ToString());
-
-        using var sameStream = new MemoryStream(Encoding.UTF8.GetBytes(canonical));
-        var position = sameStream.Position;
-        Assert.Throws<ArgumentException>(
-            () => MathBlockOpenMath.NormalizeUtf8(sameStream, sameStream));
-        Assert.Equal(position, sameStream.Position);
-    }
-
-    /// <summary>Verifies program validation reports profile export failures.</summary>
-    [Fact]
-    public void ProgramValidationReportsProfileExportFailures()
-    {
-        var valid = MathBlockOpenMath.ValidateProgram(CreateSampleProgram());
-        var missing = MathBlockOpenMath.ValidateProgram(null);
-
-        var operation = new MathBlockOperation(
-            "custom.identity",
+        var custom = new MathBlockOperation(
+            "custom.only",
             1,
             1,
             types => types[0],
             inputs => inputs[0],
-            [new MathBlockRegressionCase(
-                "identity",
-                [MathBlockValue.Scalar(1f)],
-                MathBlockValue.Scalar(1f))],
+            [new MathBlockRegressionCase("one", [MathBlockValue.Scalar(1f)], MathBlockValue.Scalar(1f))],
             new MathBlockPerformanceCase([MathBlockValue.Scalar(1f)]));
-        var builder = new MathBlockProgramBuilder(new MathBlockRegistry([operation]));
-        var input = builder.Input("input", MathBlockType.Scalar());
-        var output = builder.Apply(operation.Identifier, operation.Version, input);
-        var custom = MathBlockOpenMath.ValidateProgram(builder.Output("output", output).Build());
+        var registry = new MathBlockRegistry([custom]);
+        var builder = new MathBlockProgramBuilder(registry);
+        var x = builder.Input("x", MathBlockType.Scalar());
+        var program = builder.Output("y", builder.Apply("custom.only", inputs: [x])).Build();
 
-        Assert.True(valid.IsValid);
-        Assert.Null(valid.Diagnostic);
-        Assert.False(missing.IsValid);
-        Assert.Equal(MathBlockOpenMathDiagnosticCode.ProgramNull, missing.Diagnostic?.Code);
-        Assert.False(custom.IsValid);
-        Assert.Equal(
-            MathBlockOpenMathDiagnosticCode.OperationOutsideProfile,
-            custom.Diagnostic?.Code);
-    }
-
-    private static MathBlockProgram CreateSampleProgram()
-    {
-        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var left = builder.Input("left", MathBlockType.Scalar());
-        var right = builder.Input("right", MathBlockType.Scalar());
-        var sum = builder.Apply("scalar.add", inputs: [left, right]);
-        var square = builder.Apply("scalar.multiply", inputs: [sum, sum]);
-        return builder.Output("sum", sum).Output("square", square).Build();
-    }
-
-    private static ReadOnlySequence<byte> CreateSequence(byte[] source, int split)
-    {
-        var first = new ByteSegment(source.AsMemory(0, split));
-        var last = new ByteSegment(source.AsMemory(split));
-        first.Append(last);
-        return new ReadOnlySequence<byte>(first, 0, last, last.Memory.Length);
-    }
-
-    private sealed class ByteSegment : ReadOnlySequenceSegment<byte>
-    {
-        public ByteSegment(ReadOnlyMemory<byte> memory)
-        {
-            Memory = memory;
-        }
-
-        public void Append(ByteSegment segment)
-        {
-            segment.RunningIndex = RunningIndex + Memory.Length;
-            Next = segment;
-        }
+        Assert.Throws<InvalidOperationException>(() => MathBlockFormulaInterchange.Export(program, MathBlockFormulaFormat.OpenMath));
+        Assert.Throws<InvalidOperationException>(() => MathBlockFormulaInterchange.Export(program, MathBlockFormulaFormat.ContentMathMl));
     }
 }

@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Describes one embedded OpenMath profile artifact.</summary>
 [DebuggerDisplay("{PackagePath}, {Length} bytes")]
-public sealed class MathBlockOpenMathProfileArtifact
+internal sealed class MathBlockOpenMathProfileArtifact
 {
     private readonly byte[] content;
 

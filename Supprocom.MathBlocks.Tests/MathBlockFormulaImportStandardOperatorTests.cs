@@ -6,24 +6,24 @@ public sealed class MathBlockFormulaImportStandardOperatorTests
     private const string MathMl = "http://www.w3.org/1998/Math/MathML";
     private const string OpenMath = "http://www.openmath.org/OpenMath";
 
-    private static MathBlockValue Run(MathBlockFormulaFormat format, string source, MathBlockType type, params float[] values)
+    private static MathBlockValue Run(string source, MathBlockType type, params float[] values)
     {
         var names = new[] { "x", "y", "z" };
         var bindings = new Dictionary<string, MathBlockType>(StringComparer.Ordinal);
         for (var index = 0; index < 3; index++)
             bindings[names[index]] = type;
-        var imported = MathBlockFormulaInterchange.Import(source, format, bindings, "result");
+        var imported = MathBlockFormulaInterchange.Import(source, new MathBlockFormulaInterchangeOptions { InputTypes = bindings, OutputName = "result" });
         var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal);
         for (var index = 0; index < values.Length; index++)
             inputs[names[index]] = MathBlockValue.Scalar(values[index]);
-        return imported.Program.Evaluate(inputs)["result"];
+        return imported.Evaluate(inputs)["result"];
     }
 
     private static MathBlockValue Element(string body, params float[] values) =>
-        Run(MathBlockFormulaFormat.ContentMathMl, $"<math xmlns=\"{MathMl}\">{body}</math>", MathBlockType.Scalar(), values);
+        Run($"<math xmlns=\"{MathMl}\">{body}</math>", MathBlockType.Scalar(), values);
 
     private static MathBlockValue Om(string body, params float[] values) =>
-        Run(MathBlockFormulaFormat.OpenMath, $"<OMOBJ xmlns=\"{OpenMath}\" version=\"2.0\">{body}</OMOBJ>", MathBlockType.Scalar(), values);
+        Run($"<OMOBJ xmlns=\"{OpenMath}\" version=\"2.0\">{body}</OMOBJ>", MathBlockType.Scalar(), values);
 
     private static string Cs(string cd, string name) => $"<csymbol cd=\"{cd}\">{name}</csymbol>";
 
@@ -196,20 +196,20 @@ public sealed class MathBlockFormulaImportStandardOperatorTests
             ["y"] = MathBlockType.Scalar(),
             ["z"] = MathBlockType.Scalar()
         };
-        var original = MathBlockFormulaInterchange.Import($"<math xmlns=\"{MathMl}\">{body}</math>", MathBlockFormulaFormat.ContentMathMl, bindings, "result");
+        var original = MathBlockFormulaInterchange.Import($"<math xmlns=\"{MathMl}\">{body}</math>", new MathBlockFormulaInterchangeOptions { InputTypes = bindings, OutputName = "result" });
         var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
         {
             ["x"] = MathBlockValue.Scalar(7f),
             ["y"] = MathBlockValue.Scalar(3f),
             ["z"] = MathBlockValue.Scalar(5f)
         };
-        var expected = original.Program.Evaluate(inputs.Where(pair => original.Program.Inputs.ContainsKey(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal))["result"];
+        var expected = original.Evaluate(inputs.Where(pair => original.Inputs.ContainsKey(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal))["result"];
         foreach (var format in new[] { MathBlockFormulaFormat.OpenMath, MathBlockFormulaFormat.ContentMathMl })
         {
-            var exported = MathBlockFormulaInterchange.Export(original.Program, "result", format);
-            var again = MathBlockFormulaInterchange.Import(exported, format);
-            Assert.Equal(original.Program.Fingerprint, again.Program.Fingerprint);
-            var actual = again.Program.Evaluate(inputs.Where(pair => again.Program.Inputs.ContainsKey(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal))["result"];
+            var exported = MathBlockFormulaInterchange.Export(original, format, "result");
+            var again = MathBlockFormulaInterchange.Import(exported);
+            Assert.Equal(original.Fingerprint, again.Fingerprint);
+            var actual = again.Evaluate(inputs.Where(pair => again.Inputs.ContainsKey(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal))["result"];
             Assert.Equal(expected.IsValid, actual.IsValid);
             if (expected.IsValid)
                 Assert.Equal(BitConverter.SingleToInt32Bits(expected.AsScalar()), BitConverter.SingleToInt32Bits(actual.AsScalar()));

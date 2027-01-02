@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Identifies one stable OpenMath validation failure.</summary>
-public enum MathBlockOpenMathDiagnosticCode
+internal enum MathBlockOpenMathDiagnosticCode
 {
     /// <summary>Identifies the <c>SourceNull</c> value.</summary>
     SourceNull,

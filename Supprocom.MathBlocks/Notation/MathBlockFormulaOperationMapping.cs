@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Describes the total formula mapping for one standard operation.</summary>
 [DebuggerDisplay("{Operation.Identity}: {Symbol.Dictionary}:{Symbol.Name}")]
-public sealed class MathBlockFormulaOperationMapping
+internal sealed class MathBlockFormulaOperationMapping
 {
     internal MathBlockFormulaOperationMapping(
         MathBlockOperation operation,

@@ -5,7 +5,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Contains one nonthrowing OpenMath import outcome.</summary>
 [DebuggerDisplay("Succeeded = {Succeeded}")]
-public sealed class MathBlockOpenMathImportAttempt
+internal sealed class MathBlockOpenMathImportAttempt
 {
     private MathBlockOpenMathImportAttempt(
         MathBlockOpenMathImportResult? result,
