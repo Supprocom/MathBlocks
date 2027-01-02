@@ -345,7 +345,7 @@ public sealed class CoreCLRWindowClassCostTests
             return existing;
         var sliced = new MathBlockValue[fullColumns.Length];
         for (var classIndex = 0; classIndex < fullColumns.Length; classIndex++)
-            sliced[classIndex] = MathBlockValue.Vector(fullColumns[classIndex].AsVector().Span[..rows].ToArray(), MathBlockUnit.Dimensionless);
+            sliced[classIndex] = MathBlockValue.Vector(fullColumns[classIndex].AsVector().ToArray().AsSpan(0, rows).ToArray(), MathBlockUnit.Dimensionless);
         cache[rows] = sliced;
         return sliced;
     }
