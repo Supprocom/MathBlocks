@@ -66,7 +66,7 @@ public sealed class MathBlockCudaCapacityDeviceTests
 
         AssertThrowsThenInvalid(
             program, prototype, RowInputs(identifier, 2_000, valid: true), RowInputs(identifier, 2_000, valid: false),
-            identifier == "window.vector.median" ? "bytes of working memory" : "at least 2000 elements and 1000 were planned");
+            string.Equals(identifier, "window.vector.median", StringComparison.Ordinal) ? "bytes of working memory" : "at least 2000 elements and 1000 were planned");
     }
 
     /// <summary>

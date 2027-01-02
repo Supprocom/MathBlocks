@@ -24,6 +24,7 @@ public sealed class MathBlockCudaWindowScratchTests
     [MemberData(nameof(Identities))]
     public void TheInputsGiveAValidResult(string identity)
     {
+        ArgumentNullException.ThrowIfNull(identity);
         var (program, inputs) = Case(identity);
 
         var result = program.Evaluate(inputs)["output"];
@@ -37,6 +38,7 @@ public sealed class MathBlockCudaWindowScratchTests
     [MemberData(nameof(Identities))]
     public void CUDADeviceWindowStaysInsideThePlannedScratch(string identity)
     {
+        ArgumentNullException.ThrowIfNull(identity);
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var (program, inputs) = Case(identity);
 

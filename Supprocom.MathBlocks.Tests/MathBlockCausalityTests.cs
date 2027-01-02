@@ -285,7 +285,7 @@ public sealed class MathBlockCausalityTests
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var values = builder.Input("values", MathBlockType.Vector());
         var distance = builder.Constant(MathBlockValue.Scalar(lag));
-        var inputs = new Dictionary<string, MathBlockValue>
+        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
         {
             ["values"] = MathBlockValue.Vector([.. series.Select(index => 1f + index * index)])
         };

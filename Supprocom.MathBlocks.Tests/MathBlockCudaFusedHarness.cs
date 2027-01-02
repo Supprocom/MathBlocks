@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockFusedTestSupport;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
@@ -23,9 +25,9 @@ internal static class MathBlockCudaFusedHarness
     internal static ReflectedFusedResult[] Run(
         string consumerSource,
         bool fusedMultiplyAdd,
-        IReadOnlyList<ReflectedFusedExpression> expressions,
-        IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>> inputs,
-        IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>?> validity,
+        ReflectedFusedExpression[] expressions,
+        IReadOnlyDictionary<string, MathBlockValue>[] inputs,
+        IReadOnlyDictionary<string, MathBlockValue>?[] validity,
         MathBlockDomainOptions? domainOptions = null,
         int blockSize = DefaultBlockSize,
         int maximumBlocks = DefaultMaximumBlocks)
@@ -43,7 +45,7 @@ internal static class MathBlockCudaFusedHarness
             Driver.Require(
                 Driver.cuModuleGetGlobal(out var counts, out var countBytes, module, MathBlockCudaDeviceModule.NonConvergenceCountsSymbol),
                 "cuModuleGetGlobal");
-            var results = new ReflectedFusedResult[expressions.Count];
+            var results = new ReflectedFusedResult[expressions.Length];
             for (var index = 0; index < results.Length; index++)
             {
                 results[index] = RunCase(
@@ -141,7 +143,7 @@ internal static class MathBlockCudaFusedHarness
     }
 
     // The counters by operation identity, in the order of MathBlockCudaDeviceModule.Operations.
-    private static Dictionary<string, long> ReadCounters((ulong Pointer, int Bytes) counters)
+    private static ReadOnlyDictionary<string, long> ReadCounters((ulong Pointer, int Bytes) counters)
     {
         var counts = Download<long>(counters.Pointer, counters.Bytes / sizeof(long));
         var operations = MathBlockCudaDeviceModule.Operations;
@@ -152,7 +154,7 @@ internal static class MathBlockCudaFusedHarness
                 result[operations[index].Identity] = counts[index];
         }
 
-        return result;
+        return new ReadOnlyDictionary<string, long>(result);
     }
 
     private static unsafe void Launch(
@@ -230,7 +232,7 @@ internal static class MathBlockCudaFusedHarness
 
         public void Dispose()
         {
-            foreach (var pointer in pointers)
+            foreach (var pointer in CollectionsMarshal.AsSpan(pointers))
                 _ = Driver.cuMemFree(pointer);
             pointers.Clear();
         }

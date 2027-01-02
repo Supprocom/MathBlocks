@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -319,7 +320,7 @@ public sealed class MathBlockEveryArgumentTests
         var cases = SmallCosts().TakeLast(12).ToList();
         cases.Add(Square(50, (row, column) => (row + 1f) * (column + 1f)));
         cases.Add(Square(200, (_, _) => (float)((random.NextDouble() * 20) - 10)));
-        foreach (var costs in cases)
+        foreach (var costs in CollectionsMarshal.AsSpan(cases))
         {
             var (coreclr, cuda) = Run("transport.minimum-assignment@2", [MathBlockValue.Matrix(costs)]);
 

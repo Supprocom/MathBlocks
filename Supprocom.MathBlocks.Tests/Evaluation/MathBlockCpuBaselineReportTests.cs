@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -23,6 +24,7 @@ public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
     private const double SpeedBar2TargetNsPerRowPerFormula = 1.0;
     private const double SpeedBar2TargetFormulasPerSecond = 6_000.0;
 
+    [StructLayout(LayoutKind.Auto)]
     private readonly record struct TimingResult(
         double MedianSeconds,
         double MinSeconds,

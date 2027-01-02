@@ -105,7 +105,10 @@ internal static class MathBlockCudaTestPtx
             .Select(option => fusedMultiplyAdd && string.Equals(option, "--fmad=false", StringComparison.Ordinal) ? "--fmad=true" : option)
             .ToArray();
         var key = MathBlockCudaTestModuleCache.Key(source, sourceName, options);
-        var entry = Compiled.GetOrAdd(key, _ => new Lazy<byte[]>(() => ReadOrCompile(key, source, options)));
+        var entry = Compiled.GetOrAdd(
+            key,
+            static (cacheKey, state) => new Lazy<byte[]>(() => ReadOrCompile(cacheKey, state.Source, state.Options)),
+            (Source: source, Options: options));
         try
         {
             return entry.Value;
