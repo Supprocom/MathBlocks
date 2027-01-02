@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using Supprocom.CSharp2CUDA;
@@ -14,34 +13,39 @@ public sealed partial class MathBlockSoftDoubleTranspileTests
 {
     private const string Architecture = "compute_86";
 
+    private const string DeviceTracePrelude =
+        "#ifndef MATHBLOCKS_DEVICE_TRACE_DEFINED\n" +
+        "#define MATHBLOCKS_DEVICE_TRACE_DEFINED 1\n" +
+        "__device__ unsigned int* mathblocks_device_trace_flags = nullptr;\n" +
+        "static __device__ __forceinline__ void mathblocks_trace_record(int site_id)\n" +
+        "{\n" +
+        "    unsigned int* flags = mathblocks_device_trace_flags;\n" +
+        "    if (flags != nullptr)\n" +
+        "        atomicOr(&flags[(site_id >> 5) & 7], 1u << (site_id & 31));\n" +
+        "}\n" +
+        "static __device__ __forceinline__ void RecordBranch(int site_id) { mathblocks_trace_record(site_id); }\n" +
+        "static __device__ __forceinline__ void RecordLimit(int site_id, long long observed, long long limit) { (void)observed; (void)limit; mathblocks_trace_record(site_id); }\n" +
+        "static __device__ __forceinline__ void RecordSaturation(int site_id) { mathblocks_trace_record(site_id); }\n" +
+        "static __device__ __forceinline__ void RecordSkip(int site_id) { mathblocks_trace_record(site_id); }\n" +
+        "#endif\n\n";
+
     [GeneratedRegex(@"\.(?:f32|f64)\b", RegexOptions.CultureInvariant, 5000)]
     private static partial Regex FloatingPointType();
 
-    private static string FindSource([CallerFilePath] string sourceFile = "")
-    {
-        var directory = new DirectoryInfo(Path.GetDirectoryName(sourceFile)!);
-        while (directory is not null)
-        {
-            var candidate = Path.Combine(directory.FullName, "Supprocom.MathBlocks", "Core", "SoftDouble", "MathBlockSoftDouble.cs");
-            if (File.Exists(candidate))
-                return candidate;
-            directory = directory.Parent;
-        }
-
-        throw new FileNotFoundException("MathBlockSoftDouble.cs was not found above the test source.");
-    }
-
     internal static string TranspileSoftDouble()
     {
+        var root = RepositoryRoot.Find();
+        var softDouble = Path.Combine(root, "Supprocom.MathBlocks", "Core", "SoftDouble", "MathBlockSoftDouble.cs");
+        var trace = Path.Combine(root, "MathBlocks.CudaSourceGenerator", "TranslationUnits", "Shared", "MathBlockTrace.cs");
         var directory = Directory.CreateTempSubdirectory("mathblocks-soft-double");
         try
         {
             var entry = Path.Combine(directory.FullName, "MathBlockSoftDoubleDevice.cs");
             File.WriteAllText(entry, SoftDoubleDeviceSource.Entry(), new UTF8Encoding(false));
             var options = new CudaTranspilationOptions { NewLine = "\n", SourceRoot = directory.FullName };
-            var result = CudaTranspiler.TranspileFiles([FindSource(), entry], options: options);
+            var result = CudaTranspiler.TranspileFiles([softDouble, trace, entry], options: options);
             Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Diagnostics));
-            return result.Source.ReplaceLineEndings("\n");
+            return DeviceTracePrelude + result.Source.ReplaceLineEndings("\n");
         }
         finally
         {
