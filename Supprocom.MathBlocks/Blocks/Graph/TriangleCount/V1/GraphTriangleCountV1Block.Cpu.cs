@@ -3,9 +3,8 @@ namespace Supprocom.MathBlocks;
 public static partial class MathBlockGraphMath
 {
     /// <summary>Computes the <c>graph.triangle-count@1</c> mathematical operation.</summary>
-    /// <remarks>Time and memory depend on the edges, not on the vertex count.</remarks>
-    /// <exception cref="OverflowException">The number of triangles exceeds <see cref="int.MaxValue"/>.</exception>
-    public static int TriangleCount(MathBlockGraph graph)
+    /// <remarks>Time and memory depend on the edges, not on the vertex count. The count is exact in 64 bits and returned rounded to the nearest float.</remarks>
+    public static float TriangleCount(MathBlockGraph graph)
     {
         ArgumentNullException.ThrowIfNull(graph);
         var pairs = ConnectedPairs(graph);
@@ -49,7 +48,7 @@ public static partial class MathBlockGraphMath
                 neighbours.AsSpan(start[second], start[second + 1] - start[second]));
         }
 
-        return checked((int)count);
+        return count;
     }
 
     // Each pair of connected vertices once, without direction, repeats or loops, as (lower << 32) | higher, ascending.

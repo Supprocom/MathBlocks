@@ -284,7 +284,7 @@ internal static class MathBlockLimitCatalog
         const string rows = "rows";
         yield return new("domain.maximum-explicit-subset-size", nameof(MathBlockDomainOptions.MaximumExplicitSubsetSize), "elements",
             1, MathBlockDomainOptions.MaximumExplicitSubsetSizeInScratch, d => d.MaximumExplicitSubsetSize,
-            ["matrix.principal-minors@1", "combinatorics.nonempty-subset-sums@1", "transport.minimum-assignment@1"],
+            ["matrix.principal-minors@1", "combinatorics.nonempty-subset-sums@1"],
             "the scratch holds 2^n values of 8 bytes addressed with int byte offsets, so n is at most 26");
         yield return new("domain.maximum-state-count", nameof(MathBlockDomainOptions.MaximumStateCount), "states",
             1, MathBlockDomainOptions.MaximumSquareMatrixSizeInIntBytes, d => d.MaximumStateCount,

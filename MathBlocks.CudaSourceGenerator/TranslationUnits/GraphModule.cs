@@ -787,10 +787,7 @@ internal static unsafe class GraphModule
                     }
                 {
                     long count = mathblocks_graph_triangle_count(edges, first->count, (long*)scratch);
-                    if (count > 2147483647L)
-                        output->valid = 0;
-                    else
-                        output->scalar_value = (float)count;
+                    output->scalar_value = (float)count;
                     break;
                 }
                 case 14:

@@ -40,7 +40,7 @@ public sealed class EmptyInputPairsTests
         "matrix.transpose@1", "matrix.trace@1", "matrix.determinant@1", "matrix.exponential@1", "matrix.inverse@1", "matrix.is-positive-definite@1",
         "matrix.is-symmetric@1", "matrix.is-totally-nonnegative@1", "matrix.maximal-minors@1", "matrix.principal-minors@1", "matrix.rank@1",
         "matrix.symmetric-eigenvalues@1", "matrix.smallest-symmetric-eigenvalue@1", "matrix.largest-symmetric-eigenvalue@1",
-        "transport.minimum-assignment@1", "path.signature-level-one@1", "path.signature-level-two@1", "path.signature-level-three@1",
+        "transport.minimum-assignment@2", "path.signature-level-one@1", "path.signature-level-two@1", "path.signature-level-three@1",
         "statistics.covariance-matrix@1", "information.mutual-information@1", "point-set.from-matrix@1", "graph.from-directed-adjacency@1"
     ];
 

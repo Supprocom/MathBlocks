@@ -151,7 +151,7 @@ internal static partial class MathBlockSpanKernels
         "topology.zero-dimensional-persistence@1" => TopologyZeroDimensionalPersistence(),
         "transform.haar@1" => TransformHaar(),
         "transform.walsh-hadamard@1" => TransformWalshHadamard(),
-        "transport.minimum-assignment@1" => TransportMinimumAssignment(),
+        "transport.minimum-assignment@2" => TransportMinimumAssignment(),
         _ => null
     };
 
@@ -1303,15 +1303,10 @@ internal static partial class MathBlockSpanKernels
             var cost = inputs[0].AsMatrix();
             if (!MathBlockGuard.IsSquare(cost))
                 return Invalid(context, "The matrix is not square.");
-            if (cost.Rows > domainOptions.MaximumExplicitSubsetSize)
-                return Invalid(context, "The matrix is too large for exact assignment.");
             var size = cost.Rows;
-            var stateCount = 1 << size;
-            var dpValues = FloatScratchA(stateCount);
-            var previousMask = IntScratchA(stateCount);
-            var chosenColumn = IntScratchB(stateCount);
+            var work = FloatScratchA(checked(MathBlockAssignment.ArraysPerRow * (size + 1)));
             var slice = context.Output(output, size);
-            MathBlockTransport.MinimumAssignmentSpan(cost, dpValues, previousMask, chosenColumn, slice);
+            MathBlockTransport.MinimumAssignmentSpan(cost, work, slice);
 
             return Result(MathBlockSimd.AllFinite(slice), size, context);
         };

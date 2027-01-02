@@ -321,7 +321,7 @@ internal static class MathBlockFeatureIndex
             TransportMathBlocks.TransportEnergyDistanceV1,
             TransportMathBlocks.TransportSinkhornCouplingV1,
             TransportMathBlocks.TransportCouplingCostV1,
-            TransportMathBlocks.TransportMinimumAssignmentV1,
+            TransportMathBlocks.TransportMinimumAssignmentV2,
             TransportMathBlocks.TransportAssignmentCostV1,
             PathMathBlocks.PathRunLengthEncodeV1,
             PathMathBlocks.PathTotalVariationV1,

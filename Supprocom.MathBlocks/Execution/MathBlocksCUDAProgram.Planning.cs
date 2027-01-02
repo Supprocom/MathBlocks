@@ -973,7 +973,7 @@ public sealed partial class MathBlocksCUDAProgram
                 return checked(inputCapacities[0] + 1);
             if (string.Equals(identity, "markov.stationary-distribution@1", StringComparison.Ordinal))
                 return RequireInputShapeRows(node, 0, inputShapeRows);
-            if (string.Equals(identity, "transport.minimum-assignment@1", StringComparison.Ordinal))
+            if (string.Equals(identity, "transport.minimum-assignment@2", StringComparison.Ordinal))
                 return RequireInputShapeRows(node, 0, inputShapeRows);
             if (string.Equals(identity, "transport.monotone-coupling@1", StringComparison.Ordinal))
             {

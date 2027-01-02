@@ -15,12 +15,19 @@ internal static class MathBlockSingleElementary
     // Why: 2/pi as a 96-bit fraction for trigonometric range reduction.
     private const ulong TwoOverPiFirst = 0xa2f9836eul, TwoOverPiSecond = 0x4e441529ul, TwoOverPiThird = 0xfc2757d1ul;
     // UGG override: UGG7001
+    // Why: 2/pi in words of 32 bits, word k holding the bits of weight 2^(1 - 32 k) to 2^(-30 - 32 k): the 224 bits that every float beyond 2^24 needs.
+    private const ulong TwoOverPiWord0 = 0x517cc1b7ul, TwoOverPiWord1 = 0x27220a94ul, TwoOverPiWord2 = 0xfe13abe8ul,
+        TwoOverPiWord3 = 0xfa9a6ee0ul, TwoOverPiWord4 = 0x6db14accul, TwoOverPiWord5 = 0x9e21c820ul, TwoOverPiWord6 = 0xff28b1d5ul;
+    // UGG override: UGG7001
+    // Why: the bits in a word of 2/pi, as a count and as the mask of a position inside the word.
+    private const int WordBits = 32, WordMask = 31, WordShift = 5;
+    // UGG override: UGG7001
     // Why: pi/2 as a pair of singles, and the 2^-62 scale of the reduced quarter-turn fraction.
     private const float HalfPiHigh = 1.57079637051f, HalfPiLow = -4.37113900019e-08f, FractionScale = 2.16840434497e-19f;
     // UGG override: UGG7001
     // Why: IEEE single domain and saturation limits shared with the vector form: exponent scaling clamp (100), tanh clamp (10), sinh/cosh clamp (100),
     // logistic/softplus clamp (110), inverse hyperbolic shift threshold (2^100), small-argument thresholds (2^-12, 2^-25, 0.75, 2^-100), asinh/acosh
-    // radicand threshold (2^12), trigonometric argument limit (2^24), and power overflow/underflow product cutoff (150).
+    // radicand threshold (2^12), the largest argument of the short trigonometric reduction and the first of the even floats (2^24), and power overflow/underflow product cutoff (150).
     internal const int ScaleClamp = 100, ExponentShiftThreshold = 100, ExponentShiftBits = 40, LargeInputShiftBits = 8, LogarithmLiftBits = 64;
     // UGG override: UGG7001
     // Why: floating-point range and precision thresholds of the single-precision elementary functions.
@@ -436,7 +443,39 @@ internal static class MathBlockSingleElementary
         return value < Infinity() ? sum + (sumError + tailLow) : value;
     }
 
-    // |x| = quadrant * pi/2 + r + low with |r| <= pi/4, for 0.75 <= |x| <= 2^24: the significand times 2/pi as a 96-bit fraction, in 64-bit integers.
+    private static ulong TwoOverPiWord(int index)
+    {
+        switch (index)
+        {
+            case 0: return TwoOverPiWord0;
+            case 1: return TwoOverPiWord1;
+            case 2: return TwoOverPiWord2;
+            case 3: return TwoOverPiWord3;
+            case 4: return TwoOverPiWord4;
+            case 5: return TwoOverPiWord5;
+            default: return TwoOverPiWord6;
+        }
+    }
+
+    // significand * 2^exponent * 2/pi in quarter turns, bit 62 one quarter turn and whole turns dropped, for exponent in [1, 104] (Payne and Hanek).
+    // The bits of 2/pi above position exponent - 1 give whole turns only; the 96 bits from there on give the product to about 2^-62 of a quarter turn.
+    private static ulong LargeTurns(ulong significand, int exponent)
+    {
+        var position = exponent - 1;
+        var index = position >> WordShift;
+        var down = WordBits - (position & WordMask);
+        var first = TwoOverPiWord(index);
+        var second = TwoOverPiWord(index + 1);
+        var third = TwoOverPiWord(index + 2);
+        var fourth = TwoOverPiWord(index + 3);
+        var high = (ulong)(uint)(((first << WordBits) | second) >> down);
+        var middle = (ulong)(uint)(((second << WordBits) | third) >> down);
+        var low = (ulong)(uint)(((third << WordBits) | fourth) >> down);
+        return ((significand * high) << WordBits) + significand * middle + ((significand * low) >> WordBits);
+    }
+
+    // |x| = quadrant * pi/2 + r + low with |r| <= pi/4, for a finite |x| >= 0.75: the significand times 2/pi in 64-bit integers, up to 2^24 with
+    // 2/pi as a 96-bit fraction and beyond with the words of 2/pi that the exponent selects.
     private static float ReduceByQuarterTurns(float magnitude, out float low, out int quadrant)
     {
         if (magnitude < SmallAngleLimit)
@@ -447,11 +486,20 @@ internal static class MathBlockSingleElementary
         }
         var bits = ToBits(magnitude);
         var significand = (ulong)((bits & MantissaMask) | ImplicitBit);
-        // With 0.75 <= magnitude <= 2^24, exponent is in [-24, 1], so all three shift counts stay strictly in [1, 58].
         var exponent = (bits >> ExponentShift) - UnbiasedBaseShift;
-        var turns = ((significand * TwoOverPiFirst) << (exponent + TwoOverPiShift1))
-            + ((significand * TwoOverPiSecond) >> (TwoOverPiShift2 - exponent))
-            + ((significand * TwoOverPiThird) >> (TwoOverPiShift3 - exponent));
+        ulong turns;
+        if (magnitude <= ExactIntegerLimit)
+        {
+            // With 0.75 <= magnitude <= 2^24, exponent is in [-24, 1], so all three shift counts stay strictly in [1, 58].
+            turns = ((significand * TwoOverPiFirst) << (exponent + TwoOverPiShift1))
+                + ((significand * TwoOverPiSecond) >> (TwoOverPiShift2 - exponent))
+                + ((significand * TwoOverPiThird) >> (TwoOverPiShift3 - exponent));
+        }
+        else
+        {
+            turns = LargeTurns(significand, exponent);
+        }
+
         var nearest = (turns + HalfQuarterTurn) >> QuarterTurnBit;
         var fraction = (long)(turns - (nearest << QuarterTurnBit));
         var high = (float)fraction;
@@ -481,11 +529,11 @@ internal static class MathBlockSingleElementary
         return Sum(leading, correction, out resultLow);
     }
 
-    // The sine (turn 0) or cosine (turn 1) of value, |value| <= 2^24; NaN beyond.
+    // The sine (turn 0) or cosine (turn 1) of a finite value; NaN for the infinities and NaN.
     private static float SineOrCosine(float value, int turn)
     {
         var magnitude = Magnitude(value);
-        if (!(magnitude <= ExactIntegerLimit))
+        if (!(magnitude < Infinity()))
             return QuietNaN();
         float low;
         int quadrant;
@@ -514,7 +562,7 @@ internal static class MathBlockSingleElementary
         if (value == 0f)
             return value;
         var magnitude = Magnitude(value);
-        if (!(magnitude <= ExactIntegerLimit))
+        if (!(magnitude < Infinity()))
             return QuietNaN();
         float low;
         int quadrant;

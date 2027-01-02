@@ -177,7 +177,7 @@ public static partial class MathBlockOpenMath
     {
         ProfileArtifactAuthority[] authority =
         [
-            new("mathblocks_operations2.ocd", 183236, "09CEAD48B7BF77BD71F9DE5D960FE777854D0740F9523E1306051A62446E8B1D", true),
+            new("mathblocks_operations2.ocd", 183236, "B03DF027E5F4FAF53F9F21D89371E0716239DFD656E0C9B3AAC711B39DD15F8B", true),
             new("mathblocks_profile2.cdg", 1370, "5EC3D86461075E19A8EF0D9D88425C90B3F50A145D361421947818185C6630C8", true),
             new("mathblocks_profile2.rnc", 5395, "CB0F2C3759D8CAB0BA19776F7E81F30EEC1A2F84864267360ED79E95CE0A9439", true),
             new("mathblocks_program2.ocd", 1762, "2E39CE225C444D71B385F4CF97011B3A88473F248078577E933882A8F320DD53", true),

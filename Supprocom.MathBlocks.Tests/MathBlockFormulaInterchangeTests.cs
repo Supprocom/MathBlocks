@@ -22,7 +22,7 @@ public sealed class MathBlockFormulaInterchangeTests
         Assert.Equal("2.0", profile.OpenMathVersion);
         Assert.Equal("3.0", profile.ContentMathMlVersion);
         Assert.Equal("1", profile.ProfileVersion);
-        Assert.Equal(336, profile.Operations.Count);
+        Assert.Equal(335, profile.Operations.Count);
         Assert.Equal(9, profile.Artifacts.Count);
         Assert.Equal(64, profile.Fingerprint.Length);
         Assert.Equal(
@@ -30,11 +30,11 @@ public sealed class MathBlockFormulaInterchangeTests
             profile.Operations.Count(mapping =>
                 mapping.Kind == MathBlockFormulaMappingKind.OfficialContentDictionary));
         Assert.Equal(
-            298,
+            297,
             profile.Operations.Count(mapping =>
                 mapping.Kind == MathBlockFormulaMappingKind.MathBlocksExtension));
         Assert.Equal(
-            336,
+            335,
             profile.Operations.Count(mapping =>
                 mapping.Classification ==
                 MathBlockFormulaMappingClassification.DirectMapping));
@@ -47,7 +47,7 @@ public sealed class MathBlockFormulaInterchangeTests
             MathBlockOpenMath.Profile.Operations.Select(definition => definition.Identity),
             profile.Operations.Select(mapping => mapping.Identity), StringComparer.Ordinal);
         Assert.Equal(
-            336,
+            335,
             profile.Operations.Select(mapping => mapping.Symbol).Distinct().Count());
 
         foreach (var mapping in profile.Operations)
@@ -89,7 +89,7 @@ public sealed class MathBlockFormulaInterchangeTests
                 profile.Operations.Select(mapping => mapping.Identity),
                 entries
                     .Select(entry => entry.Attribute("identity")?.Value)
-                    .Where(identity => !string.Equals(identity, "statistics.pseudomedian@1", StringComparison.Ordinal)),
+                    .Where(identity => identity is not ("statistics.pseudomedian@1" or "transport.minimum-assignment@1")),
                 StringComparer.Ordinal);
             Assert.Contains(
                 entries,
@@ -114,6 +114,7 @@ public sealed class MathBlockFormulaInterchangeTests
                 profile.Operations
                     .Select(mapping => $"op.{mapping.Operation.Identifier}.v{mapping.Operation.Version}")
                     .Append("op.statistics.pseudomedian.v1")
+                    .Append("op.transport.minimum-assignment.v1")
                     .Order(StringComparer.Ordinal),
                 names, StringComparer.Ordinal);
         }

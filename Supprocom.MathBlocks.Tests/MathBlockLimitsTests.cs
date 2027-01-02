@@ -80,7 +80,6 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Equal(48, Value("cuda.slot.size-bytes"));
         Assert.Equal(20, Value("domain.maximum-explicit-subset-size", "matrix.principal-minors@1"));
         Assert.Equal(20, Value("domain.maximum-explicit-subset-size", "combinatorics.nonempty-subset-sums@1"));
-        Assert.Equal(20, Value("domain.maximum-explicit-subset-size", "transport.minimum-assignment@1"));
         Assert.Equal(4_096, Value("domain.maximum-state-count", "state.transition-counts@1"));
         Assert.Equal(1_000_000, Value("domain.maximum-generated-vector-length", "vector.repeat@1"));
         Assert.Equal(1_000_000, Value("domain.maximum-generated-vector-length", "vector.linspace@1"));
