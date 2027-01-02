@@ -63,7 +63,6 @@ public sealed class MathBlockFormulaInterchangeApiTests
 
         Assert.Equal(
             [
-                "MathBlockFormulaBuilder",
                 "MathBlockFormulaDiagnostic",
                 "MathBlockFormulaDiagnosticCode",
                 "MathBlockFormulaFormat",

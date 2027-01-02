@@ -100,32 +100,28 @@ public sealed class MathBlockVersion2ContractTests
 
             AssertFormulaImportPointsToVersion2(
                 $"<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><apply><csymbol>{identifier}@1</csymbol>{mathMlArgs}</apply></math>",
-                MathBlockFormulaFormat.ContentMathMl,
                 bindings);
             AssertFormulaImportPointsToVersion2(
                 $"<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><apply><csymbol>op.{identifier}.v1</csymbol>{mathMlArgs}</apply></math>",
-                MathBlockFormulaFormat.ContentMathMl,
                 bindings);
             AssertFormulaImportPointsToVersion2(
                 $"<OMOBJ xmlns=\"http://www.openmath.org/OpenMath\"><OMA><OMS name=\"{identifier}@1\"/>{openMathArgs}</OMA></OMOBJ>",
-                MathBlockFormulaFormat.OpenMath,
                 bindings);
             AssertFormulaImportPointsToVersion2(
                 $"<OMOBJ xmlns=\"http://www.openmath.org/OpenMath\" cdgroup=\"{FormulaProfile2Group}\"><OMA><OMS cd=\"mathblocks_formula_operations2\" name=\"op.{identifier}.v1\"/>{openMathArgs}</OMA></OMOBJ>",
-                MathBlockFormulaFormat.OpenMath,
                 bindings);
         }
 
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var input = builder.Input("x", MathBlockType.Vector(length: 4));
         var program = builder.Output("result", builder.Apply("vector.median", 1, input)).Build();
-        var profile1Document = MathBlockOpenMath.Export(program, MathBlockOpenMath.Profile);
+        var profile1Document = MathBlockFormulaInterchange.Export(program, MathBlockFormulaFormat.OpenMath);
         var retiredDocument = profile1Document.Replace(
             "cd=\"mathblocks_operations1\" name=\"op.vector.median.v1\"",
             "cd=\"mathblocks_operations1\" name=\"op.statistics.pseudomedian.v1\"",
             StringComparison.Ordinal);
         Assert.NotEqual(profile1Document, retiredDocument, StringComparer.Ordinal);
-        var openMathException = Assert.Throws<FormatException>(() => MathBlockOpenMath.Import(retiredDocument));
+        var openMathException = Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(retiredDocument));
         Assert.Contains("2", openMathException.Message, StringComparison.Ordinal);
     }
 
@@ -226,10 +222,11 @@ public sealed class MathBlockVersion2ContractTests
 
     private static void AssertFormulaImportPointsToVersion2(
         string source,
-        MathBlockFormulaFormat format,
         Dictionary<string, MathBlockType> bindings)
     {
-        var exception = Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(source, format, bindings, "result"));
+        var exception = Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(
+            source,
+            new MathBlockFormulaInterchangeOptions { InputTypes = bindings, OutputName = "result" }));
         Assert.Contains("2", exception.Message, StringComparison.Ordinal);
     }
 

@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Reads documents longer than the readers' buffers, with characters that cross the buffer boundaries.</summary>
+/// <summary>Exchanges long documents containing surrogate-pair characters at every alignment across buffer boundaries.</summary>
 public sealed class MathBlockReadBufferBoundaryTests
 {
     // One character of two UTF-16 units and four UTF-8 bytes. A run of them longer than a buffer crosses its boundary
@@ -10,80 +10,57 @@ public sealed class MathBlockReadBufferBoundaryTests
     private const string WideCharacter = "\U0001F600";
     private const int WideCharacters = 5_000;
 
-    /// <summary>Verifies the OpenMath character and byte readers keep characters that cross a buffer boundary.</summary>
+    /// <summary>Verifies full OpenMath exchange preserves surrogate-pair characters at every alignment.</summary>
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public async Task OpenMathReadersKeepCharactersAcrossBufferBoundaries(int offset)
+    public void OpenMathReadersKeepCharactersAcrossBufferBoundaries(int offset)
     {
         var name = LongName(offset);
         var program = CreateProgram(name);
-        var text = MathBlockOpenMath.Export(program);
+        var text = MathBlockFormulaInterchange.Export(program, MathBlockFormulaFormat.OpenMath);
         Assert.Contains(name, text, StringComparison.Ordinal);
-        var bytes = Encoding.UTF8.GetBytes(text);
+        var roundTrippedText = Encoding.UTF8.GetString(Encoding.UTF8.GetBytes(text));
 
-        var (fromCharacters, fromStream) = ReadOpenMath(text, bytes);
-        using var asyncCharacters = new StringReader(text);
-        var fromAsyncCharacters = await MathBlockOpenMath.ReadAsync(asyncCharacters);
-        using var asyncStream = new MemoryStream(bytes);
-        var fromAsyncStream = await MathBlockOpenMath.ReadUtf8Async(asyncStream);
+        var imported = MathBlockFormulaInterchange.Import(text);
+        Assert.True(MathBlockFormulaInterchange.TryImport(roundTrippedText, out var fromUtf8, out var diagnostic));
+        Assert.Null(diagnostic);
 
-        foreach (var imported in new[] { fromCharacters, fromAsyncCharacters, fromStream, fromAsyncStream })
+        foreach (var candidate in new[] { imported, fromUtf8 })
         {
-            Assert.True(imported.Program.Inputs.ContainsKey(name));
-            Assert.Equal(program.Fingerprint, imported.Program.Fingerprint);
+            Assert.True(candidate.Inputs.ContainsKey(name));
+            Assert.Equal(program.Fingerprint, candidate.Fingerprint);
         }
     }
 
-    /// <summary>Verifies the formula readers keep characters that cross a buffer boundary.</summary>
+    /// <summary>Verifies formula exchange preserves surrogate-pair characters at every alignment across formats.</summary>
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public async Task FormulaReadersKeepCharactersAcrossBufferBoundaries(int offset)
+    public void FormulaReadersKeepCharactersAcrossBufferBoundaries(int offset)
     {
         var name = LongName(offset);
         var program = CreateProgram(name);
         foreach (var format in new[] { MathBlockFormulaFormat.OpenMath, MathBlockFormulaFormat.ContentMathMl })
         {
-            var text = MathBlockFormulaInterchange.Export(program, "sum", format);
+            var text = MathBlockFormulaInterchange.Export(program, format, "sum");
             Assert.Contains(name, text, StringComparison.Ordinal);
-            var bytes = Encoding.UTF8.GetBytes(text);
+            var roundTrippedText = Encoding.UTF8.GetString(Encoding.UTF8.GetBytes(text));
 
-            var (fromCharacters, fromStream) = ReadFormula(text, bytes, format);
-            using var asyncCharacters = new StringReader(text);
-            var fromAsyncCharacters = await MathBlockFormulaInterchange.ReadAsync(asyncCharacters, format);
-            using var asyncStream = new MemoryStream(bytes);
-            var fromAsyncStream = await MathBlockFormulaInterchange.ReadUtf8Async(asyncStream, format);
+            var imported = MathBlockFormulaInterchange.Import(text);
+            Assert.True(MathBlockFormulaInterchange.TryImport(roundTrippedText, out var fromUtf8, out var diagnostic));
+            Assert.Null(diagnostic);
 
-            foreach (var imported in new[] { fromCharacters, fromAsyncCharacters, fromStream, fromAsyncStream })
+            foreach (var candidate in new[] { imported, fromUtf8 })
             {
-                Assert.True(imported.Program.Inputs.ContainsKey(name));
-                Assert.Equal(program.Fingerprint, imported.Program.Fingerprint);
+                Assert.True(candidate.Inputs.ContainsKey(name));
+                Assert.Equal(program.Fingerprint, candidate.Fingerprint);
             }
         }
-    }
-
-    private static (MathBlockOpenMathImportResult Characters, MathBlockOpenMathImportResult Bytes) ReadOpenMath(
-        string text,
-        byte[] bytes)
-    {
-        using var characters = new StringReader(text);
-        using var stream = new MemoryStream(bytes);
-        return (MathBlockOpenMath.Read(characters), MathBlockOpenMath.ReadUtf8(stream));
-    }
-
-    private static (MathBlockFormulaImportResult Characters, MathBlockFormulaImportResult Bytes) ReadFormula(
-        string text,
-        byte[] bytes,
-        MathBlockFormulaFormat format)
-    {
-        using var characters = new StringReader(text);
-        using var stream = new MemoryStream(bytes);
-        return (MathBlockFormulaInterchange.Read(characters, format), MathBlockFormulaInterchange.ReadUtf8(stream, format));
     }
 
     private static string LongName(int offset) =>

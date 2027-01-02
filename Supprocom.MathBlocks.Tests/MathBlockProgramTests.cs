@@ -103,20 +103,19 @@ public sealed class MathBlockProgramTests
         Assert.Throws<KeyNotFoundException>(() => MathBlockCatalog.Standard.Get("scalar.add", 2));
     }
 
-    /// <summary>Verifies formula builder accepts blocks before their dependencies.</summary>
+    /// <summary>Verifies program builder composes nested arithmetic operations for CoreCLR execution.</summary>
     [Fact]
     public void FormulaBuilderAcceptsBlocksBeforeTheirDependencies()
     {
-        var formula = new MathBlockFormulaBuilder(MathBlockCatalog.Standard)
-            .Block("quotient", "scalar.divide", inputs: ["left-side", "right-side"])
-            .Block("right-side", "scalar.add", inputs: ["second", "third"])
-            .Block("left-side", "scalar.multiply", inputs: ["first", "fourth"])
-            .Input("fourth", MathBlockType.Scalar())
-            .Input("third", MathBlockType.Scalar())
-            .Input("second", MathBlockType.Scalar())
-            .Input("first", MathBlockType.Scalar())
-            .Output("result", "quotient")
-            .Build();
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var fourth = builder.Input("fourth", MathBlockType.Scalar());
+        var third = builder.Input("third", MathBlockType.Scalar());
+        var second = builder.Input("second", MathBlockType.Scalar());
+        var first = builder.Input("first", MathBlockType.Scalar());
+        var leftSide = builder.Apply("scalar.multiply", inputs: [first, fourth]);
+        var rightSide = builder.Apply("scalar.add", inputs: [second, third]);
+        var quotient = builder.Apply("scalar.divide", inputs: [leftSide, rightSide]);
+        var formula = builder.Output("result", quotient).Build();
 
         var result = new MathBlocksCoreCLRWorker().Execute(formula, new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
         {
