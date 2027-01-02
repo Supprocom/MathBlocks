@@ -19,8 +19,11 @@ internal static class MathBlockRowKernels
     {
         if (Block(identity) is not null)
             return MathBlockRowWork.Block;
-        if (identity is "scalar.cube-root@1" or "special.regularized-incomplete-beta@1")
+        if (string.Equals(identity, "scalar.cube-root@1", StringComparison.Ordinal) ||
+            string.Equals(identity, "special.regularized-incomplete-beta@1", StringComparison.Ordinal))
+        {
             return MathBlockRowWork.Iterating;
+        }
         return MathBlockRowWork.EachRow;
     }
 

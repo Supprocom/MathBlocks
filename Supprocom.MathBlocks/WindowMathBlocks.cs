@@ -314,7 +314,9 @@ internal static class WindowMathBlocks
 
     // The window forms of these sources are version 2; distance correlation's source itself stays version 1.
     private static int FormVersion(string sourceIdentifier) =>
-        sourceIdentifier is "statistics.pseudomedian" or "statistics.theil-sen-slope" or "statistics.distance-correlation"
+        string.Equals(sourceIdentifier, "statistics.pseudomedian", StringComparison.Ordinal) ||
+        string.Equals(sourceIdentifier, "statistics.theil-sen-slope", StringComparison.Ordinal) ||
+        string.Equals(sourceIdentifier, "statistics.distance-correlation", StringComparison.Ordinal)
             ? 2
             : 1;
 

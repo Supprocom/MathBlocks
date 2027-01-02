@@ -379,10 +379,10 @@ public static class MathBlockCudaValueCodec
     // planned (an operation that is always invalid), so the count of a complex slot says nothing. A slot of any kind that the dispatcher refused for
     // too little working memory holds the needed units, and one that depends on a slot that did not fit holds the amount handed on to it, a
     // negative number (DeviceDispatchModule).
-    internal static bool DidNotFit(in MathBlockCudaSlotDescriptor slot, MathBlockValueKind kind) =>
+    internal static bool DidNotFit(MathBlockCudaSlotDescriptor slot, MathBlockValueKind kind) =>
         slot.NeededScratchUnits != 0 || (kind != MathBlockValueKind.Complex && slot.Count > slot.Capacity);
 
-    internal static InvalidOperationException ResultDidNotFit(in MathBlockCudaSlotDescriptor slot, string? operationIdentity)
+    internal static InvalidOperationException ResultDidNotFit(MathBlockCudaSlotDescriptor slot, string? operationIdentity)
     {
         var operation = operationIdentity is null ? string.Empty : $" of operation '{operationIdentity}'";
         if (slot.NeededScratchUnits < 0)

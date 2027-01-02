@@ -148,6 +148,11 @@ dotnet_diagnostic.CA1008.severity = none
 [Supprocom.MathBlocks/Notation/MathBlockFormulaMappingClassification.cs]
 dotnet_diagnostic.CA1008.severity = none
 
+# MathBlockLimitKind values are non-zero classifications; adding a None = 0
+# member would expose an invalid public enum value.
+[Supprocom.MathBlocks/MathBlockLimitKind.cs]
+dotnet_diagnostic.CA1008.severity = none
+
 # MathBlockValue is a discriminated value with reference-backed payloads; the
 # three CUDA descriptors contain device pointers. None has universal value
 # equality semantics, so an automatically generated equality operator is unsafe.

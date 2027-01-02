@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks;
 

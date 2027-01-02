@@ -9,6 +9,7 @@ namespace Supprocom.MathBlocks.Cuda;
 // repeats neither the message nor the template, and MATHBLOCKS_ALLOW_FLUSH_TO_ZERO, given as an option or a #define, accepts flushing.
 internal static class MathBlockCudaFlushToZeroGuard
 {
+#pragma warning disable MA0136
     internal const string Text = """
         // MathBlocks: this source does not compile with flush-to-zero on (--ftz=true, or --use_fast_math, which turns it on).
         #if !defined(MATHBLOCKS_ALLOW_FLUSH_TO_ZERO) && !defined(MATHBLOCKS_FLUSH_CHECK)
@@ -23,4 +24,5 @@ internal static class MathBlockCudaFlushToZeroGuard
         #endif
 
         """;
+#pragma warning restore MA0136
 }
