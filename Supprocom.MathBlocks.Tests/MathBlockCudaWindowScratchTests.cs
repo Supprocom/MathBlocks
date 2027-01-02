@@ -11,7 +11,13 @@ public sealed class MathBlockCudaWindowScratchTests
     private const int GuardBytes = 4_096;
 
     /// <summary>Gets every window operation.</summary>
-    public static TheoryData<string> Identities => [.. WindowCudaBlockCatalog.Identities.Order(StringComparer.Ordinal)];
+    public static TheoryData<string> Identities =>
+    [
+        .. MathBlockCudaDeviceModule.Operations
+            .Where(contract => contract.Family == MathBlockCudaOperationFamily.Window)
+            .Select(contract => contract.Identity)
+            .Order(StringComparer.Ordinal)
+    ];
 
     /// <summary>Verifies the inputs of the card test give a valid result, so the kernel computes rows. Needs no device.</summary>
     [Theory]
@@ -54,8 +60,8 @@ public sealed class MathBlockCudaWindowScratchTests
     {
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var sample = contract.RegressionCases[0].Inputs;
-        var sibling = WindowCudaBlockCatalog.Resolve(identity).Opcode % 2 != 0;
-        var masked = WindowCudaBlockCatalog.Resolve(identity).Opcode >= WindowCudaBlockCatalog.MaskedFirstOpcode;
+        var sibling = contract.Opcode % 2 != 0;
+        var masked = identity.StartsWith("window-masked", StringComparison.Ordinal);
         var widthInput = sample.Count - (masked ? (sibling ? 2 : 3) : (sibling ? 1 : 2));
         var random = new Random(41);
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);

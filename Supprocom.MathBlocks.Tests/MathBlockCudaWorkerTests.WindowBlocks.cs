@@ -193,7 +193,7 @@ public sealed partial class MathBlockCudaWorkerTests
     private static int FittingBlocks(MathBlockOperation operation, Dictionary<string, MathBlockValue> named, int wanted)
     {
         var scratch = MathBlockCudaDeviceModule.GetOperation(operation.Identity)
-            .PlanCUDA(Ordered(named), MathBlockDomainOptions.Default).ScratchBytes;
+            .PlanCUDA(Ordered(named), MathBlockDomainOptions.Default, MathBlockCudaDeviceModule.DispatcherBlockSize).ScratchBytes;
         return scratch == 0 ? wanted : Math.Max(1, Math.Min(wanted, (int.MaxValue / 2) / scratch));
     }
 }

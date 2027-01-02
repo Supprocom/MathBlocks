@@ -25,7 +25,10 @@ public sealed class MathBlockCudaCostPerRowTests
     /// <summary>Gets every window operation, and the two order statistics over the full history.</summary>
     public static TheoryData<string> Cases =>
     [
-        .. WindowCudaBlockCatalog.Identities.Order(StringComparer.Ordinal),
+        .. MathBlockCudaDeviceModule.Operations
+            .Where(contract => contract.Family == MathBlockCudaOperationFamily.Window)
+            .Select(contract => contract.Identity)
+            .Order(StringComparer.Ordinal),
         FullHistory + "sequence.rolling-median",
         FullHistory + "sequence.rolling-quantile"
     ];

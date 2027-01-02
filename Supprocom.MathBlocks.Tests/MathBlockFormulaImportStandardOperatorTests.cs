@@ -62,7 +62,6 @@ public sealed class MathBlockFormulaImportStandardOperatorTests
         var empty = Assert.Throws<FormatException>(() => Element("<apply><max/></apply>"));
         Assert.Contains("max", empty.Message, StringComparison.Ordinal);
         var vector = Assert.Throws<FormatException>(() => Run(
-            MathBlockFormulaFormat.ContentMathMl,
             $"<math xmlns=\"{MathMl}\"><apply><max/><ci>x</ci></apply></math>",
             MathBlockType.Vector()));
         Assert.Contains("Vector", vector.Message, StringComparison.Ordinal);

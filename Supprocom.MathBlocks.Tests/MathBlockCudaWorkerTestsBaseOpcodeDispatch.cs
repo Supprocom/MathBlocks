@@ -384,9 +384,6 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
 
         public static void Initialize()
         {
-            // The modules are only compiled, without a device.
-            if (MathBlockCudaTestPtx.CompilesOnly)
-                return;
             Require(cuInit(0), "cuInit");
             Require(cuDeviceGet(out var device, 0), "cuDeviceGet");
             Require(cuDevicePrimaryCtxRetain(out var context, device), "cuDevicePrimaryCtxRetain");
