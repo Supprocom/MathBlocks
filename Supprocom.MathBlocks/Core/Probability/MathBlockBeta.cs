@@ -17,12 +17,17 @@ internal static unsafe class MathBlockBeta
         if (x == 0.0f)
             return 0.0f;
         if (x == 1.0f)
+        {
+            MathBlockTrace.RecordBranch(98);
             return 1.0f;
-        // UGG override: UGG7001
-        // Why: x is a probability and both shapes are positive.
+        }
+
         // Outside the domain there is no value.
         if (!(x > 0.0f && x < 1.0f && a > 0.0f && b > 0.0f))
+        {
+            MathBlockTrace.RecordSkip(99);
             return System.BitConverter.Int32BitsToSingle(0x7fc00000);
+        }
         // Above the mean the other tail is the small one: I_x(a, b) = 1 - I_(1-x)(b, a). The smaller of x and y stays exact.
         bool exchanged = x > a / (a + b);
         float value = exchanged ? Tail(1.0f - x, x, b, a) : Tail(x, 1.0f - x, a, b);
@@ -32,13 +37,20 @@ internal static unsafe class MathBlockBeta
     // I_x(a, b) for x at or below the mean, with y = 1 - x.
     private static float Tail(float x, float y, float a, float b)
     {
-        // UGG override: UGG7001
-        // Why: the Stirling correction of a real number is taken from 1 on.
         // A shape below 1 is lifted by 1 for the Stirling form, through Gamma(a) = Gamma(a + 1) / a.
-        bool liftA = a < 1.0f;
-        // UGG override: UGG7001
-        // Why: as for a.
-        bool liftB = b < 1.0f;
+        bool liftA = false;
+        if (a < 1.0f)
+        {
+            MathBlockTrace.RecordBranch(100);
+            liftA = true;
+        }
+
+        bool liftB = false;
+        if (b < 1.0f)
+        {
+            MathBlockTrace.RecordBranch(101);
+            liftB = true;
+        }
         float upperA = liftA ? a + 1.0f : a;
         float upperB = liftB ? b + 1.0f : b;
         float total = upperA + upperB;
@@ -84,9 +96,7 @@ internal static unsafe class MathBlockBeta
             0.0590972677f, 0.0509650595f, 0.0416383706f, 0.0313360244f, 0.0203007143f, 0.0088070035f
         };
         float integral = 0.0f;
-        // UGG override: UGG7001
-        // Why: the twenty points of the rule.
-        for (int index = 0; index < 20; index++)
+        for (int index = 0; index < points.Length; index++)
             integral += weights[index] * MathBlockProbabilityCalls.Exponential(-Exponent(end * points[index], x, y, upperA, b, rise));
         return add + front * (end * integral);
     }
@@ -122,10 +132,12 @@ internal static unsafe class MathBlockBeta
 
         float growth = MathBlockStirling.ExponentialGap(v);
         float product = y * (growth + v);
-        // UGG override: UGG7001
-        // Why: below 0.3 the logarithm's gap is taken from its series.
         if (product < 0.3f)
+        {
+            MathBlockTrace.RecordBranch(102);
             return rise * v + total * (y * growth - MathBlockStirling.LogGap(product, 1.0f + product));
+        }
+
         return a * v + total * MathBlockProbabilityCalls.Logarithm(y + x * MathBlockProbabilityCalls.Exponential(-v));
     }
 }

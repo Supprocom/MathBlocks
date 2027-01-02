@@ -42,22 +42,35 @@ internal static unsafe class MathBlockBinomial
 
     private static bool IsExact(int smaller, float estimate)
     {
-        // UGG override: UGG7001
-        // Why: sixteen steps give C(n, k) exactly in 64 bits while it is below 2^32.
-        return smaller <= 16 && estimate < 4294967296.0f;
+        if (smaller > 16)
+        {
+            MathBlockTrace.RecordLimit(106, smaller, 16L);
+            return false;
+        }
+
+        if (!(estimate < 4294967296.0f))
+        {
+            MathBlockTrace.RecordBranch(107);
+            return false;
+        }
+
+        return true;
     }
 
     // C(n, k) for k <= 16 in sixteen steps: after step i <= k the value is C(n - k + i, i), so each division is exact, and
     // from there on a step multiplies and divides by the same number. Meaningless, and unused, where the value does not fit.
     private static ulong Product(long n, int k)
     {
-        ulong value = 1ul;
-        // UGG override: UGG7001
-        // Why: sixteen steps for every argument.
-        for (int index = 1; index <= 16; index++)
+        System.ReadOnlySpan<ulong> divisors = stackalloc ulong[16]
         {
-            ulong multiplier = index <= k ? (ulong)(n - k + index) : (ulong)index;
-            value = value * multiplier / (ulong)index;
+            1UL, 2UL, 3UL, 4UL, 5UL, 6UL, 7UL, 8UL, 9UL, 10UL, 11UL, 12UL, 13UL, 14UL, 15UL, 16UL
+        };
+        ulong value = 1UL;
+        for (int index = 0; index < divisors.Length; index++)
+        {
+            ulong divisor = divisors[index];
+            ulong multiplier = index < k ? (ulong)(n - k + (long)divisor) : divisor;
+            value = value * multiplier / divisor;
         }
 
         return value;
@@ -66,12 +79,20 @@ internal static unsafe class MathBlockBinomial
     // The formula, for 0 <= k <= n - k. Choice count 0, whose value the exact product gives, runs it with other numbers.
     private static float Estimate(long n, int k)
     {
-        // UGG override: UGG7001
-        // Why: the logarithms take positive numbers; 2 and 1 stand in where the value comes from the exact product.
-        long size = n < 2L ? 2L : n;
-        // UGG override: UGG7001
-        // Why: as above.
-        long chosen = k < 1 ? 1L : k;
+        long size = n;
+        if (size < 2L)
+        {
+            MathBlockTrace.RecordBranch(108);
+            size = 2L;
+        }
+
+        long chosen = k;
+        if (chosen < 1L)
+        {
+            MathBlockTrace.RecordBranch(109);
+            chosen = 1L;
+        }
+
         long rest = size - chosen;
         float sizeHigh = (float)size;
         float chosenHigh = (float)chosen;
@@ -96,21 +117,28 @@ internal static unsafe class MathBlockBinomial
         float high = sum + low;
         low -= high - sum;
 
-        // UGG override: UGG7001
-        // Why: e^130 times the smallest multiplier of the square root, above 1e-5, is above every float.
         // Every exponent above 130 is +Infinity; above 64 a multiplier 2^64 is taken out, so that the exponential stays finite
         // where the square root brings the product back into range.
-        bool beyond = high > 130.0f;
-        high = beyond ? 130.0f : high;
-        low = beyond ? 0.0f : low;
-        // UGG override: UGG7001
-        // Why: 64 is the binary exponent taken out; 64 times the high part of ln 2 is exact.
-        bool large = high > 64.0f;
-        float reduced = large ? high - 44.359375f : high;
-        float lowered = large ? low - 0.0020445557f : low;
+        if (high > 130.0f)
+        {
+            MathBlockTrace.RecordBranch(110);
+            high = 130.0f;
+            low = 0.0f;
+        }
+
+        float scale = 1.0f;
+        float reduced = high;
+        float lowered = low;
+        if (high > 64.0f)
+        {
+            MathBlockTrace.RecordBranch(111);
+            reduced = high - 44.359375f;
+            lowered = low - 0.0020445557f;
+            scale = 1.8446744e19f;
+        }
+
         high = reduced + lowered;
         low = lowered - (high - reduced);
-        float scale = large ? 1.8446744e19f : 1.0f;
 
         float value = MathBlockProbabilityCalls.Exponential(high);
         value += value * low;

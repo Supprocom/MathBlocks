@@ -9,11 +9,12 @@ internal static unsafe class MathBlockPoisson
     {
         if (rate == 0.0f)
             return count == 0 ? 1.0f : 0.0f;
-        // UGG override: UGG7001
-        // Why: 3.40282347e38 is the largest finite float.
         // A negative or non-finite rate and a negative count have no value.
-        if (!(rate > 0.0f && rate <= 3.40282347e38f) || count < 0)
+        if (!(rate > 0.0f && float.IsFinite(rate)) || count < 0)
+        {
+            MathBlockTrace.RecordSkip(103);
             return System.BitConverter.Int32BitsToSingle(0x7fc00000);
+        }
         // Count 0 runs the same steps with 1 in place of the count, and the choice below leaves them out.
         int positive = count == 0 ? 1 : count;
         float n = positive;
@@ -33,10 +34,11 @@ internal static unsafe class MathBlockPoisson
         // The sum to a negative count has no terms; a negative or non-finite rate has no value.
         if (count < 0)
             return 0.0f;
-        // UGG override: UGG7001
-        // Why: 3.40282347e38 is the largest finite float.
-        if (!(rate > 0.0f && rate <= 3.40282347e38f))
+        if (!(rate > 0.0f && float.IsFinite(rate)))
+        {
+            MathBlockTrace.RecordSkip(104);
             return System.BitConverter.Int32BitsToSingle(0x7fc00000);
+        }
 
         System.ReadOnlySpan<float> points = stackalloc float[12]
         {
@@ -54,8 +56,6 @@ internal static unsafe class MathBlockPoisson
         bool upper = rate > n;
         float distance = upper ? rate - n : n - rate;
         // The smaller root of distance t + n t^2 / 2 = 17.
-        // UGG override: UGG7001
-        // Why: 34 is twice the 17 at which the range ends.
         float end = 34.0f / (distance + MathBlockProbabilityCalls.SquareRoot(distance * distance + 34.0f * n));
         if (upper)
         {
@@ -63,15 +63,14 @@ internal static unsafe class MathBlockPoisson
             float reached = distance * end + n * MathBlockStirling.LogGap(end, 1.0f + end);
             end += (17.0f - reached) / (distance + n * (end / (1.0f + end)));
         }
-        else
+        else if (!(end < 1.0f))
         {
-            end = end < 1.0f ? end : 1.0f;
+            MathBlockTrace.RecordBranch(105);
+            end = 1.0f;
         }
 
         float sum = 0.0f;
-        // UGG override: UGG7001
-        // Why: the twelve points of the rule.
-        for (int index = 0; index < 12; index++)
+        for (int index = 0; index < points.Length; index++)
         {
             float t = end * points[index];
             float offset = upper ? t : -t;

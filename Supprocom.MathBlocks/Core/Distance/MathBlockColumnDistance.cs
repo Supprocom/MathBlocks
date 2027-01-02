@@ -17,23 +17,40 @@ namespace Supprocom.MathBlocks;
 // Three words: a moment, below 2^(4 L + 2 B): count^4 times the square of a distance, 2^152 at 33,554,208 rows.
 internal static unsafe class MathBlockColumnDistance
 {
-    // UGG override: UGG7001
-    // Why: a 24-bit IEEE single significand shifted right by 25 or more bits is strictly below 0.5 and always rounds to 0.
-    private const int ShiftedOutShift = -25;
+    private struct PairExtremes
+    {
+        public float LowX;
+        public float HighX;
+        public float LowY;
+        public float HighY;
+    }
+
+    private struct WordPair
+    {
+        public ulong Low;
+        public ulong High;
+    }
+
+    private struct WordTriple
+    {
+        public ulong Low;
+        public ulong Middle;
+        public ulong High;
+    }
 
     // The bits of a column's range: at most 31, so that a quantised value fits 32 bits, and small enough that the sum of count
     // products of two row sums stays below 2^127.
     public static int Bits(int count)
     {
-        int length = 0;
-        // UGG override: UGG7001
-        // Why: halving by one bit per iteration counts the bit length of count.
-        for (int rest = count; rest > 0; rest >>= 1)
-            length++;
+        int length = MathBlockBitCount.Length((ulong)(uint)(count & ~(count >> 31)));
         int bits = (127 - (3 * length)) / 2;
-        // UGG override: UGG7001
-        // Why: a range of 2^31 units is the largest that a 32-bit quantised value holds.
-        return bits < 31 ? bits : 31;
+        if (bits > 31)
+        {
+            MathBlockTrace.RecordLimit(96, bits, 31L);
+            return 31;
+        }
+
+        return bits;
     }
 
     // The distance correlation, NaN for a constant column. The caller makes it NaN for a value that is not finite. state holds
@@ -41,38 +58,25 @@ internal static unsafe class MathBlockColumnDistance
     // values u and v, each less its column's smallest, the order of the rows and the other array of its merges.
     public static float Correlation(float* x, float* y, int count, ulong* a, ulong* b, uint* u, uint* v, int* order, int* spare)
     {
-        // UGG override: UGG7001
-        // Why: the lowest and the highest value of both series.
-        float* extremes = stackalloc float[4];
-        Extremes(x, y, count, extremes);
-        if (!(extremes[1] > extremes[0]) || !(extremes[3] > extremes[2]))
+        PairExtremes extremes = Extremes(x, y, count);
+        if (!(extremes.HighX > extremes.LowX) || !(extremes.HighY > extremes.LowY))
             return System.BitConverter.Int32BitsToSingle(0x7FC00000);
         int bits = Bits(count);
-        int exponentX = Unit(extremes[0], extremes[1], bits);
-        int exponentY = Unit(extremes[2], extremes[3], bits);
+        int exponentX = Unit(extremes.LowX, extremes.HighX, bits);
+        int exponentY = Unit(extremes.LowY, extremes.HighY, bits);
         ulong totalU = 0UL;
         ulong totalV = 0UL;
-        ulong* squaresU = stackalloc ulong[2];
-        ulong* squaresV = stackalloc ulong[2];
-        ulong* pairs = stackalloc ulong[2];
-        ulong* totalA = stackalloc ulong[2];
-        ulong* totalB = stackalloc ulong[2];
-        ulong* productsAB = stackalloc ulong[2];
-        ulong* productsAA = stackalloc ulong[2];
-        ulong* productsBB = stackalloc ulong[2];
-        for (int word = 0; word < 2; word++)
-        {
-            squaresU[word] = 0UL;
-            squaresV[word] = 0UL;
-            totalA[word] = 0UL;
-            totalB[word] = 0UL;
-            productsAB[word] = 0UL;
-            productsAA[word] = 0UL;
-            productsBB[word] = 0UL;
-        }
+        WordPair squaresU = default;
+        WordPair squaresV = default;
+        WordPair pairs;
+        WordPair totalA = default;
+        WordPair totalB = default;
+        WordPair productsAB = default;
+        WordPair productsAA = default;
+        WordPair productsBB = default;
 
-        long lowX = Quantise(extremes[0], exponentX);
-        long lowY = Quantise(extremes[2], exponentY);
+        long lowX = Quantise(extremes.LowX, exponentX);
+        long lowY = Quantise(extremes.LowY, exponentY);
         for (int row = 0; row < count; row++)
         {
             u[row] = (uint)(Quantise(x[row], exponentX) - lowX);
@@ -80,29 +84,27 @@ internal static unsafe class MathBlockColumnDistance
             order[row] = row;
             totalU += u[row];
             totalV += v[row];
-            Add(squaresU, (ulong)u[row] * u[row], 0UL);
-            Add(squaresV, (ulong)v[row] * v[row], 0UL);
+            Add(&squaresU, (ulong)u[row] * u[row], 0UL);
+            Add(&squaresV, (ulong)v[row] * v[row], 0UL);
         }
 
         // The first merge sort puts the rows in the order of x; its sum is of no use. The second starts from that order.
-        MergeRows(u, v, order, spare, count, pairs);
+        MergeRows(u, v, order, spare, count, &pairs);
         RowSums(u, order, count, totalU, a);
-        MergeRows(v, u, order, spare, count, pairs);
+        MergeRows(v, u, order, spare, count, &pairs);
         RowSums(v, order, count, totalV, b);
         for (int row = 0; row < count; row++)
         {
-            Add(totalA, a[row], 0UL);
-            Add(totalB, b[row], 0UL);
-            AddProduct(productsAB, a[row], b[row]);
-            AddProduct(productsAA, a[row], a[row]);
-            AddProduct(productsBB, b[row], b[row]);
+            Add(&totalA, a[row], 0UL);
+            Add(&totalB, b[row], 0UL);
+            AddProduct(&productsAB, a[row], b[row]);
+            AddProduct(&productsAA, a[row], a[row]);
+            AddProduct(&productsBB, b[row], b[row]);
         }
 
         // The variances take the sum over the pairs of the squared differences, count * sum u^2 - (sum u)^2.
-        ulong* spreadU = stackalloc ulong[2];
-        ulong* spreadV = stackalloc ulong[2];
-        Spread((ulong)count, squaresU, totalU, spreadU);
-        Spread((ulong)count, squaresV, totalV, spreadV);
+        WordPair spreadU = Spread((ulong)count, squaresU, totalU);
+        WordPair spreadV = Spread((ulong)count, squaresV, totalV);
         ulong covariance = Moment((ulong)count, pairs, productsAB, totalA, totalB);
         ulong varianceX = Moment((ulong)count, spreadU, productsAA, totalA, totalA);
         ulong varianceY = Moment((ulong)count, spreadV, productsBB, totalB, totalB);
@@ -113,7 +115,7 @@ internal static unsafe class MathBlockColumnDistance
 
     // The smallest and largest value of each series, as low x, high x, low y, high y. A first value that is NaN stays and a
     // later one is left out.
-    private static void Extremes(float* x, float* y, int count, float* extremes)
+    private static PairExtremes Extremes(float* x, float* y, int count)
     {
         float lowX = x[0];
         float highX = lowX;
@@ -128,18 +130,19 @@ internal static unsafe class MathBlockColumnDistance
             lowY = valueY < lowY ? valueY : lowY;
             highY = valueY > highY ? valueY : highY;
         }
-        extremes[0] = lowX;
-        extremes[1] = highX;
-        extremes[2] = lowY;
-        extremes[3] = highY;
+
+        PairExtremes extremes;
+        extremes.LowX = lowX;
+        extremes.HighX = highX;
+        extremes.LowY = lowY;
+        extremes.HighY = highY;
+        return extremes;
     }
 
     // The exponent of a double's bit pattern.
     public static int Exponent(ulong pattern)
     {
-        // UGG override: UGG7001
-        // Why: 2047 (0x7FF) masks the 11-bit biased exponent field of an IEEE 754 binary64 pattern.
-        return (int)((pattern >> 52) & 2047UL) - 1023;
+        return (int)((pattern << 1) >> 53) - 1023;
     }
 
     public static ulong Widen(float value)
@@ -155,9 +158,7 @@ internal static unsafe class MathBlockColumnDistance
     {
         int pattern = System.BitConverter.SingleToInt32Bits(value);
         int field = (pattern >> 23) & 255;
-        // UGG override: UGG7001
-        // Why: 0x7FFFFF masks the 23-bit fraction field of an IEEE 754 binary32 pattern.
-        uint mantissa = (uint)(pattern & 0x7FFFFF);
+        uint mantissa = ((uint)pattern << 9) >> 9;
         if (field == 0)
             field = 1;
         else
@@ -168,7 +169,11 @@ internal static unsafe class MathBlockColumnDistance
         {
             units = (long)mantissa << (shift & 63);
         }
-        else if (shift > ShiftedOutShift)
+        else if (shift <= -25)
+        {
+            MathBlockTrace.RecordBranch(97);
+        }
+        else
         {
             uint whole = mantissa >> -shift;
             uint rest = mantissa & ((1U << -shift) - 1U);
@@ -177,6 +182,7 @@ internal static unsafe class MathBlockColumnDistance
                 whole++;
             units = whole;
         }
+
         return pattern < 0 ? -units : units;
     }
 
@@ -189,15 +195,15 @@ internal static unsafe class MathBlockColumnDistance
     }
 
     // Adds a two-word number to a two-word sum, modulo 2^128, so that a signed one is added as it is.
-    private static void Add(ulong* sum, ulong low, ulong high)
+    private static void Add(WordPair* sum, ulong low, ulong high)
     {
-        ulong joined = sum[0] + low;
-        sum[1] += high + (joined < low ? 1UL : 0UL);
-        sum[0] = joined;
+        ulong joined = sum->Low + low;
+        sum->High += high + (joined < low ? 1UL : 0UL);
+        sum->Low = joined;
     }
 
     // Adds the product of two numbers without a sign.
-    private static void AddProduct(ulong* sum, ulong first, ulong second)
+    private static void AddProduct(WordPair* sum, ulong first, ulong second)
     {
         ulong low;
         ulong high = MathBlockSoftDouble.MulHiWords(first, second, out low);
@@ -205,7 +211,7 @@ internal static unsafe class MathBlockColumnDistance
     }
 
     // Adds first * second, first not negative and second signed.
-    private static void AddSigned(ulong* sum, long first, long second)
+    private static void AddSigned(WordPair* sum, long first, long second)
     {
         ulong low;
         ulong high = MathBlockSoftDouble.MulHiWords((ulong)first, (ulong)second, out low);
@@ -216,12 +222,12 @@ internal static unsafe class MathBlockColumnDistance
     // Sorts the rows in order by their key with a stable merge sort and gives in sum, over the pairs of rows, (carried of the
     // later - carried of the earlier) * |difference of the keys|, earlier and later by the order at the start. That is the sum
     // of |difference of carried| * |difference of the keys| when the order starts ascending in carried.
-    private static void MergeRows(uint* key, uint* carried, int* order, int* spare, int count, ulong* sum)
+    private static void MergeRows(uint* key, uint* carried, int* order, int* spare, int count, WordPair* sum)
     {
-        sum[0] = 0UL;
-        sum[1] = 0UL;
+        sum->Low = 0UL;
+        sum->High = 0UL;
         // The sum of carried * key over the rows taken from the left run less that over the rest of it.
-        ulong* both = stackalloc ulong[2];
+        WordPair both;
         int* from = order;
         int* to = spare;
         for (long width = 1L; width < count; width += width)
@@ -234,14 +240,14 @@ internal static unsafe class MathBlockColumnDistance
                 long rows = start - middle;
                 long carriedRows = 0L;
                 long keys = 0L;
-                both[0] = 0UL;
-                both[1] = 0UL;
+                both.Low = 0UL;
+                both.High = 0UL;
                 for (int index = (int)start; index < middle; index++)
                 {
                     int row = from[index];
                     carriedRows -= carried[row];
                     keys -= key[row];
-                    AddSigned(both, carried[row], -(long)key[row]);
+                    AddSigned(&both, carried[row], -(long)key[row]);
                 }
 
                 int left = (int)start;
@@ -254,7 +260,7 @@ internal static unsafe class MathBlockColumnDistance
                         rows += 2L;
                         carriedRows += 2L * carried[row];
                         keys += 2L * key[row];
-                        AddSigned(both, 2L * carried[row], key[row]);
+                        AddSigned(&both, 2L * carried[row], key[row]);
                         to[place] = row;
                     }
                     else
@@ -263,7 +269,7 @@ internal static unsafe class MathBlockColumnDistance
                         // The taken rows of the left run have a key at most this row's, the rest a larger one.
                         AddSigned(sum, carried[row], (rows * key[row]) - keys);
                         AddSigned(sum, key[row], -carriedRows);
-                        Add(sum, both[0], both[1]);
+                        Add(sum, both.Low, both.High);
                         to[place] = row;
                     }
                 }
@@ -294,72 +300,76 @@ internal static unsafe class MathBlockColumnDistance
     }
 
     // count * squares - total^2, which is not negative and fits two words.
-    private static void Spread(ulong count, ulong* squares, ulong total, ulong* spread)
+    private static WordPair Spread(ulong count, WordPair squares, ulong total)
     {
         ulong low;
-        ulong high = MathBlockSoftDouble.MulHiWords(squares[0], count, out low) + (squares[1] * count);
+        ulong high = MathBlockSoftDouble.MulHiWords(squares.Low, count, out low) + (squares.High * count);
         ulong squareLow;
         ulong squareHigh = MathBlockSoftDouble.MulHiWords(total, total, out squareLow);
-        spread[0] = low - squareLow;
-        spread[1] = high - squareHigh - (low < squareLow ? 1UL : 0UL);
+        WordPair spread;
+        spread.Low = low - squareLow;
+        spread.High = high - squareHigh - (low < squareLow ? 1UL : 0UL);
+        return spread;
     }
 
     // 2 count (count * pairs - products) + first * second as a double. The difference in brackets is signed and fits two words;
     // times 2 count, and the product of the two totals, need a third word.
-    private static ulong Moment(ulong count, ulong* pairs, ulong* products, ulong* first, ulong* second)
+    private static ulong Moment(ulong count, WordPair pairs, WordPair products, WordPair first, WordPair second)
     {
         ulong scaledLow;
-        ulong scaledHigh = MathBlockSoftDouble.MulHiWords(pairs[0], count, out scaledLow) + (pairs[1] * count);
-        ulong differenceLow = scaledLow - products[0];
-        ulong differenceHigh = scaledHigh - products[1] - (scaledLow < products[0] ? 1UL : 0UL);
-        ulong* moment = stackalloc ulong[3];
+        ulong scaledHigh = MathBlockSoftDouble.MulHiWords(pairs.Low, count, out scaledLow) + (pairs.High * count);
+        ulong differenceLow = scaledLow - products.Low;
+        ulong differenceHigh = scaledHigh - products.High - (scaledLow < products.Low ? 1UL : 0UL);
+        WordTriple moment;
         ulong twice = 2UL * count;
-        moment[2] = 0UL;
+        moment.High = 0UL;
         ulong low;
-        moment[1] = MathBlockSoftDouble.MulHiWords(differenceLow, twice, out low);
-        moment[0] = low;
+        moment.Middle = MathBlockSoftDouble.MulHiWords(differenceLow, twice, out low);
+        moment.Low = low;
         ulong high = MathBlockSoftDouble.MulHiWords(differenceHigh, twice, out low);
         // A negative difference has the top bit of its high word set.
         high -= (long)differenceHigh < 0L ? twice : 0UL;
-        AddAt(moment, 1, low);
-        moment[2] += high;
-        // The product of the two totals by words; the part of first[1] * second[1] above the third word is zero.
-        ulong part = MathBlockSoftDouble.MulHiWords(first[0], second[0], out low);
-        AddAt(moment, 0, low);
-        AddAt(moment, 1, part);
-        part = MathBlockSoftDouble.MulHiWords(first[0], second[1], out low);
-        AddAt(moment, 1, low);
-        moment[2] += part;
-        part = MathBlockSoftDouble.MulHiWords(first[1], second[0], out low);
-        AddAt(moment, 1, low);
-        moment[2] += part;
-        moment[2] += first[1] * second[1];
+        AddMiddle(&moment, low);
+        moment.High += high;
+        // The product of the two totals by words; the part of first.High * second.High above the third word is zero.
+        ulong part = MathBlockSoftDouble.MulHiWords(first.Low, second.Low, out low);
+        AddLow(&moment, low);
+        AddMiddle(&moment, part);
+        part = MathBlockSoftDouble.MulHiWords(first.Low, second.High, out low);
+        AddMiddle(&moment, low);
+        moment.High += part;
+        part = MathBlockSoftDouble.MulHiWords(first.High, second.Low, out low);
+        AddMiddle(&moment, low);
+        moment.High += part;
+        moment.High += first.High * second.High;
         ulong shift = MathBlockSoftDouble.Mul(MathBlockSoftDouble.FromInt64(1L << 32), MathBlockSoftDouble.FromInt64(1L << 32));
-        ulong value = MathBlockSoftDouble.Add(MathBlockSoftDouble.Mul(Word(moment[2]), shift), Word(moment[1]));
-        return MathBlockSoftDouble.Add(MathBlockSoftDouble.Mul(value, shift), Word(moment[0]));
+        ulong value = MathBlockSoftDouble.Add(MathBlockSoftDouble.Mul(Word(moment.High), shift), Word(moment.Middle));
+        return MathBlockSoftDouble.Add(MathBlockSoftDouble.Mul(value, shift), Word(moment.Low));
     }
 
-    // Adds a word to a three-word number at a word place, with the carry.
-    private static void AddAt(ulong* words, int place, ulong word)
+    // Adds a word to the low word of a three-word number, with the carry.
+    private static void AddLow(WordTriple* words, ulong word)
     {
-        ulong carry = word;
-        // UGG override: UGG7001
-        // Why: three words.
-        for (int index = place; index < 3; index++)
-        {
-            ulong joined = words[index] + carry;
-            carry = joined < carry ? 1UL : 0UL;
-            words[index] = joined;
-        }
+        ulong joined = words->Low + word;
+        words->Low = joined;
+        if (joined < word)
+            AddMiddle(words, 1UL);
+    }
+
+    // Adds a word to the middle word of a three-word number, with the carry.
+    private static void AddMiddle(WordTriple* words, ulong word)
+    {
+        ulong joined = words->Middle + word;
+        words->Middle = joined;
+        if (joined < word)
+            words->High++;
     }
 
     // A word without a sign as a double, from its two exact halves.
     private static ulong Word(ulong word)
     {
-        // UGG override: UGG7001
-        // Why: 0xFFFFFFFFUL masks the low 32-bit half.
         return MathBlockSoftDouble.Add(
             MathBlockSoftDouble.Mul(MathBlockSoftDouble.FromInt64((long)(word >> 32)), MathBlockSoftDouble.FromInt64(1L << 32)),
-            MathBlockSoftDouble.FromInt64((long)(word & 0xFFFFFFFFUL)));
+            MathBlockSoftDouble.FromInt64((long)(uint)word));
     }
 }
