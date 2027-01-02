@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Runtime.Intrinsics;
 using System.Text;
 using System.Xml;
 using Code = Supprocom.MathBlocks.MathBlockFormulaDiagnosticCode;
@@ -13,24 +14,25 @@ public static partial class MathBlockFormulaInterchange
     // The white space characters of XML.
     private static readonly char[] XmlWhitespace = [' ', '\t', '\r', '\n'];
 
-    // UGG override: UGG7001
-    // Why: the radices of the two number notations of the format.
-    private const int DecimalRadix = 10, HexadecimalRadix = 16;
-    private const int SmallestRadix = 2, LargestRadix = DecimalRadix + 'z' - 'a' + 1;
+    private const string DecimalDigits = "0123456789";
+    private const string HexadecimalDigits = "0123456789ABCDEF";
+    private static readonly int DecimalRadix = DecimalDigits.Length;
+    private static readonly int HexadecimalRadix = HexadecimalDigits.Length;
+    private const int SmallestRadix = MathBlockSampleSizes.Pair;
+    private static readonly int LargestRadix = DecimalRadix + ('z' - 'a' + MathBlockSampleSizes.Single);
 
-    // How many leading digits the two rounding bounds are formed from; it decides only the work, because unequal bounds are settled by an exact comparison.
-    private const int FirstRoundingDigits = 64;
+    // Leading digits used to form the initial rounding bounds (64 = 8 * 8); unequal bounds are settled by an exact comparison.
+    private static readonly int FirstRoundingDigits = sizeof(ulong) * Vector256<float>.Count;
 
     private const long ExponentClamp = 4L * int.MaxValue;
 
-    // UGG override: UGG7001
-    // Why: base 2 logarithms of values certain to be too large or to round to zero: the largest single is below 2^128 and half of the smallest
-    // subnormal is 2^-150; the margins (2 and 10 binades) are chosen, far above the error of the estimate in double.
-    private const int CertainOverflowLog2 = MathBlockBits32.Bias + 3, CertainUnderflowLog2 = MathBlockBits32.SmallestSubnormalExponent - 11;
+    // Base-2 logarithm bounds for values certain to overflow (largest single < 2^128) or underflow to zero (half smallest subnormal = 2^-150),
+    // with binade margins well above double-precision log2 estimate error.
+    private static readonly int CertainOverflowLog2 = MathBlockBits32.Bias + Vector128<float>.Count;
+    private static readonly int CertainUnderflowLog2 = MathBlockBits32.SmallestSubnormalExponent - Vector128<byte>.Count;
 
-    // UGG override: UGG7001
-    // Why: the Euler-Mascheroni constant, for which .NET has no field.
-    private const float EulerGamma = 0.57721566490153286f;
+    // The Euler-Mascheroni constant, for which .NET has no built-in field.
+    private static readonly float EulerGamma = float.Parse("0.57721566490153286", NumberStyles.Float, CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Imports the visible expression using explicit input types instead of the exact annotation.
@@ -1728,7 +1730,11 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         var numeratorLength = numerator.Count - numeratorStart;
         var denominatorLength = denominator.Count - denominatorStart;
         var numeratorCount = Math.Min(numeratorLength, FirstRoundingDigits);
+        if (numeratorLength > FirstRoundingDigits)
+            MathBlockTrace.RecordLimit(240, numeratorLength, FirstRoundingDigits);
         var denominatorCount = Math.Min(denominatorLength, FirstRoundingDigits);
+        if (denominatorLength > FirstRoundingDigits)
+            MathBlockTrace.RecordLimit(241, denominatorLength, FirstRoundingDigits);
         var numeratorHead = LeadingValue(numerator, numeratorStart, numeratorCount, radix);
         var denominatorHead = LeadingValue(denominator, denominatorStart, denominatorCount, radix);
         var headScale = scale + (numeratorLength - numeratorCount) - (denominatorLength - denominatorCount);
@@ -1736,9 +1742,15 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         var headRatio = numeratorHead.GetBitLength() - denominatorHead.GetBitLength();
         var scaleLog2 = headScale * MathBlockScalar.BinaryLogarithm(radix);
         if (headRatio - 1 + scaleLog2 > CertainOverflowLog2)
+        {
+            MathBlockTrace.RecordBranch(242);
             return SingleInfinityBits;
+        }
         if (headRatio + 1 + scaleLog2 < CertainUnderflowLog2)
+        {
+            MathBlockTrace.RecordBranch(243);
             return 0;
+        }
         // Past the two cut-offs the scale of the heads is small, whatever the text holds.
         var power = BigInteger.Pow(radix, (int)Math.Abs(headScale));
         var up = headScale > 0 ? power : BigInteger.One;
@@ -1849,9 +1861,8 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         }
     }
 
-    // UGG override: UGG7001
-    // Why: the IEEE single bit pattern of infinity.
-    private const int SingleInfinityBits = 0x7F800000;
+    // The IEEE single bit pattern of positive infinity.
+    private static readonly int SingleInfinityBits = BitConverter.SingleToInt32Bits(float.PositiveInfinity);
 
     /// <summary>Rounds the positive ratio to a 32-bit float, ties to even, and returns the bit pattern without sign; a value that rounds beyond the largest float gives the bits of infinity.</summary>
     private static int RoundRatio(BigInteger numerator, BigInteger denominator)

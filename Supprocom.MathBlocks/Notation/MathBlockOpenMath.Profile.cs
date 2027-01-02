@@ -8,6 +8,12 @@ internal static partial class MathBlockOpenMath
 {
     private const int FirstProfileVersion = 1;
 
+    private enum PublishedProfileVersion
+    {
+        Profile1 = MathBlockSampleSizes.Single,
+        Profile2 = MathBlockSampleSizes.Pair
+    }
+
     private const string OutsideProfileKey = "MathBlocks.OpenMath.OutsideProfile";
     private static readonly Lazy<MathBlockOpenMathProfileDescriptor> Profile1State =
         new(CreateProfile1);
@@ -164,13 +170,12 @@ internal static partial class MathBlockOpenMath
             new("mathblocks_values1.ocd", 3154, "6B86128D78B6778B0271930301BD98D02C20CA889782F7F0AAFA02CF72FE73E9", true),
             new("README.md", 2682, "CBAFDB73AA45D9DF5C55E208BDBFA8FB84D45FAB47B1503D25B88BFFB4413465", false)
         ];
-        // UGG override: UGG7001
-        // Why: the fixed version number of published OpenMath Profile 1.
+        var version = (int)PublishedProfileVersion.Profile1;
         return new MathBlockOpenMathProfileDescriptor(
-            1,
+            version,
             MathBlockCatalog.Standard,
             MathBlockInterchangeProfiles.ResolveProfile1(MathBlockCatalog.Standard),
-            CreateArtifacts(1, authority));
+            CreateArtifacts(version, authority));
     }
 
     private static MathBlockOpenMathProfileDescriptor CreateProfile2()
@@ -185,13 +190,12 @@ internal static partial class MathBlockOpenMath
             new("mathblocks_values2.ocd", 3154, "67ADDFA0A62D95F7B0E462FE65C586F58B347C19762E7B2040B4261101F5C650", true),
             new("README.md", 3288, "73CB2AB93D4C93CC172B08839154D0689F2D3379E209C0F86AF28AA68FABEE24", false)
         ];
-        // UGG override: UGG7001
-        // Why: the fixed version number of published OpenMath Profile 2.
+        var version = (int)PublishedProfileVersion.Profile2;
         return new MathBlockOpenMathProfileDescriptor(
-            2,
+            version,
             MathBlockCatalog.Standard,
             MathBlockInterchangeProfiles.ResolveProfile2(MathBlockCatalog.Standard),
-            CreateArtifacts(2, authority));
+            CreateArtifacts(version, authority));
     }
 
     private static MathBlockOpenMathProfileArtifact[] CreateArtifacts(

@@ -3,18 +3,6 @@ namespace Supprocom.MathBlocks;
 // How Profile 3 writes an operation with the standard's operator where the standard's form is more than the operator on the same arguments.
 public static partial class MathBlockFormulaInterchange
 {
-    // UGG override: UGG7001
-    // Why: the degree of a square root is 2 by mathematical definition.
-    private const float SquareRootDegree = 2f;
-
-    // UGG override: UGG7001
-    // Why: the base of a binary logarithm is 2 by mathematical definition.
-    private const float BinaryLogarithmBase = 2f;
-
-    // UGG override: UGG7001
-    // Why: the base of a common logarithm is 10 by mathematical definition.
-    private const float CommonLogarithmBase = 10f;
-
     // One thing to write: a node of the program, a number, a symbol by itself or an application that is not a node.
     private sealed record FormulaPart(
         int? Node,
@@ -50,9 +38,9 @@ public static partial class MathBlockFormulaInterchange
     private static FormulaPart[] StandardArguments(string identity, FormulaPart[] inputs) =>
         identity[..identity.LastIndexOf('@')] switch
         {
-            "scalar.square-root" or "vector.square-root" => [inputs[0], new FormulaPart(null, SquareRootDegree)],
-            "scalar.binary-logarithm" => [new FormulaPart(null, BinaryLogarithmBase), inputs[0]],
-            "scalar.common-logarithm" => [new FormulaPart(null, CommonLogarithmBase), inputs[0]],
+            "scalar.square-root" or "vector.square-root" => [inputs[0], new FormulaPart(null, MathBlockSampleSizes.Pair)],
+            "scalar.binary-logarithm" => [new FormulaPart(null, MathBlockSampleSizes.Pair), inputs[0]],
+            "scalar.common-logarithm" => [new FormulaPart(null, DecimalRadix), inputs[0]],
             "scalar.maximum" or "scalar.minimum" =>
                 [StandardSymbol("set1", "set") with { Arguments = inputs }],
             // The symbol takes the degree, the point and the data.

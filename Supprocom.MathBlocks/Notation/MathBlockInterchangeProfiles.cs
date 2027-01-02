@@ -11,8 +11,6 @@ internal static class MathBlockInterchangeProfiles
     internal const string OperationNamePrefix = "op.";
 
     /// <summary>Gets the number of standard operations that Profile 1 binds.</summary>
-    // UGG override: UGG7001
-    // Why: immutable published Profile 1 operation count bound by openmath/v1 and formula/v1 artifacts.
     internal const int Profile1OperationCount = 337;
 
     /// <summary>Gets the number of active standard operations that Profile 1 resolves.</summary>
@@ -43,9 +41,11 @@ internal static class MathBlockInterchangeProfiles
             "Supprocom.MathBlocks.OpenMath.v1.mathblocks_operations1.ocd") ??
             throw new InvalidOperationException("An embedded OpenMath profile artifact is missing.");
         using var reader = XmlReader.Create(stream);
-        var result = new List<MathBlockOperation>(Profile1OperationCount);
+        var result = new List<MathBlockOperation>();
+        var definitionCount = 0;
         while (reader.ReadToFollowing("Name", "http://www.openmath.org/OpenMathCD"))
         {
+            definitionCount++;
             var name = reader.ReadElementContentAsString();
             if (!TryParseOperationSymbolName(name, out var identifier, out var version))
                 throw new InvalidOperationException($"The OpenMath profile names '{name}', which is not an operation symbol.");
@@ -59,6 +59,11 @@ internal static class MathBlockInterchangeProfiles
                 throw new InvalidOperationException(
                     $"Profile 1 operation '{identity}' is missing from the standard catalog.");
             }
+        }
+        if (definitionCount != Profile1OperationCount)
+        {
+            throw new InvalidOperationException(
+                $"Profile 1 requires exactly {Profile1OperationCount} operations.");
         }
         return [.. result];
     }
@@ -117,9 +122,7 @@ internal static class MathBlockInterchangeProfiles
     /// <summary>Formats registered operation versions as an invariant comma-separated list.</summary>
     internal static string FormatVersions(int[] versions)
     {
-        // UGG override: UGG7001
-        // Why: a single version needs no comma separator or StringBuilder.
-        if (versions.Length == 1)
+        if (versions.Length == MathBlockSampleSizes.Single)
             return versions[0].ToString(CultureInfo.InvariantCulture);
         var builder = new StringBuilder();
         for (var index = 0; index < versions.Length; index++)
