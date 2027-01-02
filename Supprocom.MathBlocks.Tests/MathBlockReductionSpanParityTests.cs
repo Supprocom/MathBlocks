@@ -1,37 +1,37 @@
 using System.Globalization;
-using System.Reflection;
+using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// Verifies that every reduction returns the same bits for every container its span path reads, that the catalog operation
-/// returns the bits of the static method, and that the static method agrees with the textbook formula computed in double.
+/// Verifies that every reduction returns the same bits for every vector construction path, that the catalog operation
+/// matches the CUDA contract CoreCLR evaluator bit for bit, and that every reduction agrees with the textbook formula computed in double.
 /// </summary>
 public sealed class MathBlockReductionSpanParityTests
 {
     private static readonly int[] Lengths = [0, 1, 2, 3, 7, 8, 9, 15, 16, 17, 31, 32, 33, 1023];
 
-    private static readonly (string Name, Func<IReadOnlyList<float>, float> Function)[] Reductions =
+    private static readonly (string Name, string Identifier, bool Binary)[] Reductions =
     [
-        ("Sum", MathBlockVectorMath.Sum),
-        ("Mean", MathBlockVectorMath.Mean),
-        ("L1Norm", MathBlockVectorMath.L1Norm),
-        ("PopulationVariance", MathBlockStatistics.PopulationVariance),
-        ("Dot", values => MathBlockVectorMath.Dot(values, Rotate(values))),
-        ("Maximum", MathBlockVectorMath.Maximum),
-        ("Minimum", MathBlockVectorMath.Minimum),
-        ("Product", MathBlockVectorMath.Product),
-        ("PopulationSkewness", MathBlockStatistics.PopulationSkewness),
-        ("PopulationExcessKurtosis", MathBlockStatistics.PopulationExcessKurtosis),
-        ("PopulationCovariance", values => MathBlockStatistics.PopulationCovariance(values, Rotate(values))),
-        ("WeightedMean", values => MathBlockStatistics.WeightedMean(values, Rotate(values))),
-        ("WeightedPopulationVariance", values => MathBlockStatistics.WeightedPopulationVariance(values, Rotate(values))),
-        ("StandardizeChecksum", values => Checksum(MathBlockVectorMath.Standardize(values))),
+        ("Sum", "vector.sum", false),
+        ("Mean", "vector.mean", false),
+        ("L1Norm", "vector.l1-norm", false),
+        ("PopulationVariance", "statistics.population-variance", false),
+        ("Dot", "vector.dot", true),
+        ("Maximum", "vector.maximum", false),
+        ("Minimum", "vector.minimum", false),
+        ("Product", "vector.product", false),
+        ("PopulationSkewness", "statistics.population-skewness", false),
+        ("PopulationExcessKurtosis", "statistics.population-excess-kurtosis", false),
+        ("PopulationCovariance", "statistics.population-covariance", true),
+        ("WeightedMean", "statistics.weighted-mean", true),
+        ("WeightedPopulationVariance", "statistics.weighted-population-variance", true),
+        ("StandardizeChecksum", "vector.standardize", false),
     ];
 
     // Folds every element's bits into one float-typed value, so the elementwise result is compared through the same
     // harness: a position-dependent hash of the bit patterns, so any single differing bit changes it.
-    private static float Checksum(float[] values)
+    private static float Checksum(MathBlockVector values)
     {
         var hash = 17u;
         foreach (var value in values)
@@ -39,18 +39,13 @@ public sealed class MathBlockReductionSpanParityTests
         return BitConverter.UInt32BitsToSingle(hash);
     }
 
-    private static float[] Rotate(IReadOnlyList<float> values)
+    private static float[] Rotate(float[] values)
     {
-        var result = new float[values.Count];
+        var result = new float[values.Length];
         for (var index = 0; index < result.Length; index++)
             result[index] = values[(index + 1) % result.Length];
         return result;
     }
-
-    private static MathBlockVector OwnedVector(float[] values) =>
-        (MathBlockVector)typeof(MathBlockVector)
-            .GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, [typeof(float[]), typeof(bool)])!
-            .Invoke([values, true]);
 
     private static IEnumerable<(string Name, float[] Values)> FiniteFills(int length)
     {
@@ -93,63 +88,61 @@ public sealed class MathBlockReductionSpanParityTests
         }
     }
 
-    // The result bits, or the type of the exception the call throws.
-    private static string Outcome(Func<IReadOnlyList<float>, float> function, IReadOnlyList<float> values)
+    // The result bits (or checksum bits for vector outputs), or "invalid" when the operation refuses the input.
+    private static string Outcome(MathBlockValue value)
     {
-        try
+        if (!value.IsValid)
+            return "invalid";
+        var scalar = value.Type.Kind == MathBlockValueKind.Vector ? Checksum(value.AsVector()) : value.AsScalar();
+        return BitConverter.SingleToInt32Bits(scalar).ToString("x8", CultureInfo.InvariantCulture);
+    }
+
+    private static string EvaluateOutcome(string identifier, bool binary, MathBlockValue input, MathBlockValue rotated)
+    {
+        var operation = MathBlockCatalog.Standard.Get(identifier);
+        var result = binary ? operation.Evaluate(input, rotated) : operation.Evaluate(input);
+        return Outcome(result);
+    }
+
+    private static IEnumerable<(string Name, MathBlockValue Value)> VectorRepresentations(float[] values)
+    {
+        yield return ("float[]", MathBlockValue.Vector(values));
+        yield return ("List<float>", MathBlockValue.Vector(new List<float>(values)));
+        yield return ("ReadOnlyCollection<float>", MathBlockValue.Vector(Array.AsReadOnly(values)));
+        yield return ("VectorOwned", MathBlockValue.VectorOwned(values.ToArray(), default));
+    }
+
+    private static void AssertIdentical(string context, float[] values)
+    {
+        var rotated = MathBlockValue.Vector(Rotate(values));
+        foreach (var (name, identifier, binary) in Reductions)
         {
-            return BitConverter.SingleToInt32Bits(function(values)).ToString("x8", CultureInfo.InvariantCulture);
-        }
-        catch (ArgumentException exception)
-        {
-            return exception.GetType().Name;
-        }
-        catch (IndexOutOfRangeException exception)
-        {
-            return exception.GetType().Name;
+            var expected = EvaluateOutcome(identifier, binary, MathBlockValue.Vector(values), rotated);
+            foreach (var (kind, container) in VectorRepresentations(values))
+                Assert.True(string.Equals(expected, EvaluateOutcome(identifier, binary, container, rotated), StringComparison.Ordinal), $"{name} on {kind} {context}");
         }
     }
 
-    // The float[], a List<float>, a read-only list outside the span paths, and the two kinds of MathBlockVector (only an
-    // owned one can hold values that are not finite).
-    private static IEnumerable<(string Name, IReadOnlyList<float> Values)> Containers(float[] values, bool finite)
-    {
-        yield return ("float[]", values);
-        yield return ("List<float>", new List<float>(values));
-        yield return ("the interface fallback", Array.AsReadOnly(values));
-        if (finite)
-            yield return ("MathBlockVector", MathBlockValue.Vector(values).AsVector());
-        yield return ("an owned MathBlockVector", OwnedVector(values));
-    }
-
-    private static void AssertIdentical(string context, float[] values, bool finite)
-    {
-        foreach (var (name, function) in Reductions)
-        {
-            var ofArray = Outcome(function, values);
-            foreach (var (kind, container) in Containers(values, finite))
-            {
-                // An empty list has no maximum or minimum: each container throws what its own indexer throws.
-                var expected = values.Length == 0 && (string.Equals(name, "Maximum", StringComparison.Ordinal) || string.Equals(name, "Minimum", StringComparison.Ordinal)) ? Outcome(items => items[0], container) : ofArray;
-                Assert.True(string.Equals(expected, Outcome(function, container), StringComparison.Ordinal), $"{name} on {kind} {context}");
-            }
-        }
-    }
-
-    /// <summary>Every reduction gives the same bits, or throws, alike for every container across the class matrix and lengths.</summary>
+    /// <summary>Every reduction gives the same bits for every vector container across the class matrix and lengths.</summary>
     [Fact]
     public void EveryContainerGivesTheSameBits()
     {
         foreach (var length in Lengths)
         {
             foreach (var (name, values) in FiniteFills(length))
-                AssertIdentical($"{name} length {length}", values, finite: true);
-            foreach (var (name, values) in NonFiniteFills(length))
-                AssertIdentical($"{name} length {length}", values, finite: false);
+                AssertIdentical($"{name} length {length}", values);
+            foreach (var (_, values) in NonFiniteFills(length))
+            {
+                Assert.Throws<ArgumentException>(() => MathBlockValue.Vector(values));
+                Assert.Throws<ArgumentException>(() => MathBlockValue.VectorOwned(values.ToArray(), default));
+                var invalid = MathBlockValue.Invalid(MathBlockType.Vector(length: length), "Non-finite value.");
+                foreach (var (_, identifier, binary) in Reductions)
+                    Assert.Equal("invalid", EvaluateOutcome(identifier, binary, invalid, invalid));
+            }
         }
     }
 
-    /// <summary>A 4,194,304-element fixed-seed random series is bit-identical for every reduction and container.</summary>
+    /// <summary>A 4,194,304-element fixed-seed random series is bit-identical for every reduction and vector representation.</summary>
     [Fact]
     public void LargeRandomSeriesIsBitIdentical()
     {
@@ -157,79 +150,70 @@ public sealed class MathBlockReductionSpanParityTests
         var values = new float[4_194_304];
         for (var index = 0; index < values.Length; index++)
             values[index] = (float)((random.NextDouble() * 2 - 1) * 1000);
-        var vector = OwnedVector(values);
-        var list = Array.AsReadOnly(values);
-        foreach (var (name, function) in Reductions)
+        var fromArray = MathBlockValue.Vector(values);
+        var owned = MathBlockValue.VectorOwned(values.ToArray(), default);
+        var readOnly = MathBlockValue.Vector(Array.AsReadOnly(values));
+        var rotated = MathBlockValue.Vector(Rotate(values));
+        foreach (var (name, identifier, binary) in Reductions)
         {
-            var expected = Outcome(function, values);
-            Assert.True(string.Equals(expected, Outcome(function, vector), StringComparison.Ordinal), $"{name} on MathBlockVector");
-            Assert.True(string.Equals(expected, Outcome(function, list), StringComparison.Ordinal), $"{name} on the interface fallback");
+            var expected = EvaluateOutcome(identifier, binary, fromArray, rotated);
+            Assert.True(string.Equals(expected, EvaluateOutcome(identifier, binary, owned, rotated), StringComparison.Ordinal), $"{name} on VectorOwned");
+            Assert.True(string.Equals(expected, EvaluateOutcome(identifier, binary, readOnly, rotated), StringComparison.Ordinal), $"{name} on ReadOnlyCollection");
         }
     }
 
-    /// <summary>The public catalog operations give the bits of the static methods, valid exactly when the static result is finite.</summary>
+    /// <summary>The public catalog operations give the exact bits of the CUDA contract CoreCLR evaluator.</summary>
     [Fact]
     public void CatalogEvaluateIsBitIdenticalToTheStaticMethods()
     {
-        var operations = new (string Identifier, Func<IReadOnlyList<float>, float> Function)[]
+        var unaryIdentifiers = new[]
         {
-            ("vector.sum", MathBlockVectorMath.Sum),
-            ("vector.mean", MathBlockVectorMath.Mean),
-            ("vector.l1-norm", MathBlockVectorMath.L1Norm),
-            ("statistics.population-variance", MathBlockStatistics.PopulationVariance),
-            ("vector.maximum", MathBlockVectorMath.Maximum),
-            ("vector.minimum", MathBlockVectorMath.Minimum),
-            ("vector.product", MathBlockVectorMath.Product),
-            ("statistics.population-skewness", MathBlockStatistics.PopulationSkewness),
-            ("statistics.population-excess-kurtosis", MathBlockStatistics.PopulationExcessKurtosis),
+            "vector.sum",
+            "vector.mean",
+            "vector.l1-norm",
+            "statistics.population-variance",
+            "vector.maximum",
+            "vector.minimum",
+            "vector.product",
+            "statistics.population-skewness",
+            "statistics.population-excess-kurtosis",
+        };
+        var binaryIdentifiers = new[]
+        {
+            "statistics.population-covariance",
+            "statistics.weighted-mean",
+            "statistics.weighted-population-variance",
+            "vector.dot",
         };
         var lengths = Lengths.Where(length => length > 0).Append(100_000).ToArray();
         foreach (var length in lengths)
         {
-            foreach (var (fill, values) in FiniteFills(length))
+            foreach (var (_, values) in FiniteFills(length))
             {
                 var input = MathBlockValue.VectorOwned(values.ToArray(), default);
-                foreach (var (identifier, function) in operations)
+                foreach (var identifier in unaryIdentifiers)
                 {
-                    var expected = function(values);
+                    var expected = MathBlockCudaDeviceModule.GetOperation($"{identifier}@1").EvaluateCoreCLR(input);
                     var result = MathBlockCatalog.Standard.Get(identifier).Evaluate(input);
-                    var context = $"{identifier} {fill} length {length}";
-                    if (float.IsFinite(expected))
-                    {
-                        Assert.True(result.IsValid, context);
-                        Assert.Equal(BitConverter.SingleToInt32Bits(expected), BitConverter.SingleToInt32Bits(result.AsScalar()));
-                    }
-                    else
-                    {
-                        Assert.False(result.IsValid, context);
-                    }
+                    Assert.Equal(expected.IsValid, result.IsValid);
+                    if (result.IsValid)
+                        Assert.Equal(BitConverter.SingleToInt32Bits(expected.AsScalar()), BitConverter.SingleToInt32Bits(result.AsScalar()));
                 }
 
-                foreach (var (identifier, function) in new (string, Func<IReadOnlyList<float>, IReadOnlyList<float>, float>)[]
+                foreach (var identifier in binaryIdentifiers)
                 {
-                    ("statistics.population-covariance", MathBlockStatistics.PopulationCovariance),
-                    ("statistics.weighted-mean", MathBlockStatistics.WeightedMean),
-                    ("statistics.weighted-population-variance", MathBlockStatistics.WeightedPopulationVariance),
-                })
-                {
-                    var expected = function(values, values);
+                    var expected = MathBlockCudaDeviceModule.GetOperation($"{identifier}@1").EvaluateCoreCLR(input, input);
                     var result = MathBlockCatalog.Standard.Get(identifier).Evaluate(input, input);
-                    Assert.Equal(float.IsFinite(expected), result.IsValid);
+                    Assert.Equal(expected.IsValid, result.IsValid);
                     if (result.IsValid)
-                        Assert.Equal(BitConverter.SingleToInt32Bits(expected), BitConverter.SingleToInt32Bits(result.AsScalar()));
+                        Assert.Equal(BitConverter.SingleToInt32Bits(expected.AsScalar()), BitConverter.SingleToInt32Bits(result.AsScalar()));
                 }
 
                 var standardized = MathBlockCatalog.Standard.Get("vector.standardize").Evaluate(input);
-                var standardizedExpected = MathBlockVectorMath.Standardize(values);
-                Assert.Equal(standardizedExpected.All(float.IsFinite), standardized.IsValid);
+                var standardizedExpected = MathBlockCudaDeviceModule.GetOperation("vector.standardize@1").EvaluateCoreCLR(input);
+                Assert.Equal(standardizedExpected.IsValid, standardized.IsValid);
                 if (standardized.IsValid)
-                    Assert.True(standardizedExpected.Select(BitConverter.SingleToInt32Bits).SequenceEqual(standardized.AsVector().Select(BitConverter.SingleToInt32Bits)));
-
-                var dot = MathBlockCatalog.Standard.Get("vector.dot").Evaluate(input, input);
-                var dotExpected = MathBlockVectorMath.Dot(values, values);
-                Assert.Equal(float.IsFinite(dotExpected), dot.IsValid);
-                if (dot.IsValid)
-                    Assert.Equal(BitConverter.SingleToInt32Bits(dotExpected), BitConverter.SingleToInt32Bits(dot.AsScalar()));
+                    Assert.True(standardizedExpected.AsVector().Select(BitConverter.SingleToInt32Bits).SequenceEqual(standardized.AsVector().Select(BitConverter.SingleToInt32Bits)));
             }
         }
     }
@@ -253,6 +237,12 @@ public sealed class MathBlockReductionSpanParityTests
             Math.Abs(actual - expected) <= 8.0 * length * Math.ScaleB(1.0, -24) * absoluteTerms,
             $"{name} length {length}: {actual:R} is not {expected:R}");
 
+    private static float Scalar(string identifier, MathBlockValue input) =>
+        MathBlockCatalog.Standard.Get(identifier).Evaluate(input).AsScalar();
+
+    private static float Scalar(string identifier, MathBlockValue left, MathBlockValue right) =>
+        MathBlockCatalog.Standard.Get(identifier).Evaluate(left, right).AsScalar();
+
     /// <summary>Holds each of the 14 reductions to its textbook formula computed in double, on fills of ordinary size.</summary>
     [Fact]
     public void EveryReductionMatchesItsTextbookFormulaInDouble()
@@ -263,6 +253,9 @@ public sealed class MathBlockReductionSpanParityTests
             var x = OrdinaryFill(random, length, signed: true);
             var y = OrdinaryFill(random, length, signed: true);
             var w = OrdinaryFill(random, length, signed: false);
+            var xValue = MathBlockValue.Vector(x);
+            var yValue = MathBlockValue.Vector(y);
+            var wValue = MathBlockValue.Vector(w);
             var indices = Enumerable.Range(0, length).ToArray();
 
             var sum = indices.Sum(i => (double)x[i]);
@@ -279,42 +272,42 @@ public sealed class MathBlockReductionSpanParityTests
             var weightedMean = indices.Sum(i => (double)w[i] * x[i]) / weight;
 
             // Sum, mean and L1 norm: the terms x, x / n and x.
-            AssertNear("Sum", length, sum, MathBlockVectorMath.Sum(x), l1);
-            AssertNear("Mean", length, mean, MathBlockVectorMath.Mean(x), l1 / length);
-            AssertNear("L1Norm", length, l1, MathBlockVectorMath.L1Norm(x), l1);
+            AssertNear("Sum", length, sum, Scalar("vector.sum", xValue), l1);
+            AssertNear("Mean", length, mean, Scalar("vector.mean", xValue), l1 / length);
+            AssertNear("L1Norm", length, l1, Scalar("vector.l1-norm", xValue), l1);
 
             // Dot: the terms x y. Product: its one term.
-            AssertNear("Dot", length, indices.Sum(i => (double)x[i] * y[i]), MathBlockVectorMath.Dot(x, y), indices.Sum(i => Math.Abs((double)x[i] * y[i])));
-            AssertNear("Product", length, product, MathBlockVectorMath.Product(x), Math.Abs(product));
-            Assert.Equal(x.Max(), MathBlockVectorMath.Maximum(x));
-            Assert.Equal(x.Min(), MathBlockVectorMath.Minimum(x));
+            AssertNear("Dot", length, indices.Sum(i => (double)x[i] * y[i]), Scalar("vector.dot", xValue, yValue), indices.Sum(i => Math.Abs((double)x[i] * y[i])));
+            AssertNear("Product", length, product, Scalar("vector.product", xValue), Math.Abs(product));
+            Assert.Equal(x.Max(), Scalar("vector.maximum", xValue));
+            Assert.Equal(x.Min(), Scalar("vector.minimum", xValue));
 
             // Variance: the squared differences / n. Covariance: the products of the two differences / n.
-            AssertNear("PopulationVariance", length, variance, MathBlockStatistics.PopulationVariance(x), variance);
+            AssertNear("PopulationVariance", length, variance, Scalar("statistics.population-variance", xValue), variance);
             AssertNear(
                 "PopulationCovariance",
                 length,
                 indices.Sum(i => (x[i] - mean) * (y[i] - meanY)) / length,
-                MathBlockStatistics.PopulationCovariance(x, y),
+                Scalar("statistics.population-covariance", xValue, yValue),
                 indices.Sum(i => Math.Abs((x[i] - mean) * (y[i] - meanY))) / length);
 
             // Skewness: the cubed differences / n / deviation^3. Kurtosis: the fourth powers / n / variance^2, and 3.
-            AssertNear("PopulationSkewness", length, third / Math.Pow(deviation, 3), MathBlockStatistics.PopulationSkewness(x), absoluteThird / Math.Pow(deviation, 3));
+            AssertNear("PopulationSkewness", length, third / Math.Pow(deviation, 3), Scalar("statistics.population-skewness", xValue), absoluteThird / Math.Pow(deviation, 3));
             AssertNear(
                 "PopulationExcessKurtosis",
                 length,
                 fourth / (variance * variance) - 3,
-                MathBlockStatistics.PopulationExcessKurtosis(x),
+                Scalar("statistics.population-excess-kurtosis", xValue),
                 fourth / (variance * variance) + 3);
 
             // Weighted mean: the terms w x / sum of w. Weighted variance: w times the squared differences / sum of w.
-            AssertNear("WeightedMean", length, weightedMean, MathBlockStatistics.WeightedMean(x, w), indices.Sum(i => Math.Abs((double)w[i] * x[i])) / weight);
+            AssertNear("WeightedMean", length, weightedMean, Scalar("statistics.weighted-mean", xValue, wValue), indices.Sum(i => Math.Abs((double)w[i] * x[i])) / weight);
             var weightedVariance = indices.Sum(i => w[i] * Math.Pow(x[i] - weightedMean, 2)) / weight;
-            AssertNear("WeightedPopulationVariance", length, weightedVariance, MathBlockStatistics.WeightedPopulationVariance(x, w), weightedVariance);
+            AssertNear("WeightedPopulationVariance", length, weightedVariance, Scalar("statistics.weighted-population-variance", xValue, wValue), weightedVariance);
 
             // Standardize: the terms x / deviation and mean / deviation of each element.
-            var standardized = MathBlockVectorMath.Standardize(x);
-            Assert.Equal(length, standardized.Length);
+            var standardized = MathBlockCatalog.Standard.Get("vector.standardize").Evaluate(xValue).AsVector();
+            Assert.Equal(length, standardized.Count);
             foreach (var i in indices)
                 AssertNear($"Standardize[{i}]", length, (x[i] - mean) / deviation, standardized[i], (Math.Abs((double)x[i]) + Math.Abs(mean)) / deviation);
         }

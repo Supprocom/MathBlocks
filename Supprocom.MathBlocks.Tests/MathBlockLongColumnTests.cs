@@ -13,6 +13,19 @@ public sealed class MathBlockLongColumnTests
     private const string Energy = "transport.energy-distance@1";
     private const string Correlation = "statistics.distance-correlation@1";
 
+    private static readonly MathBlockOperation GiniOperation = MathBlockCatalog.Standard.Get("inequality.gini-coefficient");
+    private static readonly MathBlockOperation EnergyOperation = MathBlockCatalog.Standard.Get("transport.energy-distance");
+    private static readonly MathBlockOperation CorrelationOperation = MathBlockCatalog.Standard.Get("statistics.distance-correlation");
+
+    private static MathBlockValue GiniValue(float[] x) =>
+        GiniOperation.Evaluate(MathBlockValue.Vector(x));
+
+    private static MathBlockValue EnergyValue(float[] x, float[] y) =>
+        EnergyOperation.Evaluate(MathBlockValue.Vector(x), MathBlockValue.Vector(y));
+
+    private static MathBlockValue CorrelationValue(float[] x, float[] y) =>
+        CorrelationOperation.Evaluate(MathBlockValue.Vector(x), MathBlockValue.Vector(y));
+
     /// <summary>The shapes of the skewed columns.</summary>
     public enum Shape
     {
@@ -43,9 +56,9 @@ public sealed class MathBlockLongColumnTests
     {
         var (x, y) = Columns(rows);
 
-        Close(GiniReference(x), MathBlockAdvanced.GiniCoefficient(x));
-        Close(EnergyReference(x, y), MathBlockTransport.EnergyDistance(x, y));
-        Close(CorrelationReference(x, y), MathBlockStatistics.DistanceCorrelation(x, y));
+        Close(GiniReference(x), GiniValue(x).AsScalar());
+        Close(EnergyReference(x, y), EnergyValue(x, y).AsScalar());
+        Close(CorrelationReference(x, y), CorrelationValue(x, y).AsScalar());
     }
 
     /// <summary>Verifies the Gini coefficient of columns whose sum, or row count times sum, does not fit a single, and of tiny values.</summary>
@@ -58,7 +71,7 @@ public sealed class MathBlockLongColumnTests
     {
         var x = Linear(largest, rows);
 
-        Close(GiniReference(x), MathBlockAdvanced.GiniCoefficient(x));
+        Close(GiniReference(x), GiniValue(x).AsScalar());
     }
 
     /// <summary>Verifies the distance correlation of skewed columns, where the range is far wider than most values.</summary>
@@ -79,7 +92,7 @@ public sealed class MathBlockLongColumnTests
     {
         var (x, y) = Shaped(shape, rows);
 
-        Close(CorrelationReference(x, y), MathBlockStatistics.DistanceCorrelation(x, y));
+        Close(CorrelationReference(x, y), CorrelationValue(x, y).AsScalar());
     }
 
     /// <summary>Verifies the device gives the CoreCLR bits on the distance correlation of log-normal columns.</summary>
@@ -106,10 +119,10 @@ public sealed class MathBlockLongColumnTests
     {
         var (x, y) = ties ? Tied(1000) : Columns(1000);
 
-        Close(GiniOverPairs(x), MathBlockAdvanced.GiniCoefficient(x));
-        Close(EnergyOverPairs(x, y), MathBlockTransport.EnergyDistance(x, y));
-        Close(EnergyOverPairs(x, y[..317]), MathBlockTransport.EnergyDistance(x, y[..317]));
-        Close(CorrelationOverPairs(x, y), MathBlockStatistics.DistanceCorrelation(x, y));
+        Close(GiniOverPairs(x), GiniValue(x).AsScalar());
+        Close(EnergyOverPairs(x, y), EnergyValue(x, y).AsScalar());
+        Close(EnergyOverPairs(x, y[..317]), EnergyValue(x, y[..317]).AsScalar());
+        Close(CorrelationOverPairs(x, y), CorrelationValue(x, y).AsScalar());
         Close(CorrelationOverPairs(x, y), CorrelationReference(x, y));
     }
 
@@ -119,34 +132,37 @@ public sealed class MathBlockLongColumnTests
     {
         var constant = Enumerable.Repeat(0.1f, 16384).ToArray();
 
-        Assert.Equal(0f, MathBlockAdvanced.GiniCoefficient(constant));
-        Assert.Equal(0f, MathBlockTransport.EnergyDistance(constant, constant));
-        Assert.True(float.IsNaN(MathBlockStatistics.DistanceCorrelation(constant, constant)));
-        Assert.Equal(0f, MathBlockAdvanced.GiniCoefficient([5f]));
-        Assert.True(float.IsNaN(MathBlockAdvanced.GiniCoefficient([0f, 0f])));
-        Assert.Equal(2f, MathBlockTransport.EnergyDistance([1f], [3f]));
-        Assert.True(float.IsNaN(MathBlockStatistics.DistanceCorrelation([1f], [3f])));
+        Assert.Equal(0f, GiniValue(constant).AsScalar());
+        Assert.Equal(0f, EnergyValue(constant, constant).AsScalar());
+        Assert.False(CorrelationValue(constant, constant).IsValid);
+        Assert.Equal(0f, GiniValue([5f]).AsScalar());
+        Assert.False(GiniValue([0f, 0f]).IsValid);
+        Assert.Equal(2f, EnergyValue([1f], [3f]).AsScalar());
+        Assert.False(CorrelationValue([1f], [3f]).IsValid);
     }
 
-    /// <summary>Verifies a value that is not finite, at the first row and at a later one, gives NaN.</summary>
+    /// <summary>Verifies a value that is not finite, at the first row and at a later one, is rejected and invalid inputs propagate as invalid.</summary>
     [Theory]
     [InlineData(float.NaN)]
     [InlineData(float.PositiveInfinity)]
     [InlineData(float.NegativeInfinity)]
     public void AValueThatIsNotFiniteGivesNaN(float value)
     {
-        Assert.True(float.IsNaN(MathBlockAdvanced.GiniCoefficient([value])));
+        Assert.Throws<ArgumentException>(() => MathBlockValue.Vector([value]));
         foreach (var row in (int[])[0, 57])
         {
             var (x, y) = Columns(100);
             var broken = (float[])x.Clone();
             broken[row] = value;
 
-            Assert.True(float.IsNaN(MathBlockAdvanced.GiniCoefficient(broken)));
-            Assert.True(float.IsNaN(MathBlockTransport.EnergyDistance(broken, y)));
-            Assert.True(float.IsNaN(MathBlockTransport.EnergyDistance(y, broken)));
-            Assert.True(float.IsNaN(MathBlockStatistics.DistanceCorrelation(broken, y)));
-            Assert.True(float.IsNaN(MathBlockStatistics.DistanceCorrelation(y, broken)));
+            Assert.Throws<ArgumentException>(() => MathBlockValue.Vector(broken));
+            var invalid = MathBlockValue.Invalid(MathBlockType.Vector(length: broken.Length), "Non-finite value.");
+            var validY = MathBlockValue.Vector(y);
+            Assert.False(GiniOperation.Evaluate(invalid).IsValid);
+            Assert.False(EnergyOperation.Evaluate(invalid, validY).IsValid);
+            Assert.False(EnergyOperation.Evaluate(validY, invalid).IsValid);
+            Assert.False(CorrelationOperation.Evaluate(invalid, validY).IsValid);
+            Assert.False(CorrelationOperation.Evaluate(validY, invalid).IsValid);
         }
     }
 

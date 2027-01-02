@@ -33,7 +33,8 @@ public sealed class MathBlockCudaEmptySizePlanTests
     [Fact]
     public void CUDAPlanAcceptsAnEmptyMatrix()
     {
-        var empty = MathBlockValue.Matrix(MathBlockLinearAlgebra.OuterProduct([], []));
+        var empty = MathBlockCatalog.Standard.Get("matrix.outer-product")
+            .Evaluate(MathBlockValue.Vector([]), MathBlockValue.Vector([]));
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var matrix = builder.Input("matrix", empty.Type);
         var program = builder

@@ -28,26 +28,33 @@ public sealed class MathBlockLinearArgumentTests
     /// <summary>Verifies a covariance of large values that cancel.</summary>
     [Fact]
     public void ACovarianceKeepsTheSmallValue() =>
-        AssertBits(Covariance(Cancelling, Last), MathBlockStatistics.PopulationCovariance(Cancelling, Last));
+        AssertBits(
+            Covariance(Cancelling, Last),
+            Evaluate("statistics.population-covariance@1", MathBlockValue.Vector(Cancelling), MathBlockValue.Vector(Last)).AsScalar());
 
     /// <summary>Verifies a weighted variance whose largest value has weight 0.</summary>
     [Fact]
     public void AValueOfWeightZeroDoesNotMoveTheVariance() =>
-        AssertBits(0.25f, MathBlockStatistics.WeightedPopulationVariance(Outlier, Weights));
+        AssertBits(
+            0.25f,
+            Evaluate("statistics.weighted-population-variance@1", MathBlockValue.Vector(Outlier), MathBlockValue.Vector(Weights)).AsScalar());
 
     /// <summary>Verifies a slope of large ordinates that cancel.</summary>
     [Fact]
     public void ASlopeKeepsTheSmallOrdinate() =>
         AssertBits(
             Covariance(Last, CancellingSlope) / Covariance(Last, Last),
-            MathBlockStatistics.LinearSlope(Last, CancellingSlope));
+            Evaluate("statistics.linear-slope@1", MathBlockValue.Vector(Last), MathBlockValue.Vector(CancellingSlope)).AsScalar());
 
     /// <summary>Verifies a quotient whose parts are far apart.</summary>
     [Fact]
     public void AQuotientKeepsItsSmallPart()
     {
         float real = MathF.ScaleB(1f, 127), imaginary = MathF.ScaleB(1f, -40);
-        var quotient = MathBlockComplex.Divide(new Complex(real, imaginary), new Complex(1f, 0f));
+        var quotient = Evaluate(
+            "complex.divide@1",
+            MathBlockValue.Complex(new Complex(real, imaginary)),
+            MathBlockValue.Complex(new Complex(1f, 0f))).AsComplex();
         AssertBits((real * 1f + imaginary * 0f) / 1f, quotient.Real);
         AssertBits((imaginary * 1f - real * 0f) / 1f, quotient.Imaginary);
     }

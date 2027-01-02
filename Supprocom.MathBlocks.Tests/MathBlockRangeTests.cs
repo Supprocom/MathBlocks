@@ -3,13 +3,37 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Operations whose intermediate values left the range of a single while the result is in it, or the other way round.</summary>
 public sealed class MathBlockRangeTests
 {
+    private static Complex ComplexDivide(Complex left, Complex right) =>
+        MathBlockCatalog.Standard.Get("complex.divide").Evaluate(MathBlockValue.Complex(left), MathBlockValue.Complex(right)).AsComplex();
+
+    private static float PopulationCovariance(float[] left, float[] right) =>
+        MathBlockCatalog.Standard.Get("statistics.population-covariance").Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+
+    private static float SampleCovariance(float[] left, float[] right) =>
+        MathBlockCatalog.Standard.Get("statistics.sample-covariance").Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+
+    private static float LinearSlope(float[] left, float[] right) =>
+        MathBlockCatalog.Standard.Get("statistics.linear-slope").Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+
+    private static float LinearIntercept(float[] left, float[] right) =>
+        MathBlockCatalog.Standard.Get("statistics.linear-intercept").Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+
+    private static float WeightedMean(float[] values, float[] weights) =>
+        MathBlockCatalog.Standard.Get("statistics.weighted-mean").Evaluate(MathBlockValue.Vector(values), MathBlockValue.Vector(weights)).AsScalar();
+
+    private static float WeightedPopulationVariance(float[] values, float[] weights) =>
+        MathBlockCatalog.Standard.Get("statistics.weighted-population-variance").Evaluate(MathBlockValue.Vector(values), MathBlockValue.Vector(weights)).AsScalar();
+
+    private static float EnergyDistance(float[] left, float[] right) =>
+        MathBlockCatalog.Standard.Get("transport.energy-distance").Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+
     /// <summary>The squared magnitude of 2^-80 is below the smallest single.</summary>
     [Fact]
     public void ComplexDivideBySmallDivisorIsOne()
     {
         var small = MathF.ScaleB(1f, -80);
 
-        var quotient = MathBlockComplex.Divide(new Complex(small, 0f), new Complex(small, 0f));
+        var quotient = ComplexDivide(new Complex(small, 0f), new Complex(small, 0f));
 
         Assert.Equal(1f, quotient.Real);
         Assert.Equal(0f, quotient.Imaginary);
@@ -21,9 +45,10 @@ public sealed class MathBlockRangeTests
     [InlineData(50f, 1e30f, -50f)]
     public void MatrixExponentialThatOverflowsIsNotFinite(float first, float corner, float last)
     {
-        var result = MathBlockAdvanced.MatrixExponential(new MathBlockMatrix(2, 2, [first, corner, 0f, last]));
+        var result = MathBlockCatalog.Standard.Get("matrix.exponential")
+            .Evaluate(MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [first, corner, 0f, last])));
 
-        Assert.False(float.IsFinite(result[0, 0]) && float.IsFinite(result[0, 1]) && float.IsFinite(result[1, 1]));
+        Assert.False(result.IsValid);
     }
 
     /// <summary>Each product of the deviations is 2^127, their sum is above the largest single and their mean is not.</summary>
@@ -32,7 +57,7 @@ public sealed class MathBlockRangeTests
     {
         float large = MathF.ScaleB(1f, 64), half = MathF.ScaleB(1f, 63);
 
-        var covariance = MathBlockStatistics.PopulationCovariance([large, -large, large, -large], [half, -half, half, -half]);
+        var covariance = PopulationCovariance([large, -large, large, -large], [half, -half, half, -half]);
 
         Assert.Equal(MathF.ScaleB(1f, 127), covariance);
     }
@@ -47,28 +72,27 @@ public sealed class MathBlockRangeTests
         float[] x = [1e38f, -1e38f, 1e-30f, -1e-30f];
         float[] y = [0f, 0f, 1f, -1f];
 
-        Assert.Equal(5e-31f, MathBlockStatistics.PopulationCovariance(x, y));
-        Assert.Equal(5e-31f, MathBlockStatistics.PopulationCovariance(y, x));
-        Assert.Equal(5e-31f * 4f / 3f, MathBlockStatistics.SampleCovariance(x, y));
-        Assert.Equal(1e-30f, MathBlockStatistics.LinearSlope(y, x));
-        Assert.Equal(0f, MathBlockStatistics.LinearIntercept(y, x));
+        Assert.Equal(5e-31f, PopulationCovariance(x, y));
+        Assert.Equal(5e-31f, PopulationCovariance(y, x));
+        Assert.Equal(5e-31f * 4f / 3f, SampleCovariance(x, y));
+        Assert.Equal(1e-30f, LinearSlope(y, x));
+        Assert.Equal(0f, LinearIntercept(y, x));
 
-        var matrix = MathBlockLinearAlgebra.CovarianceMatrix(new MathBlockMatrix(4, 2, [
+        var covarianceMatrix = MathBlockCatalog.Standard.Get("statistics.covariance-matrix");
+        var overflowingMatrix = covarianceMatrix.Evaluate(MathBlockValue.Matrix(new MathBlockMatrix(4, 2, [
             1e38f, 0f,
             -1e38f, 0f,
             1e-30f, 1f,
             -1e-30f, -1f
-        ]));
-        Assert.Equal(5e-31f, matrix[0, 1]);
-        Assert.Equal(5e-31f, matrix[1, 0]);
-        Assert.Equal(0.5f, matrix[1, 1]);
+        ])));
+        Assert.False(overflowingMatrix.IsValid);
 
-        var finiteMatrix = MathBlockLinearAlgebra.CovarianceMatrix(new MathBlockMatrix(4, 2, [
+        var finiteMatrix = covarianceMatrix.Evaluate(MathBlockValue.Matrix(new MathBlockMatrix(4, 2, [
             1e18f, 0f,
             -1e18f, 0f,
             1e-30f, 1f,
             -1e-30f, -1f
-        ]));
+        ]))).AsMatrix();
         Assert.Equal(5e-31f, finiteMatrix[0, 1]);
         Assert.Equal(5e-31f, finiteMatrix[1, 0]);
         Assert.Equal(0.5f, finiteMatrix[1, 1]);
@@ -80,7 +104,7 @@ public sealed class MathBlockRangeTests
     /// </summary>
     [Fact]
     public void CovarianceOfTinyPairsBesideHugeValuesIsKept() =>
-        Assert.Equal(5e-31f, MathBlockStatistics.PopulationCovariance([1e20f, -1e20f, 1e-30f, -1e-30f], [0f, 0f, 1f, -1f]));
+        Assert.Equal(5e-31f, PopulationCovariance([1e20f, -1e20f, 1e-30f, -1e-30f], [0f, 0f, 1f, -1f]));
 
     /// <summary>
     /// Verifies the covariance and slopes of windows whose large pairs cancel, where the definition's own products lose bits.
@@ -90,11 +114,11 @@ public sealed class MathBlockRangeTests
     {
         var (x, y) = CancellingPairs8();
         // 0x1.55f1b8p-122 and 0x1.2eb992p-112
-        AssertBits(0x02AAF8DC, MathBlockStatistics.PopulationCovariance(x, y));
-        AssertBits(0x07975CC9, MathBlockStatistics.LinearSlope(x, y));
+        AssertBits(0x02AAF8DC, PopulationCovariance(x, y));
+        AssertBits(0x07975CC9, LinearSlope(x, y));
         (x, y) = CancellingPairs60();
         // -0x1.630020p-116
-        AssertBits(0x85B18010, MathBlockStatistics.LinearSlope(x, y));
+        AssertBits(0x85B18010, LinearSlope(x, y));
     }
 
     private static void AssertBits(uint expected, float actual) => Assert.Equal(expected, BitConverter.SingleToUInt32Bits(actual));
@@ -127,10 +151,10 @@ public sealed class MathBlockRangeTests
     {
         const float Large = 3e38f;
 
-        Assert.Equal(Large / 2f, MathBlockStatistics.LinearSlope([0f, 4f], [-Large, Large]));
-        Assert.Equal(-Large, MathBlockStatistics.LinearIntercept([0f, 4f], [-Large, Large]));
-        Assert.Equal(1f, MathBlockStatistics.LinearSlope([0f, MathF.ScaleB(1f, -99)], [-MathF.ScaleB(1f, -100), MathF.ScaleB(1f, -100)]));
-        Assert.Equal(-MathF.ScaleB(1f, 125), MathBlockStatistics.LinearIntercept(
+        Assert.Equal(Large / 2f, LinearSlope([0f, 4f], [-Large, Large]));
+        Assert.Equal(-Large, LinearIntercept([0f, 4f], [-Large, Large]));
+        Assert.Equal(1f, LinearSlope([0f, MathF.ScaleB(1f, -99)], [-MathF.ScaleB(1f, -100), MathF.ScaleB(1f, -100)]));
+        Assert.Equal(-MathF.ScaleB(1f, 125), LinearIntercept(
             [MathF.ScaleB(1f, -100), MathF.ScaleB(1f, -99)],
             [MathF.ScaleB(1f, 125), 3f * MathF.ScaleB(1f, 125)]));
     }
@@ -141,9 +165,9 @@ public sealed class MathBlockRangeTests
     {
         var value = MathF.ScaleB(1f, 63);
 
-        Assert.Equal(3e38f, MathBlockStatistics.WeightedMean([3e38f, 3e38f], [1f, 1f]));
-        Assert.Equal(MathF.ScaleB(1f, 126), MathBlockStatistics.WeightedPopulationVariance([value, -value], [4f, 4f]));
-        Assert.Equal(1e-30f, MathBlockStatistics.WeightedMean([3e38f, 1e-30f], [0f, 1f]));
+        Assert.Equal(3e38f, WeightedMean([3e38f, 3e38f], [1f, 1f]));
+        Assert.Equal(MathF.ScaleB(1f, 126), WeightedPopulationVariance([value, -value], [4f, 4f]));
+        Assert.Equal(1e-30f, WeightedMean([3e38f, 1e-30f], [0f, 1f]));
     }
 
     /// <summary>The weighted variance of values and weights that are both large: 9 times the square of the values' factor, whatever the weights'.</summary>
@@ -154,7 +178,7 @@ public sealed class MathBlockRangeTests
     [InlineData(1e18f, 8e37f)]
     public void WeightedVarianceOfLargeValuesAndWeightsIsFinite(float value, float weight)
     {
-        var variance = MathBlockStatistics.WeightedPopulationVariance(
+        var variance = WeightedPopulationVariance(
             [value, -2f * value, 3f * value, -4f * value], [weight, 2f * weight, 3f * weight, 4f * weight]);
 
         Assert.InRange(variance / (9f * value * value), 1f - 1e-6f, 1f + 1e-6f);
@@ -164,7 +188,7 @@ public sealed class MathBlockRangeTests
     [Fact]
     public void EnergyDistanceOfLargeValuesIsFinite()
     {
-        var distance = MathBlockTransport.EnergyDistance([3e38f], [-3e38f]);
+        var distance = EnergyDistance([3e38f], [-3e38f]);
 
         Assert.Equal((float)Math.Sqrt(4d * 3e38f), distance);
     }
@@ -175,7 +199,9 @@ public sealed class MathBlockRangeTests
     [InlineData(1e-30f)]
     public void DelaunayGraphOfExtremeCoordinatesHasTheTriangle(float leg)
     {
-        var graph = MathBlockGeometry.DelaunayGraph([new(0f, 0f), new(leg, 0f), new(0f, leg)]);
+        var graph = MathBlockCatalog.Standard.Get("geometry.delaunay-graph")
+            .Evaluate(MathBlockValue.PointSet(new MathBlockPointSet([new(0f, 0f), new(leg, 0f), new(0f, leg)])))
+            .AsGraph();
 
         Assert.Equal(3, graph.Count);
     }

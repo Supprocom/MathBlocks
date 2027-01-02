@@ -12,6 +12,12 @@ public sealed class MathBlockNormRangeTests
     private static readonly float[] Ordinary = [3f, -1.25f, 0.3f, 7f, -5.5f, 0.7f, 2f, -0.25f];
     private static readonly int[] Widths = [1, 3, 6];
 
+    private static float L2Norm(float[] values) =>
+        MathBlockCatalog.Standard.Get("vector.l2-norm").Evaluate(MathBlockValue.Vector(values)).AsScalar();
+
+    private static float RootMeanSquare(float[] values) =>
+        MathBlockCatalog.Standard.Get("statistics.root-mean-square").Evaluate(MathBlockValue.Vector(values)).AsScalar();
+
     /// <summary>Verifies norms of values whose squares underflow or overflow.</summary>
     [Fact]
     public void ValuesWhoseSquaresLeaveTheRangeGiveTheirNorm()
@@ -20,14 +26,14 @@ public sealed class MathBlockNormRangeTests
         {
             float[] values = [MathF.ScaleB(1f, k), MathF.ScaleB(1f, k)];
             var norm = MathF.ScaleB(MathF.Sqrt(2f), k);
-            AssertBits(norm, MathBlockVectorMath.L2Norm(values));
+            AssertBits(norm, L2Norm(values));
             AssertBits(norm, Evaluate("vector.l2-norm@1", MathBlockValue.Vector(values)).AsScalar());
             AssertBits(norm, Evaluate("matrix.frobenius-norm@1", MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [values[0], 0f, 0f, values[1]]))).AsScalar());
             AssertBits(norm, Evaluate("matrix.frobenius-norm@1", MathBlockValue.Matrix(new MathBlockMatrix(1, 2, values))).AsScalar());
             AssertBits(norm, Evaluate("matrix.frobenius-norm@1", MathBlockValue.Matrix(new MathBlockMatrix(2, 1, values))).AsScalar());
             AssertBits(norm, Evaluate("matrix.frobenius-norm@1", MathBlockValue.Matrix(new MathBlockMatrix(2, 3, [values[0], 0f, 0f, 0f, values[1], 0f]))).AsScalar());
             AssertBits(norm, Evaluate("matrix.frobenius-norm@1", MathBlockValue.Matrix(new MathBlockMatrix(3, 2, [values[0], 0f, 0f, values[1], 0f, 0f]))).AsScalar());
-            AssertBits(MathF.ScaleB(1f, k), MathBlockStatistics.RootMeanSquare(values));
+            AssertBits(MathF.ScaleB(1f, k), RootMeanSquare(values));
             AssertBits(MathF.ScaleB(1f, k), Evaluate("statistics.root-mean-square@1", MathBlockValue.Vector(values)).AsScalar());
         }
     }
@@ -36,18 +42,21 @@ public sealed class MathBlockNormRangeTests
     [Fact]
     public void ZerosGivePositiveZero()
     {
-        AssertBits(0f, MathBlockVectorMath.L2Norm([-0f, 0f]));
-        AssertBits(0f, MathBlockStatistics.RootMeanSquare([-0f, -0f]));
-        AssertBits(0f, MathBlockVectorMath.L2Norm([]));
+        AssertBits(0f, L2Norm([-0f, 0f]));
+        AssertBits(0f, RootMeanSquare([-0f, -0f]));
+        AssertBits(0f, L2Norm([]));
     }
 
-    /// <summary>Verifies an infinite or NaN value runs through the unchanged formula: the compensated sum of an infinity is NaN.</summary>
+    /// <summary>Verifies nonfinite values are rejected on construction and invalid vectors propagate as invalid.</summary>
     [Fact]
     public void NonFiniteValuesRunThroughTheFormula()
     {
-        Assert.True(float.IsNaN(MathBlockVectorMath.L2Norm([float.PositiveInfinity, 1f])));
-        Assert.True(float.IsNaN(MathBlockVectorMath.L2Norm([float.NaN, 1f])));
-        Assert.True(float.IsNaN(MathBlockStatistics.RootMeanSquare([float.NegativeInfinity])));
+        Assert.Throws<ArgumentException>(() => MathBlockValue.Vector([float.PositiveInfinity, 1f]));
+        Assert.Throws<ArgumentException>(() => MathBlockValue.Vector([float.NaN, 1f]));
+        Assert.Throws<ArgumentException>(() => MathBlockValue.Vector([float.NegativeInfinity]));
+        var invalid = MathBlockValue.Invalid(MathBlockType.Vector(), "Non-finite element.");
+        Assert.False(Evaluate("vector.l2-norm@1", invalid).IsValid);
+        Assert.False(Evaluate("statistics.root-mean-square@1", invalid).IsValid);
     }
 
     /// <summary>Verifies ordinary values keep the bits of the plain formula.</summary>
@@ -61,8 +70,8 @@ public sealed class MathBlockNormRangeTests
             for (var index = 0; index < values.Length; index++)
                 values[index] = (random.NextSingle() - 0.5f) * 2000f;
             var squares = CompensatedSum([.. values.Select(value => value * value)]);
-            AssertBits(MathF.Sqrt(squares), MathBlockVectorMath.L2Norm(values));
-            AssertBits(MathF.Sqrt(squares / values.Length), MathBlockStatistics.RootMeanSquare(values));
+            AssertBits(MathF.Sqrt(squares), L2Norm(values));
+            AssertBits(MathF.Sqrt(squares / values.Length), RootMeanSquare(values));
         }
     }
 
@@ -73,8 +82,8 @@ public sealed class MathBlockNormRangeTests
         foreach (var k in Powers)
         {
             var scaled = Scale(Ordinary, k);
-            AssertBits(MathF.ScaleB(MathBlockVectorMath.L2Norm(Ordinary), k), MathBlockVectorMath.L2Norm(scaled));
-            AssertBits(MathF.ScaleB(MathBlockStatistics.RootMeanSquare(Ordinary), k), MathBlockStatistics.RootMeanSquare(scaled));
+            AssertBits(MathF.ScaleB(L2Norm(Ordinary), k), L2Norm(scaled));
+            AssertBits(MathF.ScaleB(RootMeanSquare(Ordinary), k), RootMeanSquare(scaled));
         }
     }
 

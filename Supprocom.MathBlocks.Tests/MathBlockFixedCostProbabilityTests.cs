@@ -14,6 +14,29 @@ public sealed class MathBlockFixedCostProbabilityTests
     // digits, on the 32-bit values of the arguments: the Poisson values as the sum of exp(-L) L^k / k! with ln k! from the
     // Stirling series, the beta values from the continued fraction of the function; binomial values are Python's math.comb.
     private const float Relative = 1e-5f;
+    // The largest Int32 value representable without rounding in IEEE binary32 (2^31 - 128).
+    private const int LargestFloatInt = 2_147_483_520;
+
+    private static readonly MathBlockOperation PoissonPmfOperation = MathBlockCatalog.Standard.Get("probability.poisson-pmf");
+    private static readonly MathBlockOperation PoissonCdfOperation = MathBlockCatalog.Standard.Get("probability.poisson-cdf");
+    private static readonly MathBlockOperation IncompleteBetaOperation = MathBlockCatalog.Standard.Get("special.regularized-incomplete-beta");
+    private static readonly MathBlockOperation BinomialCoefficientOperation = MathBlockCatalog.Standard.Get("combinatorics.binomial-coefficient");
+    private static readonly MathBlockOperation BallotCountOperation = MathBlockCatalog.Standard.Get("combinatorics.ballot-count");
+
+    private static MathBlockValue PoissonPmfValue(float rate, int count) =>
+        PoissonPmfOperation.Evaluate(MathBlockValue.Scalar(rate), MathBlockValue.Scalar(count));
+
+    private static MathBlockValue PoissonCdfValue(float rate, int count) =>
+        PoissonCdfOperation.Evaluate(MathBlockValue.Scalar(rate), MathBlockValue.Scalar(count));
+
+    private static MathBlockValue IncompleteBetaValue(float x, float left, float right) =>
+        IncompleteBetaOperation.Evaluate(MathBlockValue.Scalar(x), MathBlockValue.Scalar(left), MathBlockValue.Scalar(right));
+
+    private static MathBlockValue BinomialCoefficientValue(int n, int k) =>
+        BinomialCoefficientOperation.Evaluate(MathBlockValue.Scalar(n), MathBlockValue.Scalar(k));
+
+    private static MathBlockValue BallotCountValue(int leading, int trailing) =>
+        BallotCountOperation.Evaluate(MathBlockValue.Scalar(leading), MathBlockValue.Scalar(trailing));
 
     private static void Near(double expected, float actual, string what)
     {
@@ -56,25 +79,25 @@ public sealed class MathBlockFixedCostProbabilityTests
     [InlineData(2f, 8388608, 0, 1)]
     public void ThePoissonValuesAreThoseOfTheReference(float rate, int count, double probability, double distribution)
     {
-        Near(probability, MathBlockAdvanced.PoissonPmf(rate, count), "PoissonPmf");
-        Near(distribution, MathBlockAdvanced.PoissonCdf(rate, count), "PoissonCdf");
+        Near(probability, PoissonPmfValue(rate, count).AsScalar(), "PoissonPmf");
+        Near(distribution, PoissonCdfValue(rate, count).AsScalar(), "PoissonCdf");
     }
 
-    /// <summary>Verifies the rows without a value, and the counts below 0, give what the operations give for them.</summary>
+    /// <summary>Verifies the rows without a value, and the counts below 0, are invalid under the catalog domain.</summary>
     [Fact]
     public void ThePoissonRowsOutsideTheDomainKeepTheirValues()
     {
-        Assert.Equal(1f, MathBlockAdvanced.PoissonCdf(0f, -1));
-        Assert.Equal(0f, MathBlockAdvanced.PoissonCdf(1f, -1));
-        Assert.Equal(0f, MathBlockAdvanced.PoissonPmf(0f, -1));
-        Assert.True(float.IsNaN(MathBlockAdvanced.PoissonPmf(1f, -1)));
+        Assert.False(PoissonCdfValue(0f, -1).IsValid);
+        Assert.False(PoissonCdfValue(1f, -1).IsValid);
+        Assert.False(PoissonPmfValue(0f, -1).IsValid);
+        Assert.False(PoissonPmfValue(1f, -1).IsValid);
         foreach (var rate in new[] { -1f, float.PositiveInfinity, float.NaN })
         {
-            Assert.True(float.IsNaN(MathBlockAdvanced.PoissonPmf(rate, 3)));
-            Assert.True(float.IsNaN(MathBlockAdvanced.PoissonCdf(rate, int.MaxValue)));
+            Assert.False(PoissonPmfValue(rate, 3).IsValid);
+            Assert.False(PoissonCdfValue(rate, LargestFloatInt).IsValid);
         }
 
-        Assert.False(float.IsNaN(MathBlockAdvanced.PoissonCdf(2147483648f, int.MaxValue)));
+        Assert.True(PoissonCdfValue(2147483648f, LargestFloatInt).IsValid);
     }
 
     /// <summary>Verifies the incomplete beta function for shapes from 0.01 to 1e6, with x at small values, near 1 and near the mean.</summary>
@@ -104,7 +127,7 @@ public sealed class MathBlockFixedCostProbabilityTests
     [InlineData(0.25f, 1000f, 3000f, 0.502427980892)]
     [InlineData(0.200000003f, 1000f, 3000f, 8.06972407696e-15)]
     public void TheBetaValuesAreThoseOfTheReference(float x, float left, float right, double expected) =>
-        Near(expected, MathBlockProbability.RegularizedIncompleteBeta(x, left, right), "I_x(a, b)");
+        Near(expected, IncompleteBetaValue(x, left, right).AsScalar(), "I_x(a, b)");
 
     /// <summary>Verifies I_x(1, 1) = x and I_x(1, b) = 1 - (1 - x)^b, also at the mean 1 / (1 + b).</summary>
     [Theory]
@@ -120,7 +143,7 @@ public sealed class MathBlockFixedCostProbabilityTests
         foreach (var x in new[] { 0.1f, 0.5f, 0.667f, 0.999f, 1f / (1f + right) })
         {
             var expected = right == 1f ? x : 1d - System.Math.Pow(1d - x, right);
-            Near(expected, MathBlockProbability.RegularizedIncompleteBeta(x, 1f, right), string.Create(CultureInfo.InvariantCulture, $"I_{x:R}(1, {right:R})"));
+            Near(expected, IncompleteBetaValue(x, 1f, right).AsScalar(), string.Create(CultureInfo.InvariantCulture, $"I_{x:R}(1, {right:R})"));
         }
     }
 
@@ -130,14 +153,14 @@ public sealed class MathBlockFixedCostProbabilityTests
     {
         foreach (var shape in new[] { 0.01f, 1f, 1e6f })
         {
-            Assert.Equal(0f, MathBlockProbability.RegularizedIncompleteBeta(0f, shape, 2f));
-            Assert.Equal(1f, MathBlockProbability.RegularizedIncompleteBeta(1f, shape, 2f));
+            Assert.Equal(0f, IncompleteBetaValue(0f, shape, 2f).AsScalar());
+            Assert.Equal(1f, IncompleteBetaValue(1f, shape, 2f).AsScalar());
         }
 
-        Assert.True(float.IsNaN(MathBlockProbability.RegularizedIncompleteBeta(-0.5f, 2f, 2f)));
-        Assert.True(float.IsNaN(MathBlockProbability.RegularizedIncompleteBeta(1.5f, 2f, 2f)));
-        Assert.True(float.IsNaN(MathBlockProbability.RegularizedIncompleteBeta(0.5f, 0f, 2f)));
-        Assert.True(float.IsNaN(MathBlockProbability.RegularizedIncompleteBeta(0.5f, 2f, -1f)));
+        Assert.False(IncompleteBetaValue(-0.5f, 2f, 2f).IsValid);
+        Assert.False(IncompleteBetaValue(1.5f, 2f, 2f).IsValid);
+        Assert.False(IncompleteBetaValue(0.5f, 0f, 2f).IsValid);
+        Assert.False(IncompleteBetaValue(0.5f, 2f, -1f).IsValid);
     }
 
     // C(n, k) in integers: after step i the value is C(n - k + i, i), so each division is exact.
@@ -161,8 +184,8 @@ public sealed class MathBlockFixedCostProbabilityTests
             var value = BigInteger.One;
             for (var k = 0; k <= n / 2 && value < bound; k++)
             {
-                Assert.Equal((float)(int)value, MathBlockProbability.BinomialCoefficient(n, k));
-                Assert.Equal((float)(int)value, MathBlockProbability.BinomialCoefficient(n, n - k));
+                Assert.Equal((float)(int)value, BinomialCoefficientValue(n, k).AsScalar());
+                Assert.Equal((float)(int)value, BinomialCoefficientValue(n, n - k).AsScalar());
                 compared++;
                 value = value * (n - k) / (k + 1);
             }
@@ -183,24 +206,24 @@ public sealed class MathBlockFixedCostProbabilityTests
     [InlineData(4_096, 11)]
     [InlineData(1_000_000, 7)]
     [InlineData(1_000_000_000, 4)]
-    [InlineData(int.MaxValue, 4)]
+    [InlineData(LargestFloatInt, 4)]
     public void LargeBinomialCoefficientsAreWithinFourUnits(int n, int k)
     {
         var exact = (double)Exact(n, k);
-        var actual = MathBlockProbability.BinomialCoefficient(n, k);
+        var actual = BinomialCoefficientValue(n, k).AsScalar();
         Assert.True(System.Math.Abs(actual - exact) <= 5e-7 * exact, string.Create(CultureInfo.InvariantCulture, $"C({n}, {k}) = {actual:R}, expected {exact:R}."));
     }
 
-    /// <summary>Verifies a coefficient above the largest float is +Infinity, and a pair outside 0 &lt;= k &lt;= n gives 0.</summary>
+    /// <summary>Verifies a coefficient above the largest float is invalid, and a pair outside 0 &lt;= k &lt;= n gives 0.</summary>
     [Fact]
     public void BinomialCoefficientsBeyondTheFloatsAreInfinite()
     {
-        foreach (var (n, k) in new[] { (132, 66), (200, 100), (1_000_000, 8), (1_000_000, 1_000), (int.MaxValue, 5), (int.MaxValue, 1 << 30) })
-            Assert.Equal(float.PositiveInfinity, MathBlockProbability.BinomialCoefficient(n, k));
-        Assert.Equal(0f, MathBlockProbability.BinomialCoefficient(10, -1));
-        Assert.Equal(0f, MathBlockProbability.BinomialCoefficient(10, 11));
-        Assert.Equal(1f, MathBlockProbability.BinomialCoefficient(0, 0));
-        Assert.Equal(1f, MathBlockProbability.BinomialCoefficient(1_000_000, 0));
+        foreach (var (n, k) in new[] { (132, 66), (200, 100), (1_000_000, 8), (1_000_000, 1_000), (LargestFloatInt, 5), (LargestFloatInt, 1 << 30) })
+            Assert.False(BinomialCoefficientValue(n, k).IsValid);
+        Assert.Equal(0f, BinomialCoefficientValue(10, -1).AsScalar());
+        Assert.Equal(0f, BinomialCoefficientValue(10, 11).AsScalar());
+        Assert.Equal(1f, BinomialCoefficientValue(0, 0).AsScalar());
+        Assert.Equal(1f, BinomialCoefficientValue(1_000_000, 0).AsScalar());
     }
 
     /// <summary>Verifies every ballot count below 2^23 is the whole number itself, and larger ones are close, with the sum of the counts in 64 bits.</summary>
@@ -214,7 +237,7 @@ public sealed class MathBlockFixedCostProbabilityTests
             foreach (var leading in Enumerable.Range(trailing + 1, 200).Concat([1_000_000, 8_000_000]))
             {
                 var exact = Exact((long)leading + trailing, trailing) * (leading - trailing) / (leading + trailing);
-                var actual = MathBlockAdvanced.BallotCount(leading, trailing);
+                var actual = BallotCountValue(leading, trailing).AsScalar();
                 if (exact < bound)
                 {
                     Assert.Equal((float)(int)exact, actual);
@@ -228,8 +251,8 @@ public sealed class MathBlockFixedCostProbabilityTests
         }
 
         Assert.True(compared > 1000);
-        Assert.Equal(2_000_000_000f, MathBlockAdvanced.BallotCount(2_000_000_000, 1));
-        Assert.Equal(float.PositiveInfinity, MathBlockAdvanced.BallotCount(int.MaxValue, 1000));
+        Assert.Equal(2_000_000_000f, BallotCountValue(2_000_000_000, 1).AsScalar());
+        Assert.False(BallotCountValue(LargestFloatInt, 1000).IsValid);
     }
 
     /// <summary>Verifies the device gives the CoreCLR bits for the elementwise forms of the five operations.</summary>

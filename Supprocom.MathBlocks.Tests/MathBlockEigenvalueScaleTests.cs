@@ -15,33 +15,36 @@ public sealed class MathBlockEigenvalueScaleTests
 
     private static MathBlockMatrix Square(int size, params float[] values) => new(size, size, values);
 
-    // The public constructor takes finite values only, so the other values are computed.
-    private static MathBlockMatrix WithNaN(MathBlockMatrix positions, MathBlockMatrix rest)
-    {
-        var infinite = MathBlockLinearAlgebra.Add(positions, positions);
-        return MathBlockLinearAlgebra.Add(MathBlockLinearAlgebra.Subtract(infinite, infinite), rest);
-    }
-
     private static void AssertClose(float expected, float actual) =>
         Assert.InRange(actual, expected - (MathF.Abs(expected) * 1e-6f), expected + (MathF.Abs(expected) * 1e-6f));
 
-    /// <summary>Verifies every entry of the matrix is read.</summary>
+    /// <summary>Verifies nonfinite entries above or below the diagonal are rejected and give invalid eigenvalues.</summary>
     [Fact]
     public void NaNEntryGivesNaNEigenvalues()
     {
-        var above = WithNaN(
-            Square(3, 0f, 3e38f, 0f, 3e38f, 0f, 0f, 0f, 0f, 0f),
-            Square(3, 1f, 0f, 0f, 0f, 2f, 0f, 0f, 0f, 3f));
-        var below = WithNaN(Square(2, 0f, 0f, 3e38f, 0f), Square(2, 1f, 0f, 0f, 2f));
-        Assert.All(MathBlockLinearAlgebra.SymmetricEigenvalues(above), value => Assert.True(float.IsNaN(value)));
-        Assert.All(MathBlockLinearAlgebra.SymmetricEigenvalues(below), value => Assert.True(float.IsNaN(value)));
+        var matrixAdd = MathBlockCatalog.Standard.Get("matrix.add");
+        var symmetricEigenvalues = MathBlockCatalog.Standard.Get("matrix.symmetric-eigenvalues");
+        var aboveInput = MathBlockValue.Matrix(Square(3, 0f, 3e38f, 0f, 3e38f, 0f, 0f, 0f, 0f, 0f));
+        var belowInput = MathBlockValue.Matrix(Square(2, 0f, 0f, 3e38f, 0f));
+
+        var above = matrixAdd.Evaluate(aboveInput, aboveInput);
+        var below = matrixAdd.Evaluate(belowInput, belowInput);
+
+        Assert.False(above.IsValid);
+        Assert.False(below.IsValid);
+        Assert.False(symmetricEigenvalues.Evaluate(above).IsValid);
+        Assert.False(symmetricEigenvalues.Evaluate(below).IsValid);
+        Assert.Throws<ArgumentException>(() => new MathBlockMatrix(2, 2, [1f, float.NaN, 0f, 2f]));
+        Assert.Throws<ArgumentException>(() => new MathBlockMatrix(2, 2, [1f, 0f, float.NaN, 2f]));
     }
 
     /// <summary>Verifies the eigenvalues of large entries.</summary>
     [Fact]
     public void EntriesNearTheLargestFloatGiveTheirEigenvalues()
     {
-        var values = MathBlockLinearAlgebra.SymmetricEigenvalues(Square(2, 0f, 1.8e38f, 1.8e38f, 1e38f));
+        var values = MathBlockCatalog.Standard.Get("matrix.symmetric-eigenvalues")
+            .Evaluate(MathBlockValue.Matrix(Square(2, 0f, 1.8e38f, 1.8e38f, 1e38f)))
+            .AsVector();
         AssertClose(-1.3681539e38f, values[0]);
         AssertClose(2.3681539e38f, values[1]);
     }
@@ -51,14 +54,20 @@ public sealed class MathBlockEigenvalueScaleTests
     public void GraphWithADegreeAboveTheLargestFloatGivesItsConnectivity()
     {
         var graph = new MathBlockGraph(3, [new MathBlockGraphEdge(0, 1, 3e38f), new MathBlockGraphEdge(0, 2, 3e38f)]);
-        AssertClose(3e38f, MathBlockGraphMath.AlgebraicConnectivity(graph));
+        AssertClose(
+            3e38f,
+            MathBlockCatalog.Standard.Get("graph.algebraic-connectivity").Evaluate(MathBlockValue.Graph(graph)).AsScalar());
     }
 
     /// <summary>Verifies the spectral norm of large entries.</summary>
     [Fact]
     public void SpectralNormOfEntriesWithOverflowingSquares()
     {
-        AssertClose(2e19f, MathBlockAdvanced.SpectralNorm(Square(2, 2e19f, 0f, 0f, 1f), 0));
+        AssertClose(
+            2e19f,
+            MathBlockCatalog.Standard.Get("matrix.spectral-norm")
+                .Evaluate(MathBlockValue.Matrix(Square(2, 2e19f, 0f, 0f, 1f)), MathBlockValue.Scalar(32f))
+                .AsScalar());
     }
 
     /// <summary>Verifies the device gives the CoreCLR bits where a scaled entry is subnormal: entries of 2^100 and 2^-100 in one matrix.</summary>
