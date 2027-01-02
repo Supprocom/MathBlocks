@@ -3,8 +3,8 @@
 This document records the dependency identities reviewed for MathBlocks through
 November 1, 2026. It does not replace the applicable license text.
 
-The `AGPL-3.0-only` license applies to MathBlocks source. It does not change any
-third-party license.
+MathBlocks is available under your choice of the Supprocom Commercial License or
+the AGPL-3.0-only. That choice does not change any third-party license.
 
 ## CUDA source build tool
 

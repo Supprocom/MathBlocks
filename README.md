@@ -1,13 +1,19 @@
 # MathBlocks
 
 MathBlocks is a .NET 10 library for immutable, typed computation graphs with
-deterministic CoreCLR and CUDA execution. Its standard catalog contains more than
-500 versioned mathematical operations, and every operation can be exchanged
-through both OpenMath 2.0 and Strict Content MathML 3.0.
+deterministic CoreCLR and CUDA execution. Its standard catalog contains 675
+versioned mathematical operations, and every operation can be exchanged through
+both OpenMath 2.0 and Strict Content MathML 3.0.
 
 ## Install
 
-Install the `Supprocom.MathBlocks` package from NuGet.org. You do not need CUDA to build programs, evaluate them on CoreCLR, or exchange formulas. You need an NVIDIA driver and an installed CUDA Toolkit 12.0 or later when you run CUDA: your program compiles the MathBlocks device source with the toolkit's NVRTC and launches it. MathBlocks does not ship NVIDIA binaries. See the [development guide](https://github.com/Supprocom/MathBlocks/blob/main/docs/development.md).
+Install the `Supprocom.MathBlocks` package from NuGet.org. CoreCLR evaluation
+and formula exchange require no CUDA installation. Running CUDA requires an
+NVIDIA driver and an installed CUDA Toolkit 12.0 or later: your program composes
+the device source with `MathBlockCudaDeviceModule.ComposeSource`, compiles it
+with `MathBlockCudaDeviceModule.CompileOptions` using the toolkit's NVRTC, and
+launches it. MathBlocks ships no NVIDIA binaries. See the
+[development guide](https://github.com/Supprocom/MathBlocks/blob/main/docs/development.md).
 
 ```text
 dotnet add package Supprocom.MathBlocks
@@ -17,8 +23,8 @@ dotnet add package Supprocom.MathBlocks
 
 Use `MathBlockProgramBuilder` to create a type-checked directed acyclic graph,
 then evaluate it with named inputs; the
-[programming model](https://github.com/Supprocom/MathBlocks/blob/main/docs/programming-model.md) explains contracts, versions,
-values, execution, and ownership boundaries.
+[programming model](https://github.com/Supprocom/MathBlocks/blob/main/docs/programming-model.md)
+explains contracts, versions, values, execution, and scope boundaries.
 
 ```csharp
 using Supprocom.MathBlocks;
@@ -40,39 +46,37 @@ Console.WriteLine(result["area"].AsScalar());
 
 ## Exchange formulas
 
-`MathBlockOpenMath` preserves a complete typed program, while
-`MathBlockFormulaInterchange` projects one selected output as conventional
-OpenMath or Content MathML with an exact semantic annotation; every standard
-operation has a direct mapping.
+`MathBlockFormulaInterchange` exports a complete typed program as OpenMath or
+one selected output as OpenMath or Strict Content MathML, and imports either
+format back into a `MathBlockProgram`.
 
 ```csharp
 var mathMl = MathBlockFormulaInterchange.Export(
     program,
-    "area",
-    MathBlockFormulaFormat.ContentMathMl);
+    MathBlockFormulaFormat.ContentMathMl,
+    "area");
 
-var imported = MathBlockFormulaInterchange.Import(
-    mathMl,
-    MathBlockFormulaFormat.ContentMathMl);
+var imported = MathBlockFormulaInterchange.Import(mathMl);
 ```
 
 ## Choose an API
 
 Each public entry point has one focused responsibility, so consumers can use
-notation, managed execution, or low-level CUDA composition independently.
+notation, managed execution, batch evaluation, or low-level CUDA composition
+independently.
 
 | Goal | Entry point | Guide |
 | --- | --- | --- |
-| Build and evaluate a typed graph | `MathBlockProgramBuilder`, `MathBlockProgram` | [Programming model](https://github.com/Supprocom/MathBlocks/blob/main/docs/programming-model.md) |
-| Preserve a complete typed program | `MathBlockOpenMath` | [OpenMath API](https://github.com/Supprocom/MathBlocks/blob/main/docs/openmath-api.md) |
-| Exchange one standard formula | `MathBlockFormulaInterchange` | [Formula interchange API](https://github.com/Supprocom/MathBlocks/blob/main/docs/formula-interchange-api.md) |
-| Compose CUDA work | `MathBlockCudaDeviceModule` | [CUDA integration](https://github.com/Supprocom/MathBlocks/blob/main/docs/cuda-integration.md) |
+| Build and evaluate a typed graph | `MathBlockProgramBuilder`, `MathBlockProgram`, `MathBlocksCoreCLRWorker` | [Programming model](https://github.com/Supprocom/MathBlocks/blob/main/docs/programming-model.md) |
+| Batch-evaluate row and window formulas | `MathBlockBatchEvaluator`, `MathBlockSharedPairEvaluator` | [Programming model](https://github.com/Supprocom/MathBlocks/blob/main/docs/programming-model.md) |
+| Export and import programs or formulas | `MathBlockFormulaInterchange` | [Formula interchange API](https://github.com/Supprocom/MathBlocks/blob/main/docs/formula-interchange-api.md) |
+| Compose CUDA device source | `MathBlockCudaDeviceModule.ComposeSource`, `CompileOptions` | [CUDA integration](https://github.com/Supprocom/MathBlocks/blob/main/docs/cuda-integration.md) |
 
 ## Documentation
 
 The README is intentionally brief; detailed contracts, limits, dependencies,
-security rules, performance targets, and contributor commands live in the
-guides below.
+security rules, performance targets, and build commands live in the guides
+below.
 
 | Topic | Document |
 | --- | --- |
@@ -80,12 +84,13 @@ guides below.
 | Canonical full-program OpenMath | [OpenMath API](https://github.com/Supprocom/MathBlocks/blob/main/docs/openmath-api.md) |
 | OpenMath and Content MathML formula exchange | [Formula interchange API](https://github.com/Supprocom/MathBlocks/blob/main/docs/formula-interchange-api.md) |
 | Device dispatch, ABI, and performance | [CUDA integration](https://github.com/Supprocom/MathBlocks/blob/main/docs/cuda-integration.md) |
-| Prerequisites, dependencies, build, test, and packaging | [Development guide](https://github.com/Supprocom/MathBlocks/blob/main/docs/development.md) |
+| Prerequisites, dependencies, build, and test | [Development guide](https://github.com/Supprocom/MathBlocks/blob/main/docs/development.md) |
 
 ## Build from source
 
-Install the .NET 10 SDK before restoring the repository. CUDA tests also need an NVIDIA driver and an installed CUDA Toolkit 12.0 or later, as detailed in the
-[development guide](https://github.com/Supprocom/MathBlocks/blob/main/docs/development.md).
+Install the .NET 10 SDK before restoring the repository; see the
+[development guide](https://github.com/Supprocom/MathBlocks/blob/main/docs/development.md)
+for CUDA test prerequisites.
 
 ```text
 dotnet restore Supprocom.MathBlocks.Tests/Supprocom.MathBlocks.Tests.csproj
