@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
@@ -34,6 +35,14 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
 
     // Stands for the row count that the CoreCLR route chooses for itself.
     private const int Adaptive = 0;
+
+    private const int TierPromotionCalls = 40;
+
+    private const int TierPromotionRounds = 2;
+
+    private const int TierPromotionMilliseconds = 250;
+
+    private static readonly ConcurrentDictionary<string, byte> Compiled = new(StringComparer.Ordinal);
 
     // Operation identifier to the release it is due in.
     private static readonly Dictionary<string, string> SlowOnCoreCLR = new(StringComparer.Ordinal)
@@ -363,31 +372,87 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
     // methods that only the optimised code of the first calls.
     private static void Compile(MathBlockOperation mean, MathBlockOperation operation, int width)
     {
-        const int Calls = 40;
-        const int CompilationMilliseconds = 250;
-        var inputs = Classes
-            .Select(label => (Mean: Inputs(mean, width, 2 * width, label), Operation: Inputs(operation, width, 2 * width, label)))
-            .ToArray();
-        for (var round = 0; round < 2; round++)
+        var meanKey = WarmUpKey(CoreCLR, mean, width);
+        var operationKey = WarmUpKey(CoreCLR, operation, width);
+        var warmMean = !Compiled.ContainsKey(meanKey);
+        var warmOperation = !string.Equals(operation.Identifier, mean.Identifier, StringComparison.Ordinal) &&
+            !Compiled.ContainsKey(operationKey);
+        if (!warmMean && !warmOperation)
+            return;
+        var warmCount = Math.Max(256, 2 * width);
+        var meanInputs = warmMean ? WarmUpInputs(mean, width, warmCount) : [];
+        var operationInputs = warmOperation ? WarmUpInputs(operation, width, warmCount) : [];
+        for (var round = 0; round < TierPromotionRounds; round++)
         {
-            for (var call = 0; call < Calls; call++)
+            for (var call = 0; call < TierPromotionCalls; call++)
             {
-                _ = mean.Evaluate(inputs[call % inputs.Length].Mean);
-                _ = operation.Evaluate(inputs[call % inputs.Length].Operation);
+                if (warmMean)
+                    _ = mean.Evaluate(meanInputs[call % meanInputs.Length]);
+                if (warmOperation)
+                    _ = operation.Evaluate(operationInputs[call % operationInputs.Length]);
             }
 
-            Thread.Sleep(CompilationMilliseconds);
+            Thread.Sleep(TierPromotionMilliseconds);
         }
+
+        _ = Compiled.TryAdd(meanKey, 0);
+        _ = Compiled.TryAdd(OperationKey(CoreCLR, mean), 0);
+        _ = Compiled.TryAdd(operationKey, 0);
+        _ = Compiled.TryAdd(OperationKey(CoreCLR, operation), 0);
     }
+
+    private static MathBlockValue[][] WarmUpInputs(MathBlockOperation operation, int width, int count)
+    {
+        var inputs = new MathBlockValue[Classes.Length][];
+        for (var index = 0; index < Classes.Length; index++)
+            inputs[index] = Inputs(operation, width, count, Classes[index]);
+        return inputs;
+    }
+
+    private static void EnsureCompiled(
+        MathBlockOperation operation, int width, string label, Func<MathBlockValue[], Action> prepare, string scope)
+    {
+        var widthKey = WarmUpKey(scope, operation, width);
+        var operationKey = OperationKey(scope, operation);
+        if (Compiled.ContainsKey(widthKey) || (width > 256 && Compiled.ContainsKey(operationKey)))
+            return;
+        var warmCount = Math.Max(256, width + Math.Min(width, 64));
+        var warm = prepare(Inputs(operation, width, warmCount, label));
+        for (var round = 0; round < TierPromotionRounds; round++)
+        {
+            for (var call = 0; call < TierPromotionCalls; call++)
+                warm();
+            Thread.Sleep(TierPromotionMilliseconds);
+        }
+
+        _ = Compiled.TryAdd(widthKey, 0);
+        _ = Compiled.TryAdd(operationKey, 0);
+    }
+
+    private static string WarmUpKey(string scope, MathBlockOperation operation, int width) =>
+        string.Create(CultureInfo.InvariantCulture, $"{scope}|{operation.Identifier}|{width}");
+
+    private static string OperationKey(string scope, MathBlockOperation operation) =>
+        $"{scope}|{operation.Identifier}";
 
     // Nanoseconds of processor time of this thread per row with a full window: the median of several runs after a warm-up.
     private static double CoreCLRCost(MathBlockOperation operation, int width, string label) =>
-        CostPerRow(operation, width, label, inputs => () => _ = operation.Evaluate(inputs));
+        CostPerRow(operation, width, label, inputs => () => _ = operation.Evaluate(inputs), CoreCLR);
 
     // The same cost for any evaluation of the operation's inputs; prepare is called outside the measured time.
     internal static double CostPerRow(
-        MathBlockOperation operation, int width, string label, Func<MathBlockValue[], Action> prepare)
+        MathBlockOperation operation, int width, string label, Func<MathBlockValue[], Action> prepare) =>
+        CostPerRow(
+            operation,
+            width,
+            label,
+            prepare,
+            prepare.Method.MethodHandle.Value.ToInt64().ToString(CultureInfo.InvariantCulture));
+
+    private static double CostPerRow(
+        MathBlockOperation operation, int width, string label, Func<MathBlockValue[], Action> prepare, string scope)
     {
+        EnsureCompiled(operation, width, label, prepare, scope);
         for (var rows = Math.Max(256, 2 * width); ; rows *= 2)
         {
             var call = prepare(Inputs(operation, width, rows + width - 1, label));
@@ -395,9 +460,10 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
             var first = Time(call);
             if (first < 1_000_000L && rows < 1 << 16)
                 continue;
+            if (first < 10_000_000L)
+                call();
             var times = new long[first < 100_000_000L ? 5 : 3];
-            times[0] = first;
-            for (var run = 1; run < times.Length; run++)
+            for (var run = 0; run < times.Length; run++)
                 times[run] = Time(call);
             Array.Sort(times);
             return (double)times[times.Length / 2] / rows;

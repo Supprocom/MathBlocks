@@ -46,7 +46,9 @@ public sealed class MathBlockRepositoryHygieneTests
         string[] forbidden =
         [
             string.Concat("Over", "watch"),
-            string.Concat("Pattern", "Researcher")
+            string.Concat("Pattern", "Researcher"),
+            string.Concat("Research", "Grammar"),
+            string.Concat("Search.", "Grammar")
         ];
         var files = await ListRepositoryFilesAsync(root);
         var offenders = new List<string>();

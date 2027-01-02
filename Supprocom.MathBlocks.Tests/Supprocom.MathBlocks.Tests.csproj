@@ -9,7 +9,7 @@
     <IsPackable>false</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- The released version whose cost no operation may exceed. -->
-    <ReleasedMathBlocksVersion>0.7.4</ReleasedMathBlocksVersion>
+    <ReleasedMathBlocksVersion>0.7.5</ReleasedMathBlocksVersion>
   </PropertyGroup>
 
   <ItemGroup>
