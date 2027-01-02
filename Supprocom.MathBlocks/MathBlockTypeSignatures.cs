@@ -67,7 +67,7 @@ public static class MathBlockTypeSignatures
     }
 
     /// <summary>Writes the signatures and the table fingerprint as JSON.</summary>
-    public static void WriteJson(Utf8JsonWriter writer)
+    internal static void WriteJson(Utf8JsonWriter writer)
     {
         ArgumentNullException.ThrowIfNull(writer);
         var state = table.Value;

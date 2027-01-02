@@ -106,21 +106,21 @@ public sealed class MathBlockCudaOperationContract
     /// <summary>Gets the execution behavior value.</summary>
     public MathBlockCudaExecutionBehavior ExecutionBehavior { get; }
     /// <summary>Gets the operand type rule value.</summary>
-    public string OperandTypeRule { get; }
+    internal string OperandTypeRule { get; }
     /// <summary>Gets the output type rule value.</summary>
-    public string OutputTypeRule { get; }
+    internal string OutputTypeRule { get; }
     /// <summary>Gets the unit rule value.</summary>
-    public string UnitRule { get; }
+    internal string UnitRule { get; }
     /// <summary>Gets the shape rule value.</summary>
-    public string ShapeRule { get; }
+    internal string ShapeRule { get; }
     /// <summary>Gets the capacity rule value.</summary>
-    public string CapacityRule { get; }
+    internal string CapacityRule { get; }
     /// <summary>Gets the scratch rule value.</summary>
-    public string ScratchRule { get; }
+    internal string ScratchRule { get; }
     /// <summary>Gets the validity rule value.</summary>
-    public string ValidityRule { get; }
+    internal string ValidityRule { get; }
     /// <summary>Gets the execution rule value.</summary>
-    public string ExecutionRule { get; }
+    internal string ExecutionRule { get; }
     /// <summary>Gets the performance evidence fingerprint value.</summary>
     public string PerformanceEvidenceFingerprint { get; }
     /// <summary>Gets the fingerprint value.</summary>
@@ -143,23 +143,15 @@ public sealed class MathBlockCudaOperationContract
     public MathBlockType ResolveOutputType(IReadOnlyList<MathBlockType> inputTypes) =>
         operation.ResolveOutputType(inputTypes);
 
-    /// <summary>Evaluates the operation on CoreCLR with positional values.</summary>
-    public MathBlockValue EvaluateCoreCLR(params MathBlockValue[] inputs) =>
-        operation.Evaluate(inputs);
-
-    /// <summary>Evaluates the operation on CoreCLR with a read-only input list.</summary>
-    public MathBlockValue EvaluateCoreCLR(IReadOnlyList<MathBlockValue> inputs) =>
-        operation.Evaluate(inputs);
-
-    /// <summary>Evaluates the operation on CoreCLR under the given domain options, which are the options the CUDA device source is compiled with.</summary>
+    /// <summary>Evaluates the operation on CoreCLR under the given domain options (<see cref="MathBlockDomainOptions.Default"/> when null), which are the options the CUDA device source is compiled with.</summary>
     /// <exception cref="ArgumentOutOfRangeException">An option is outside the range its limit allows.</exception>
-    public MathBlockValue EvaluateCoreCLR(IReadOnlyList<MathBlockValue> inputs, MathBlockDomainOptions domainOptions) =>
+    public MathBlockValue EvaluateCoreCLR(IReadOnlyList<MathBlockValue> inputs, MathBlockDomainOptions? domainOptions = null) =>
         operation.Evaluate(inputs, domainOptions);
 
     /// <summary>Evaluates a vector-to-vector operation on CoreCLR into a caller-owned span without allocating in the common case.</summary>
     /// <remarks>
     /// Rows are written as single-precision values; a Boolean vector writes 1 and 0. The span holds the rows of a valid result; for an
-    /// invalid result its contents are unspecified. The result equals the one of <see cref="EvaluateCoreCLR(IReadOnlyList{MathBlockValue})"/>
+    /// invalid result its contents are unspecified. The result equals the one of <see cref="EvaluateCoreCLR(IReadOnlyList{MathBlockValue}, MathBlockDomainOptions)"/>
     /// bit for bit, and a type or unit rejection throws the exception that evaluation throws.
     /// </remarks>
     /// <exception cref="ArgumentException">The output span is shorter than the rows of the result; the message names the needed length.</exception>

@@ -72,11 +72,12 @@ public sealed class MathBlockOperation
             LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
-    /// <summary>Evaluates the operation with the given domain limits.</summary>
-    public MathBlockValue Evaluate(IReadOnlyList<MathBlockValue> inputs, MathBlockDomainOptions domainOptions)
+    /// <summary>Evaluates the operation with the given domain limits (<see cref="MathBlockDomainOptions.Default"/> when null).</summary>
+    public MathBlockValue Evaluate(IReadOnlyList<MathBlockValue> inputs, MathBlockDomainOptions? domainOptions = null)
     {
         ArgumentNullException.ThrowIfNull(inputs);
-        ArgumentNullException.ThrowIfNull(domainOptions);
+        if (domainOptions is null)
+            return Evaluate(inputs, MathBlockDomainContext.Default);
         domainOptions.Validate();
         // Identity is built on each read, so the Single path, which supports every operation, does not read it.
         if (domainOptions.Precision != MathBlockPrecision.Single)
@@ -189,12 +190,6 @@ public sealed class MathBlockOperation
         RequireArity(types.Length);
         return typeResolver(types);
     }
-
-    /// <summary>Evaluates the operation with positional input values.</summary>
-    public MathBlockValue Evaluate(params MathBlockValue[] inputs) => Evaluate((IReadOnlyList<MathBlockValue>)inputs);
-
-    /// <summary>Evaluates the operation with a read-only input list.</summary>
-    public MathBlockValue Evaluate(IReadOnlyList<MathBlockValue> inputs) => Evaluate(inputs, MathBlockDomainContext.Default);
 
     // Runs the public evaluation contract (arity, type resolution, invalid inputs, caught domain exceptions and the
     // declared-type check) around another evaluator for the same operation. The window batch uses it to share
