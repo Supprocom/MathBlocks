@@ -426,25 +426,33 @@ internal static partial class MathBlockSpanKernels
                 return Invalid(context, "The series, its availability and its counts differ in length.");
             if (!(offset >= MathBlockSampleSizes.Single) || offset != Math.Truncate(offset))
                 return Invalid(context, "The offset is not an integer of at least 1.");
-            if (!MathBlockVectorMath.CountsAreValid(counts))
-                return Invalid(context, "A count is not a non-negative integer.");
             var distance = (int)Math.Min(offset, count);
             if (validity)
             {
-                var available = context.Flags(output, count);
-                if (lead)
-                    MathBlockVectorMath.SequenceLeadValidity(flags, counts, distance, available);
-                else
-                    MathBlockVectorMath.SequenceLagValidity(flags, counts, distance, available);
+                var available = context.UninitializedFlags(output, count);
+                var valid = lead
+                    ? MathBlockVectorMath.SequenceLeadValidity(flags, counts, distance, available)
+                    : MathBlockVectorMath.SequenceLagValidity(flags, counts, distance, available);
+                if (!valid)
+                {
+                    context.DiscardOwnedOutput();
+                    return Invalid(context, "A count is not a non-negative integer.");
+                }
+
                 return Result(true, count, context);
             }
 
             var fill = inputs[4].AsScalar();
-            var slice = context.Output(output, count);
-            if (lead)
-                MathBlockVectorMath.SequenceLead(x, flags, counts, distance, fill, slice);
-            else
-                MathBlockVectorMath.SequenceLag(x, flags, counts, distance, fill, slice);
+            var slice = context.UninitializedOutput(output, count);
+            var ok = lead
+                ? MathBlockVectorMath.SequenceLead(x, flags, counts, distance, fill, slice)
+                : MathBlockVectorMath.SequenceLag(x, flags, counts, distance, fill, slice);
+            if (!ok)
+            {
+                context.DiscardOwnedOutput();
+                return Invalid(context, "A count is not a non-negative integer.");
+            }
+
             return Result(true, count, context);
         };
 
