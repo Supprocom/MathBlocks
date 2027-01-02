@@ -215,8 +215,6 @@ public sealed class MathBlockCudaOperationContract
         MathBlockType outputType)
     {
         var context = MathBlockDomainContext.Rent(domainOptions);
-        // UGG override: UGG3103
-        // Why: the failure is returned: the caller gets an evaluation with IsValid false, the invalid result of the operation.
         try
         {
             var result = rows is not null ? rows(inputs, output, rowValid, domainOptions, context)
@@ -230,6 +228,8 @@ public sealed class MathBlockCudaOperationContract
         }
         catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException)
         {
+            if (MathBlockEvents.Log.IsEnabled())
+                MathBlockEvents.Log.OperationEvaluationFailed(Identity, exception.GetType().Name);
             return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
         }
         finally
