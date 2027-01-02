@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Runtime.ExceptionServices;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowM2TestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -5,7 +7,40 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Verifies the window batch against each form evaluated alone.</summary>
 public sealed class MathBlocksWindowBatchTests
 {
+    private const BindingFlags StaticFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+    private const BindingFlags InstanceFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     private const float Sentinel = 31.5f;
+
+    private static readonly Assembly Library = typeof(MathBlockValue).Assembly;
+    private static readonly Type WindowBatchType = Library.GetType("Supprocom.MathBlocks.MathBlocksWindowBatch", throwOnError: true)!;
+    private static readonly Type WindowBatchResultType = Library.GetType("Supprocom.MathBlocks.MathBlockWindowBatchResult", throwOnError: true)!;
+
+    private static readonly MethodInfo EvaluateFourArgMethod = WindowBatchType.GetMethod(
+        "Evaluate",
+        StaticFlags,
+        null,
+        [typeof(MathBlockValue), typeof(string), typeof(IReadOnlyList<int>), typeof(float)],
+        null)!;
+
+    private static readonly MethodInfo EvaluateFiveArgMethod = WindowBatchType.GetMethod(
+        "Evaluate",
+        StaticFlags,
+        null,
+        [typeof(MathBlockValue), typeof(string), typeof(IReadOnlyList<MathBlockValue>), typeof(IReadOnlyList<int>), typeof(float)],
+        null)!;
+
+    private static readonly MethodInfo EvaluateWithValidityMethod = WindowBatchType.GetMethod(
+        "EvaluateWithValidity",
+        StaticFlags,
+        null,
+        [typeof(string), typeof(IReadOnlyList<MathBlockValue>)],
+        null)!;
+
+    private static readonly MethodInfo ResultValuesGetter =
+        WindowBatchResultType.GetProperty("Values", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
+
+    private static readonly MethodInfo ResultValidityGetter =
+        WindowBatchResultType.GetProperty("Validity", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
 
     private static readonly int[] Widths = [1, 2, 3, 17, 96, 0, -1, 400, 401];
 
@@ -34,8 +69,8 @@ public sealed class MathBlocksWindowBatchTests
         foreach (var parameters in Parameters(identity))
         {
             var results = parameters.Length == 0
-                ? MathBlocksWindowBatch.Evaluate(series, identity, Widths, Sentinel)
-                : MathBlocksWindowBatch.Evaluate(series, identity, parameters, Widths, Sentinel);
+                ? EvaluateBatch(series, identity, Widths, Sentinel)
+                : EvaluateBatch(series, identity, parameters, Widths, Sentinel);
 
             Assert.Equal(Widths.Length, results.Count);
             for (var index = 0; index < Widths.Length; index++)
@@ -67,7 +102,7 @@ public sealed class MathBlocksWindowBatchTests
                 foreach (var fill in new[] { Sentinel, float.NaN })
                 {
                     MathBlockValue[] inputs = [series, .. parameters, MathBlockValue.Scalar(width), MathBlockValue.Scalar(fill)];
-                    var result = MathBlocksWindowBatch.EvaluateWithValidity(identity, inputs);
+                    var result = EvaluateBatchWithValidity(identity, inputs);
 
                     var valuesDifference = Difference(operation.Evaluate(inputs), result.Values);
                     var validityDifference = Difference(sibling.Evaluate(inputs[..^1]), result.Validity);
@@ -85,7 +120,7 @@ public sealed class MathBlocksWindowBatchTests
         var series = MathBlockValue.Invalid(MathBlockType.Vector(), "upstream");
         foreach (var identity in new[] { "window-accurate.sum@1", "window.vector.minimum@1" })
         {
-            var results = MathBlocksWindowBatch.Evaluate(series, identity, [2, 3], Sentinel);
+            var results = EvaluateBatch(series, identity, [2, 3], Sentinel);
             foreach (var (width, result) in new[] { 2, 3 }.Zip(results))
             {
                 var alone = Resolve(identity).Evaluate(series, MathBlockValue.Scalar(width), MathBlockValue.Scalar(Sentinel));
@@ -106,17 +141,17 @@ public sealed class MathBlocksWindowBatchTests
                      "window-accurate-valid.sum@1", "vector.minimum@1", "window-accurate.sum", "window-accurate.sum@2"
                  })
         {
-            var exception = Assert.Throws<ArgumentException>(() => MathBlocksWindowBatch.Evaluate(series, identity, [2], 0f));
+            var exception = Assert.Throws<ArgumentException>(() => EvaluateBatch(series, identity, [2], 0f));
             Assert.Contains($"'{identity}'", exception.Message, StringComparison.Ordinal);
             var paired = Assert.Throws<ArgumentException>(
-                () => MathBlocksWindowBatch.EvaluateWithValidity(identity, [series, MathBlockValue.Scalar(2f), MathBlockValue.Scalar(0f)]));
+                () => EvaluateBatchWithValidity(identity, [series, MathBlockValue.Scalar(2f), MathBlockValue.Scalar(0f)]));
             Assert.Contains($"'{identity}'", paired.Message, StringComparison.Ordinal);
         }
 
-        var quantile = Assert.Throws<ArgumentException>(() => MathBlocksWindowBatch.Evaluate(series, "window.vector.quantile@1", [2], 0f));
+        var quantile = Assert.Throws<ArgumentException>(() => EvaluateBatch(series, "window.vector.quantile@1", [2], 0f));
         Assert.Contains("'window.vector.quantile@1'", quantile.Message, StringComparison.Ordinal);
         Assert.Throws<ArgumentException>(
-            () => MathBlocksWindowBatch.Evaluate(series, "window-accurate.mean@1", [MathBlockValue.Scalar(0.5f)], [2], 0f));
+            () => EvaluateBatch(series, "window-accurate.mean@1", [MathBlockValue.Scalar(0.5f)], [2], 0f));
     }
 
     internal static MathBlockOperation Resolve(string identity) =>
@@ -134,4 +169,42 @@ public sealed class MathBlocksWindowBatchTests
         identity.StartsWith("window.vector.quantile", StringComparison.Ordinal)
             ? [[MathBlockValue.Scalar(0.3f)], [MathBlockValue.Scalar(1f)], [MathBlockValue.Scalar(1.5f)]]
             : [[]];
+
+    private static IReadOnlyList<MathBlockValue> EvaluateBatch(
+        MathBlockValue series,
+        string formIdentity,
+        int[] widths,
+        float fill) =>
+        (IReadOnlyList<MathBlockValue>)Invoke(EvaluateFourArgMethod, null, [series, formIdentity, widths, fill])!;
+
+    private static IReadOnlyList<MathBlockValue> EvaluateBatch(
+        MathBlockValue series,
+        string formIdentity,
+        MathBlockValue[] parameters,
+        int[] widths,
+        float fill) =>
+        (IReadOnlyList<MathBlockValue>)Invoke(EvaluateFiveArgMethod, null, [series, formIdentity, parameters, widths, fill])!;
+
+    private static (MathBlockValue Values, MathBlockValue Validity) EvaluateBatchWithValidity(
+        string formIdentity,
+        MathBlockValue[] inputs)
+    {
+        var result = Invoke(EvaluateWithValidityMethod, null, [formIdentity, inputs])!;
+        return (
+            (MathBlockValue)Invoke(ResultValuesGetter, result, null)!,
+            (MathBlockValue)Invoke(ResultValidityGetter, result, null)!);
+    }
+
+    private static object? Invoke(MethodInfo method, object? instance, object?[]? arguments)
+    {
+        try
+        {
+            return method.Invoke(instance, arguments);
+        }
+        catch (TargetInvocationException exception) when (exception.InnerException is not null)
+        {
+            ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
+            throw;
+        }
+    }
 }

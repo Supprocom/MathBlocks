@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Supprocom.MathBlocks.Tests.Proof;
 using Xunit.Abstractions;
+using static Supprocom.MathBlocks.Tests.MathBlockFusedTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -38,7 +39,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         var exponential = builder.Apply("vector.exponential", 1, x);
         var logarithm = builder.Apply("vector.natural-logarithm", 1, y);
         var sum = builder.Apply("vector.add", 1, x, y);
-        var expression = MathBlockFusedExpression.Create(
+        var expression = ReflectedFusedExpression.Create(
             builder.Output("a", exponential).Output("b", logarithm).Output("c", sum).Build());
         var bits = new[] { exponential, logarithm, sum }.Select(node => expression.MaskNodeIndexes.ToList().IndexOf(node)).ToArray();
         Assert.DoesNotContain(-1, bits);
@@ -161,7 +162,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
             var right = MathBlockBits32.FromBits(ys[row]);
             var leftValid = validityX is null || validityX[row] != 0u ? 1u : 0u;
             var rightValid = validityY is null || validityY[row] != 0u ? 1u : 0u;
-            float[] results = [MathBlockScalar.Exponential(left), MathBlockScalar.NaturalLogarithm(right), left + right];
+            float[] results = [ScalarExponential(left), ScalarNaturalLogarithm(right), left + right];
             uint[] rowValidity = [leftValid, rightValid, leftValid & rightValid];
             for (var column = 0; column < 3; column++)
             {
@@ -263,7 +264,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
             node = builder.Apply("vector.add", 1, node, z);
         node = builder.Apply("vector.multiply", 1, node, x);
         node = builder.Apply("vector.add", 1, node, z);
-        var expression = MathBlockFusedExpression.Create(builder.Output("t", node).Build());
+        var expression = ReflectedFusedExpression.Create(builder.Output("t", node).Build());
         Assert.Equal(34, expression.MaskNodeIndexes.Count);
         var xOrdinal = expression.VectorInputNames.ToList().IndexOf("x");
         var zOrdinal = expression.VectorInputNames.ToList().IndexOf("z");

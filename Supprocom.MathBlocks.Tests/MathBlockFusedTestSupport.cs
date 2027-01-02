@@ -1,9 +1,81 @@
+using System.Reflection;
+using System.Runtime.ExceptionServices;
 
 namespace Supprocom.MathBlocks.Tests;
 
 // Random pointwise programs and inputs for the fused-expression tests, and bit-exact comparison of values.
 internal static class MathBlockFusedTestSupport
 {
+    private const BindingFlags StaticFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+    private const BindingFlags InstanceFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+    private static readonly Assembly Library = typeof(MathBlockValue).Assembly;
+    private static readonly Type FusedExpressionType = Library.GetType("Supprocom.MathBlocks.MathBlockFusedExpression", throwOnError: true)!;
+    private static readonly Type FusedResultType = Library.GetType("Supprocom.MathBlocks.MathBlockFusedResult", throwOnError: true)!;
+    private static readonly Type ScalarType = Library.GetType("Supprocom.MathBlocks.MathBlockScalar", throwOnError: true)!;
+
+    private static readonly MethodInfo FusedCreateMethod =
+        FusedExpressionType.GetMethod("Create", StaticFlags, null, [typeof(MathBlockProgram)], null)!;
+    private static readonly MethodInfo FusedProgramGetter =
+        FusedExpressionType.GetProperty("Program", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
+    private static readonly MethodInfo FusedFingerprintGetter =
+        FusedExpressionType.GetProperty("Fingerprint", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
+    private static readonly MethodInfo FusedVectorInputNamesGetter =
+        FusedExpressionType.GetProperty("VectorInputNames", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
+    private static readonly MethodInfo FusedScalarInputNamesGetter =
+        FusedExpressionType.GetProperty("ScalarInputNames", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
+    private static readonly MethodInfo FusedOutputNamesGetter =
+        FusedExpressionType.GetProperty("OutputNames", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
+    private static readonly MethodInfo FusedMaskNodeIndexesGetter =
+        FusedExpressionType.GetProperty("MaskNodeIndexes", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
+    private static readonly MethodInfo FusedCudaFunctionNameGetter =
+        FusedExpressionType.GetProperty("CudaFunctionName", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
+    private static readonly MethodInfo FusedCudaKernelNameGetter =
+        FusedExpressionType.GetProperty("CudaKernelName", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
+    private static readonly MethodInfo FusedCudaSourceGetter =
+        FusedExpressionType.GetProperty("CudaSource", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
+    private static readonly MethodInfo FusedEvaluateCoreClrTwoArgMethod = FusedExpressionType.GetMethod(
+        "EvaluateCoreCLR",
+        InstanceFlags,
+        null,
+        [typeof(IReadOnlyDictionary<string, MathBlockValue>), typeof(IReadOnlyDictionary<string, MathBlockValue>)],
+        null)!;
+    private static readonly MethodInfo FusedEvaluateCoreClrThreeArgMethod = FusedExpressionType.GetMethod(
+        "EvaluateCoreCLR",
+        InstanceFlags,
+        null,
+        [typeof(IReadOnlyDictionary<string, MathBlockValue>), typeof(IReadOnlyDictionary<string, MathBlockValue>), typeof(MathBlockDomainOptions)],
+        null)!;
+    private static readonly MethodInfo FusedCreateCudaResultMethod = FusedExpressionType.GetMethod(
+        "CreateCudaResult",
+        InstanceFlags,
+        null,
+        [
+            typeof(IReadOnlyDictionary<string, MathBlockValue>),
+            typeof(IReadOnlyDictionary<string, MathBlockValue>),
+            typeof(IReadOnlyList<Array>),
+            typeof(IReadOnlyList<int[]>),
+            typeof(ulong)
+        ],
+        null)!;
+
+    private static readonly MethodInfo ResultOutputsGetter =
+        FusedResultType.GetProperty("Outputs", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
+    private static readonly MethodInfo ResultValidityGetter =
+        FusedResultType.GetProperty("Validity", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
+    private static readonly MethodInfo ResultInvalidMaskGetter =
+        FusedResultType.GetProperty("InvalidMask", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
+    private static readonly MethodInfo ResultNonConvergedGetter =
+        FusedResultType.GetProperty("NonConvergedEvaluations", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
+    private static readonly MethodInfo ResultNonConvergedSetter =
+        FusedResultType.GetProperty("NonConvergedEvaluations", InstanceFlags)!.GetSetMethod(nonPublic: true)!;
+
+    internal static Func<float, float> ScalarExponential { get; } =
+        ScalarType.GetMethod("Exponential", StaticFlags, null, [typeof(float)], null)!.CreateDelegate<Func<float, float>>();
+
+    internal static Func<float, float> ScalarNaturalLogarithm { get; } =
+        ScalarType.GetMethod("NaturalLogarithm", StaticFlags, null, [typeof(float)], null)!.CreateDelegate<Func<float, float>>();
+
     public const int FullRows = 302_893;
 
     // The fused row forms: identity, argument kinds and result kind. N is a Vector row, S a scalar, B a
@@ -286,7 +358,7 @@ internal static class MathBlockFusedTestSupport
         MathBlockProgram program,
         IReadOnlyDictionary<string, MathBlockValue> inputs,
         IReadOnlyDictionary<string, MathBlockValue> validity,
-        MathBlockFusedResult result,
+        ReflectedFusedResult result,
         string context)
     {
         var expected = program.Evaluate(inputs);
@@ -339,4 +411,94 @@ internal static class MathBlockFusedTestSupport
             ? AdversarialValues[random.Next(AdversarialValues.Length)]
             : random.NextSingle() * 4f - 2f
     };
+
+    private static object? Invoke(MethodInfo method, object? instance, object?[]? arguments)
+    {
+        try
+        {
+            return method.Invoke(instance, arguments);
+        }
+        catch (TargetInvocationException exception) when (exception.InnerException is not null)
+        {
+            ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
+            throw;
+        }
+    }
+
+    internal sealed class ReflectedFusedExpression
+    {
+        internal static int MaximumOperationNodes { get; } =
+            (int)FusedExpressionType.GetField("MaximumOperationNodes", StaticFlags)!.GetRawConstantValue()!;
+
+        internal static int MaximumVectorInputs { get; } =
+            (int)FusedExpressionType.GetField("MaximumVectorInputs", StaticFlags)!.GetRawConstantValue()!;
+
+        internal static int MaximumOutputs { get; } =
+            (int)FusedExpressionType.GetField("MaximumOutputs", StaticFlags)!.GetRawConstantValue()!;
+
+        internal ReflectedFusedExpression(object instance) => Instance = instance;
+
+        internal object Instance { get; }
+
+        internal MathBlockProgram Program => (MathBlockProgram)Invoke(FusedProgramGetter, Instance, null)!;
+
+        internal string Fingerprint => (string)Invoke(FusedFingerprintGetter, Instance, null)!;
+
+        internal IReadOnlyList<string> VectorInputNames => (IReadOnlyList<string>)Invoke(FusedVectorInputNamesGetter, Instance, null)!;
+
+        internal IReadOnlyList<string> ScalarInputNames => (IReadOnlyList<string>)Invoke(FusedScalarInputNamesGetter, Instance, null)!;
+
+        internal IReadOnlyList<string> OutputNames => (IReadOnlyList<string>)Invoke(FusedOutputNamesGetter, Instance, null)!;
+
+        internal IReadOnlyList<int> MaskNodeIndexes => (IReadOnlyList<int>)Invoke(FusedMaskNodeIndexesGetter, Instance, null)!;
+
+        internal string CudaFunctionName => (string)Invoke(FusedCudaFunctionNameGetter, Instance, null)!;
+
+        internal string CudaKernelName => (string)Invoke(FusedCudaKernelNameGetter, Instance, null)!;
+
+        internal string CudaSource => (string)Invoke(FusedCudaSourceGetter, Instance, null)!;
+
+        internal static ReflectedFusedExpression Create(MathBlockProgram program) =>
+            new(Invoke(FusedCreateMethod, null, [program])!);
+
+        internal ReflectedFusedResult EvaluateCoreCLR(
+            IReadOnlyDictionary<string, MathBlockValue> inputs,
+            IReadOnlyDictionary<string, MathBlockValue>? validity = null) =>
+            new(Invoke(FusedEvaluateCoreClrTwoArgMethod, Instance, [inputs, validity])!);
+
+        internal ReflectedFusedResult EvaluateCoreCLR(
+            IReadOnlyDictionary<string, MathBlockValue> inputs,
+            IReadOnlyDictionary<string, MathBlockValue>? validity,
+            MathBlockDomainOptions? domainOptions) =>
+            new(Invoke(FusedEvaluateCoreClrThreeArgMethod, Instance, [inputs, validity, domainOptions])!);
+
+        internal ReflectedFusedResult CreateCudaResult(
+            IReadOnlyDictionary<string, MathBlockValue> inputs,
+            IReadOnlyDictionary<string, MathBlockValue>? validity,
+            IReadOnlyList<Array> outputs,
+            IReadOnlyList<int[]> validityOutputs,
+            ulong invalidMask) =>
+            new(Invoke(FusedCreateCudaResultMethod, Instance, [inputs, validity, outputs, validityOutputs, invalidMask])!);
+    }
+
+    internal sealed class ReflectedFusedResult
+    {
+        internal ReflectedFusedResult(object instance) => Instance = instance;
+
+        internal object Instance { get; }
+
+        internal IReadOnlyDictionary<string, MathBlockValue> Outputs =>
+            (IReadOnlyDictionary<string, MathBlockValue>)Invoke(ResultOutputsGetter, Instance, null)!;
+
+        internal IReadOnlyDictionary<string, MathBlockValue> Validity =>
+            (IReadOnlyDictionary<string, MathBlockValue>)Invoke(ResultValidityGetter, Instance, null)!;
+
+        internal ulong InvalidMask => (ulong)Invoke(ResultInvalidMaskGetter, Instance, null)!;
+
+        internal IReadOnlyDictionary<string, long> NonConvergedEvaluations
+        {
+            get => (IReadOnlyDictionary<string, long>)Invoke(ResultNonConvergedGetter, Instance, null)!;
+            set => _ = Invoke(ResultNonConvergedSetter, Instance, [value]);
+        }
+    }
 }

@@ -1,3 +1,4 @@
+using static Supprocom.MathBlocks.Tests.MathBlockFusedTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -6,7 +7,7 @@ public sealed class MathBlockFusedDomainTests
 {
     private const int Rows = 5;
 
-    internal static (MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs) BetaExpression()
+    internal static (ReflectedFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs) BetaExpression()
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var x = builder.Input("x", MathBlockType.Vector(length: Rows));
@@ -24,7 +25,7 @@ public sealed class MathBlockFusedDomainTests
             ["right"] = MathBlockValue.Scalar(1e6f),
             ["fill"] = MathBlockValue.Scalar(-1f)
         };
-        return (MathBlockFusedExpression.Create(program), inputs);
+        return (ReflectedFusedExpression.Create(program), inputs);
     }
 
     /// <summary>Gets the option sets: the defaults, a policy, and an iteration count that converges.</summary>

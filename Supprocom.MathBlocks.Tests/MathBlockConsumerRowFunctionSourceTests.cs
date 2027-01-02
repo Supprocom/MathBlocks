@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
@@ -5,13 +6,20 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// Contains the tests of <see cref="MathBlockCudaDeviceModule.ConsumerRowFunctionSource"/>, the per-row function text a consumer prepends to its own
+/// Contains the tests of <c>MathBlockCudaDeviceModule.ConsumerRowFunctionSource</c>, the per-row function text a consumer prepends to its own
 /// translation unit when it compiles that unit apart from the module and links the two: the text is the module's own, defines no device variable,
 /// compiles alone as relocatable device code with every row function inlined, and the module's relocatable unit exports the square root it declares.
 /// </summary>
 public sealed class MathBlockConsumerRowFunctionSourceTests
 {
     private const string Architecture = "compute_86";
+    private const BindingFlags StaticFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+
+    private static string ConsumerRowFunctionSource { get; } =
+        (string)typeof(MathBlockCudaDeviceModule).GetProperty("ConsumerRowFunctionSource", StaticFlags)!.GetValue(null)!;
+
+    private static string ConsumerRowFunctionSourceFingerprint { get; } =
+        (string)typeof(MathBlockCudaDeviceModule).GetProperty("ConsumerRowFunctionSourceFingerprint", StaticFlags)!.GetValue(null)!;
 
     // A consumer kernel that calls every row function. Its name does not start with mathblocks_row_, so any mathblocks_row_ name left in the PTX
     // is a row function that was not inlined. NVRTC ignores source line endings; this is not a fingerprinted fixture.
@@ -50,7 +58,7 @@ public sealed class MathBlockConsumerRowFunctionSourceTests
     [Fact]
     public void TheConsumerSourceIsTheModuleTextAndDefinesNoDeviceVariable()
     {
-        var text = MathBlockCudaDeviceModule.ConsumerRowFunctionSource;
+        var text = ConsumerRowFunctionSource;
 
         // The text opens with the flush-to-zero guard, as every source a consumer can compile does, and then is the module source's own row-function text.
         Assert.StartsWith("// MathBlocks: this source does not compile with flush-to-zero on", text, StringComparison.Ordinal);
@@ -74,7 +82,7 @@ public sealed class MathBlockConsumerRowFunctionSourceTests
         Assert.DoesNotContain(MathBlockCudaDeviceModule.BinomialTableSymbol, text, StringComparison.Ordinal);
         Assert.Equal(
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))),
-            MathBlockCudaDeviceModule.ConsumerRowFunctionSourceFingerprint,
+            ConsumerRowFunctionSourceFingerprint,
             StringComparer.Ordinal);
     }
 
@@ -86,7 +94,7 @@ public sealed class MathBlockConsumerRowFunctionSourceTests
     [Trait("Category", "NvrtcInteropContract")]
     public void AConsumerUnitWithTheRowSourceCompilesAloneAsRelocatableCodeWithTheRowsInlined()
     {
-        var source = MathBlockCudaDeviceModule.ConsumerRowFunctionSource + "\n" + ConsumerKernel;
+        var source = ConsumerRowFunctionSource + "\n" + ConsumerKernel;
 
         var ptx = CompileToPtx(source, "mathblocks-consumer-rows.cu");
 

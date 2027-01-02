@@ -1,4 +1,5 @@
 using Supprocom.MathBlocks.Cuda;
+using static Supprocom.MathBlocks.Tests.MathBlockFusedTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -10,7 +11,7 @@ public sealed class MathBlockFusedExpressionSourceTests
     [Trait("Category", "CudaSourceContract")]
     public void CUDASourceOfEveryOperationEqualsItsGoldenText()
     {
-        var fused = MathBlockFusedExpression.Create(CreateGoldenProgram());
+        var fused = ReflectedFusedExpression.Create(CreateGoldenProgram());
         var actual = Normalize(fused);
         var path = Path.Combine(AppContext.BaseDirectory, "Golden", "MathBlockFusedExpression.cu");
         var expected = File.ReadAllText(path).Replace("\r\n", "\n", StringComparison.Ordinal);
@@ -27,7 +28,7 @@ public sealed class MathBlockFusedExpressionSourceTests
     [Trait("Category", "CudaSourceContract")]
     public void CUDASourceHoldsNoDoublePrecisionTypeOrIntrinsic()
     {
-        var source = MathBlockFusedExpression.Create(CreateGoldenProgram()).CudaSource;
+        var source = ReflectedFusedExpression.Create(CreateGoldenProgram()).CudaSource;
         foreach (var token in new[] { "double", "__dadd_rn", "__dsub_rn", "__dmul_rn", "__ddiv_rn", "__dsqrt_rn" })
             Assert.DoesNotContain(token, source, StringComparison.Ordinal);
     }
@@ -37,7 +38,7 @@ public sealed class MathBlockFusedExpressionSourceTests
     [Trait("Category", "CudaSourceContract")]
     public void CUDASourceUsesRoundingIntrinsicsAndTheDispatcherDeviceFunctions()
     {
-        var fused = MathBlockFusedExpression.Create(CreateGoldenProgram());
+        var fused = ReflectedFusedExpression.Create(CreateGoldenProgram());
         var source = fused.CudaSource;
         foreach (var intrinsic in new[]
                  {
@@ -79,11 +80,11 @@ public sealed class MathBlockFusedExpressionSourceTests
         Assert.Equal(2, elementwise.Split("invalid |= 0x").Length);
         Assert.Contains($"__device__ void {fused.CudaFunctionName}(", source, StringComparison.Ordinal);
         Assert.Contains($"extern \"C\" __global__ void {fused.CudaKernelName}(", source, StringComparison.Ordinal);
-        Assert.Equal(source, MathBlockFusedExpression.Create(CreateGoldenProgram()).CudaSource);
+        Assert.Equal(source, ReflectedFusedExpression.Create(CreateGoldenProgram()).CudaSource);
     }
 
     // Replaces the fingerprints with placeholders, so the golden text survives changes to the MathBlocks CUDA source.
-    internal static string Normalize(MathBlockFusedExpression fused) => fused.CudaSource
+    internal static string Normalize(ReflectedFusedExpression fused) => fused.CudaSource
         .Replace(fused.Fingerprint, "<fused-fingerprint>", StringComparison.Ordinal)
         .Replace(fused.Program.Fingerprint, "<program-fingerprint>", StringComparison.Ordinal)
         .Replace(MathBlockCudaDeviceModule.SourceFingerprint, "<source-fingerprint>", StringComparison.Ordinal);

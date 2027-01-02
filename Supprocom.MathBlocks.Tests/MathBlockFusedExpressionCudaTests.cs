@@ -126,7 +126,7 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
         var node = constantFill
             ? builder.Apply(operation, 1, x, scalar, builder.Constant(MathBlockValue.Scalar(-1f)))
             : builder.Apply(operation, 1, x, scalar);
-        var expression = MathBlockFusedExpression.Create(builder.Output("y", node).Build());
+        var expression = ReflectedFusedExpression.Create(builder.Output("y", node).Build());
         float[] rows = [0.5f, 0.5f, 0.5f];
 
         var (valid, mask) = LaunchRaw(expression, rows, finite);
@@ -138,7 +138,7 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
 
     // Launches the ready-made kernel of an expression with one vector input, one scalar input and one output on buffers filled here, so the
     // scalar reaches it without the check a MathBlockValue makes. Gives the output's row validity and the invalid mask.
-    private static (int[] Valid, ulong Mask) LaunchRaw(MathBlockFusedExpression expression, float[] rows, float scalar)
+    private static (int[] Valid, ulong Mask) LaunchRaw(ReflectedFusedExpression expression, float[] rows, float scalar)
     {
         var module = IntPtr.Zero;
         var buffers = new List<ulong>();
@@ -221,7 +221,7 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
     // Runs the cases in one NVRTC program and compares each with EvaluateCoreCLR and the generic dispatcher. Returns
     // the cases compared, the valid outputs and the rows of valid outputs that are not valid in their row validity.
     private (int Ran, int Valid, long Filled) AssertCudaCases(
-        (string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
+        (string Name, ReflectedFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
             Dictionary<string, MathBlockValue>? Validity)[] cases,
         bool fusedMultiplyAdd)
     {
@@ -293,22 +293,22 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
         return (ran, valid, filled);
     }
 
-    private static readonly Lazy<(string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
+    private static readonly Lazy<(string Name, ReflectedFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
         Dictionary<string, MathBlockValue>? Validity)[]> CachedCases = new(BuildCases);
 
-    private static readonly Lazy<((string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
+    private static readonly Lazy<((string Name, ReflectedFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
         Dictionary<string, MathBlockValue>? Validity)[] Cases, int Expected)> CachedElementwiseCases = new(BuildElementwiseCases);
 
-    internal static (string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
+    internal static (string Name, ReflectedFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
         Dictionary<string, MathBlockValue>? Validity)[] CreateCases() => CachedCases.Value;
 
-    private static (string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
+    private static (string Name, ReflectedFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
         Dictionary<string, MathBlockValue>? Validity)[] BuildCases()
     {
-        var cases = new List<(string, MathBlockFusedExpression, Dictionary<string, MathBlockValue>, Dictionary<string, MathBlockValue>?)>();
+        var cases = new List<(string, ReflectedFusedExpression, Dictionary<string, MathBlockValue>, Dictionary<string, MathBlockValue>?)>();
         var random = new Random(611);
 
-        var golden = MathBlockFusedExpression.Create(MathBlockFusedExpressionSourceTests.CreateGoldenProgram());
+        var golden = ReflectedFusedExpression.Create(MathBlockFusedExpressionSourceTests.CreateGoldenProgram());
         foreach (var regime in Enum.GetValues<Regime>())
         {
             var inputs = CreateInputs(golden.Program, FullRows, regime, random);
@@ -320,7 +320,7 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
         var x = builder.Input("x", MathBlockType.Vector());
         var y = builder.Input("y", MathBlockType.Vector());
         var z = builder.Input("z", MathBlockType.Vector());
-        var contracted = MathBlockFusedExpression.Create(builder
+        var contracted = ReflectedFusedExpression.Create(builder
             .Output("a", builder.Apply("vector.add", 1, builder.Apply("vector.multiply", 1, x, y), z))
             .Output("b", builder.Apply("vector.subtract", 1, z, builder.Apply("vector.multiply", 1, y, y)))
             .Build());
@@ -337,9 +337,9 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
             {
                 var program = CreateRandomProgram(
                     random, random.Next(1, 7), random.Next(0, 3), random.Next(0, 3),
-                    random.Next(1, MathBlockFusedExpression.MaximumOperationNodes + 1),
-                    random.Next(1, MathBlockFusedExpression.MaximumOutputs + 1));
-                var fused = MathBlockFusedExpression.Create(program);
+                    random.Next(1, ReflectedFusedExpression.MaximumOperationNodes + 1),
+                    random.Next(1, ReflectedFusedExpression.MaximumOutputs + 1));
+                var fused = ReflectedFusedExpression.Create(program);
                 var inputs = CreateInputs(program, rows, regime, random);
                 var validity = CreateValidity(program, rows, random);
                 if (preferValid && attempt < 40 &&
@@ -358,7 +358,7 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
     // Every form and sibling under every broadcast mask on the edge cases of the CoreCLR tests; every source with
     // every argument a vector at the full row count; random programs with elementwise forms, a fifth of them at the
     // full row count; and the invalid-state cases. expected is the number of cases the generators produce.
-    internal static (string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
+    internal static (string Name, ReflectedFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
         Dictionary<string, MathBlockValue>? Validity)[] CreateElementwiseCases(out int expected)
     {
         var cached = CachedElementwiseCases.Value;
@@ -366,19 +366,19 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
         return cached.Cases;
     }
 
-    private static ((string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
+    private static ((string Name, ReflectedFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
         Dictionary<string, MathBlockValue>? Validity)[] Cases, int Expected) BuildElementwiseCases()
     {
-        var cases = new List<(string, MathBlockFusedExpression, Dictionary<string, MathBlockValue>, Dictionary<string, MathBlockValue>?)>();
+        var cases = new List<(string, ReflectedFusedExpression, Dictionary<string, MathBlockValue>, Dictionary<string, MathBlockValue>?)>();
         var expected = 0;
         foreach (var source in MathBlockElementwiseTestSupport.SourceIdentifiers)
         {
             foreach (var mask in MathBlockElementwiseTestSupport.BroadcastMasks(source))
             {
-                MathBlockFusedExpression? fused = null;
+                ReflectedFusedExpression? fused = null;
                 foreach (var (name, program, inputs, validity) in MathBlockFusedExpressionElementwiseTests.CreateEdgeCases(source, mask))
                 {
-                    fused ??= MathBlockFusedExpression.Create(program);
+                    fused ??= ReflectedFusedExpression.Create(program);
                     cases.Add((name, fused, inputs, validity));
                 }
                 expected += MathBlockFusedExpressionElementwiseTests.EdgeCasesPerMask;
@@ -398,7 +398,7 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
             {
                 ["a0"] = MathBlockValue.BooleanVector(Enumerable.Range(0, FullRows).Select(row => row % 13 != 5))
             };
-            cases.Add(($"{source} all vectors, {FullRows} rows", MathBlockFusedExpression.Create(edge.Program), full, fullValidity));
+            cases.Add(($"{source} all vectors, {FullRows} rows", ReflectedFusedExpression.Create(edge.Program), full, fullValidity));
             expected++;
         }
 
@@ -413,10 +413,10 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
             {
                 var program = CreateRandomProgram(
                     random, random.Next(1, 7), random.Next(0, 3), random.Next(0, 3),
-                    random.Next(1, MathBlockFusedExpression.MaximumOperationNodes + 1),
-                    random.Next(1, MathBlockFusedExpression.MaximumOutputs + 1),
+                    random.Next(1, ReflectedFusedExpression.MaximumOperationNodes + 1),
+                    random.Next(1, ReflectedFusedExpression.MaximumOutputs + 1),
                     elementwisePercent: 40);
-                var fused = MathBlockFusedExpression.Create(program);
+                var fused = ReflectedFusedExpression.Create(program);
                 var inputs = CreateInputs(program, rows, regime, random);
                 var validity = CreateValidity(program, rows, random);
                 if (preferValid && attempt < 40 &&
@@ -438,7 +438,7 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
     // Each operation on every pair of adversarial values, once as one vector (usually invalid as a whole) and once
     // restricted to the pairs whose single-row result is valid, so the valid bits are compared too.
     private static void AddAdversarialCases(
-        List<(string, MathBlockFusedExpression, Dictionary<string, MathBlockValue>, Dictionary<string, MathBlockValue>?)> cases,
+        List<(string, ReflectedFusedExpression, Dictionary<string, MathBlockValue>, Dictionary<string, MathBlockValue>?)> cases,
         string identity,
         string arguments)
     {
@@ -451,7 +451,7 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
         foreach (var scalar in scalars)
         {
             var (program, all) = CreatePairProgram(identity, arguments, pairs, scalar);
-            var fused = MathBlockFusedExpression.Create(program);
+            var fused = ReflectedFusedExpression.Create(program);
             cases.Add(($"{identity} all pairs, scalar {scalar:R}", fused, all, null));
             var kept = pairs.Where(pair =>
             {

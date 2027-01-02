@@ -1,12 +1,12 @@
-using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Cuda;
+using static Supprocom.MathBlocks.Tests.MathBlockFusedTestSupport;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// Runs fused-expression kernels as a customer does: <see cref="MathBlockFusedExpression.CudaSource"/> compiled after the device module, one launch of the
-/// expression's kernel over all rows, and <see cref="MathBlockFusedExpression.CreateCudaResult"/>. Invalid inputs and invalid validity inputs are passed
+/// Runs fused-expression kernels as a customer does: <c>MathBlockFusedExpression.CudaSource</c> compiled after the device module, one launch of the
+/// expression's kernel over all rows, and <c>MathBlockFusedExpression.CreateCudaResult</c>. Invalid inputs and invalid validity inputs are passed
 /// as zero-filled buffers.
 /// </summary>
 internal static class MathBlockCudaFusedHarness
@@ -20,10 +20,10 @@ internal static class MathBlockCudaFusedHarness
 
     /// <summary>Runs each case. Needs a device.</summary>
     /// <remarks>A <paramref name="blockSize"/> of 0 launches each kernel with the largest block it takes on this device.</remarks>
-    internal static MathBlockFusedResult[] Run(
+    internal static ReflectedFusedResult[] Run(
         string consumerSource,
         bool fusedMultiplyAdd,
-        IReadOnlyList<MathBlockFusedExpression> expressions,
+        IReadOnlyList<ReflectedFusedExpression> expressions,
         IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>> inputs,
         IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>?> validity,
         MathBlockDomainOptions? domainOptions = null,
@@ -43,7 +43,7 @@ internal static class MathBlockCudaFusedHarness
             Driver.Require(
                 Driver.cuModuleGetGlobal(out var counts, out var countBytes, module, MathBlockCudaDeviceModule.NonConvergenceCountsSymbol),
                 "cuModuleGetGlobal");
-            var results = new MathBlockFusedResult[expressions.Count];
+            var results = new ReflectedFusedResult[expressions.Count];
             for (var index = 0; index < results.Length; index++)
             {
                 results[index] = RunCase(
@@ -57,9 +57,9 @@ internal static class MathBlockCudaFusedHarness
         }
     }
 
-    private static MathBlockFusedResult RunCase(
+    private static ReflectedFusedResult RunCase(
         IntPtr module,
-        MathBlockFusedExpression expression,
+        ReflectedFusedExpression expression,
         IReadOnlyDictionary<string, MathBlockValue> inputs,
         IReadOnlyDictionary<string, MathBlockValue>? validity,
         MathBlockDomainOptions domain,
