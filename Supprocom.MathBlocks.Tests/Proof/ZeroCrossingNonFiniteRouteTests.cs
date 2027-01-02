@@ -214,7 +214,6 @@ public sealed class ZeroCrossingNonFiniteRouteTests
         var quotient = builder.Apply("vector.divide", 1, builder.Input("series", column.Type), builder.Input("divisor", divisor.Type));
         builder.Output("result", builder.Apply(contract.Identifier, contract.Version, quotient, builder.Constant(MathBlockValue.Scalar(Width)), builder.Input("fill", fill.Type)));
         var program = builder.Build();
-        var prototype = Named(column, divisor, fill);
         var numerator = (float[])clean.Clone();
         var denominator = (float[])ones.Clone();
         if (bad.Row >= 0)

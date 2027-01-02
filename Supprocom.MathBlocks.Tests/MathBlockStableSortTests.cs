@@ -91,7 +91,7 @@ public sealed class MathBlockStableSortTests
             var layout = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlockCudaPlanner", throwOnError: true)!
                 .GetMethods(BindingFlags.Static | BindingFlags.NonPublic)
                 .Single(method => string.Equals(method.Name, "ResolvePayloadLayout", StringComparison.Ordinal))
-                .Invoke(null, [program.PlanNodes, new Dictionary<string, MathBlockValue>(), MathBlockDomainOptions.Default])!;
+                .Invoke(null, [program.PlanNodes, new Dictionary<string, MathBlockValue>(StringComparer.Ordinal), MathBlockDomainOptions.Default])!;
             var scratch = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlockCudaPlanner", throwOnError: true)!
                 .GetMethods(BindingFlags.Static | BindingFlags.NonPublic)
                 .Single(method => string.Equals(method.Name, "ResolveScratchBytes", StringComparison.Ordinal) && method.GetParameters().Length == 5);
@@ -137,7 +137,7 @@ public sealed class MathBlockStableSortTests
         void Plan(int width)
         {
             var built = Build(width);
-            var layout = program.GetMethods(BindingFlags.Static | BindingFlags.NonPublic).Single(method => string.Equals(method.Name, "ResolvePayloadLayout", StringComparison.Ordinal)).Invoke(null, [built.PlanNodes, new Dictionary<string, MathBlockValue>(), MathBlockDomainOptions.Default])!;
+            var layout = program.GetMethods(BindingFlags.Static | BindingFlags.NonPublic).Single(method => string.Equals(method.Name, "ResolvePayloadLayout", StringComparison.Ordinal)).Invoke(null, [built.PlanNodes, new Dictionary<string, MathBlockValue>(StringComparer.Ordinal), MathBlockDomainOptions.Default])!;
             var scratch = program.GetMethods(BindingFlags.Static | BindingFlags.NonPublic).Single(method => string.Equals(method.Name, "ResolveScratchBytes", StringComparison.Ordinal) && method.GetParameters().Length == 5);
             try
             {

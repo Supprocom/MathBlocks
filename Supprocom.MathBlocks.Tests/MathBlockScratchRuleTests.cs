@@ -135,7 +135,7 @@ public sealed partial class MathBlockScratchRuleTests
         var launches = 0;
         foreach (var (identity, _, _) in OperationsThatPlanScratch())
         {
-            var operation = MathBlockCatalog.Standard.Operations.Single(item => item.Identity == identity);
+            var operation = MathBlockCatalog.Standard.Operations.Single(item => string.Equals(item.Identity, identity, StringComparison.Ordinal));
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (var inputs in MathBlockInvalidStateTests.Variants(operation))
             {
@@ -199,7 +199,7 @@ public sealed partial class MathBlockScratchRuleTests
         var failures = new List<string>();
         foreach (var (identity, inputs) in cases)
         {
-            var operation = MathBlockCatalog.Standard.Operations.Single(item => item.Identity == identity);
+            var operation = MathBlockCatalog.Standard.Operations.Single(item => string.Equals(item.Identity, identity, StringComparison.Ordinal));
             Assert.False(operation.Evaluate(inputs).IsValid, $"{identity}: valid on CoreCLR");
             Assert.True(ExpectInvalid(identity, ProgramOf(operation, inputs), inputs, failures), $"{identity}: not launched");
         }
@@ -320,12 +320,12 @@ public sealed partial class MathBlockScratchRuleTests
         }
     }
 
-    [GeneratedRegex(@"^if \(family == (\d+)\)")]
+    [GeneratedRegex(@"^if \(family == (\d+)\)", RegexOptions.None, matchTimeoutMilliseconds: 5000)]
     private static partial Regex FamilyCase();
 
-    [GeneratedRegex(@"^// (\d+) ([a-z0-9.-]+@\d+)$")]
+    [GeneratedRegex(@"^// (\d+) ([a-z0-9.-]+@\d+)$", RegexOptions.None, matchTimeoutMilliseconds: 5000)]
     private static partial Regex NameComment();
 
-    [GeneratedRegex(@"opcode == (\d+)")]
+    [GeneratedRegex(@"opcode == (\d+)", RegexOptions.None, matchTimeoutMilliseconds: 5000)]
     private static partial Regex OpcodeCase();
 }

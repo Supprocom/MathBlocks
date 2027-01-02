@@ -374,7 +374,7 @@ public sealed class MathBlockWindowDistanceEstimateTests(ITestOutputHelper outpu
             };
         }
 
-        if (kind == "one outlier each")
+        if (string.Equals(kind, "one outlier each", StringComparison.Ordinal))
         {
             x[random.Next(count)] = 1_000f;
             y[random.Next(count)] = 1_000f;

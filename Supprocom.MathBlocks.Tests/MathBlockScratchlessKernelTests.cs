@@ -9,6 +9,8 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 public sealed class MathBlockScratchlessKernelTests
 {
+    // NVRTC ignores source line endings; this is not a fingerprinted fixture.
+#pragma warning disable MA0136
     private const string Kernel = """
         __device__ void scratch_probe_slot(MathBlockSlot* slot, const float* data, unsigned long long scratch, int rows, int columns)
         {
@@ -51,7 +53,9 @@ public sealed class MathBlockScratchlessKernelTests
             }
         }
         """;
+#pragma warning restore MA0136
 
+    /// <summary>Verifies that calling the scratch-using operations without scratch yields invalid results while supplying scratch succeeds.</summary>
     [Theory]
     [InlineData(0, 0, 0, 0)]
     [InlineData(1, 1, 1, 1)]
@@ -91,9 +95,9 @@ public sealed class MathBlockScratchlessKernelTests
         }
         finally
         {
-            foreach (var pointer in host)
+            foreach (ref readonly var pointer in CollectionsMarshal.AsSpan(host))
                 Marshal.FreeHGlobal(pointer);
-            foreach (var buffer in buffers)
+            foreach (ref readonly var buffer in CollectionsMarshal.AsSpan(buffers))
                 _ = Driver.cuMemFree(buffer);
             _ = Driver.cuModuleUnload(module);
         }

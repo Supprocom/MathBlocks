@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Cuda;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
 using FusedExpressionHandle = Supprocom.MathBlocks.Tests.MathBlockRowProgramTests.FusedExpressionHandle;
@@ -391,7 +392,7 @@ public sealed class MathBlockRowProgramCudaTests
 
         public void Dispose()
         {
-            foreach (var pointer in pointers)
+            foreach (ref readonly var pointer in CollectionsMarshal.AsSpan(pointers))
                 _ = Driver.cuMemFree(pointer);
             pointers.Clear();
         }
