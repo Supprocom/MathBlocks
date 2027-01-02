@@ -8,7 +8,7 @@ namespace Supprocom.MathBlocks.Cuda;
 /// <param name="LengthOffset">The length offset value.</param>
 /// <param name="ValueOffset">The value offset value.</param>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct MathBlockCudaRunAbi(
+internal readonly record struct MathBlockCudaRunAbi(
     int Size,
     int StartOffset,
     int LengthOffset,
