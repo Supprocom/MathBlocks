@@ -1,11 +1,10 @@
-using System.Numerics;
 using System.Reflection;
 using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Contains the tests of the largest window widths, of the scratch-limited forms and of the forms whose arithmetic ends first.</summary>
+/// <summary>Contains the tests of the largest window widths, confirming only real CUDA scratch limits apply and no arbitrary exact-arithmetic cutoff remains.</summary>
 public sealed class MathBlockWindowMaximumWidthTests
 {
     /// <summary>Verifies the window median, whose scratch grows with the width, has the width limit its scratch formula gives and the catalog record agrees.</summary>
@@ -29,59 +28,60 @@ public sealed class MathBlockWindowMaximumWidthTests
         Assert.Equal((long)int.MaxValue, (long)maximumWidth.Invoke(null, [0, 128])!);
     }
 
-    /// <summary>
-    /// Verifies the widths at which the arithmetic ends: the sum of Spearman's squared centred doubled ranks and the count
-    /// of the Theil-Sen slopes fit at the limit and not one width above it, and the products one flush of Spearman's CoreCLR
-    /// pass adds are exact in double at the limit.
-    /// </summary>
+    /// <summary>Verifies no window source has an artificial exact-arithmetic width cutoff; Spearman and Theil-Sen are bounded only by real CUDA scratch limits.</summary>
     [Fact]
-    public void TheArithmeticWidthLimitsAreWhereTheSumsStopFitting()
+    public void NoWindowSourceHasAnArithmeticWidthCap()
     {
         var assembly = typeof(MathBlockCudaDeviceModule).Assembly;
         var widths = assembly.GetType("Supprocom.MathBlocks.MathBlockWindowWidth", throwOnError: true)!;
-        int Limit(string name) => (int)widths.GetField(name, BindingFlags.Static | BindingFlags.NonPublic)!.GetRawConstantValue()!;
+        Assert.Null(widths.GetField("SpearmanCorrelation", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
+        Assert.Null(widths.GetField("TheilSenSlope", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
+        var largest = widths.GetMethod("Largest", BindingFlags.Static | BindingFlags.Public)!;
+        for (var source = 0; source < 64; source++)
+            Assert.Equal(int.MaxValue, (int)largest.Invoke(null, [source])!);
 
-        var spearman = Limit("SpearmanCorrelation");
-        static BigInteger Ranks(BigInteger width) => width * ((width * width) - 1) / 3;
-        Assert.True(Ranks(spearman) <= long.MaxValue);
-        Assert.True(Ranks(spearman + 1) > long.MaxValue);
-        var flush = (int)assembly.GetType("Supprocom.MathBlocks.MathBlockWindowSpearmanCorrelationKernel", throwOnError: true)!
-            .GetField("ExactSlots", BindingFlags.Static | BindingFlags.NonPublic)!.GetRawConstantValue()!;
-        Assert.True(flush * BigInteger.Pow(spearman, 2) <= BigInteger.Pow(2, 53));
+        var catalog = assembly.GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
+        var maximumWidth = catalog.GetMethod("MaximumWidth", BindingFlags.Static | BindingFlags.NonPublic, [typeof(int), typeof(int)])!;
+        var scratch = catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
 
-        var nextLag = assembly.GetType("Supprocom.MathBlocks.MathBlockTheilSen", throwOnError: true)!
-            .GetMethod("NextLag", BindingFlags.Static | BindingFlags.NonPublic)!;
-        BigInteger Slopes(int width)
-        {
-            BigInteger sum = 0;
-            var lag = 0;
-            for (var index = 0; index < 8; index++)
-            {
-                lag = (int)nextLag.Invoke(null, [width, index, lag])!;
-                sum += width - lag;
-            }
-            return sum;
-        }
+        // Spearman (source 21) is limited only by its warp-shared scratch buffer on CUDA (not 3,024,616).
+        var spearmanWidth = (long)maximumWidth.Invoke(null, [21, 128])!;
+        var limit = int.MaxValue / (4L * 128L);
+        Assert.Equal(67_108_832L, spearmanWidth);
+        Assert.True((long)scratch.Invoke(null, [21, spearmanWidth])! <= limit);
+        Assert.True((long)scratch.Invoke(null, [21, spearmanWidth + 1])! > limit);
 
-        var theilSen = Limit("TheilSenSlope");
-        Assert.True(Slopes(theilSen) <= int.MaxValue);
-        Assert.True(Slopes(theilSen + 1) > int.MaxValue);
+        // Theil-Sen (source 22) uses no scratch buffer, so it has no width cap up to int.MaxValue (not 453,500,362).
+        Assert.Equal((long)int.MaxValue, (long)maximumWidth.Invoke(null, [22, 128])!);
+
+        var records = MathBlockLimits.Resolve()
+            .Where(candidate => string.Equals(candidate.Name, "cuda.window.maximum-width", StringComparison.Ordinal))
+            .ToList();
+        Assert.DoesNotContain(records, candidate => candidate.Device == MathBlockLimitDevice.All);
+        Assert.DoesNotContain(records, candidate => candidate.Rule.Contains("exact arithmetic", StringComparison.OrdinalIgnoreCase));
+
+        var spearmanRecord = records.Single(candidate => string.Equals(candidate.Operation, "window.statistics.spearman-correlation@1", StringComparison.Ordinal));
+        Assert.Equal(spearmanWidth, spearmanRecord.Value);
+        Assert.Equal(MathBlockLimitKind.Derived, spearmanRecord.Kind);
+        Assert.Equal(MathBlockLimitDevice.Cuda, spearmanRecord.Device);
+
+        var theilSenRecord = records.Single(candidate => string.Equals(candidate.Operation, "window.statistics.theil-sen-slope@2", StringComparison.Ordinal));
+        Assert.Equal((long)int.MaxValue, theilSenRecord.Value);
+        Assert.Equal(MathBlockLimitKind.Fixed, theilSenRecord.Kind);
+        Assert.Equal(MathBlockLimitDevice.Cuda, theilSenRecord.Device);
     }
 
-    /// <summary>Verifies every row of a window one wider than the arithmetic allows holds the fill and is not computed.</summary>
-    [Theory]
-    [InlineData("statistics.spearman-correlation", 3_024_617)]
-    public void EveryRowOfAWindowPastTheArithmeticIsInvalid(string source, int width)
+    /// <summary>Verifies CUDA planning accepts a Spearman window wider than the removed 3,024,616 cutoff because its scratch fits.</summary>
+    [Fact]
+    public void CudaPlanAcceptsSpearmanWidthPastOldArithmeticCap()
     {
-        var x = new float[width + 2];
-        for (var row = 0; row < x.Length; row++)
-            x[row] = row % 7;
-        MathBlockValue[] series = [MathBlockValue.Vector(x), MathBlockValue.Vector(x)];
+        const int width = 3_024_617;
+        var series = MathBlockValue.Vector(new float[width]);
+        var contract = MathBlockCudaDeviceModule.GetOperation("window.statistics.spearman-correlation@1");
 
-        var rows = Form(source).Evaluate(FormInputs(series, width, MathBlockValue.Scalar(-7f))).AsVector();
-        var valid = Validity(source).Evaluate(ValidityInputs(series, width)).AsBooleanVector();
+        var plan = contract.PlanCUDA(FormInputs([series, series], width, MathBlockValue.Scalar(0f)));
 
-        Assert.Equal(-1, Array.FindIndex(rows.ToArray(), value => value != -7f));
-        Assert.DoesNotContain(true, valid.ToArray());
+        var expectedPerThread = 2L * ((width + 31L) / 32L);
+        Assert.Equal((int)(expectedPerThread * 4L * 128L), plan.ScratchBytes);
     }
 }

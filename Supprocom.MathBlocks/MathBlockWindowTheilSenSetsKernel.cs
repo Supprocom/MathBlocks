@@ -32,7 +32,7 @@ internal sealed unsafe class MathBlockWindowTheilSenSetsKernel : MathBlockWindow
         var second = inputs[1].AsVector().Span;
         // UGG override: UGG7001
         // Why: a Theil-Sen slope needs at least 2 points to form one pair.
-        if (width < 2 || width > MathBlockWindowWidth.TheilSenSlope)
+        if (width < 2)
         {
             MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
             return;

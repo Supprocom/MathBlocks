@@ -14,8 +14,12 @@ namespace Supprocom.MathBlocks;
 internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindowKernel
 {
     // UGG override: UGG7001
-    // Why: flush interval in slots so partial double sums stay exact before folding into 64-bit integer totals.
+    // Why: flush interval in slots so partial double sums stay exact before folding into 128-bit integer totals.
     private const int ExactSlots = 512;
+
+    // UGG override: UGG7001
+    // Why: up to 2^22, ExactSlots squared centred doubled ranks fit in double's 53-bit significand before folding into Int128.
+    private const int ExactDoubleWidth = 4_194_304;
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal override void Run(
@@ -29,11 +33,7 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
     {
         var first = inputs[0].AsVector().Span;
         var second = inputs[1].AsVector().Span;
-        if (width > MathBlockWindowWidth.SpearmanCorrelation)
-        {
-            MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
-            return;
-        }
+        var exactDouble = width <= ExactDoubleWidth;
 
         var lanes = Vector256<float>.Count;
         var slots = checked((width + lanes - 1) / lanes * lanes);
@@ -54,7 +54,7 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
             var yOld = Unsafe.Add(ref y, slot);
             Unsafe.Add(ref x, slot) = first[row];
             Unsafe.Add(ref y, slot) = second[row];
-            var pass = Pass(ref x, ref xRank, slots, center, first[row], second[row], xOld, yOld);
+            var pass = Pass(ref x, ref xRank, slots, center, first[row], second[row], xOld, yOld, exactDouble);
 
             // The new member's slot went through the pass with the rank of the member it replaced: its own goes in its place.
             long xStale = Unsafe.Add(ref xRank, slot) - (width + 1);
@@ -70,9 +70,9 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
                 continue;
             long xCentred = xFresh - (width + 1);
             long yCentred = yFresh - (width + 1);
-            var covariance = (float)(pass.Xy - (xStale * yStale) + (xCentred * yCentred)) * 0.25f / width;
-            var leftVariance = (float)(pass.Xx - (xStale * xStale) + (xCentred * xCentred)) * 0.25f / width;
-            var rightVariance = (float)(pass.Yy - (yStale * yStale) + (yCentred * yCentred)) * 0.25f / width;
+            var covariance = (float)(pass.Xy - ((Int128)xStale * yStale) + ((Int128)xCentred * yCentred)) * 0.25f / width;
+            var leftVariance = (float)(pass.Xx - ((Int128)xStale * xStale) + ((Int128)xCentred * xCentred)) * 0.25f / width;
+            var rightVariance = (float)(pass.Yy - ((Int128)yStale * yStale) + ((Int128)yCentred * yCentred)) * 0.25f / width;
             var value = covariance / (Math.Sqrt(leftVariance) * Math.Sqrt(rightVariance));
             MathBlockWindowSliceKernel.StoreRow(row, value, fill, values, valid);
         }
@@ -93,7 +93,8 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
         float xEntering,
         float yEntering,
         float xLeaving,
-        float yLeaving)
+        float yLeaving,
+        bool exactDouble)
     {
         ref var y = ref Unsafe.Add(ref x, slots);
         ref var yRank = ref Unsafe.Add(ref xRank, slots);
@@ -106,9 +107,9 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
         var yLess = Vector256<int>.Zero;
         var xEqual = Vector256<int>.Zero;
         var yEqual = Vector256<int>.Zero;
-        long xySum = 0;
-        long xxSum = 0;
-        long yySum = 0;
+        Int128 xySum = 0;
+        Int128 xxSum = 0;
+        Int128 yySum = 0;
         var xy = Vector256<double>.Zero;
         var xx = Vector256<double>.Zero;
         var yy = Vector256<double>.Zero;
@@ -134,23 +135,53 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
             Store(ref xRank, index, xr);
             Store(ref yRank, index, yr);
             var occupied = Vector256.Equals(xs, xs).AsInt32();
-            var (xLow, xHigh) = Vector256.Widen(Vector256.ConvertToSingle((xr - center) & occupied));
-            var (yLow, yHigh) = Vector256.Widen(Vector256.ConvertToSingle((yr - center) & occupied));
-            xy += (xLow * yLow) + (xHigh * yHigh);
-            xx += (xLow * xLow) + (xHigh * xHigh);
-            yy += (yLow * yLow) + (yHigh * yHigh);
-            // The products of this many slots are exact in double up to the largest width; the whole sums are in long.
-            if ((index + lanes) % ExactSlots == 0 || index + lanes == slots)
+            var centredX = (xr - center) & occupied;
+            var centredY = (yr - center) & occupied;
+            if (exactDouble)
             {
-                xySum += (long)Vector256.Sum(xy);
-                xxSum += (long)Vector256.Sum(xx);
-                yySum += (long)Vector256.Sum(yy);
-                xy = Vector256<double>.Zero;
-                xx = Vector256<double>.Zero;
-                yy = Vector256<double>.Zero;
+                var (xLow, xHigh) = Vector256.Widen(Vector256.ConvertToSingle(centredX));
+                var (yLow, yHigh) = Vector256.Widen(Vector256.ConvertToSingle(centredY));
+                xy += (xLow * yLow) + (xHigh * yHigh);
+                xx += (xLow * xLow) + (xHigh * xHigh);
+                yy += (yLow * yLow) + (yHigh * yHigh);
+                // The products of this many slots are exact in double up to ExactDoubleWidth; the whole sums are in Int128.
+                if ((index + lanes) % ExactSlots == 0 || index + lanes == slots)
+                {
+                    xySum += (long)Vector256.Sum(xy);
+                    xxSum += (long)Vector256.Sum(xx);
+                    yySum += (long)Vector256.Sum(yy);
+                    xy = Vector256<double>.Zero;
+                    xx = Vector256<double>.Zero;
+                    yy = Vector256<double>.Zero;
+                }
+            }
+            else
+            {
+                AccumulateWideProducts(centredX, centredY, ref xySum, ref xxSum, ref yySum);
             }
         }
         return new RowPass(Vector256.Sum(xLess), Vector256.Sum(xEqual), Vector256.Sum(yLess), Vector256.Sum(yEqual), xySum, xxSum, yySum);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void AccumulateWideProducts(
+        Vector256<int> centredX,
+        Vector256<int> centredY,
+        ref Int128 xySum,
+        ref Int128 xxSum,
+        ref Int128 yySum)
+    {
+        var (xLow, xHigh) = Vector256.Widen(centredX);
+        var (yLow, yHigh) = Vector256.Widen(centredY);
+        var xy = (xLow * yLow) + (xHigh * yHigh);
+        var xx = (xLow * xLow) + (xHigh * xHigh);
+        var yy = (yLow * yLow) + (yHigh * yHigh);
+        for (var lane = 0; lane < Vector256<long>.Count; lane++)
+        {
+            xySum += xy.GetElement(lane);
+            xxSum += xx.GetElement(lane);
+            yySum += yy.GetElement(lane);
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -170,5 +201,5 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
     }
 
     [StructLayout(LayoutKind.Auto)]
-    private readonly record struct RowPass(int XLess, int XEqual, int YLess, int YEqual, long Xy, long Xx, long Yy);
+    private readonly record struct RowPass(int XLess, int XEqual, int YLess, int YEqual, Int128 Xy, Int128 Xx, Int128 Yy);
 }

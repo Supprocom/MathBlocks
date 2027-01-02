@@ -183,6 +183,73 @@ internal static unsafe class WindowModule
         return value;
     }
 
+    // Adds a signed 64-bit integer to a signed 128-bit integer held in (*lo, *hi).
+    [CudaDevice]
+    private static void mathblocks_window_add_128(ulong* lo, long* hi, long delta)
+    {
+        ulong previous = *lo;
+        ulong next = previous + (ulong)delta;
+        *lo = next;
+        long sign = delta < 0L ? -1L : 0L;
+        *hi += sign + (next < previous ? 1L : 0L);
+    }
+
+    // The signed 128-bit sum over the threads of a warp in lane 0; a thread alone keeps its own.
+    [CudaDevice]
+    private static void mathblocks_window_warp_sum_128(ulong* lo, long* hi, int lanes)
+    {
+        ulong low_value = *lo;
+        long high_value = *hi;
+        for (int offset = lanes / 2; offset > 0; offset /= 2)
+        {
+            int low_0 = Cuda.ShuffleDownSync(0xFFFFFFFFu, (int)low_value, (uint)offset, 32);
+            int low_1 = Cuda.ShuffleDownSync(0xFFFFFFFFu, (int)(low_value >> 32), (uint)offset, 32);
+            int high_0 = Cuda.ShuffleDownSync(0xFFFFFFFFu, (int)high_value, (uint)offset, 32);
+            int high_1 = Cuda.ShuffleDownSync(0xFFFFFFFFu, (int)(high_value >> 32), (uint)offset, 32);
+            ulong other_lo = ((ulong)(uint)low_1 << 32) | (uint)low_0;
+            long other_hi = (long)(((ulong)(uint)high_1 << 32) | (uint)high_0);
+            ulong next_lo = low_value + other_lo;
+            long carry = next_lo < low_value ? 1L : 0L;
+            high_value = high_value + other_hi + carry;
+            low_value = next_lo;
+        }
+        *lo = low_value;
+        *hi = high_value;
+    }
+
+    // Converts a signed 128-bit integer (lo, hi) to IEEE 754 float with single round-to-nearest-even, matching (float)(Int128) on CoreCLR.
+    [CudaDevice]
+    private static float mathblocks_window_int128_to_float(ulong lo, long hi)
+    {
+        bool negative = hi < 0L;
+        ulong mag_lo = lo;
+        ulong mag_hi = (ulong)hi;
+        if (negative)
+        {
+            mag_lo = 0UL - lo;
+            mag_hi = (~(ulong)hi) + (mag_lo == 0UL ? 1UL : 0UL);
+        }
+        if (mag_hi == 0UL)
+        {
+            if (mag_lo <= 0x7FFFFFFFFFFFFFFFUL)
+            {
+                float small = (float)(long)mag_lo;
+                return negative ? -small : small;
+            }
+            float upper = (float)(long)((mag_lo >> 1) | (mag_lo & 1UL)) * 2.0f;
+            return negative ? -upper : upper;
+        }
+        int shift = Supprocom.MathBlocks.MathBlockBitCount.Length(mag_hi);
+        ulong top = shift == 64 ? mag_hi : (mag_hi << (64 - shift)) | (mag_lo >> shift);
+        ulong dropped = shift == 64 ? mag_lo : mag_lo << (64 - shift);
+        if (dropped != 0UL)
+            top |= 1UL;
+        long narrowed = (long)((top >> 1) | (top & 1UL));
+        float scale = BitConverter.Int32BitsToSingle((128 + shift) << 23);
+        float value = (float)narrowed * scale;
+        return negative ? -value : value;
+    }
+
     // The distance-correlation rows thread, thread + threads, ... (MathBlockDistanceEstimate, which CoreCLR runs too). One
     // thread takes a window and needs no scratch.
     [CudaDevice]
@@ -260,13 +327,14 @@ internal static unsafe class WindowModule
         int* a = state;
         int* b = state + (width + lanes - 1) / lanes * lanes;
         int center = width + 1;
-        // The sums are added modulo 2^64: before the entering member's own rank is in, they can pass a signed number.
-        ulong* sums = stackalloc ulong[4];
+        // The sums of products ab, aa and bb are exact signed 128-bit integers, so wide windows match CoreCLR without overflow.
+        ulong* sums_lo = stackalloc ulong[3];
+        long* sums_hi = stackalloc long[3];
         bool held = false;
         for (int end = first_row; end < last_row; end++)
         {
             int first = end - width + 1;
-            if (first < 0 || width > Supprocom.MathBlocks.MathBlockWindowWidth.SpearmanCorrelation)
+            if (first < 0)
             {
                 if (lane == 0)
                 {
@@ -282,9 +350,13 @@ internal static unsafe class WindowModule
             float new_y = y[end];
             float old_x = held ? x[first - 1] : 0.0f;
             float old_y = held ? y[first - 1] : 0.0f;
-            // The sums of the products ab, aa and bb, then the counts of the entering row: x in the low half, y in the high.
-            for (int index = 0; index < 4; index++)
-                sums[index] = 0UL;
+            // The sums of the products ab, aa and bb, and the counts of the entering row: x in the low half, y in the high.
+            for (int index = 0; index < 3; index++)
+            {
+                sums_lo[index] = 0UL;
+                sums_hi[index] = 0L;
+            }
+            ulong entering_counts = 0UL;
             for (int place = lane; place < width; place += lanes)
             {
                 int back = slot - place;
@@ -298,7 +370,7 @@ internal static unsafe class WindowModule
                 {
                     rank_x = a[place] + mathblocks_window_rank_count(new_x, member_x) - mathblocks_window_rank_count(old_x, member_x);
                     rank_y = b[place] + mathblocks_window_rank_count(new_y, member_y) - mathblocks_window_rank_count(old_y, member_y);
-                    sums[3] += (ulong)(mathblocks_window_rank_count(member_x, new_x)
+                    entering_counts += (ulong)(mathblocks_window_rank_count(member_x, new_x)
                         + ((long)mathblocks_window_rank_count(member_y, new_y) << 32));
                 }
                 else
@@ -313,12 +385,13 @@ internal static unsafe class WindowModule
                 b[place] = rank_y;
                 long centred_x = rank_x - center;
                 long centred_y = rank_y - center;
-                sums[0] += (ulong)(centred_x * centred_y);
-                sums[1] += (ulong)(centred_x * centred_x);
-                sums[2] += (ulong)(centred_y * centred_y);
+                mathblocks_window_add_128(sums_lo + 0, sums_hi + 0, centred_x * centred_y);
+                mathblocks_window_add_128(sums_lo + 1, sums_hi + 1, centred_x * centred_x);
+                mathblocks_window_add_128(sums_lo + 2, sums_hi + 2, centred_y * centred_y);
             }
-            for (int index = 0; index < 4; index++)
-                sums[index] = (ulong)mathblocks_window_warp_sum((long)sums[index], lanes);
+            for (int index = 0; index < 3; index++)
+                mathblocks_window_warp_sum_128(sums_lo + index, sums_hi + index, lanes);
+            entering_counts = (ulong)mathblocks_window_warp_sum((long)entering_counts, lanes);
             if (lanes > 1)
                 Cuda.SyncWarp(0xFFFFFFFFu);
             if (lane == 0)
@@ -329,17 +402,20 @@ internal static unsafe class WindowModule
                     // one more than its counts, goes in its place.
                     long stale_x = a[slot] - center;
                     long stale_y = b[slot] - center;
-                    a[slot] = (int)sums[3] + 1;
-                    b[slot] = (int)(sums[3] >> 32) + 1;
+                    a[slot] = (int)entering_counts + 1;
+                    b[slot] = (int)(entering_counts >> 32) + 1;
                     long fresh_x = a[slot] - center;
                     long fresh_y = b[slot] - center;
-                    sums[0] += (ulong)((fresh_x * fresh_y) - (stale_x * stale_y));
-                    sums[1] += (ulong)((fresh_x * fresh_x) - (stale_x * stale_x));
-                    sums[2] += (ulong)((fresh_y * fresh_y) - (stale_y * stale_y));
+                    mathblocks_window_add_128(sums_lo + 0, sums_hi + 0, fresh_x * fresh_y);
+                    mathblocks_window_add_128(sums_lo + 0, sums_hi + 0, -(stale_x * stale_y));
+                    mathblocks_window_add_128(sums_lo + 1, sums_hi + 1, fresh_x * fresh_x);
+                    mathblocks_window_add_128(sums_lo + 1, sums_hi + 1, -(stale_x * stale_x));
+                    mathblocks_window_add_128(sums_lo + 2, sums_hi + 2, fresh_y * fresh_y);
+                    mathblocks_window_add_128(sums_lo + 2, sums_hi + 2, -(stale_y * stale_y));
                 }
-                float covariance = (float)(long)sums[0] * 0.25f / width;
-                float left_variance = (float)(long)sums[1] * 0.25f / width;
-                float right_variance = (float)(long)sums[2] * 0.25f / width;
+                float covariance = mathblocks_window_int128_to_float(sums_lo[0], sums_hi[0]) * 0.25f / width;
+                float left_variance = mathblocks_window_int128_to_float(sums_lo[1], sums_hi[1]) * 0.25f / width;
+                float right_variance = mathblocks_window_int128_to_float(sums_lo[2], sums_hi[2]) * 0.25f / width;
                 float value = covariance / (mathblocks_square_root(left_variance) * mathblocks_square_root(right_variance));
                 bool computed = float.IsFinite(value);
                 if (sibling)
@@ -375,7 +451,7 @@ internal static unsafe class WindowModule
         {
             bool row_valid = false;
             float value = 0.0f;
-            if (width >= 2 && width <= Supprocom.MathBlocks.MathBlockWindowWidth.TheilSenSlope && end >= width - 1)
+            if (width >= 2 && end >= width - 1)
             {
                 if (begun)
                     Supprocom.MathBlocks.MathBlockTheilSen.Advance(x, y, end, width, held, tally);

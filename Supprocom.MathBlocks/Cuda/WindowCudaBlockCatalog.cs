@@ -178,8 +178,7 @@ internal static class WindowCudaBlockCatalog
         return result;
     }
 
-    // The largest width the plan takes: the smaller of what the scratch of one block allows (MaximumScratchWidth) and what the
-    // source's arithmetic allows (MathBlockWindowWidth).
+    // The largest width the plan takes: what the scratch of one block allows (MaximumScratchWidth).
     internal static long MaximumWidth(int source) => MaximumWidth(source, (int)BlockSize);
 
     // The same for a launch of blockSize threads per block: the one block's scratch grows with the block size, so the largest
@@ -188,7 +187,7 @@ internal static class WindowCudaBlockCatalog
 
     // The same for a precision, which the scratch depends on.
     internal static long MaximumWidth(int source, int blockSize, MathBlockPrecision precision) =>
-        Math.Min(MaximumScratchWidth(source, blockSize, precision), MathBlockWindowWidth.Largest(source));
+        MaximumScratchWidth(source, blockSize, precision);
 
     // The largest width whose scratch for one block of threads fits the int byte count of the plan (the plan needs at least
     // one block); a source whose scratch does not depend on the width has no limit. A scratch element is one number of the
