@@ -251,8 +251,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         VectorBlockDriver.Initialize();
-        using var device = new DeviceTimer();
-        Report("device", SlowOnTheDevice, DeviceRows, device.Cost);
+        Report("device", SlowOnTheDevice, DeviceRows, DeviceTimer.Cost);
     }
 
     private static MathBlockOperation[] Operations(string? filter)
@@ -509,7 +508,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
             VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out finished, 0), "cuEventCreate");
         }
 
-        internal double Cost(MathBlockOperation operation, int width, string label, int rows)
+        internal static double Cost(MathBlockOperation operation, int width, string label, int rows)
         {
             var named = Named(operation, width, label, rows);
             var program = Build(operation, named);

@@ -120,18 +120,32 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
         {
             var call = new VectorBlockCall(form, "lane", form, 1f, 0f, [form, sibling], 2);
             MathBlockValue[][] inputs = [FormInputs(series, width, MathBlockValue.Scalar(0f)), ValidityInputs(series, width)];
-            using var run = new VectorBlockRun(device, call, inputs);
+            var actual = ExecuteLane(device, call, inputs, row, value);
+            Assert.Equal(row < 0, actual[0].IsValid);
+            Assert.Equal(row < 0, actual[1].IsValid);
+        }
+    }
+
+    private static MathBlockValue[] ExecuteLane(
+        VectorBlockDevice device,
+        VectorBlockCall call,
+        MathBlockValue[][] inputs,
+        int row,
+        float value)
+    {
+        using (var run = new VectorBlockRun(device, call, inputs))
+        {
             if (row >= 0)
             {
                 run.SetInputRow(0, 0, row, value);
                 run.SetInputRow(1, 0, row, value);
             }
 
-            using var grid = new LaneGrid(device, [run], call.Contracts.Length, 128);
-            grid.Execute();
-            var actual = run.Download();
-            Assert.Equal(row < 0, actual[0].IsValid);
-            Assert.Equal(row < 0, actual[1].IsValid);
+            using (var grid = new LaneGrid(device, [run], call.Contracts.Length, 128))
+            {
+                grid.Execute();
+                return run.Download();
+            }
         }
     }
 

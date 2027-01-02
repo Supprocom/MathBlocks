@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
-using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
 
@@ -771,9 +770,9 @@ public sealed class MathBlockWindowPairValuesDeviceTests
             var count = a.Length;
             if (count < 1)
                 return;
-            foreach (var value in a)
+            foreach (ref readonly var value in a)
                 usual &= InUsualRange(value);
-            foreach (var value in b)
+            foreach (ref readonly var value in b)
                 usual &= InUsualRange(value);
             var (aSum, aVariance) = Kept(a);
             var (bSum, bVariance) = Kept(b);
@@ -833,12 +832,12 @@ public sealed class MathBlockWindowPairValuesDeviceTests
         {
             var sum = 0f;
             var correction = 0f;
-            foreach (var value in values)
+            foreach (ref readonly var value in values)
                 AddCompensated(value, ref sum, ref correction);
             var total = sum + correction;
             var mean = total / values.Length;
             var squares = 0f;
-            foreach (var value in values)
+            foreach (ref readonly var value in values)
                 squares += Product(value - mean, value - mean);
             return (total, Held(squares / values.Length));
         }
