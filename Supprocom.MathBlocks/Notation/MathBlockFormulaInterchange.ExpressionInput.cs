@@ -1862,7 +1862,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
     }
 
     // The IEEE single bit pattern of positive infinity.
-    private static readonly int SingleInfinityBits = BitConverter.SingleToInt32Bits(float.PositiveInfinity);
+    private const int SingleInfinityBits = (int)MathBlockBits32.ExponentMask;
 
     /// <summary>Rounds the positive ratio to a 32-bit float, ties to even, and returns the bit pattern without sign; a value that rounds beyond the largest float gives the bits of infinity.</summary>
     private static int RoundRatio(BigInteger numerator, BigInteger denominator)

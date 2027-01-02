@@ -102,7 +102,10 @@ internal static partial class MathBlockCudaPlanner
                  (ElementwiseCudaBlockCatalog.IsElementwiseIdentity(node.OperationIdentity) &&
                     ElementwiseCudaBlockCatalog.VectorLengthsDiffer(inputTypes, KnownOrZero(inputShapeRows)))))
             {
-                shape = default;
+                alwaysInvalid[node.Index] = true;
+                candidateTypes[node.Index] = node.Type;
+                published[node.Index] = true;
+                continue;
             }
             resolvedType = new MathBlockType(
                 resolvedType.Kind,

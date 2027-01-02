@@ -92,24 +92,39 @@ internal static partial class MathBlockVectorMath
         correction = MathBlockSimd.AddTinySafe(correction, transitionError);
         sum = transitionNext;
 
+        var initialCorrectionBits = MathBlockBits32.ToBits(correction) & MathBlockBits32.MagnitudeMask;
+        var hasSubnormalCorrection = initialCorrectionBits != 0u && initialCorrectionBits < TinyLimitBits;
         for (index++; index < values.Length; index++)
         {
             var valueBits = MathBlockBits32.ToBits(values[index]) & MathBlockBits32.MagnitudeMask;
             if (valueBits < MathBlockBits32.ImplicitBit)
             {
                 if (valueBits != 0u)
+                {
                     correction = MathBlockSimd.AddTinySafe(correction, MathBlockBits32.FromBits(valueBits));
+                    hasSubnormalCorrection = true;
+                }
                 continue;
             }
 
             var value = MathBlockBits32.FromBits(valueBits);
             var next = sum + value;
             var error = sum >= value ? sum - next + value : value - next + sum;
-            correction = MathBlockSimd.AddTinySafe(correction, error);
+            if (hasSubnormalCorrection)
+            {
+                correction = MathBlockSimd.AddTinySafe(correction, error);
+                var correctionBits = MathBlockBits32.ToBits(correction) & MathBlockBits32.MagnitudeMask;
+                if (correctionBits == 0u || correctionBits >= TinyLimitBits)
+                    hasSubnormalCorrection = false;
+            }
+            else
+            {
+                correction += error;
+            }
             sum = next;
         }
 
-        return MathBlockSimd.AddTinySafe(sum, correction);
+        return hasSubnormalCorrection ? MathBlockSimd.AddTinySafe(sum, correction) : sum + correction;
     }
 
     private static float L1NormNonFiniteStart(ReadOnlySpan<float> values)

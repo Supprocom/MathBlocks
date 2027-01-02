@@ -187,7 +187,7 @@ internal sealed class MathBlockRowProgram
             {
                 if (anyFailedInBlock && failedInBlock is not null)
                 {
-                    Array.Clear(failedInBlock);
+                    failedInBlock.AsSpan().Clear();
                     anyFailedInBlock = false;
                 }
 
