@@ -7,25 +7,51 @@ public readonly struct MathBlockValue
 {
     private readonly float scalar;
     private readonly bool boolean;
+    private readonly bool isDouble;
     private readonly Complex complex;
     private readonly object? reference;
 
-    // UGG override: UGG7002
-    // Why: the default scalar argument is the unused payload of a value that holds another kind, not a bound.
+    private MathBlockValue(MathBlockType type, bool isValid, string? invalidReason, bool isDouble)
+        : this(type, isValid, invalidReason, 0f, false, isDouble, default, null)
+    {
+    }
+
+    private MathBlockValue(MathBlockType type, float scalar)
+        : this(type, true, null, scalar, false, false, default, null)
+    {
+    }
+
+    private MathBlockValue(MathBlockType type, bool boolean)
+        : this(type, true, null, 0f, boolean, false, default, null)
+    {
+    }
+
+    private MathBlockValue(MathBlockType type, Complex complex)
+        : this(type, true, null, 0f, false, false, complex, null)
+    {
+    }
+
+    private MathBlockValue(MathBlockType type, object reference, bool isDouble)
+        : this(type, true, null, 0f, false, isDouble, default, reference)
+    {
+    }
+
     private MathBlockValue(
         MathBlockType type,
         bool isValid,
         string? invalidReason,
-        float scalar = default,
-        bool boolean = default,
-        Complex complex = default,
-        object? reference = null)
+        float scalar,
+        bool boolean,
+        bool isDouble,
+        Complex complex,
+        object? reference)
     {
         Type = type;
         IsValid = isValid;
         InvalidReason = invalidReason;
         this.scalar = scalar;
         this.boolean = boolean;
+        this.isDouble = isDouble;
         this.complex = complex;
         this.reference = reference;
     }
@@ -42,14 +68,11 @@ public readonly struct MathBlockValue
     /// A Boolean value and a Boolean vector hold no numbers; they are reported as Single and are accepted by an evaluation of either precision. The
     /// other kinds (complex values, point sets, graphs and run sets) exist in Single only.
     /// </remarks>
-    // UGG override: UGG4002
-    // Why: the payload type is what marks a value as double precision; every other payload is single.
-    internal MathBlockPrecision Precision => reference is DoublePayload or MathBlockDoubleVector or MathBlockDoubleMatrix
+    internal MathBlockPrecision Precision => isDouble
         ? MathBlockPrecision.Double
         : MathBlockPrecision.Single;
 
-    // The payload of a Double value that has no collection: the number of a scalar (NaN for an invalid one, which only marks the precision). A float
-    // scalar and a double scalar are held differently, so that a Single value keeps its fields and the size of this struct does not grow.
+    // The payload of a Double scalar. A float scalar and a double scalar are held differently, so that a Single value keeps its fields and the size of this struct does not grow.
     internal sealed class DoublePayload
     {
         internal DoublePayload(double value) => Value = value;
@@ -57,21 +80,19 @@ public readonly struct MathBlockValue
         internal double Value { get; }
     }
 
-    private static readonly DoublePayload InvalidDoublePayload = new(double.NaN);
-
     /// <summary>Creates an invalid result with its expected type and reason.</summary>
     public static MathBlockValue Invalid(MathBlockType type, string reason) =>
-        new(type, false, RequireReason(reason));
+        new(type, false, RequireReason(reason), false);
 
     /// <summary>Creates a finite scalar value with the specified unit.</summary>
     public static MathBlockValue Scalar(float value, MathBlockUnit unit = default) =>
         Math.IsFinite(value)
-            ? new(MathBlockType.Scalar(unit), true, null, scalar: value)
+            ? new(MathBlockType.Scalar(unit), value)
             : Invalid(MathBlockType.Scalar(unit), "The scalar result is not finite.");
 
     /// <summary>Creates an invalid <see cref="MathBlockPrecision.Double"/> result with its expected type and reason.</summary>
     internal static MathBlockValue InvalidDouble(MathBlockType type, string reason) =>
-        new(type, false, RequireReason(reason), reference: InvalidDoublePayload);
+        new(type, false, RequireReason(reason), true);
 
     /// <summary>Creates a finite <see cref="MathBlockPrecision.Double"/> scalar value with the specified unit.</summary>
     internal static MathBlockValue Scalar(double value) => Scalar(value, default(MathBlockUnit));
@@ -79,20 +100,19 @@ public readonly struct MathBlockValue
     /// <summary>Creates a finite <see cref="MathBlockPrecision.Double"/> scalar value with the specified unit.</summary>
     internal static MathBlockValue Scalar(double value, MathBlockUnit unit) =>
         double.IsFinite(value)
-            ? new(MathBlockType.Scalar(unit), true, null, reference: new DoublePayload(value))
+            ? new(MathBlockType.Scalar(unit), new DoublePayload(value), true)
             : InvalidDouble(MathBlockType.Scalar(unit), "The scalar result is not finite.");
 
     /// <summary>Copies finite numbers into a typed <see cref="MathBlockPrecision.Double"/> vector value.</summary>
     internal static MathBlockValue DoubleVector(IEnumerable<double> values, MathBlockUnit unit = default)
     {
         var vector = new MathBlockDoubleVector(values);
-        return new MathBlockValue(MathBlockType.Vector(unit, vector.Count), true, null, reference: vector);
+        return new MathBlockValue(MathBlockType.Vector(unit, vector.Count), vector, true);
     }
 
     internal static MathBlockValue DoubleVector(double[] values, MathBlockUnit unit, bool takeOwnership) =>
         AllFinite(values)
-            ? new(MathBlockType.Vector(unit, values.Length), true, null,
-                reference: new MathBlockDoubleVector(values, takeOwnership))
+            ? new(MathBlockType.Vector(unit, values.Length), new MathBlockDoubleVector(values, takeOwnership), true)
             : InvalidDouble(MathBlockType.Vector(unit, values.Length), "The vector result contains a nonfinite value.");
 
     /// <summary>Wraps a finite <see cref="MathBlockPrecision.Double"/> matrix in a typed value.</summary>
@@ -106,8 +126,7 @@ public readonly struct MathBlockValue
             if (!double.IsFinite(item))
                 return InvalidDouble(MathBlockType.Matrix(unit, value.Rows, value.Columns),
                     "The matrix result contains a nonfinite value.");
-        return new MathBlockValue(
-            MathBlockType.Matrix(unit, value.Rows, value.Columns), true, null, reference: value);
+        return new MathBlockValue(MathBlockType.Matrix(unit, value.Rows, value.Columns), value, true);
     }
 
     private static bool AllFinite(double[] values)
@@ -120,19 +139,19 @@ public readonly struct MathBlockValue
 
     /// <summary>Creates a Boolean value.</summary>
     public static MathBlockValue Boolean(bool value) =>
-        new(MathBlockType.Boolean, true, null, boolean: value);
+        new(MathBlockType.Boolean, value);
 
     /// <summary>Creates a finite complex value with the specified unit.</summary>
     public static MathBlockValue Complex(Complex value, MathBlockUnit unit = default) =>
         MathBlockDataValidation.IsFinite(value)
-            ? new(MathBlockType.Complex(unit), true, null, complex: value)
+            ? new(MathBlockType.Complex(unit), value)
             : Invalid(MathBlockType.Complex(unit), "The complex result is not finite.");
 
     /// <summary>Copies finite numbers into a typed vector value.</summary>
     public static MathBlockValue Vector(IEnumerable<float> values, MathBlockUnit unit = default)
     {
         var vector = new MathBlockVector(values);
-        return new MathBlockValue(MathBlockType.Vector(unit, vector.Count), true, null, reference: vector);
+        return new MathBlockValue(MathBlockType.Vector(unit, vector.Count), vector, false);
     }
 
     /// <summary>
@@ -148,21 +167,19 @@ public readonly struct MathBlockValue
         ArgumentNullException.ThrowIfNull(values);
         if (!MathBlockSimd.AllFinite(values))
             throw new ArgumentException("A valid vector must contain finite values.", nameof(values));
-        return new MathBlockValue(MathBlockType.Vector(unit, values.Length), true, null,
-            reference: new MathBlockVector(values, takeOwnership: true));
+        return new MathBlockValue(MathBlockType.Vector(unit, values.Length), new MathBlockVector(values, takeOwnership: true), false);
     }
 
     // A vector whose values a row kernel has already found finite.
     internal static MathBlockValue ComputedVector(float[] values, MathBlockUnit unit) =>
-        new(MathBlockType.Vector(unit, values.Length), true, null, reference: new MathBlockVector(values, takeOwnership: true));
+        new(MathBlockType.Vector(unit, values.Length), new MathBlockVector(values, takeOwnership: true), false);
 
     // Stands for a row result of a known type while a row program has not yet run.
-    internal static MathBlockValue Pending(MathBlockType type) => new(type, true, null);
+    internal static MathBlockValue Pending(MathBlockType type) => new(type, true, null, false);
 
     internal static MathBlockValue Vector(float[] values, MathBlockUnit unit, bool takeOwnership) =>
         MathBlockSimd.AllFinite(values)
-            ? new(MathBlockType.Vector(unit, values.Length), true, null,
-                reference: new MathBlockVector(values, takeOwnership))
+            ? new(MathBlockType.Vector(unit, values.Length), new MathBlockVector(values, takeOwnership), false)
             : Invalid(MathBlockType.Vector(unit, values.Length), "The vector result contains a nonfinite value.");
 
     /// <summary>Wraps a finite matrix in a typed value.</summary>
@@ -173,33 +190,30 @@ public readonly struct MathBlockValue
             if (!Math.IsFinite(item))
                 return Invalid(MathBlockType.Matrix(unit, value.Rows, value.Columns),
                     "The matrix result contains a nonfinite value.");
-        return new MathBlockValue(
-            MathBlockType.Matrix(unit, value.Rows, value.Columns), true, null, reference: value);
+        return new MathBlockValue(MathBlockType.Matrix(unit, value.Rows, value.Columns), value, false);
     }
 
     /// <summary>Copies finite complex numbers into a typed vector value.</summary>
     public static MathBlockValue ComplexVector(IEnumerable<Complex> values, MathBlockUnit unit = default)
     {
         var vector = new MathBlockComplexVector(values);
-        return new MathBlockValue(MathBlockType.ComplexVector(unit, vector.Count), true, null, reference: vector);
+        return new MathBlockValue(MathBlockType.ComplexVector(unit, vector.Count), vector, false);
     }
 
     internal static MathBlockValue ComplexVector(Complex[] values, MathBlockUnit unit, bool takeOwnership) =>
         MathBlockCollectionPrimitives.All(values, MathBlockDataValidation.IsFinite)
-            ? new(MathBlockType.ComplexVector(unit, values.Length), true, null,
-                reference: new MathBlockComplexVector(values, takeOwnership))
+            ? new(MathBlockType.ComplexVector(unit, values.Length), new MathBlockComplexVector(values, takeOwnership), false)
             : Invalid(MathBlockType.ComplexVector(unit, values.Length), "The complex vector result contains a nonfinite value.");
 
     /// <summary>Copies Boolean values into a typed vector value.</summary>
     public static MathBlockValue BooleanVector(IEnumerable<bool> values)
     {
         var vector = new MathBlockBooleanVector(values);
-        return new MathBlockValue(MathBlockType.BooleanVector(vector.Count), true, null, reference: vector);
+        return new MathBlockValue(MathBlockType.BooleanVector(vector.Count), vector, false);
     }
 
     internal static MathBlockValue BooleanVector(bool[] values, bool takeOwnership) =>
-        new(MathBlockType.BooleanVector(values.Length), true, null,
-            reference: new MathBlockBooleanVector(values, takeOwnership));
+        new(MathBlockType.BooleanVector(values.Length), new MathBlockBooleanVector(values, takeOwnership), false);
 
     /// <summary>Wraps a finite complex matrix in a typed value.</summary>
     public static MathBlockValue ComplexMatrix(MathBlockComplexMatrix value, MathBlockUnit unit = default)
@@ -209,37 +223,34 @@ public readonly struct MathBlockValue
             if (!MathBlockDataValidation.IsFinite(item))
                 return Invalid(MathBlockType.ComplexMatrix(unit, value.Rows, value.Columns),
                     "The complex matrix result contains a nonfinite value.");
-        return new MathBlockValue(
-            MathBlockType.ComplexMatrix(unit, value.Rows, value.Columns), true, null, reference: value);
+        return new MathBlockValue(MathBlockType.ComplexMatrix(unit, value.Rows, value.Columns), value, false);
     }
 
     /// <summary>Wraps a point set in a typed value.</summary>
     public static MathBlockValue PointSet(MathBlockPointSet value, MathBlockUnit unit = default)
     {
         ArgumentNullException.ThrowIfNull(value);
-        return new MathBlockValue(MathBlockType.PointSet(unit, value.Count), true, null, reference: value);
+        return new MathBlockValue(MathBlockType.PointSet(unit, value.Count), value, false);
     }
 
     /// <summary>Wraps a graph in a typed value.</summary>
     public static MathBlockValue Graph(MathBlockGraph value, MathBlockUnit unit = default)
     {
         ArgumentNullException.ThrowIfNull(value);
-        return new MathBlockValue(MathBlockType.Graph(unit, value.VertexCount), true, null, reference: value);
+        return new MathBlockValue(MathBlockType.Graph(unit, value.VertexCount), value, false);
     }
 
     /// <summary>Wraps a run set in a typed value.</summary>
     public static MathBlockValue RunSet(MathBlockRunSet value, MathBlockUnit unit = default)
     {
         ArgumentNullException.ThrowIfNull(value);
-        return new MathBlockValue(MathBlockType.RunSet(unit, value.Count), true, null, reference: value);
+        return new MathBlockValue(MathBlockType.RunSet(unit, value.Count), value, false);
     }
 
     /// <summary>Gets the scalar payload, requiring a valid scalar type of <see cref="MathBlockPrecision.Single"/>.</summary>
     public float AsScalar()
     {
-        // UGG override: UGG4002
-        // Why: reference is read only to tell the inline scalar from a boxed one; a scalar with a reference goes on to the checked read below.
-        if (IsValid && Type.Kind == MathBlockValueKind.Scalar && reference is null)
+        if (IsValid && Type.Kind == MathBlockValueKind.Scalar && !isDouble)
             return scalar;
         RequirePrecision(MathBlockPrecision.Single, nameof(AsDoubleScalar));
         return Require<float>(MathBlockValueKind.Scalar, scalar);
@@ -299,10 +310,11 @@ public readonly struct MathBlockValue
     /// <summary>Gets the run-set payload, requiring a valid type.</summary>
     public MathBlockRunSet AsRunSet() => RequireReference<MathBlockRunSet>(MathBlockValueKind.RunSet);
 
+    /// <summary>Compares valid numeric payloads within the default relative tolerance.</summary>
+    public bool ApproximatelyEquals(MathBlockValue other) => ApproximatelyEquals(other, 2e-6f);
+
     /// <summary>Compares valid numeric payloads within a relative tolerance.</summary>
-    // UGG override: UGG7002
-    // Why: the tolerance a comparison uses when the caller states none; every caller can pass its own.
-    public bool ApproximatelyEquals(MathBlockValue other, float tolerance = 2e-6f)
+    public bool ApproximatelyEquals(MathBlockValue other, float tolerance)
     {
         // Values of another type, validity or precision differ; two invalid values of one type are equal.
         return Type == other.Type && IsValid == other.IsValid && Precision == other.Precision &&
@@ -383,9 +395,8 @@ public readonly struct MathBlockValue
         }
     }
 
-    // UGG override: UGG4003
-    // Why: only an invalid value is asked for its reason, and every invalid value is made with one.
-    internal string RequiredReason => InvalidReason!;
+    internal string RequiredReason =>
+        InvalidReason ?? throw new InvalidOperationException("The MathBlock value has no invalid reason.");
 
     private T Require<T>(MathBlockValueKind kind, T value)
     {

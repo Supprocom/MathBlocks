@@ -252,9 +252,13 @@ internal static class MathBlockCudaValueCodecCorpus
     /// <param name="Name">The entry name, hashed with the bytes.</param>
     /// <param name="Value">The value.</param>
     /// <param name="SpareCapacity">The capacity added to the element count of a valid value.</param>
-    // UGG override: UGG7002
-    // Why: corpus cases omit spare capacity when testing exact-fit slots (0 extra elements); each case may pass its own.
-    internal sealed record ValueCase(string Name, MathBlockValue Value, int SpareCapacity = 0);
+    internal sealed record ValueCase(string Name, MathBlockValue Value, int SpareCapacity)
+    {
+        public ValueCase(string name, MathBlockValue value)
+            : this(name, value, 0)
+        {
+        }
+    }
 
     /// <summary>A header written with WriteHeader.</summary>
     /// <param name="Name">The entry name, hashed with the bytes.</param>

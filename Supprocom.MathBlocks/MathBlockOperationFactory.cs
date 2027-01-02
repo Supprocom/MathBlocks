@@ -7,47 +7,140 @@ internal static class MathBlockOperationFactory
     // Why: the version is a part of an operation's identity, and every operation begins with this one.
     internal const int FirstVersion = 1;
 
-    // UGG override: UGG7002
-    // Why: tolerance is the default of a regression case whose operation states none, and every caller can pass its own.
+    public static MathBlockOperation Create(
+        string identifier,
+        MathBlockTypeResolver typeResolver,
+        MathBlockEvaluator evaluator,
+        IReadOnlyList<MathBlockValue> sampleInputs,
+        MathBlockValue sampleOutput) =>
+        Create(identifier, typeResolver, evaluator, sampleInputs, sampleOutput, 1e-5f, 64, null);
+
     public static MathBlockOperation Create(
         string identifier,
         MathBlockTypeResolver typeResolver,
         MathBlockEvaluator evaluator,
         IReadOnlyList<MathBlockValue> sampleInputs,
         MathBlockValue sampleOutput,
-        float tolerance = 1e-5f,
-        int performanceIterations = 64,
-        MathBlockCausalityInfo? causality = null) =>
+        int performanceIterations) =>
+        Create(identifier, typeResolver, evaluator, sampleInputs, sampleOutput, 1e-5f, performanceIterations, null);
+
+    public static MathBlockOperation Create(
+        string identifier,
+        MathBlockTypeResolver typeResolver,
+        MathBlockEvaluator evaluator,
+        IReadOnlyList<MathBlockValue> sampleInputs,
+        MathBlockValue sampleOutput,
+        int performanceIterations,
+        MathBlockCausalityInfo? causality) =>
+        Create(identifier, typeResolver, evaluator, sampleInputs, sampleOutput, 1e-5f, performanceIterations, causality);
+
+    public static MathBlockOperation Create(
+        string identifier,
+        MathBlockTypeResolver typeResolver,
+        MathBlockEvaluator evaluator,
+        IReadOnlyList<MathBlockValue> sampleInputs,
+        MathBlockValue sampleOutput,
+        float tolerance,
+        int performanceIterations) =>
+        Create(identifier, typeResolver, evaluator, sampleInputs, sampleOutput, tolerance, performanceIterations, null);
+
+    public static MathBlockOperation Create(
+        string identifier,
+        MathBlockTypeResolver typeResolver,
+        MathBlockEvaluator evaluator,
+        IReadOnlyList<MathBlockValue> sampleInputs,
+        MathBlockValue sampleOutput,
+        float tolerance,
+        int performanceIterations,
+        MathBlockCausalityInfo? causality) =>
         Create(identifier, typeResolver, (inputs, _, _) => evaluator(inputs), sampleInputs, sampleOutput, tolerance, performanceIterations, causality);
 
-    // UGG override: UGG7002
-    // Why: tolerance is the default of a regression case whose operation states none, and every caller can pass its own.
+    public static MathBlockOperation Create(
+        string identifier,
+        MathBlockTypeResolver typeResolver,
+        MathBlockResolvedEvaluator evaluator,
+        IReadOnlyList<MathBlockValue> sampleInputs,
+        MathBlockValue sampleOutput) =>
+        Create(identifier, typeResolver, evaluator, sampleInputs, sampleOutput, 1e-5f, 64, null);
+
     public static MathBlockOperation Create(
         string identifier,
         MathBlockTypeResolver typeResolver,
         MathBlockResolvedEvaluator evaluator,
         IReadOnlyList<MathBlockValue> sampleInputs,
         MathBlockValue sampleOutput,
-        float tolerance = 1e-5f,
-        int performanceIterations = 64,
-        MathBlockCausalityInfo? causality = null) =>
+        int performanceIterations) =>
+        Create(identifier, typeResolver, evaluator, sampleInputs, sampleOutput, 1e-5f, performanceIterations, null);
+
+    public static MathBlockOperation Create(
+        string identifier,
+        MathBlockTypeResolver typeResolver,
+        MathBlockResolvedEvaluator evaluator,
+        IReadOnlyList<MathBlockValue> sampleInputs,
+        MathBlockValue sampleOutput,
+        int performanceIterations,
+        MathBlockCausalityInfo? causality) =>
+        Create(identifier, typeResolver, evaluator, sampleInputs, sampleOutput, 1e-5f, performanceIterations, causality);
+
+    public static MathBlockOperation Create(
+        string identifier,
+        MathBlockTypeResolver typeResolver,
+        MathBlockResolvedEvaluator evaluator,
+        IReadOnlyList<MathBlockValue> sampleInputs,
+        MathBlockValue sampleOutput,
+        float tolerance,
+        int performanceIterations) =>
+        Create(identifier, typeResolver, evaluator, sampleInputs, sampleOutput, tolerance, performanceIterations, null);
+
+    public static MathBlockOperation Create(
+        string identifier,
+        MathBlockTypeResolver typeResolver,
+        MathBlockResolvedEvaluator evaluator,
+        IReadOnlyList<MathBlockValue> sampleInputs,
+        MathBlockValue sampleOutput,
+        float tolerance,
+        int performanceIterations,
+        MathBlockCausalityInfo? causality) =>
         CreateVersioned(identifier, FirstVersion, typeResolver, evaluator, sampleInputs, sampleOutput, tolerance, performanceIterations, causality);
 
     /// <summary>Creates an operation whose one implementation is its span kernel.</summary>
-    // UGG override: UGG7002
-    // Why: tolerance is the default of a regression case whose operation states none, and every caller can pass its own.
+    public static MathBlockOperation CreateKernel(
+        string identifier,
+        MathBlockTypeResolver typeResolver,
+        IReadOnlyList<MathBlockValue> sampleInputs,
+        MathBlockValue sampleOutput) =>
+        CreateKernel(identifier, typeResolver, sampleInputs, sampleOutput, 1e-5f, 64, null);
+
+    /// <summary>Creates an operation whose one implementation is its span kernel.</summary>
     public static MathBlockOperation CreateKernel(
         string identifier,
         MathBlockTypeResolver typeResolver,
         IReadOnlyList<MathBlockValue> sampleInputs,
         MathBlockValue sampleOutput,
-        float tolerance = 1e-5f,
-        int performanceIterations = 64,
-        MathBlockCausalityInfo? causality = null) =>
+        int performanceIterations) =>
+        CreateKernel(identifier, typeResolver, sampleInputs, sampleOutput, 1e-5f, performanceIterations, null);
+
+    /// <summary>Creates an operation whose one implementation is its span kernel.</summary>
+    public static MathBlockOperation CreateKernel(
+        string identifier,
+        MathBlockTypeResolver typeResolver,
+        IReadOnlyList<MathBlockValue> sampleInputs,
+        MathBlockValue sampleOutput,
+        float tolerance,
+        int performanceIterations) =>
+        CreateKernel(identifier, typeResolver, sampleInputs, sampleOutput, tolerance, performanceIterations, null);
+
+    /// <summary>Creates an operation whose one implementation is its span kernel.</summary>
+    public static MathBlockOperation CreateKernel(
+        string identifier,
+        MathBlockTypeResolver typeResolver,
+        IReadOnlyList<MathBlockValue> sampleInputs,
+        MathBlockValue sampleOutput,
+        float tolerance,
+        int performanceIterations,
+        MathBlockCausalityInfo? causality) =>
         Create(identifier, typeResolver, MathBlockSpanKernels.ValueEvaluator($"{identifier}@1"), sampleInputs, sampleOutput, tolerance, performanceIterations, causality);
 
-    // UGG override: UGG7002
-    // Why: tolerance is the default of a regression case whose operation states none, and every caller can pass its own.
     internal static MathBlockOperation CreateVersioned(
         string identifier,
         int version,
@@ -55,9 +148,41 @@ internal static class MathBlockOperationFactory
         MathBlockResolvedEvaluator evaluator,
         IReadOnlyList<MathBlockValue> sampleInputs,
         MathBlockValue sampleOutput,
-        float tolerance = 1e-5f,
-        int performanceIterations = 64,
-        MathBlockCausalityInfo? causality = null) =>
+        int performanceIterations) =>
+        CreateVersioned(identifier, version, typeResolver, evaluator, sampleInputs, sampleOutput, 1e-5f, performanceIterations, null);
+
+    internal static MathBlockOperation CreateVersioned(
+        string identifier,
+        int version,
+        MathBlockTypeResolver typeResolver,
+        MathBlockResolvedEvaluator evaluator,
+        IReadOnlyList<MathBlockValue> sampleInputs,
+        MathBlockValue sampleOutput,
+        int performanceIterations,
+        MathBlockCausalityInfo? causality) =>
+        CreateVersioned(identifier, version, typeResolver, evaluator, sampleInputs, sampleOutput, 1e-5f, performanceIterations, causality);
+
+    internal static MathBlockOperation CreateVersioned(
+        string identifier,
+        int version,
+        MathBlockTypeResolver typeResolver,
+        MathBlockResolvedEvaluator evaluator,
+        IReadOnlyList<MathBlockValue> sampleInputs,
+        MathBlockValue sampleOutput,
+        float tolerance,
+        int performanceIterations) =>
+        CreateVersioned(identifier, version, typeResolver, evaluator, sampleInputs, sampleOutput, tolerance, performanceIterations, null);
+
+    internal static MathBlockOperation CreateVersioned(
+        string identifier,
+        int version,
+        MathBlockTypeResolver typeResolver,
+        MathBlockResolvedEvaluator evaluator,
+        IReadOnlyList<MathBlockValue> sampleInputs,
+        MathBlockValue sampleOutput,
+        float tolerance,
+        int performanceIterations,
+        MathBlockCausalityInfo? causality) =>
         new(
             identifier,
             version,
@@ -68,19 +193,32 @@ internal static class MathBlockOperationFactory
             new MathBlockPerformanceCase(sampleInputs, performanceIterations),
             causality ?? MathBlockFeatureIndex.ResolveCausality($"{identifier}@{version}"));
 
-    // UGG override: UGG7002
-    // Why: tolerance is the default of a regression case whose operation states none, and every caller can pass its own.
+    public static MathBlockOperation ScalarUnary(
+        string identifier,
+        Func<float, float> function,
+        float sample,
+        float expected) =>
+        ScalarUnary(identifier, function, sample, expected, types => MathBlockTypeRules.Unary(types, MathBlockValueKind.Scalar), 1e-5f);
+
     public static MathBlockOperation ScalarUnary(
         string identifier,
         Func<float, float> function,
         float sample,
         float expected,
-        MathBlockTypeResolver? resolver = null,
-        float tolerance = 1e-5f)
+        MathBlockTypeResolver resolver) =>
+        ScalarUnary(identifier, function, sample, expected, resolver, 1e-5f);
+
+    public static MathBlockOperation ScalarUnary(
+        string identifier,
+        Func<float, float> function,
+        float sample,
+        float expected,
+        MathBlockTypeResolver resolver,
+        float tolerance)
     {
         var operation = Create(
             identifier,
-            resolver ?? (types => MathBlockTypeRules.Unary(types, MathBlockValueKind.Scalar)),
+            resolver,
             (inputs, outputType, _) => MathBlockValue.Scalar(function(inputs[0].AsScalar()), outputType.Unit),
             [MathBlockValue.Scalar(sample)],
             MathBlockValue.Scalar(expected),
@@ -90,8 +228,15 @@ internal static class MathBlockOperationFactory
         return operation;
     }
 
-    // UGG override: UGG7002
-    // Why: tolerance is the default of a regression case whose operation states none, and every caller can pass its own.
+    public static MathBlockOperation ScalarBinary(
+        string identifier,
+        Func<float, float, float> function,
+        float left,
+        float right,
+        float expected,
+        MathBlockTypeResolver resolver) =>
+        ScalarBinary(identifier, function, left, right, expected, resolver, 1e-5f);
+
     public static MathBlockOperation ScalarBinary(
         string identifier,
         Func<float, float, float> function,
@@ -99,7 +244,7 @@ internal static class MathBlockOperationFactory
         float right,
         float expected,
         MathBlockTypeResolver resolver,
-        float tolerance = 1e-5f)
+        float tolerance)
     {
         var operation = Create(
             identifier,

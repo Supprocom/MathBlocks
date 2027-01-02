@@ -42,10 +42,11 @@ public sealed class MathBlockRegistry
     /// <exception cref="InvalidOperationException">A registered operation has no causality label.</exception>
     public string CausalityFingerprint => causalityFingerprint.Value;
 
+    /// <summary>Gets version 1 of a registered operation by identifier.</summary>
+    public MathBlockOperation Get(string identifier) => Get(identifier, MathBlockOperationFactory.FirstVersion);
+
     /// <summary>Gets a registered operation by identifier and version.</summary>
-    // UGG override: UGG7002
-    // Why: version 1 is the first published version of an operation, the one a caller gets who names none.
-    public MathBlockOperation Get(string identifier, int version = 1)
+    public MathBlockOperation Get(string identifier, int version)
     {
         var identity = $"{identifier}@{version}";
         if (operations.TryGetValue(identity, out var operation))

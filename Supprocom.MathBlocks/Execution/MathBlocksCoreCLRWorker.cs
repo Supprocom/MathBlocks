@@ -160,9 +160,7 @@ public sealed class MathBlocksCoreCLRWorker
                 rows = argument.Rows;
             }
 
-            // UGG override: UGG4003
-            // Why: a node of a row program has an entry in the table of row operations.
-            var operation = program.RowOperation(nodeIndex)!;
+            var operation = RequireRowOperation(program, nodeIndex);
             if (!equal)
             {
                 values[nodeIndex] = MathBlockValue.Invalid(type, operation.UnequalRows);
@@ -221,9 +219,7 @@ public sealed class MathBlocksCoreCLRWorker
                     rowValues.Add(input, value = Source(values[input]));
                 return value;
             });
-            // UGG override: UGG4003
-            // Why: a node of a row program has an entry in the table of row operations.
-            var operation = program.RowOperation(nodeIndex)!;
+            var operation = RequireRowOperation(program, nodeIndex);
             MathBlockElementwiseForm? lift = null;
             var context = MathBlockDomainContext.Default;
             if (operation.IsElementwise)
@@ -262,6 +258,10 @@ public sealed class MathBlocksCoreCLRWorker
         internal MathBlockRowValue? Result { get; set; }
         internal bool Failed { get; set; }
     }
+
+    private static MathBlockFusedOperation RequireRowOperation(MathBlockProgram program, int nodeIndex) =>
+        program.RowOperation(nodeIndex)
+        ?? throw new InvalidOperationException($"Operation '{program.Nodes[nodeIndex].AppliedOperation.Identity}' has no row operation.");
 
     private static MathBlockRowValue Source(MathBlockValue value) => value.Type.Kind switch
     {
