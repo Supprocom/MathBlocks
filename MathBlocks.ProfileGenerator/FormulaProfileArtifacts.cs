@@ -9,8 +9,7 @@ namespace MathBlocks.ProfileGenerator;
 /// <summary>Creates the generated artifacts of one Formula Interchange profile version.</summary>
 internal static class FormulaProfileArtifacts
 {
-    // UGG override: UGG7001
-    // Why: published formula profiles are numbered consecutively starting at 1.
+    // The published formula profile versions.
     internal const int FirstProfileVersion = 1, SecondProfileVersion = 2, ThirdProfileVersion = 3;
 
     private const string MappingNamespacePrefix = "https://supprocom.github.io/MathBlocks/formula-mapping/";
@@ -44,24 +43,20 @@ internal static class FormulaProfileArtifacts
     /// its hash locks are updated: an operation keeps its Profile 1 public content-dictionary
     /// symbol, and every other operation gets a symbol in mathblocks_formula_operations2.
     /// </remarks>
-    internal static GeneratedMapping[] Mappings(int version)
+    internal static GeneratedMapping[] Mappings(int version) => version switch
     {
-        if (version == FirstProfileVersion)
-        {
-            return
-            [
-                .. MathBlockFormulaInterchange.Profile.Operations.Select(mapping => new GeneratedMapping(
-                    mapping.Operation,
-                    mapping.Classification,
-                    mapping.Kind,
-                    mapping.Symbol))
-            ];
-        }
-        if (version == ThirdProfileVersion)
-            return [.. Mappings(version, MathBlockCatalog.Standard.Operations).Select(WithStandardOperator)];
-        ArgumentOutOfRangeException.ThrowIfNotEqual(version, SecondProfileVersion);
-        return Mappings(version, MathBlockCatalog.Standard.Operations);
-    }
+        FirstProfileVersion =>
+        [
+            .. MathBlockFormulaInterchange.Profile.Operations.Select(mapping => new GeneratedMapping(
+                mapping.Operation,
+                mapping.Classification,
+                mapping.Kind,
+                mapping.Symbol))
+        ],
+        SecondProfileVersion => Mappings(version, MathBlockCatalog.Standard.Operations),
+        ThirdProfileVersion => [.. Mappings(version, MathBlockCatalog.Standard.Operations).Select(WithStandardOperator)],
+        _ => throw new ArgumentOutOfRangeException(nameof(version))
+    };
 
     // Profile 3 writes the standard's operator for the operations of the table.
     private static GeneratedMapping WithStandardOperator(GeneratedMapping mapping)
