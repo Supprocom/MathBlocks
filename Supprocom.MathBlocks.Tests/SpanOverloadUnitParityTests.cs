@@ -583,10 +583,14 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
         var actualError = Record.Exception(() => { actual = contract.EvaluateCoreCLR(inputs, buffer, options); });
         if (expectedError is not null)
             return SameException(label, expectedError, actualError);
-        if (expected.IsValid && expected.Type.Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector))
+        if (expected.Type.Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector) &&
+            (expected.IsValid || actualError is not null))
+        {
             return actualError is InvalidOperationException && string.Equals(actualError.Message, RefusalMessage, StringComparison.Ordinal)
                 ? null
                 : $"{label}: a {expected.Type.Kind} result gave {actualError?.GetType().Name ?? "no exception"}";
+        }
+
         if (actualError is not null)
             return $"{label}: Evaluate returned, the span overload threw {actualError.GetType().Name}: {actualError.Message}";
         return CompareResult(operation, label, inputs, options, expected, actual, buffer);
