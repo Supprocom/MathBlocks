@@ -8,6 +8,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// A -valid sibling is timed on the Typical, Mixed, Invalid and AllFalse classes only. The numbers go to l3-timing-&lt;group&gt;.tsv. Each cell is the median of 15 timed evaluations
 /// (see <see cref="ProofTiming"/> for the evaluations that count).
 /// </summary>
+[Collection("SerialTiming")]
 public sealed class SequenceTimingTests
 {
     private const int Rows = 100_000;
@@ -16,6 +17,10 @@ public sealed class SequenceTimingTests
 
     // The number of timed evaluations behind every cell (after one warm-up).
     private const int Samples = 15;
+    private const int TierPromotionCalls = 40;
+    private const int TierPromotionRounds = 2;
+    private const int TierPromotionMilliseconds = 250;
+    private const int WarmUpRows = 256;
     private const string SumOverOffsets = "sum-over-offsets";
     private const string MixedClass = nameof(ProofClass.Mixed);
 
@@ -51,6 +56,7 @@ public sealed class SequenceTimingTests
         var counts = new MathBlockValue[ProofCounts.TimingKinds];
         for (var kind = 0; kind < counts.Length; kind++)
             counts[kind] = MathBlockValue.Vector(ProofCounts.Build(kind, Rows, GapPeriod, SeriesPeriod));
+        WarmUpOperations(names, parameters, firstTrue);
         var cells = new List<ProofCell>();
         var bands = new System.Text.StringBuilder("operation\tclass\tcounts\tparameter\trows_decided_by_prefix_sums\trows_in_the_band_added_in_order\n");
         for (var nameIndex = 0; nameIndex < names.Length; nameIndex++)
@@ -149,6 +155,77 @@ public sealed class SequenceTimingTests
             Samples);
         Assert.True(valid, string.Create(CultureInfo.InvariantCulture, $"{operation.Identity} class {className} counts {kind} parameter {parameter.Label} was invalid as a whole."));
         return nanoseconds;
+    }
+
+    private static void WarmUpOperations(string[] names, ProofParameter[] parameters, bool firstTrue)
+    {
+        var warmSets = ProofSets.ForSequences(WarmUpRows, includeSpoof: false, includeAllFalse: firstTrue);
+        var warmCounts = MathBlockValue.Vector(ProofCounts.Build(0, WarmUpRows, GapPeriod, SeriesPeriod));
+        var warmTypical = warmSets[0].First;
+        var warmAvailability = MathBlockValue.BooleanVector(warmSets[0].Available);
+        ProofParameter[] sampleParameters = [parameters[0], parameters[^1]];
+        var calls = new List<Action>();
+        for (var nameIndex = 0; nameIndex < names.Length; nameIndex++)
+        {
+            var name = names[nameIndex];
+            var series = MathBlockValue.Vector(SequenceOps.Series(name, warmSets[0]));
+            for (var sibling = 0; sibling < 2; sibling++)
+            {
+                var operation = SequenceOps.Operation(name, sibling == 1);
+                for (var parameterIndex = 0; parameterIndex < sampleParameters.Length; parameterIndex++)
+                {
+                    var parameter = sampleParameters[parameterIndex];
+                    var inputs = SequenceOps.Inputs(name, sibling == 1, series, warmAvailability, warmCounts, parameter.First, parameter.Second);
+                    calls.Add(() => _ = operation.Evaluate(inputs));
+                }
+            }
+
+            calls.Add(ReferenceWarmUpAction(name, sampleParameters[0], warmTypical));
+        }
+
+        for (var round = 0; round < TierPromotionRounds; round++)
+        {
+            for (var call = 0; call < TierPromotionCalls; call++)
+            {
+                for (var index = 0; index < calls.Count; index++)
+                    calls[index]();
+            }
+
+            Thread.Sleep(TierPromotionMilliseconds);
+        }
+    }
+
+    private static Action ReferenceWarmUpAction(string name, ProofParameter parameter, float[] typical)
+    {
+        var series = MathBlockValue.Vector(typical);
+        MathBlockOperation operation;
+        MathBlockValue[] inputs;
+        switch (name)
+        {
+            case "lead":
+            case SequenceOps.Lag:
+                operation = MathBlockCatalog.Standard.Get("vector.gather");
+                var shift = string.Equals(name, SequenceOps.Lag, StringComparison.Ordinal) ? -(int)parameter.First : (int)parameter.First;
+                var indices = new float[typical.Length];
+                for (var row = 0; row < typical.Length; row++)
+                    indices[row] = Math.Clamp(row + shift, 0, typical.Length - 1);
+                inputs = [series, MathBlockValue.Vector(indices)];
+                break;
+            case "maximum-over-offsets":
+                operation = MathBlockCatalog.Standard.Get("sequence.rolling-maximum");
+                inputs = [series, MathBlockValue.Scalar(parameter.Width)];
+                break;
+            case "prefix-difference-over-offsets":
+                operation = MathBlockCatalog.Standard.Get("vector.cumulative-sum");
+                inputs = [series];
+                break;
+            default:
+                operation = MathBlockCatalog.Standard.Get("sequence.rolling-sum");
+                inputs = [series, MathBlockValue.Scalar(parameter.Width)];
+                break;
+        }
+
+        return () => _ = operation.Evaluate(inputs);
     }
 
     // One extra, untimed evaluation: how many rows the prefix sums decided and how many fell in the thin band and were added in order.

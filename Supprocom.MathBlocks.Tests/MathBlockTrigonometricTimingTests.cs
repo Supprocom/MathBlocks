@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
@@ -7,10 +6,15 @@ using Xunit.Abstractions;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Times the CoreCLR sine, cosine and tangent per row over classes of arguments, against the reduction by octants.</summary>
+[Collection("SerialTiming")]
 public sealed class MathBlockTrigonometricTimingTests(ITestOutputHelper output)
 {
     private const int Rows = 1 << 20;
     private const int Repeats = 7;
+    private const int TierPromotionCalls = 40;
+    private const int TierPromotionRounds = 2;
+    private const int TierPromotionMilliseconds = 250;
+    private const int WarmUpRows = 256;
 
     /// <summary>
     /// Reports the nanoseconds per row of the new and the old sine, cosine and tangent over the classes typical (|x| &lt; 10), large (1e3 to 1e6),
@@ -41,13 +45,16 @@ public sealed class MathBlockTrigonometricTimingTests(ITestOutputHelper output)
             mixed[index] = classes[random.Next(classes.Length)].Values[index];
         classes = [.. classes, ("mixed", false, mixed)];
 
+        var functions = new (string Name, Func<float, float> NewFunction, Func<float, float> OldFunction)[]
+        {
+            ("sine", UnaryKernel("scalar.sine"), MathBlockTrigonometricOldOracle.Sine),
+            ("cosine", UnaryKernel("scalar.cosine"), MathBlockTrigonometricOldOracle.Cosine),
+            ("tangent", UnaryKernel("scalar.tangent"), MathBlockTrigonometricOldOracle.Tangent)
+        };
+        WarmUp(functions, classes);
+
         var table = new StringBuilder("function\tclass\tnew_ns_per_row\told_ns_per_row\n");
-        foreach (var (function, newFunction, oldFunction) in new (string, Func<float, float>, Func<float, float>)[]
-                 {
-                     ("sine", UnaryKernel("scalar.sine"), MathBlockTrigonometricOldOracle.Sine),
-                     ("cosine", UnaryKernel("scalar.cosine"), MathBlockTrigonometricOldOracle.Cosine),
-                     ("tangent", UnaryKernel("scalar.tangent"), MathBlockTrigonometricOldOracle.Tangent)
-                 })
+        foreach (var (function, newFunction, oldFunction) in functions)
         {
             var newTimes = new List<(string Name, bool InDomain, double Nanoseconds)>();
             foreach (var (name, inDomain, values) in classes)
@@ -71,16 +78,44 @@ public sealed class MathBlockTrigonometricTimingTests(ITestOutputHelper output)
             File.WriteAllText(path, table.ToString());
     }
 
+    private static void WarmUp(
+        (string Name, Func<float, float> NewFunction, Func<float, float> OldFunction)[] functions,
+        (string Name, bool InDomain, float[] Values)[] classes)
+    {
+        var sink = 0;
+        for (var round = 0; round < TierPromotionRounds; round++)
+        {
+            for (var call = 0; call < TierPromotionCalls; call++)
+            {
+                foreach (var (_, newFunction, oldFunction) in functions)
+                {
+                    foreach (var (_, _, values) in classes)
+                    {
+                        for (var index = 0; index < WarmUpRows; index++)
+                        {
+                            sink ^= BitConverter.SingleToInt32Bits(newFunction(values[index]));
+                            sink ^= BitConverter.SingleToInt32Bits(oldFunction(values[index]));
+                        }
+                    }
+                }
+            }
+
+            Thread.Sleep(TierPromotionMilliseconds);
+        }
+
+        GC.KeepAlive(sink);
+    }
+
     private static double Measure(Func<float, float> function, float[] values)
     {
         var best = double.MaxValue;
         var sink = 0;
         for (var repeat = 0; repeat < Repeats + 1; repeat++)
         {
-            var started = Stopwatch.GetTimestamp();
+            var started = MathBlockWindowCostBarTests.ThreadNanoseconds();
             for (var index = 0; index < values.Length; index++)
                 sink ^= BitConverter.SingleToInt32Bits(function(values[index]));
-            var elapsed = Stopwatch.GetElapsedTime(started).TotalNanoseconds / values.Length;
+            var elapsed = (double)(MathBlockWindowCostBarTests.ThreadNanoseconds() - started) / values.Length;
             if (repeat > 0)
                 best = Math.Min(best, elapsed);
         }
