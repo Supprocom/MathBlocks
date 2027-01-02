@@ -17,21 +17,23 @@ namespace Supprocom.MathBlocks;
 // for NaN and for the infinities; asin and acos give the canonical NaN outside [-1, 1]; every NaN input gives the canonical NaN.
 internal static class MathBlockDoubleTrigonometric
 {
-    // UGG override: UGG7001
-    // Why: the codes of the ported kernels: the quadrant n mod 4, the tangent form of the tangent kernel (iy = 1, where -1 asks
-    // for the cotangent form), the shifts of the last digit, the half that is found from the fraction, and the signs of y and x in atan2.
-    private const int
-        QuadrantOne = 1,
-        QuadrantTwo = 2,
-        TangentForm = 1,
-        OneBitShift = 1,
-        TwoBitShift = 2,
-        FromFraction = 2,
-        NegativeYPositiveX = 1,
-        PositiveYNegativeX = 2;
+    private enum Quadrant
+    {
+        Zero = 0,
+        One = 1,
+        Two = 2,
+        Three = 3
+    }
 
-    // UGG override: UGG7001
-    // Why: the high words at which the fdlibm sine, cosine, tangent and pi/2 reduction change their formula.
+    private enum SignQuadrant
+    {
+        PositiveYPositiveX = 0,
+        NegativeYPositiveX = 1,
+        PositiveYNegativeX = 2,
+        NegativeYNegativeX = 3
+    }
+
+    // The high words at which the fdlibm sine, cosine, tangent and pi/2 reduction change their formula.
     private const int
         TwoToMinus27 = 0x3e400000,
         CosineSplit = 0x3FD33333,
@@ -42,8 +44,7 @@ internal static class MathBlockDoubleTrigonometric
         PiOverTwoHighWord = 0x3ff921fb,
         MediumReductionEnd = 0x413921fb;
 
-    // UGG override: UGG7001
-    // Why: the high words of the range ends of the fdlibm arcsine, arccosine and arctangent.
+    // The high words of the range ends of the fdlibm arcsine, arccosine and arctangent.
     private const int
         ArcSineNearOne = 0x3FEF3333,
         TwoToMinus57 = 0x3c600000,
@@ -54,47 +55,39 @@ internal static class MathBlockDoubleTrigonometric
         ArcTangentFirstRange = 0x3fe60000,
         ArcTangentThirdRange = 0x40038000;
 
-    // UGG override: UGG7001
-    // Why: the binades between y and x from which fdlibm e_atan2.c takes the limit.
+    // The binades between y and x from which fdlibm e_atan2.c takes the limit.
     private const int
         ArcTangentBinadeLimit = 60,
         NegatedBinadeLimit = -60;
 
-    // UGG override: UGG7001
-    // Why: the cancelled bits at which the medium pi/2 reduction takes its second and third piece of pi/2.
+    // The cancelled bits at which the medium pi/2 reduction takes its second and third piece of pi/2.
     private const int
         SecondPieceLoss = 16,
         ThirdPieceLoss = 49;
 
-    // UGG override: UGG7001
-    // Why: the 24-bit pieces of the reduced argument and the digits the remainder kernel holds.
+    // The 24-bit pieces of the reduced argument and the digits the remainder kernel holds.
     private const int
         ArgumentPieces = 3,
         DigitCapacity = 20;
 
     /// <summary>The trigonometric domain of double: |x| up to this value is computed, beyond it (and for NaN and the infinities) the result is the canonical NaN; 2^53 is where double spacing reaches 1, as 2^24 is for single.</summary>
-    // UGG override: UGG7001
-    // Why: 2^53, the largest argument of the double sine, cosine and tangent; beyond it the spacing of doubles exceeds 1.
     public const double DoubleTrigDomainLimit = 9007199254740992.0;
 
-    // UGG override: UGG7001
-    // Why: the multiplier of fdlibm kernels, one half.
+    // The multiplier of fdlibm kernels, one half.
     private const double Half = 0.5;
 
-    // UGG override: UGG7001
-    // Why: pi/2, pi/4 and pi with their low parts, as fdlibm splits them.
+    // pi/2, pi/4 and pi with their low parts, as fdlibm splits them.
     internal const double
         PiOverTwoHigh = 1.57079632679489655800e+00,
         PiOverTwoLow = 6.12323399573676603587e-17,
         PiOverFourHigh = 7.85398163397448278999e-01,
         Pi = 3.14159265358979311600e+00,
         PiLow = 1.2246467991473531772e-16;
-    // UGG override: UGG7001
-    // Why: the low part of pi/4, as fdlibm splits it.
+
+    // The low part of pi/4, as fdlibm splits it.
     private const double PiOverFourLow = 3.06161699786838301793e-17;
 
-    // UGG override: UGG7001
-    // Why: the minimax coefficients of fdlibm k_sin.c.
+    // The minimax coefficients of fdlibm k_sin.c.
     private const double
         Sin1 = -1.66666666666666324348e-01,
         Sin2 = 8.33333333332248946124e-03,
@@ -103,8 +96,7 @@ internal static class MathBlockDoubleTrigonometric
         Sin5 = -2.50507602534068634195e-08,
         Sin6 = 1.58969099521155010221e-10;
 
-    // UGG override: UGG7001
-    // Why: the minimax coefficients of fdlibm k_cos.c.
+    // The minimax coefficients of fdlibm k_cos.c.
     private const double
         Cos1 = 4.16666666666666019037e-02,
         Cos2 = -1.38888888888741095749e-03,
@@ -113,8 +105,7 @@ internal static class MathBlockDoubleTrigonometric
         Cos5 = 2.08757232129817482790e-09,
         Cos6 = -1.13596475577881948265e-11;
 
-    // UGG override: UGG7001
-    // Why: the minimax coefficients T[0] to T[12] of fdlibm k_tan.c.
+    // The minimax coefficients T[0] to T[12] of fdlibm k_tan.c.
     private const double
         Tan0 = 3.33333333333334091986e-01,
         Tan1 = 1.33333333333201242699e-01,
@@ -130,8 +121,7 @@ internal static class MathBlockDoubleTrigonometric
         Tan11 = -1.85586374855275456654e-05,
         Tan12 = 2.59073051863633712884e-05;
 
-    // UGG override: UGG7001
-    // Why: 2/pi and the parts of pi/2 of the fdlibm argument reduction (e_rem_pio2.c).
+    // 2/pi and the parts of pi/2 of the fdlibm argument reduction (e_rem_pio2.c).
     private const double
         TwoOverPi = 6.36619772367581382433e-01,
         PiOverTwo1 = 1.57079632673412561417e+00,
@@ -140,8 +130,8 @@ internal static class MathBlockDoubleTrigonometric
         PiOverTwo2Tail = 2.02226624879595063154e-21,
         PiOverTwo3 = 2.02226624871116645580e-21,
         PiOverTwo3Tail = 8.47842766036889956997e-32;
-    // UGG override: UGG7001
-    // Why: 2^24, the radix of the digits the remainder kernel works in.
+
+    // 2^24, the radix of the digits the remainder kernel works in.
     private const double
         Two24 = 16777216.0,
         TwoNeg24 = 5.96046447753906250000e-08;
@@ -158,8 +148,7 @@ internal static class MathBlockDoubleTrigonometric
     private const double AsinQ3 = -6.88283971605453293030e-01;
     private const double AsinQ4 = 7.70381505559019352791e-02;
 
-    // UGG override: UGG7001
-    // Why: the breakpoint values and coefficients of fdlibm s_atan.c.
+    // The breakpoint values and coefficients of fdlibm s_atan.c.
     private const double
         AtanHigh0 = 4.63647609000806093515e-01,
         AtanHigh1 = 7.85398163397448278999e-01,
@@ -186,7 +175,11 @@ internal static class MathBlockDoubleTrigonometric
     {
         var ix = MathBlockDoubleWords.High(x) & MathBlockDoubleHighWords.Magnitude;
         if (ix < TwoToMinus27)
+        {
+            MathBlockTrace.RecordBranch(144);
             return x;
+        }
+
         var z = x * x;
         var v = z * x;
         var r = Sin2 + z * (Sin3 + z * (Sin4 + z * (Sin5 + z * Sin6)));
@@ -200,16 +193,30 @@ internal static class MathBlockDoubleTrigonometric
     {
         var ix = MathBlockDoubleWords.High(x) & MathBlockDoubleHighWords.Magnitude;
         if (ix < TwoToMinus27)
+        {
+            MathBlockTrace.RecordBranch(145);
             return 1.0;
+        }
+
         var z = x * x;
         var r = z * (Cos1 + z * (Cos2 + z * (Cos3 + z * (Cos4 + z * (Cos5 + z * Cos6)))));
         if (ix < CosineSplit)
+        {
+            MathBlockTrace.RecordBranch(146);
             return 1.0 - (Half * z - (z * r - x * y));
+        }
+
         double qx;
         if (ix > CosineQuarterCap)
+        {
+            MathBlockTrace.RecordBranch(147);
             qx = 0.28125;
+        }
         else
+        {
             qx = MathBlockDoubleWords.FromWords(ix - 0x00200000, 0u);
+        }
+
         var hz = Half * z - qx;
         var a = 1.0 - qx;
         return a - (hz - (z * r - x * y));
@@ -226,9 +233,10 @@ internal static class MathBlockDoubleTrigonometric
         double s;
         if (ix < MathBlockDoubleHighWords.TwoToMinus28)
         {
+            MathBlockTrace.RecordBranch(148);
             if (((ix | (int)MathBlockDoubleWords.Low(x)) | (iy + 1)) == 0)
                 return 1.0 / MathBlockBits64.Abs(x);
-            if (iy == TangentForm)
+            if (iy > 0)
                 return x;
             w = x + y;
             z = MathBlockDoubleWords.ClearLow(w);
@@ -239,8 +247,11 @@ internal static class MathBlockDoubleTrigonometric
             return t0 + a0 * (s + t0 * v);
         }
 
+        var bigArgument = false;
         if (ix >= TangentBigArgument)
         {
+            MathBlockTrace.RecordBranch(149);
+            bigArgument = true;
             if (hx < 0)
             {
                 x = -x;
@@ -261,13 +272,13 @@ internal static class MathBlockDoubleTrigonometric
         r = y + z * (s * (r + v) + y);
         r += Tan0 * s;
         w = x + r;
-        if (ix >= TangentBigArgument)
+        if (bigArgument)
         {
             v = iy;
             return (1 - ((hx >> 30) & 2)) * (v - 2.0 * (x - (w * w / (w + v) - r)));
         }
 
-        if (iy == TangentForm)
+        if (iy > 0)
             return w;
         z = MathBlockDoubleWords.ClearLow(w);
         v = r - (z - x);
@@ -277,102 +288,22 @@ internal static class MathBlockDoubleTrigonometric
         return t + a * (s + t * v);
     }
 
-    // The 66 words of 24 bits of 2/pi (k_rem_pio2.c ipio2); zero past the end.
+    // The 66 words of 24 bits of 2/pi (k_rem_pio2.c ipio2); entry 65 covers the tail of the table.
     private static int TwoOverPiWord(int index)
     {
-        // UGG override: UGG7001
-        // Why: the case labels are the positions in the fdlibm table of the 24-bit words of 2/pi; they decide nothing.
-        switch (index)
-        {
-            case 0: return 0xa2f983;
-            case 1: return 0x6e4e44;
-            case 2: return 0x1529fc;
-            case 3: return 0x2757d1;
-            case 4: return 0xf534dd;
-            case 5: return 0xc0db62;
-            case 6: return 0x95993c;
-            case 7: return 0x439041;
-            case 8: return 0xfe5163;
-            case 9: return 0xabdebb;
-            case 10: return 0xc561b7;
-            case 11: return 0x246e3a;
-            case 12: return 0x424dd2;
-            case 13: return 0xe00649;
-            case 14: return 0x2eea09;
-            case 15: return 0xd1921c;
-            case 16: return 0xfe1deb;
-            case 17: return 0x1cb129;
-            case 18: return 0xa73ee8;
-            case 19: return 0x8235f5;
-            case 20: return 0x2ebb44;
-            case 21: return 0x84e99c;
-            case 22: return 0x7026b4;
-            case 23: return 0x5f7e41;
-            case 24: return 0x3991d6;
-            case 25: return 0x398353;
-            case 26: return 0x39f49c;
-            case 27: return 0x845f8b;
-            case 28: return 0xbdf928;
-            case 29: return 0x3b1ff8;
-            case 30: return 0x97ffde;
-            case 31: return 0x05980f;
-            case 32: return 0xef2f11;
-            case 33: return 0x8b5a0a;
-            case 34: return 0x6d1f6d;
-            case 35: return 0x367ecf;
-            case 36: return 0x27cb09;
-            case 37: return 0xb74f46;
-            case 38: return 0x3f669e;
-            case 39: return 0x5fea2d;
-            case 40: return 0x7527ba;
-            case 41: return 0xc7ebe5;
-            case 42: return 0xf17b3d;
-            case 43: return 0x0739f7;
-            case 44: return 0x8a5292;
-            case 45: return 0xea6bfb;
-            case 46: return 0x5fb11f;
-            case 47: return 0x8d5d08;
-            case 48: return 0x560330;
-            case 49: return 0x46fc7b;
-            case 50: return 0x6babf0;
-            case 51: return 0xcfbc20;
-            case 52: return 0x9af436;
-            case 53: return 0x1da9e3;
-            case 54: return 0x91615e;
-            case 55: return 0xe61b08;
-            case 56: return 0x659985;
-            case 57: return 0x5f14a0;
-            case 58: return 0x68408d;
-            case 59: return 0xffd880;
-            case 60: return 0x4d7327;
-            case 61: return 0x310606;
-            case 62: return 0x1556ca;
-            case 63: return 0x73a8c9;
-            case 64: return 0x60e27b;
-        }
-
-        // Entry 65, the last of the table.
-        return 0xc08c6b;
-    }
-
-    // k_rem_pio2.c PIo2: pi/2 in 24 bit pieces.
-    private static double PiOverTwoPiece(int index)
-    {
-        // UGG override: UGG7001
-        // Why: the case labels are the positions in the fdlibm table of the 24-bit pieces of pi/2; they decide nothing.
-        switch (index)
-        {
-            case 0: return 1.57079625129699707031e+00;
-            case 1: return 7.54978941586159635335e-08;
-            case 2: return 5.39030252995776476554e-15;
-            case 3: return 3.28200341580791294123e-22;
-            case 4: return 1.27065575308067607349e-29;
-            case 5: return 1.22933308981111328932e-36;
-            case 6: return 2.73370053816464559624e-44;
-        }
-
-        // Entry 7, the last of the table.
-        return 2.16741683877804819444e-51;
+        System.ReadOnlySpan<int> words =
+        [
+            0xa2f983, 0x6e4e44, 0x1529fc, 0x2757d1, 0xf534dd, 0xc0db62, 0x95993c, 0x439041,
+            0xfe5163, 0xabdebb, 0xc561b7, 0x246e3a, 0x424dd2, 0xe00649, 0x2eea09, 0xd1921c,
+            0xfe1deb, 0x1cb129, 0xa73ee8, 0x8235f5, 0x2ebb44, 0x84e99c, 0x7026b4, 0x5f7e41,
+            0x3991d6, 0x398353, 0x39f49c, 0x845f8b, 0xbdf928, 0x3b1ff8, 0x97ffde, 0x05980f,
+            0xef2f11, 0x8b5a0a, 0x6d1f6d, 0x367ecf, 0x27cb09, 0xb74f46, 0x3f669e, 0x5fea2d,
+            0x7527ba, 0xc7ebe5, 0xf17b3d, 0x0739f7, 0x8a5292, 0xea6bfb, 0x5fb11f, 0x8d5d08,
+            0x560330, 0x46fc7b, 0x6babf0, 0xcfbc20, 0x9af436, 0x1da9e3, 0x91615e, 0xe61b08,
+            0x659985, 0x5f14a0, 0x68408d, 0xffd880, 0x4d7327, 0x310606, 0x1556ca, 0x73a8c9,
+            0x60e27b, 0xc08c6b
+        ];
+        return (uint)index < (uint)words.Length ? words[index] : words[^1];
     }
 
     /// <summary>
@@ -381,9 +312,16 @@ internal static class MathBlockDoubleTrigonometric
     /// </summary>
     internal static int KernelRemainder(double x0, double x1, double x2, int nx, int e0, out double yHigh, out double yLow)
     {
-        // UGG override: UGG7001
-        // Why: the number of 2/pi digits after the first that the remainder kernel takes at double precision (fdlibm).
-        const int jk = 4;
+        // k_rem_pio2.c PIo2[0..4]: the five 24-bit pieces of pi/2 used at double precision (prec = 2, jk = 4).
+        System.ReadOnlySpan<double> piOverTwoPieces =
+        [
+            1.57079625129699707031e+00,
+            7.54978941586159635335e-08,
+            5.39030252995776476554e-15,
+            3.28200341580791294123e-22,
+            1.27065575308067607349e-29
+        ];
+        var jk = piOverTwoPieces.Length - 1;
         var x = new double[ArgumentPieces];
         x[0] = x0;
         x[1] = x1;
@@ -403,7 +341,7 @@ internal static class MathBlockDoubleTrigonometric
         for (i = 0; i <= m; i++, j++)
             f[i] = j < 0 ? 0.0 : TwoOverPiWord(j);
         double fw;
-        for (i = 0; i <= jk; i++)
+        for (i = 0; i < piOverTwoPieces.Length; i++)
         {
             fw = 0.0;
             for (j = 0; j <= jx; j++)
@@ -430,6 +368,7 @@ internal static class MathBlockDoubleTrigonometric
             n = (int)z;
             z -= n;
             ih = 0;
+            var fromFraction = false;
             if (q0 > 0)
             {
                 i = iq[jz - 1] >> (24 - q0);
@@ -443,7 +382,9 @@ internal static class MathBlockDoubleTrigonometric
             }
             else if (z >= Half)
             {
-                ih = FromFraction;
+                MathBlockTrace.RecordBranch(150);
+                ih = 1;
+                fromFraction = true;
             }
 
             if (ih > 0)
@@ -468,14 +409,9 @@ internal static class MathBlockDoubleTrigonometric
                 }
 
                 if (q0 > 0)
-                {
-                    if (q0 == OneBitShift)
-                        iq[jz - 1] &= 0x7fffff;
-                    else if (q0 == TwoBitShift)
-                        iq[jz - 1] &= 0x3fffff;
-                }
+                    iq[jz - 1] &= 0xffffff >> q0;
 
-                if (ih == FromFraction)
+                if (fromFraction)
                 {
                     z = 1.0 - z;
                     if (carry != 0)
@@ -525,6 +461,7 @@ internal static class MathBlockDoubleTrigonometric
             z = MathBlockBits64.ScaleB(z, -q0);
             if (z >= Two24)
             {
+                MathBlockTrace.RecordBranch(151);
                 fw = (int)(TwoNeg24 * z);
                 iq[jz] = (int)(z - Two24 * fw);
                 jz += 1;
@@ -547,8 +484,8 @@ internal static class MathBlockDoubleTrigonometric
         for (i = jz; i >= 0; i--)
         {
             fw = 0.0;
-            for (var k = 0; k <= jk && k <= jz - i; k++)
-                fw += PiOverTwoPiece(k) * q[i + k];
+            for (var k = 0; k < piOverTwoPieces.Length && k <= jz - i; k++)
+                fw += piOverTwoPieces[k] * q[i + k];
             fq[jz - i] = fw;
         }
 
@@ -573,19 +510,21 @@ internal static class MathBlockDoubleTrigonometric
         double r1;
         if (ix < ThreePiOverFourHighWord)
         {
+            MathBlockTrace.RecordBranch(152);
             if (hx > 0)
             {
                 z = x - PiOverTwo1;
-                if (ix != PiOverTwoHighWord)
+                if (ix == PiOverTwoHighWord)
                 {
-                    r0 = z - PiOverTwo1Tail;
-                    r1 = (z - r0) - PiOverTwo1Tail;
-                }
-                else
-                {
+                    MathBlockTrace.RecordBranch(152);
                     z -= PiOverTwo2;
                     r0 = z - PiOverTwo2Tail;
                     r1 = (z - r0) - PiOverTwo2Tail;
+                }
+                else
+                {
+                    r0 = z - PiOverTwo1Tail;
+                    r1 = (z - r0) - PiOverTwo1Tail;
                 }
 
                 yHigh = r0;
@@ -594,16 +533,17 @@ internal static class MathBlockDoubleTrigonometric
             }
 
             z = x + PiOverTwo1;
-            if (ix != PiOverTwoHighWord)
+            if (ix == PiOverTwoHighWord)
             {
-                r0 = z + PiOverTwo1Tail;
-                r1 = (z - r0) + PiOverTwo1Tail;
-            }
-            else
-            {
+                MathBlockTrace.RecordBranch(152);
                 z += PiOverTwo2;
                 r0 = z + PiOverTwo2Tail;
                 r1 = (z - r0) + PiOverTwo2Tail;
+            }
+            else
+            {
+                r0 = z + PiOverTwo1Tail;
+                r1 = (z - r0) + PiOverTwo1Tail;
             }
 
             yHigh = r0;
@@ -613,6 +553,7 @@ internal static class MathBlockDoubleTrigonometric
 
         if (ix <= MediumReductionEnd)
         {
+            MathBlockTrace.RecordBranch(153);
             var t = MathBlockBits64.Abs(x);
             var n = (int)(t * TwoOverPi + Half);
             var fn = (double)n;
@@ -620,21 +561,19 @@ internal static class MathBlockDoubleTrigonometric
             var w = fn * PiOverTwo1Tail;
             var j = ix >> 20;
             r0 = r - w;
-            // UGG override: UGG7001
-            // Why: the 11-bit exponent field mask of an IEEE binary64 high word (fdlibm e_rem_pio2.c); masking isolates the biased exponent.
             var i = j - ((MathBlockDoubleWords.High(r0) >> 20) & 0x7ff);
             if (i > SecondPieceLoss)
             {
+                MathBlockTrace.RecordLimit(154, i, SecondPieceLoss);
                 t = r;
                 w = fn * PiOverTwo2;
                 r = t - w;
                 w = fn * PiOverTwo2Tail - ((t - r) - w);
                 r0 = r - w;
-                // UGG override: UGG7001
-                // Why: the 11-bit exponent field mask of an IEEE binary64 high word (fdlibm e_rem_pio2.c); masking isolates the biased exponent.
                 i = j - ((MathBlockDoubleWords.High(r0) >> 20) & 0x7ff);
                 if (i > ThirdPieceLoss)
                 {
+                    MathBlockTrace.RecordLimit(154, i, ThirdPieceLoss);
                     t = r;
                     w = fn * PiOverTwo3;
                     r = t - w;
@@ -683,8 +622,18 @@ internal static class MathBlockDoubleTrigonometric
     }
 
     // True when the value is outside the computed domain of sin, cos and tan: not finite, or |x| above the limit.
-    private static bool OutsideTrigDomain(double value) =>
-        !MathBlockBits64.IsFinite(value) || MathBlockBits64.Abs(value) > DoubleTrigDomainLimit;
+    private static bool OutsideTrigDomain(double value)
+    {
+        if (!MathBlockBits64.IsFinite(value))
+            return true;
+        if (MathBlockBits64.Abs(value) > DoubleTrigDomainLimit)
+        {
+            MathBlockTrace.RecordBranch(155);
+            return true;
+        }
+
+        return false;
+    }
 
     /// <summary>sin(value) (fdlibm s_sin.c), for |value| up to <see cref="DoubleTrigDomainLimit"/>; the canonical NaN beyond, for NaN and for the infinities.</summary>
     public static double Sine(double value)
@@ -693,15 +642,19 @@ internal static class MathBlockDoubleTrigonometric
             return MathBlockDoubleWords.QuietNaN();
         var ix = MathBlockDoubleWords.High(value) & MathBlockDoubleHighWords.Magnitude;
         if (ix <= PiOverFourHighWord)
-            return KernelSine(value, 0.0, 0);
-        var n = RemainderPiOverTwo(value, out var y0, out var y1);
-        switch (n & 3)
         {
-            case 0: return KernelSine(y0, y1, 1);
-            case QuadrantOne: return KernelCosine(y0, y1);
-            case QuadrantTwo: return -KernelSine(y0, y1, 1);
-            default: return -KernelCosine(y0, y1);
+            MathBlockTrace.RecordBranch(156);
+            return KernelSine(value, 0.0, 0);
         }
+
+        var n = RemainderPiOverTwo(value, out var y0, out var y1);
+        return (Quadrant)(n & 3) switch
+        {
+            Quadrant.Zero => KernelSine(y0, y1, 1),
+            Quadrant.One => KernelCosine(y0, y1),
+            Quadrant.Two => -KernelSine(y0, y1, 1),
+            _ => -KernelCosine(y0, y1)
+        };
     }
 
     /// <summary>cos(value) (fdlibm s_cos.c), with the domain of <see cref="Sine"/>.</summary>
@@ -711,15 +664,19 @@ internal static class MathBlockDoubleTrigonometric
             return MathBlockDoubleWords.QuietNaN();
         var ix = MathBlockDoubleWords.High(value) & MathBlockDoubleHighWords.Magnitude;
         if (ix <= PiOverFourHighWord)
-            return KernelCosine(value, 0.0);
-        var n = RemainderPiOverTwo(value, out var y0, out var y1);
-        switch (n & 3)
         {
-            case 0: return KernelCosine(y0, y1);
-            case QuadrantOne: return -KernelSine(y0, y1, 1);
-            case QuadrantTwo: return -KernelCosine(y0, y1);
-            default: return KernelSine(y0, y1, 1);
+            MathBlockTrace.RecordBranch(156);
+            return KernelCosine(value, 0.0);
         }
+
+        var n = RemainderPiOverTwo(value, out var y0, out var y1);
+        return (Quadrant)(n & 3) switch
+        {
+            Quadrant.Zero => KernelCosine(y0, y1),
+            Quadrant.One => -KernelSine(y0, y1, 1),
+            Quadrant.Two => -KernelCosine(y0, y1),
+            _ => KernelSine(y0, y1, 1)
+        };
     }
 
     /// <summary>tan(value) (fdlibm s_tan.c), with the domain of <see cref="Sine"/>.</summary>
@@ -729,7 +686,11 @@ internal static class MathBlockDoubleTrigonometric
             return MathBlockDoubleWords.QuietNaN();
         var ix = MathBlockDoubleWords.High(value) & MathBlockDoubleHighWords.Magnitude;
         if (ix <= PiOverFourHighWord)
+        {
+            MathBlockTrace.RecordBranch(156);
             return KernelTangent(value, 0.0, 1);
+        }
+
         var n = RemainderPiOverTwo(value, out var y0, out var y1);
         return KernelTangent(y0, y1, 1 - ((n & 1) << 1));
     }
@@ -749,6 +710,7 @@ internal static class MathBlockDoubleTrigonometric
         var ix = hx & MathBlockDoubleHighWords.Magnitude;
         if (ix >= MathBlockDoubleHighWords.One)
         {
+            MathBlockTrace.RecordBranch(157);
             if (((ix - 0x3ff00000) | (int)MathBlockDoubleWords.Low(value)) == 0)
                 return value * PiOverTwoHigh + value * PiOverTwoLow;
             return MathBlockDoubleWords.QuietNaN();
@@ -756,8 +718,13 @@ internal static class MathBlockDoubleTrigonometric
 
         if (ix < MathBlockDoubleHighWords.Half)
         {
+            MathBlockTrace.RecordBranch(157);
             if (ix < TwoToMinus27)
+            {
+                MathBlockTrace.RecordBranch(158);
                 return value;
+            }
+
             var u = value * value;
             return value + value * AsinRational(u);
         }
@@ -768,6 +735,7 @@ internal static class MathBlockDoubleTrigonometric
         double result;
         if (ix >= ArcSineNearOne)
         {
+            MathBlockTrace.RecordBranch(159);
             result = PiOverTwoHigh - (2.0 * (s + s * AsinRational(t)) - PiOverTwoLow);
         }
         else
@@ -790,6 +758,7 @@ internal static class MathBlockDoubleTrigonometric
         var ix = hx & MathBlockDoubleHighWords.Magnitude;
         if (ix >= MathBlockDoubleHighWords.One)
         {
+            MathBlockTrace.RecordBranch(160);
             if (((ix - 0x3ff00000) | (int)MathBlockDoubleWords.Low(value)) == 0)
                 return hx > 0 ? 0.0 : Pi + 2.0 * PiOverTwoLow;
             return MathBlockDoubleWords.QuietNaN();
@@ -797,8 +766,13 @@ internal static class MathBlockDoubleTrigonometric
 
         if (ix < MathBlockDoubleHighWords.Half)
         {
+            MathBlockTrace.RecordBranch(160);
             if (ix <= TwoToMinus57)
+            {
+                MathBlockTrace.RecordBranch(161);
                 return PiOverTwoHigh + PiOverTwoLow;
+            }
+
             var r0 = AsinRational(value * value);
             return PiOverTwoHigh - (value - (PiOverTwoLow - value * r0));
         }
@@ -827,7 +801,8 @@ internal static class MathBlockDoubleTrigonometric
         var ix = hx & MathBlockDoubleHighWords.Magnitude;
         if (ix >= ArcTangentHuge)
         {
-            if (ix > MathBlockDoubleHighWords.Infinity || (ix == MathBlockDoubleHighWords.Infinity && MathBlockDoubleWords.Low(x) != 0u))
+            MathBlockTrace.RecordBranch(162);
+            if (MathBlockBits64.IsNaN(x))
                 return MathBlockDoubleWords.QuietNaN();
             return hx > 0 ? AtanHigh3 + AtanLow3 : -AtanHigh3 - AtanLow3;
         }
@@ -835,16 +810,22 @@ internal static class MathBlockDoubleTrigonometric
         var id = -1;
         if (ix < ArcTangentSmall)
         {
+            MathBlockTrace.RecordBranch(163);
             if (ix < TwoToMinus29)
+            {
+                MathBlockTrace.RecordBranch(163);
                 return x;
+            }
         }
         else
         {
             x = MathBlockBits64.Abs(x);
             if (ix < ArcTangentSecondRange)
             {
+                MathBlockTrace.RecordBranch(163);
                 if (ix < ArcTangentFirstRange)
                 {
+                    MathBlockTrace.RecordBranch(163);
                     id = 0;
                     x = (2.0 * x - 1.0) / (2.0 + x);
                 }
@@ -856,6 +837,7 @@ internal static class MathBlockDoubleTrigonometric
             }
             else if (ix < ArcTangentThirdRange)
             {
+                MathBlockTrace.RecordBranch(163);
                 id = 2;
                 x = (x - 1.5) / (1.0 + 1.5 * x);
             }
@@ -872,30 +854,9 @@ internal static class MathBlockDoubleTrigonometric
         var s2 = w * (AtanT1 + w * (AtanT3 + w * (AtanT5 + w * (AtanT7 + w * AtanT9))));
         if (id < 0)
             return x - x * (s1 + s2);
-        double high;
-        double low;
-        if (id == 0)
-        {
-            high = AtanHigh0;
-            low = AtanLow0;
-        }
-        else if (id == 1)
-        {
-            high = AtanHigh1;
-            low = AtanLow1;
-        }
-        else if (id == 2)
-        {
-            high = AtanHigh2;
-            low = AtanLow2;
-        }
-        else
-        {
-            high = AtanHigh3;
-            low = AtanLow3;
-        }
-
-        z = high - ((x * (s1 + s2) - low) - x);
+        System.ReadOnlySpan<double> atanHigh = [AtanHigh0, AtanHigh1, AtanHigh2, AtanHigh3];
+        System.ReadOnlySpan<double> atanLow = [AtanLow0, AtanLow1, AtanLow2, AtanLow3];
+        z = atanHigh[id] - ((x * (s1 + s2) - atanLow[id]) - x);
         return hx < 0 ? -z : z;
     }
 
@@ -912,50 +873,66 @@ internal static class MathBlockDoubleTrigonometric
             return MathBlockDoubleWords.QuietNaN();
         if (((hx - 0x3ff00000) | (int)lx) == 0)
             return ArcTangent(y);
-        var m = ((hy >> 31) & 1) | ((hx >> 30) & 2);
+        var quadrant = (SignQuadrant)(((hy >> 31) & 1) | ((hx >> 30) & 2));
         if ((iy | (int)ly) == 0)
         {
-            if (m == 0 || m == NegativeYPositiveX)
-                return y;
-            return m == PositiveYNegativeX ? Pi : -Pi;
+            return quadrant switch
+            {
+                SignQuadrant.PositiveYPositiveX or SignQuadrant.NegativeYPositiveX => y,
+                SignQuadrant.PositiveYNegativeX => Pi,
+                _ => -Pi
+            };
         }
 
         if ((ix | (int)lx) == 0)
             return hy < 0 ? -PiOverTwoHigh : PiOverTwoHigh;
-        if (ix == MathBlockDoubleHighWords.Infinity)
+        if (MathBlockBits64.IsInfinity(x))
         {
-            if (iy == MathBlockDoubleHighWords.Infinity)
+            if (MathBlockBits64.IsInfinity(y))
             {
-                if (m == 0)
-                    return PiOverFourHigh;
-                if (m == NegativeYPositiveX)
-                    return -PiOverFourHigh;
-                return m == PositiveYNegativeX ? 3.0 * PiOverFourHigh : -3.0 * PiOverFourHigh;
+                return quadrant switch
+                {
+                    SignQuadrant.PositiveYPositiveX => PiOverFourHigh,
+                    SignQuadrant.NegativeYPositiveX => -PiOverFourHigh,
+                    SignQuadrant.PositiveYNegativeX => 3.0 * PiOverFourHigh,
+                    _ => -3.0 * PiOverFourHigh
+                };
             }
 
-            if (m == 0)
-                return 0.0;
-            if (m == NegativeYPositiveX)
-                return -0.0;
-            return m == PositiveYNegativeX ? Pi : -Pi;
+            return quadrant switch
+            {
+                SignQuadrant.PositiveYPositiveX => 0.0,
+                SignQuadrant.NegativeYPositiveX => -0.0,
+                SignQuadrant.PositiveYNegativeX => Pi,
+                _ => -Pi
+            };
         }
 
-        if (iy == MathBlockDoubleHighWords.Infinity)
+        if (MathBlockBits64.IsInfinity(y))
             return hy < 0 ? -PiOverTwoHigh : PiOverTwoHigh;
         var k = (iy - ix) >> 20;
         double z;
         if (k > ArcTangentBinadeLimit)
+        {
+            MathBlockTrace.RecordLimit(164, k, ArcTangentBinadeLimit);
             z = PiOverTwoHigh + 0.5 * PiLow;
+        }
         else if (hx < 0 && k < NegatedBinadeLimit)
+        {
+            MathBlockTrace.RecordLimit(165, k, NegatedBinadeLimit);
             z = 0.0;
+        }
         else
+        {
             z = ArcTangent(MathBlockBits64.Abs(y / x));
-        if (m == 0)
-            return z;
-        if (m == NegativeYPositiveX)
-            return MathBlockBits64.FromBits(MathBlockBits64.ToBits(z) ^ MathBlockBits64.SignMask);
-        if (m == PositiveYNegativeX)
-            return Pi - (z - PiLow);
-        return (z - PiLow) - Pi;
+        }
+
+        return quadrant switch
+        {
+            SignQuadrant.PositiveYPositiveX => z,
+            SignQuadrant.NegativeYPositiveX => MathBlockBits64.FromBits(MathBlockBits64.ToBits(z) ^ MathBlockBits64.SignMask),
+            SignQuadrant.PositiveYNegativeX => Pi - (z - PiLow),
+            _ => (z - PiLow) - Pi
+        };
     }
 }
