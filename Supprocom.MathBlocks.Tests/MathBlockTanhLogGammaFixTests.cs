@@ -1,3 +1,4 @@
+using System.Reflection;
 using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -13,6 +14,16 @@ public sealed class MathBlockTanhLogGammaFixTests(ITestOutputHelper output)
     private const int TenBits = 0x4120_0000;
     private const int TwentyBits = 0x41a0_0000;
     private const int MagnitudeMask = 0x7fff_ffff;
+
+    private static readonly Func<float, float> HyperbolicTangent = UnaryKernel("scalar.hyperbolic-tangent");
+    private static readonly Func<float, float> NaturalLogarithm = UnaryKernel("scalar.natural-logarithm");
+    private static readonly Func<float, float> Sine = UnaryKernel("scalar.sine");
+    private static readonly Func<float, float> LogGamma = UnaryKernel("special.log-gamma");
+
+    private static Func<float, float> UnaryKernel(string identifier) =>
+        (Func<float, float>)typeof(MathBlockOperation)
+            .GetProperty("UnaryKernel", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(MathBlockCatalog.Standard.Get(identifier))!;
 
     /// <summary>
     /// Verifies the hyperbolic tangent stays within 1 ULP of <see cref="Math.Tanh(double)"/> with exact odd symmetry for every float in +-[9, 88.7]
@@ -59,8 +70,8 @@ public sealed class MathBlockTanhLogGammaFixTests(ITestOutputHelper output)
             {
                 var xPos = BitConverter.Int32BitsToSingle(bits);
                 var xNeg = -xPos;
-                var actualPos = MathBlockScalar.HyperbolicTangent(xPos);
-                var actualNeg = MathBlockScalar.HyperbolicTangent(xNeg);
+                var actualPos = HyperbolicTangent(xPos);
+                var actualNeg = HyperbolicTangent(xNeg);
                 var actualPosBits = BitConverter.SingleToInt32Bits(actualPos);
                 var actualNegBits = BitConverter.SingleToInt32Bits(actualNeg);
                 if (actualNegBits != (actualPosBits ^ int.MinValue))
@@ -119,8 +130,8 @@ public sealed class MathBlockTanhLogGammaFixTests(ITestOutputHelper output)
                 var value = samples[index];
                 if (!float.IsFinite(value))
                     continue;
-                var actual = MathBlockScalar.HyperbolicTangent(value);
-                var negated = MathBlockScalar.HyperbolicTangent(-value);
+                var actual = HyperbolicTangent(value);
+                var negated = HyperbolicTangent(-value);
                 var actualBits = BitConverter.SingleToInt32Bits(actual);
                 var negatedBits = BitConverter.SingleToInt32Bits(negated);
                 if (negatedBits != (actualBits ^ int.MinValue))
@@ -164,16 +175,16 @@ public sealed class MathBlockTanhLogGammaFixTests(ITestOutputHelper output)
     {
         foreach (var value in new[] { 88.72284f, 88.73f, 89f, 104f, 1e5f, 1e20f, float.MaxValue })
         {
-            Assert.Equal(1f, MathBlockScalar.HyperbolicTangent(value));
-            Assert.Equal(-1f, MathBlockScalar.HyperbolicTangent(-value));
+            Assert.Equal(1f, HyperbolicTangent(value));
+            Assert.Equal(-1f, HyperbolicTangent(-value));
         }
 
         Assert.True(float.IsNaN(MathBlockTrigonometricOldOracle.HyperbolicTangent(89f)));
         Assert.True(float.IsNaN(MathBlockTrigonometricOldOracle.HyperbolicTangent(-104.5f)));
-        Assert.Equal(1f, MathBlockScalar.HyperbolicTangent(20.000002f));
-        Assert.Equal(1f, MathBlockScalar.HyperbolicTangent(float.PositiveInfinity));
-        Assert.Equal(-1f, MathBlockScalar.HyperbolicTangent(float.NegativeInfinity));
-        Assert.True(float.IsNaN(MathBlockScalar.HyperbolicTangent(float.NaN)));
+        Assert.Equal(1f, HyperbolicTangent(20.000002f));
+        Assert.Equal(1f, HyperbolicTangent(float.PositiveInfinity));
+        Assert.Equal(-1f, HyperbolicTangent(float.NegativeInfinity));
+        Assert.True(float.IsNaN(HyperbolicTangent(float.NaN)));
         Assert.Equal(1f, MathBlockCatalog.Standard.Get("scalar.hyperbolic-tangent").Evaluate(MathBlockValue.Scalar(1000f)).AsScalar());
         var form = MathBlockElementwiseTestSupport.Form("scalar.hyperbolic-tangent")
             .Evaluate(MathBlockValue.Vector([1000f, -1000f, 0.5f]), MathBlockValue.Scalar(-777f)).AsVector().ToArray();
@@ -195,11 +206,11 @@ public sealed class MathBlockTanhLogGammaFixTests(ITestOutputHelper output)
         for (var bits = first; bits <= last; bits += 1_009)
         {
             var x = BitConverter.Int32BitsToSingle(bits);
-            var old = MathBlockScalar.NaturalLogarithm(MathF.PI) - MathBlockScalar.NaturalLogarithm(MathBlockScalar.Sine(MathF.PI * x)) -
-                      MathBlockProbability.LogGamma(1f - x);
+            var old = NaturalLogarithm(MathF.PI) - NaturalLogarithm(Sine(MathF.PI * x)) -
+                      LogGamma(1f - x);
             if (!float.IsFinite(old))
                 continue;
-            Assert.Equal(BitConverter.SingleToInt32Bits(old), BitConverter.SingleToInt32Bits(MathBlockProbability.LogGamma(x)));
+            Assert.Equal(BitConverter.SingleToInt32Bits(old), BitConverter.SingleToInt32Bits(LogGamma(x)));
             identical++;
         }
 
@@ -214,14 +225,14 @@ public sealed class MathBlockTanhLogGammaFixTests(ITestOutputHelper output)
             for (var bits = from + 1; bits < to; bits += step)
             {
                 var x = -BitConverter.Int32BitsToSingle(bits);
-                var actual = MathBlockProbability.LogGamma(x);
+                var actual = LogGamma(x);
                 Assert.True(float.IsFinite(actual), $"log-gamma({x:R}) is not finite");
                 finite++;
                 var distance = Math.Min(Math.Abs(x - Math.Round(x, MidpointRounding.ToEven)), 1.0);
                 var shifted = x + 1f;
                 if (distance < 0.02 || (shifted <= 0f && shifted == MathF.Floor(shifted)))
                     continue;
-                var reference = MathBlockProbability.LogGamma(shifted) - Math.Log(Math.Abs((double)x));
+                var reference = LogGamma(shifted) - Math.Log(Math.Abs((double)x));
                 var error = Math.Abs(actual - reference) / (1.0 + Math.Abs(reference));
                 worst = Math.Max(worst, error);
                 compared++;
@@ -230,12 +241,12 @@ public sealed class MathBlockTanhLogGammaFixTests(ITestOutputHelper output)
 
         output.WriteLine($"log-gamma: {identical} reflections identical to the old formula; {finite} negative non-integers finite, {compared} compared with the recurrence, worst relative difference {worst:E2}.");
         Assert.True(worst < 5e-4, $"recurrence difference {worst}");
-        Assert.True(Math.Abs(MathBlockProbability.LogGamma(-0.5f) - 1.2655121) < 1e-4);
-        Assert.True(Math.Abs(MathBlockProbability.LogGamma(-1.5f) - 0.8600470) < 1e-4);
+        Assert.True(Math.Abs(LogGamma(-0.5f) - 1.2655121) < 1e-4);
+        Assert.True(Math.Abs(LogGamma(-1.5f) - 0.8600470) < 1e-4);
 
         // The poles stay invalid.
         foreach (var pole in new[] { 0f, -0f, -1f, -2f, -3f, -100f, -8_388_608f })
-            Assert.True(float.IsNaN(MathBlockProbability.LogGamma(pole)), $"pole {pole}");
+            Assert.True(float.IsNaN(LogGamma(pole)), $"pole {pole}");
         Assert.False(MathBlockCatalog.Standard.Get("special.log-gamma").Evaluate(MathBlockValue.Scalar(-2f)).IsValid);
         Assert.True(MathBlockCatalog.Standard.Get("special.log-gamma").Evaluate(MathBlockValue.Scalar(-2.5f)).IsValid);
     }

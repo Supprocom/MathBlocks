@@ -24,21 +24,34 @@ public sealed class MathBlockRowKernelTests
 
     private static readonly Dictionary<string, Func<float, float, float>> VectorNumbers = new(StringComparer.Ordinal)
     {
-        ["vector.absolute"] = (x, _) => MathBlockScalar.Absolute(x),
-        ["vector.sign"] = (x, _) => MathBlockScalar.Sign(x),
-        ["vector.positive-part"] = (x, _) => MathBlockScalar.PositivePart(x),
-        ["vector.square"] = (x, _) => MathBlockScalar.Square(x),
-        ["vector.square-root"] = (x, _) => MathBlockScalar.SquareRoot(x),
-        ["vector.exponential"] = (x, _) => MathBlockScalar.Exponential(x),
-        ["vector.natural-logarithm"] = (x, _) => MathBlockScalar.NaturalLogarithm(x),
-        ["vector.add"] = MathBlockScalar.Add,
-        ["vector.subtract"] = MathBlockScalar.Subtract,
-        ["vector.multiply"] = MathBlockScalar.Multiply,
-        ["vector.divide"] = MathBlockScalar.Divide,
-        ["vector.scale"] = MathBlockScalar.Multiply,
-        ["vector.add-scalar"] = MathBlockScalar.Add,
-        ["vector.power"] = MathBlockScalar.Power,
+        ["vector.absolute"] = UnaryScalar("scalar.absolute"),
+        ["vector.sign"] = UnaryScalar("scalar.sign"),
+        ["vector.positive-part"] = UnaryScalar("scalar.positive-part"),
+        ["vector.square"] = UnaryScalar("scalar.square"),
+        ["vector.square-root"] = UnaryScalar("scalar.square-root"),
+        ["vector.exponential"] = UnaryScalar("scalar.exponential"),
+        ["vector.natural-logarithm"] = UnaryScalar("scalar.natural-logarithm"),
+        ["vector.add"] = BinaryScalar("scalar.add"),
+        ["vector.subtract"] = BinaryScalar("scalar.subtract"),
+        ["vector.multiply"] = BinaryScalar("scalar.multiply"),
+        ["vector.divide"] = BinaryScalar("scalar.divide"),
+        ["vector.scale"] = BinaryScalar("scalar.multiply"),
+        ["vector.add-scalar"] = BinaryScalar("scalar.add"),
+        ["vector.power"] = BinaryScalar("scalar.power"),
     };
+
+    private static Func<float, float, float> UnaryScalar(string identifier)
+    {
+        var kernel = (Func<float, float>)typeof(MathBlockOperation)
+            .GetProperty("UnaryKernel", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(MathBlockCatalog.Standard.Get(identifier))!;
+        return (x, _) => kernel(x);
+    }
+
+    private static Func<float, float, float> BinaryScalar(string identifier) =>
+        (Func<float, float, float>)typeof(MathBlockOperation)
+            .GetProperty("BinaryKernel", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(MathBlockCatalog.Standard.Get(identifier))!;
 
     private static readonly Dictionary<string, Func<float, float, bool>> Comparisons = new(StringComparer.Ordinal)
     {

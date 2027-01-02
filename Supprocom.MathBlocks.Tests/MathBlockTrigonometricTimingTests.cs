@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Reflection;
 using System.Text;
 using Xunit.Abstractions;
 
@@ -43,9 +44,9 @@ public sealed class MathBlockTrigonometricTimingTests(ITestOutputHelper output)
         var table = new StringBuilder("function\tclass\tnew_ns_per_row\told_ns_per_row\n");
         foreach (var (function, newFunction, oldFunction) in new (string, Func<float, float>, Func<float, float>)[]
                  {
-                     ("sine", MathBlockScalar.Sine, MathBlockTrigonometricOldOracle.Sine),
-                     ("cosine", MathBlockScalar.Cosine, MathBlockTrigonometricOldOracle.Cosine),
-                     ("tangent", MathBlockScalar.Tangent, MathBlockTrigonometricOldOracle.Tangent)
+                     ("sine", UnaryKernel("scalar.sine"), MathBlockTrigonometricOldOracle.Sine),
+                     ("cosine", UnaryKernel("scalar.cosine"), MathBlockTrigonometricOldOracle.Cosine),
+                     ("tangent", UnaryKernel("scalar.tangent"), MathBlockTrigonometricOldOracle.Tangent)
                  })
         {
             var newTimes = new List<(string Name, bool InDomain, double Nanoseconds)>();
@@ -87,4 +88,9 @@ public sealed class MathBlockTrigonometricTimingTests(ITestOutputHelper output)
         GC.KeepAlive(sink);
         return best;
     }
+
+    private static Func<float, float> UnaryKernel(string identifier) =>
+        (Func<float, float>)typeof(MathBlockOperation)
+            .GetProperty("UnaryKernel", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(MathBlockCatalog.Standard.Get(identifier))!;
 }

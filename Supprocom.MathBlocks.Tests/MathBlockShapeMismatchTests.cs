@@ -1,3 +1,4 @@
+using System.Globalization;
 using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -39,10 +40,21 @@ public sealed class MathBlockShapeMismatchTests
         Assert.False(operation.EvaluateCoreCLR(inputs, new float[3], MathBlockDomainOptions.Default).IsValid);
     }
 
-    /// <summary>Verifies that the assignment cost function takes a rectangular matrix with one column index per row.</summary>
+    /// <summary>Verifies that assignment cost refuses a rectangular matrix and computes the cost for a square matrix.</summary>
     [Fact]
-    public void AnAssignmentOverARectangularMatrixHasItsCost() =>
-        Assert.Equal(8f, MathBlockTransport.AssignmentCost(new MathBlockMatrix(2, 3, [1f, 2f, 3f, 4f, 5f, 6f]), [1f, 2f]));
+    public void AnAssignmentOverARectangularMatrixHasItsCost()
+    {
+        AssertRefused(
+            "transport.assignment-cost@1",
+            MathBlockValue.Matrix(new MathBlockMatrix(2, 3, [1f, 2f, 3f, 4f, 5f, 6f])),
+            MathBlockValue.Vector([1f, 2f]));
+        Assert.Equal(
+            6f,
+            Evaluate(
+                "transport.assignment-cost@1",
+                MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [1f, 2f, 4f, 5f])),
+                MathBlockValue.Vector([1f, 0f])).AsScalar());
+    }
 
     /// <summary>Verifies an operation of two vectors beside an empty vector.</summary>
     [Fact]
@@ -52,133 +64,140 @@ public sealed class MathBlockShapeMismatchTests
     /// <summary>Verifies that more values than a capacity can cover are refused, also where a shift of the count would wrap to 1.</summary>
     [Fact]
     public void TooManyValuesForACapacityAreRefused() =>
-        _ = Assert.ThrowsAny<ArgumentException>(() => MathBlockAdvanced.ChoquetIntegral(new float[64], [0f]));
+        AssertRefused("capacity.choquet-integral@1", MathBlockValue.Vector(new float[64]), MathBlockValue.Vector([0f]));
 
-    /// <summary>Verifies that a missing input is reported before its length is read.</summary>
+    /// <summary>Verifies that a missing input list is reported before any element is read.</summary>
     [Fact]
     public void AMissingInputIsReportedBeforeItsLength()
     {
-        float[] one = [1f];
-        Action[] calls =
+        string[] identifiers =
         [
-            () => MathBlockAdvanced.Majorizes(one, null!),
-            () => MathBlockStatistics.LinearSlope(null!, one),
-            () => MathBlockStatistics.PearsonCorrelation(one, null!),
-            () => MathBlockTransport.UniformWasserstein(null!, one, 1f)
+            "order.majorizes",
+            "statistics.linear-slope",
+            "statistics.pearson-correlation",
+            "transport.uniform-wasserstein"
         ];
 
-        foreach (var call in calls)
-            _ = Assert.Throws<ArgumentNullException>(call);
-    }
-
-    /// <summary>Verifies that the public functions refuse the shapes that 0.7.4 refused.</summary>
-    [Fact]
-    public void ThePublicFunctionsRefuseShapesThatDoNotFit()
-    {
-        var wide = new MathBlockMatrix(2, 3, [1f, 0f, 5f, 0f, 1f, 5f]);
-        var tall = new MathBlockMatrix(3, 2, new float[6]);
-        var square = new MathBlockMatrix(2, 2, new float[4]);
-        float[] one = [1f];
-        float[] two = [1f, 2f];
-        float[] three = [1f, 2f, 3f];
-        var edge = new MathBlockGraph(2, [new(0, 1, 1f)]);
-        Action[] calls =
-        [
-            () => MathBlockLinearAlgebra.Multiply(wide, wide),
-            () => MathBlockLinearAlgebra.Multiply(square, one),
-            () => MathBlockLinearAlgebra.Add(wide, square),
-            () => MathBlockLinearAlgebra.Subtract(wide, square),
-            () => MathBlockLinearAlgebra.HadamardProduct(wide, square),
-            () => MathBlockLinearAlgebra.Trace(tall),
-            () => MathBlockLinearAlgebra.Determinant(tall),
-            () => MathBlockLinearAlgebra.SymmetricEigenvalues(tall),
-            () => MathBlockAdvanced.MatrixCommutator(wide, wide),
-            () => MathBlockAdvanced.MatrixExponential(wide),
-            () => MathBlockAdvanced.MatrixPower(wide, 2),
-            () => MathBlockAdvanced.PerronVector(wide, 1),
-            () => MathBlockAdvanced.PerronValue(wide, 1),
-            () => MathBlockAdvanced.PrincipalMinors(tall),
-            () => MathBlockAdvanced.SchurComplement(wide, 1),
-            () => MathBlockAdvanced.StationaryDistribution(wide, 1),
-            () => MathBlockAdvanced.EntropyProduction(wide, three),
-            () => MathBlockAdvanced.EntropyProduction(square, one),
-            () => MathBlockAdvanced.MinPlusMultiply(wide, wide),
-            () => MathBlockAdvanced.MaxPlusMultiply(wide, wide),
-            () => MathBlockStructure.AppendRow(square, one),
-            () => MathBlockStructure.DirectedGraphFromAdjacency(wide),
-            () => MathBlockTransport.MinimumAssignment(tall),
-            () => MathBlockTransport.AssignmentCost(square, [0f]),
-            () => MathBlockTransport.CouplingCost(wide, square),
-            () => MathBlockLinearAlgebra.TrySolve(tall, three, out _),
-            () => MathBlockLinearAlgebra.TrySolve(square, one, out _),
-            () => MathBlockLinearAlgebra.TryInverse(tall, out _),
-            () => MathBlockTransport.SinkhornCoupling(square, one, two, 1f, 1),
-            () => MathBlockTransport.SinkhornCoupling(square, two, one, 1f, 1),
-            () => MathBlockVectorMath.Add(three, one),
-            () => MathBlockStatistics.PearsonCorrelation(three, two),
-            () => MathBlockStatistics.SpearmanCorrelation(three, two),
-            () => MathBlockStatistics.DistanceCorrelation(three, two),
-            () => MathBlockStatistics.DistanceCorrelation(one, three),
-            () => MathBlockStatistics.PopulationCovariance(three, two),
-            () => MathBlockStatistics.SampleCovariance(three, two),
-            () => MathBlockStatistics.LinearSlope(three, two),
-            () => MathBlockStatistics.LinearIntercept(three, two),
-            () => MathBlockStatistics.LinearRSquared(three, two),
-            () => MathBlockStatistics.TheilSenSlope(three, two),
-            () => MathBlockStatistics.WeightedPopulationVariance(three, two),
-            () => MathBlockAdvanced.ChoquetIntegral(two, two),
-            () => MathBlockAdvanced.McShaneExtension(two, one, one, 1f),
-            () => MathBlockAdvanced.WhitneyExtension(two, one, one, 1f),
-            () => MathBlockTransport.OrderedEarthMoverDistance(three, one),
-            () => MathBlockTransport.WeightedWasserstein1(two, one, one, two),
-            () => MathBlockTransport.WeightedWasserstein1(one, two, two, one),
-            () => MathBlockGraphMath.HodgeResidualNorm(edge, one),
-            () => MathBlockGraphMath.Conductance(edge, [true])
-        ];
-
-        // The exception is that of the guard, of the bounds check that refuses, or of the graph the entries name.
-        for (var index = 0; index < calls.Length; index++)
+        foreach (var identifier in identifiers)
         {
-            var refusal = Record.Exception(calls[index]);
-            Assert.True(refusal is ArgumentException or IndexOutOfRangeException or InvalidDataException, $"call {index}: {refusal?.GetType().Name ?? "no exception"}");
+            var operation = MathBlockCatalog.Standard.Get(identifier);
+            _ = Assert.Throws<ArgumentNullException>(() => operation.Evaluate((IReadOnlyList<MathBlockValue>)null!));
         }
     }
 
-    /// <summary>Verifies that the public functions return for the shapes that 0.7.4 returned for.</summary>
+    /// <summary>Verifies that the catalog operations refuse shapes that do not fit.</summary>
+    [Fact]
+    public void ThePublicFunctionsRefuseShapesThatDoNotFit()
+    {
+        var wide = MathBlockValue.Matrix(new MathBlockMatrix(2, 3, [1f, 0f, 5f, 0f, 1f, 5f]));
+        var tall = MathBlockValue.Matrix(new MathBlockMatrix(3, 2, new float[6]));
+        var square = MathBlockValue.Matrix(new MathBlockMatrix(2, 2, new float[4]));
+        var one = MathBlockValue.Vector([1f]);
+        var two = MathBlockValue.Vector([1f, 2f]);
+        var three = MathBlockValue.Vector([1f, 2f, 3f]);
+        var edge = MathBlockValue.Graph(new MathBlockGraph(2, [new(0, 1, 1f)]));
+        var sOne = MathBlockValue.Scalar(1f);
+        var sTwo = MathBlockValue.Scalar(2f);
+        (string Identity, MathBlockValue[] Inputs)[] cases =
+        [
+            ("matrix.multiply@1", [wide, wide]),
+            ("matrix.multiply-vector@1", [square, one]),
+            ("matrix.add@1", [wide, square]),
+            ("matrix.subtract@1", [wide, square]),
+            ("matrix.hadamard-product@1", [wide, square]),
+            ("matrix.trace@1", [tall]),
+            ("matrix.determinant@1", [tall]),
+            ("matrix.symmetric-eigenvalues@1", [tall]),
+            ("matrix.commutator@1", [wide, wide]),
+            ("matrix.exponential@1", [wide]),
+            ("matrix.integer-power@1", [wide, sTwo]),
+            ("matrix.perron-vector@1", [wide, sOne]),
+            ("matrix.perron-value@1", [wide, sOne]),
+            ("matrix.principal-minors@1", [tall]),
+            ("matrix.schur-complement@1", [wide, sOne]),
+            ("markov.stationary-distribution@1", [wide, sOne]),
+            ("markov.entropy-production@1", [wide, three]),
+            ("markov.entropy-production@1", [square, one]),
+            ("tropical.min-plus-multiply@1", [wide, wide]),
+            ("tropical.max-plus-multiply@1", [wide, wide]),
+            ("matrix.append-row@1", [square, one]),
+            ("graph.from-directed-adjacency@1", [wide]),
+            ("transport.minimum-assignment@2", [tall]),
+            ("transport.assignment-cost@1", [square, MathBlockValue.Vector([0f])]),
+            ("transport.coupling-cost@1", [wide, square]),
+            ("matrix.solve@1", [tall, three]),
+            ("matrix.solve@1", [square, one]),
+            ("matrix.inverse@1", [tall]),
+            ("transport.sinkhorn-coupling@1", [square, one, two, sOne, sOne]),
+            ("transport.sinkhorn-coupling@1", [square, two, one, sOne, sOne]),
+            ("vector.add@1", [three, one]),
+            ("statistics.pearson-correlation@1", [three, two]),
+            ("statistics.spearman-correlation@1", [three, two]),
+            ("statistics.distance-correlation@1", [three, two]),
+            ("statistics.distance-correlation@1", [one, three]),
+            ("statistics.population-covariance@1", [three, two]),
+            ("statistics.sample-covariance@1", [three, two]),
+            ("statistics.linear-slope@1", [three, two]),
+            ("statistics.linear-intercept@1", [three, two]),
+            ("statistics.linear-r-squared@1", [three, two]),
+            ("statistics.theil-sen-slope@1", [three, two]),
+            ("statistics.weighted-population-variance@1", [three, two]),
+            ("capacity.choquet-integral@1", [two, two]),
+            ("extension.mcshane@1", [two, one, one, sOne]),
+            ("extension.whitney@1", [two, one, one, sOne]),
+            ("transport.ordered-earth-mover@1", [three, one]),
+            ("transport.weighted-wasserstein-1@1", [two, one, one, two]),
+            ("transport.weighted-wasserstein-1@1", [one, two, two, one]),
+            ("graph.hodge-residual-norm@1", [edge, one]),
+            ("graph.conductance@1", [edge, MathBlockValue.BooleanVector([true])])
+        ];
+
+        foreach (var (identity, inputs) in cases)
+            AssertRefused(identity, inputs);
+    }
+
+    /// <summary>Verifies that catalog operations strictly refuse mismatched lengths and accept matching shapes.</summary>
     [Fact]
     public void ThePublicFunctionsAcceptWhatTheEarlierReleaseAccepted()
     {
-        var wide = new MathBlockMatrix(2, 3, [1f, 0f, 5f, 0f, 1f, 5f]);
-        var square = new MathBlockMatrix(2, 2, [1f, 0f, 0f, 1f]);
-        float[] one = [1f];
-        float[] two = [1f, 2f];
-        float[] three = [1f, 2f, 9f];
+        var wide = MathBlockValue.Matrix(new MathBlockMatrix(2, 3, [1f, 0f, 5f, 0f, 1f, 5f]));
+        var square = MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [1f, 0f, 0f, 1f]));
+        var one = MathBlockValue.Vector([1f]);
+        var two = MathBlockValue.Vector([1f, 2f]);
+        var three = MathBlockValue.Vector([1f, 2f, 9f]);
+        var sOne = MathBlockValue.Scalar(1f);
 
-        Assert.Equal(new[] { 1f, 2f }, MathBlockLinearAlgebra.Multiply(square, three));
-        Assert.Equal(2f, MathBlockLinearAlgebra.Trace(wide));
-        Assert.True(MathBlockLinearAlgebra.TrySolve(wide, three, out var solution));
-        Assert.Equal(two, solution);
-        Assert.Equal(3, MathBlockStructure.AppendRow(square, three).Rows);
-        Assert.Equal(square.ToArray(), MathBlockAdvanced.MatrixPower(wide, 0).ToArray());
+        (string Identity, MathBlockValue[] Inputs)[] refused =
+        [
+            ("matrix.multiply-vector@1", [square, three]),
+            ("matrix.trace@1", [wide]),
+            ("matrix.solve@1", [wide, three]),
+            ("matrix.append-row@1", [square, three]),
+            ("matrix.integer-power@1", [wide, MathBlockValue.Scalar(0f)]),
+            ("statistics.population-covariance@1", [two, three]),
+            ("statistics.sample-covariance@1", [two, three]),
+            ("statistics.linear-slope@1", [two, three]),
+            ("statistics.linear-intercept@1", [two, three]),
+            ("statistics.pearson-correlation@1", [two, three]),
+            ("statistics.theil-sen-slope@1", [two, three]),
+            ("statistics.theil-sen-slope@1", [MathBlockValue.Vector([float.NaN, 1f]), MathBlockValue.Vector([])]),
+            ("transport.ordered-earth-mover@1", [one, three]),
+            ("transport.weighted-wasserstein-1@1", [two, one, MathBlockValue.Vector([3f]), MathBlockValue.Vector([0.5f])]),
+            ("capacity.choquet-integral@1", [one, MathBlockValue.Vector([0f, 1f, 9f])]),
+            ("extension.mcshane@1", [one, three, one, sOne]),
+            ("extension.whitney@1", [one, three, one, sOne]),
+            ("graph.hodge-residual-norm@1", [MathBlockValue.Graph(new MathBlockGraph(2, [])), three])
+        ];
+        foreach (var (identity, inputs) in refused)
+            AssertRefused(identity, inputs);
 
-        // A longer second argument: its mean, and in a correlation its variance, is that of all of it.
-        Assert.Equal(0.25f, MathBlockStatistics.PopulationCovariance(two, three));
-        Assert.Equal(0.5f, MathBlockStatistics.SampleCovariance(two, three));
-        Assert.Equal(1f, MathBlockStatistics.LinearSlope(two, three));
-        Assert.Equal(2.5f, MathBlockStatistics.LinearIntercept(two, three));
-        Assert.Equal(0.140488f, MathBlockStatistics.PearsonCorrelation(two, three), 5);
-        Assert.Equal(1f, MathBlockStatistics.TheilSenSlope(two, three));
-        Assert.True(float.IsNaN(MathBlockStatistics.TheilSenSlope([float.NaN, 1f], [])));
-
-        Assert.Equal(0f, MathBlockTransport.OrderedEarthMoverDistance(one, three));
-        Assert.Equal(1f, MathBlockTransport.WeightedWasserstein1(two, one, [3f], [0.5f]));
-        Assert.Equal(1f, MathBlockAdvanced.ChoquetIntegral(one, [0f, 1f, 9f]));
-        Assert.Equal(one, MathBlockAdvanced.McShaneExtension(one, three, one, 1f));
-        Assert.Equal(one, MathBlockAdvanced.WhitneyExtension(one, three, one, 1f));
-        Assert.Equal(0f, MathBlockGraphMath.HodgeResidualNorm(new MathBlockGraph(2, []), three));
+        Assert.Equal([1f, 2f], Evaluate("matrix.multiply-vector@1", square, two).AsVector().ToArray());
+        Assert.Equal(2f, Evaluate("matrix.trace@1", square).AsScalar());
+        Assert.Equal(3, Evaluate("matrix.append-row@1", square, two).AsMatrix().Rows);
+        Assert.Equal(0f, Evaluate("graph.hodge-residual-norm@1", MathBlockValue.Graph(new MathBlockGraph(2, [])), two).AsScalar());
     }
 
-    /// <summary>Verifies that an operation refuses a longer argument that its public function accepts.</summary>
+    /// <summary>Verifies that an operation refuses a longer capacity vector.</summary>
     [Fact]
     public void AnOperationRefusesALongerCapacity() =>
         Assert.False(Evaluate(
@@ -186,22 +205,45 @@ public sealed class MathBlockShapeMismatchTests
             MathBlockValue.Vector([1f, 2f]),
             MathBlockValue.Vector([0f, 0.4f, 0.6f, 1f, 9f])).IsValid);
 
-    /// <summary>Verifies that the extra values of a longer second argument are ignored.</summary>
+    /// <summary>Verifies that catalog operations refuse a longer second vector and evaluate matching lengths.</summary>
     [Fact]
     public void TheExtraValuesOfALongerSecondArgumentAreIgnored()
     {
-        float[] three = [1f, 2f, 3f];
+        var one = MathBlockValue.Vector([1f]);
+        var three = MathBlockValue.Vector([1f, 2f, 3f]);
+        var flag = MathBlockValue.BooleanVector([true]);
 
-        Assert.Equal(new[] { 2f }, MathBlockVectorMath.Add([1f], three));
-        Assert.Equal(new[] { true }, MathBlockVectorMath.Equal([1f], three));
-        Assert.Equal(new[] { 1f }, MathBlockVectorMath.Select([true], three, [1f]));
-        Assert.Equal(1f, MathBlockVectorMath.Dot([1f], three));
-        Assert.Equal(0f, MathBlockProbability.TotalVariationDistance([1f], three));
-        Assert.Equal(1f, MathBlockProbability.BhattacharyyaCoefficient([1f], three));
+        AssertRefused("vector.add@1", one, three);
+        AssertRefused("vector.equal@1", one, three);
+        AssertRefused("vector.select@1", flag, three, one);
+        AssertRefused("vector.dot@1", one, three);
+        AssertRefused("information.total-variation-distance@1", one, three);
+        AssertRefused("information.bhattacharyya-coefficient@1", one, three);
+
+        Assert.Equal([2f], Evaluate("vector.add@1", one, one).AsVector().ToArray());
+        Assert.Equal([true], Evaluate("vector.equal@1", one, one).AsBooleanVector().ToArray());
+        Assert.Equal([1f], Evaluate("vector.select@1", flag, one, MathBlockValue.Vector([2f])).AsVector().ToArray());
+        Assert.Equal(1f, Evaluate("vector.dot@1", one, one).AsScalar());
+        Assert.Equal(0f, Evaluate("information.total-variation-distance@1", one, one).AsScalar());
+        Assert.Equal(1f, Evaluate("information.bhattacharyya-coefficient@1", one, one).AsScalar());
+    }
+
+    private static void AssertRefused(string identity, params MathBlockValue[] values)
+    {
+        var contract = MathBlockCudaDeviceModule.GetOperation(identity);
+        var operation = MathBlockCatalog.Standard.Get(contract.Identifier, contract.Version);
+        var result = default(MathBlockValue);
+        var refusal = Record.Exception(() => result = operation.Evaluate(values));
+        if (refusal is null)
+            Assert.False(result.IsValid, $"{identity}: expected refusal but got valid {result.Type}.");
+        else
+            Assert.True(refusal is InvalidOperationException or ArgumentException, $"{identity}: unexpected {refusal.GetType().Name}.");
     }
 
     private static MathBlockValue Matrix(int rows, int columns) =>
-        MathBlockValue.Matrix(MathBlockLinearAlgebra.OuterProduct(new float[rows], new float[columns]));
+        MathBlockCatalog.Standard.Get("matrix.outer-product").Evaluate(
+            MathBlockValue.Vector(new float[rows]),
+            MathBlockValue.Vector(new float[columns]));
 
     private static MathBlockValue Evaluate(string identity, params MathBlockValue[] values)
     {
@@ -211,7 +253,7 @@ public sealed class MathBlockShapeMismatchTests
         var nodes = new int[values.Length];
         for (var index = 0; index < values.Length; index++)
         {
-            var name = index == 0 ? "first" : "second";
+            var name = string.Create(CultureInfo.InvariantCulture, $"input{index}");
             inputs.Add(name, values[index]);
             nodes[index] = builder.Input(name, values[index].Type);
         }

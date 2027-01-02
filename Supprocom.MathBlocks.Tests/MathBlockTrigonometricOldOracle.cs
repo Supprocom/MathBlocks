@@ -1,3 +1,5 @@
+using System.Reflection;
+
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
@@ -7,6 +9,10 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 internal static class MathBlockTrigonometricOldOracle
 {
+    private static readonly Func<float, float> Exponential =
+        (Func<float, float>)typeof(MathBlockOperation)
+            .GetProperty("UnaryKernel", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(MathBlockCatalog.Standard.Get("scalar.exponential"))!;
     internal static float Sine(float value)
     {
         if (value == 0f)
@@ -107,8 +113,8 @@ internal static class MathBlockTrigonometricOldOracle
     {
         if (value == 0f)
             return value;
-        var positive = MathBlockScalar.Exponential(value);
-        var negative = MathBlockScalar.Exponential(-value);
+        var positive = Exponential(value);
+        var negative = Exponential(-value);
         return (positive - negative) / (positive + negative);
     }
 
@@ -117,16 +123,16 @@ internal static class MathBlockTrigonometricOldOracle
     {
         if (value == 0f)
             return value;
-        var positive = MathBlockScalar.Exponential(value);
-        var negative = MathBlockScalar.Exponential(-value);
+        var positive = Exponential(value);
+        var negative = Exponential(-value);
         return (positive - negative) / 2f;
     }
 
     /// <summary>The hyperbolic cosine as it was: the sum of the exponentials halved, infinite above 88.72.</summary>
     internal static float HyperbolicCosine(float value)
     {
-        var positive = MathBlockScalar.Exponential(value);
-        var negative = MathBlockScalar.Exponential(-value);
+        var positive = Exponential(value);
+        var negative = Exponential(-value);
         return (positive + negative) / 2f;
     }
 }

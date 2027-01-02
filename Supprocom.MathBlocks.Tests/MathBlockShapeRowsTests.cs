@@ -88,7 +88,8 @@ public sealed class MathBlockShapeRowsTests
         if (shape[0] == 'v')
             return MathBlockValue.Vector(Enumerable.Range(0, int.Parse(shape[1..], CultureInfo.InvariantCulture)).Select(position => (float)position));
         var size = shape.Split('x').Select(part => int.Parse(part, CultureInfo.InvariantCulture)).ToArray();
-        return MathBlockValue.Matrix(MathBlockLinearAlgebra.OuterProduct(
-            [.. Enumerable.Repeat(1f, size[0])], [.. Enumerable.Repeat(1f, size[1])]));
+        return MathBlockCatalog.Standard.Get("matrix.outer-product").Evaluate(
+            MathBlockValue.Vector(Enumerable.Repeat(1f, size[0])),
+            MathBlockValue.Vector(Enumerable.Repeat(1f, size[1])));
     }
 }

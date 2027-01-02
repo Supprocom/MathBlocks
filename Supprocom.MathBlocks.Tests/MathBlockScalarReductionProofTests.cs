@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
@@ -17,6 +18,20 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
     private const uint ChunkSize = 1u << 24;
     private const int RandomPairs = 100_000_000;
     private const int PairChunk = 1_000_000;
+
+    private static readonly Func<float, float> Exponential = UnaryKernel("scalar.exponential");
+    private static readonly Func<float, float> NaturalLogarithm = UnaryKernel("scalar.natural-logarithm");
+    private static readonly Func<float, float, float> Power = BinaryKernel("scalar.power");
+
+    private static Func<float, float> UnaryKernel(string identifier) =>
+        (Func<float, float>)typeof(MathBlockOperation)
+            .GetProperty("UnaryKernel", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(MathBlockCatalog.Standard.Get(identifier))!;
+
+    private static Func<float, float, float> BinaryKernel(string identifier) =>
+        (Func<float, float, float>)typeof(MathBlockOperation)
+            .GetProperty("BinaryKernel", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(MathBlockCatalog.Standard.Get(identifier))!;
 
     // A large odd step over the single patterns: it meets every exponent of both signs with many mantissas.
     private const uint ShortStep = 4_099;
@@ -95,7 +110,7 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
             foreach (var exponent in classes)
             {
                 var expected = MathBlockFrozenScalarReductions.Power(value, exponent);
-                var actual = MathBlockScalar.Power(value, exponent);
+                var actual = Power(value, exponent);
                 if (MathBlockBits32.ToBits(expected) == MathBlockBits32.ToBits(actual))
                     continue;
                 if (mismatches++ == 0)
@@ -145,7 +160,7 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
                 var value = DrawOperand(random, index & 3);
                 var exponent = DrawOperand(random, (index >> 2) & 3);
                 var expected = MathBlockFrozenScalarReductions.Power(value, exponent);
-                var actual = MathBlockScalar.Power(value, exponent);
+                var actual = Power(value, exponent);
                 if (MathBlockBits32.ToBits(expected) == MathBlockBits32.ToBits(actual))
                     continue;
                 localMismatches++;
@@ -266,7 +281,7 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
             var bits = (uint)(start + offset);
             var value = MathBlockBits32.FromBits(bits);
             var expected = MathBlockFrozenScalarReductions.Exponential(value);
-            var actual = MathBlockScalar.Exponential(value);
+            var actual = Exponential(value);
             if (MathBlockBits32.ToBits(expected) == MathBlockBits32.ToBits(actual))
                 continue;
             Interlocked.Increment(ref mismatches);
@@ -282,7 +297,7 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
             var bits = (uint)(start + offset);
             var value = MathBlockBits32.FromBits(bits);
             var expected = MathBlockFrozenScalarReductions.NaturalLogarithm(value);
-            var actual = MathBlockScalar.NaturalLogarithm(value);
+            var actual = NaturalLogarithm(value);
             if (MathBlockBits32.ToBits(expected) == MathBlockBits32.ToBits(actual))
                 continue;
             Interlocked.Increment(ref mismatches);
@@ -293,25 +308,25 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static uint CheckExpLane8(uint x, Vector256<uint> expected) =>
-        (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x))) ^ expected.GetElement(0)) |
-        (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 1u))) ^ expected.GetElement(1)) |
-        (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 2u))) ^ expected.GetElement(2)) |
-        (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 3u))) ^ expected.GetElement(3)) |
-        (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 4u))) ^ expected.GetElement(4)) |
-        (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 5u))) ^ expected.GetElement(5)) |
-        (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 6u))) ^ expected.GetElement(6)) |
-        (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 7u))) ^ expected.GetElement(7));
+        (MathBlockBits32.ToBits(Exponential(MathBlockBits32.FromBits(x))) ^ expected.GetElement(0)) |
+        (MathBlockBits32.ToBits(Exponential(MathBlockBits32.FromBits(x + 1u))) ^ expected.GetElement(1)) |
+        (MathBlockBits32.ToBits(Exponential(MathBlockBits32.FromBits(x + 2u))) ^ expected.GetElement(2)) |
+        (MathBlockBits32.ToBits(Exponential(MathBlockBits32.FromBits(x + 3u))) ^ expected.GetElement(3)) |
+        (MathBlockBits32.ToBits(Exponential(MathBlockBits32.FromBits(x + 4u))) ^ expected.GetElement(4)) |
+        (MathBlockBits32.ToBits(Exponential(MathBlockBits32.FromBits(x + 5u))) ^ expected.GetElement(5)) |
+        (MathBlockBits32.ToBits(Exponential(MathBlockBits32.FromBits(x + 6u))) ^ expected.GetElement(6)) |
+        (MathBlockBits32.ToBits(Exponential(MathBlockBits32.FromBits(x + 7u))) ^ expected.GetElement(7));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static uint CheckLogLane8(uint x, Vector256<uint> expected) =>
-        (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x))) ^ expected.GetElement(0)) |
-        (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 1u))) ^ expected.GetElement(1)) |
-        (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 2u))) ^ expected.GetElement(2)) |
-        (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 3u))) ^ expected.GetElement(3)) |
-        (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 4u))) ^ expected.GetElement(4)) |
-        (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 5u))) ^ expected.GetElement(5)) |
-        (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 6u))) ^ expected.GetElement(6)) |
-        (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 7u))) ^ expected.GetElement(7));
+        (MathBlockBits32.ToBits(NaturalLogarithm(MathBlockBits32.FromBits(x))) ^ expected.GetElement(0)) |
+        (MathBlockBits32.ToBits(NaturalLogarithm(MathBlockBits32.FromBits(x + 1u))) ^ expected.GetElement(1)) |
+        (MathBlockBits32.ToBits(NaturalLogarithm(MathBlockBits32.FromBits(x + 2u))) ^ expected.GetElement(2)) |
+        (MathBlockBits32.ToBits(NaturalLogarithm(MathBlockBits32.FromBits(x + 3u))) ^ expected.GetElement(3)) |
+        (MathBlockBits32.ToBits(NaturalLogarithm(MathBlockBits32.FromBits(x + 4u))) ^ expected.GetElement(4)) |
+        (MathBlockBits32.ToBits(NaturalLogarithm(MathBlockBits32.FromBits(x + 5u))) ^ expected.GetElement(5)) |
+        (MathBlockBits32.ToBits(NaturalLogarithm(MathBlockBits32.FromBits(x + 6u))) ^ expected.GetElement(6)) |
+        (MathBlockBits32.ToBits(NaturalLogarithm(MathBlockBits32.FromBits(x + 7u))) ^ expected.GetElement(7));
 
     private static void CheckExpConstantChunk(uint start, int chunk, uint expectedBits, ref long mismatches, string[] firsts)
     {
@@ -319,14 +334,14 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         {
             var x = start + offset;
             var diff =
-                (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x))) ^ expectedBits) |
-                (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 1u))) ^ expectedBits) |
-                (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 2u))) ^ expectedBits) |
-                (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 3u))) ^ expectedBits) |
-                (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 4u))) ^ expectedBits) |
-                (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 5u))) ^ expectedBits) |
-                (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 6u))) ^ expectedBits) |
-                (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 7u))) ^ expectedBits);
+                (MathBlockBits32.ToBits(Exponential(MathBlockBits32.FromBits(x))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(Exponential(MathBlockBits32.FromBits(x + 1u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(Exponential(MathBlockBits32.FromBits(x + 2u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(Exponential(MathBlockBits32.FromBits(x + 3u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(Exponential(MathBlockBits32.FromBits(x + 4u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(Exponential(MathBlockBits32.FromBits(x + 5u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(Exponential(MathBlockBits32.FromBits(x + 6u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(Exponential(MathBlockBits32.FromBits(x + 7u))) ^ expectedBits);
             if (diff != 0u)
             {
                 CheckExpChunkScalar(start, chunk, ref mismatches, firsts);
@@ -342,14 +357,14 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         {
             var x = start + offset;
             var diff =
-                (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x))) ^ expectedBits) |
-                (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 1u))) ^ expectedBits) |
-                (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 2u))) ^ expectedBits) |
-                (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 3u))) ^ expectedBits) |
-                (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 4u))) ^ expectedBits) |
-                (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 5u))) ^ expectedBits) |
-                (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 6u))) ^ expectedBits) |
-                (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 7u))) ^ expectedBits);
+                (MathBlockBits32.ToBits(NaturalLogarithm(MathBlockBits32.FromBits(x))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(NaturalLogarithm(MathBlockBits32.FromBits(x + 1u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(NaturalLogarithm(MathBlockBits32.FromBits(x + 2u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(NaturalLogarithm(MathBlockBits32.FromBits(x + 3u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(NaturalLogarithm(MathBlockBits32.FromBits(x + 4u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(NaturalLogarithm(MathBlockBits32.FromBits(x + 5u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(NaturalLogarithm(MathBlockBits32.FromBits(x + 6u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(NaturalLogarithm(MathBlockBits32.FromBits(x + 7u))) ^ expectedBits);
             if (diff != 0u)
             {
                 CheckLogChunkScalar(start, chunk, ref mismatches, firsts);
