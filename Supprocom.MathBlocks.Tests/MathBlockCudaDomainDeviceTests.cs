@@ -92,7 +92,7 @@ public sealed class MathBlockCudaDomainDeviceTests : IClassFixture<MathBlockCuda
         var item = Find(name);
         var (program, inputs) = Build(item.Identity, item.Inputs);
 
-        var coreclr = MathBlocksCoreCLRWorker.Create(item.Other).Execute(program, inputs)["result"];
+        var coreclr = new MathBlocksCoreCLRWorker(item.Other).Execute(program, inputs).Outputs["result"];
         var cuda = MathBlockCudaHarness.Execute(program, inputs, item.Other)["result"];
 
         Assert.True(MathBlockDomainWiringTests.Same(coreclr, cuda), $"{name}: CoreCLR valid={coreclr.IsValid}, CUDA valid={cuda.IsValid}");
@@ -106,7 +106,7 @@ public sealed class MathBlockCudaDomainDeviceTests : IClassFixture<MathBlockCuda
         string counted)
     {
         var (program, inputs) = Build(identity, values);
-        var coreclr = MathBlocksCoreCLRWorker.Create(domain).ExecuteWithDiagnostics(program, inputs);
+        var coreclr = new MathBlocksCoreCLRWorker(domain).Execute(program, inputs);
         var cuda = MathBlockCudaHarness.Run(program, inputs, domain);
         Assert.True(MathBlockDomainWiringTests.Same(coreclr.Outputs["result"], cuda.Outputs["result"]), identity);
         Assert.Equal(coreclr.NonConvergedEvaluations, cuda.NonConvergedEvaluations);

@@ -13,10 +13,10 @@ public sealed class MathBlockNormRangeTests
     private static readonly int[] Widths = [1, 3, 6];
 
     private static float L2Norm(float[] values) =>
-        MathBlockCatalog.Standard.Get("vector.l2-norm").Evaluate(MathBlockValue.Vector(values)).AsScalar();
+        MathBlockCatalog.Standard.Get("vector.l2-norm").Evaluate([MathBlockValue.Vector(values)]).AsScalar();
 
     private static float RootMeanSquare(float[] values) =>
-        MathBlockCatalog.Standard.Get("statistics.root-mean-square").Evaluate(MathBlockValue.Vector(values)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.root-mean-square").Evaluate([MathBlockValue.Vector(values)]).AsScalar();
 
     /// <summary>Verifies norms of values whose squares underflow or overflow.</summary>
     [Fact]
@@ -146,7 +146,7 @@ public sealed class MathBlockNormRangeTests
     internal static MathBlockValue Evaluate(string identity, params MathBlockValue[] values)
     {
         var (program, inputs) = MathBlockCudaDomainDeviceTests.Build(identity, values);
-        return MathBlocksCoreCLRWorker.Shared.Execute(program, inputs)["result"];
+        return new MathBlocksCoreCLRWorker().Execute(program, inputs).Outputs["result"];
     }
 
     internal static void AssertDevice(string identity, params MathBlockValue[] values)

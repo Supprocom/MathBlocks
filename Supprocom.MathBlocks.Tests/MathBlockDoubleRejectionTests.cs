@@ -34,10 +34,10 @@ public sealed class MathBlockDoubleRejectionTests
     [Fact]
     public void TheCoreCLRWorkerRejectsDoubleForAnOperationWithoutDoubleSupport()
     {
-        var worker = MathBlocksCoreCLRWorker.Create(DoubleOptions);
+        var worker = new MathBlocksCoreCLRWorker(DoubleOptions);
 
         var inDouble = Assert.Throws<NotSupportedException>(() => worker.Execute(AddProgram(), DoubleInputs()));
-        var withSingleValues = Assert.Throws<NotSupportedException>(() => worker.ExecuteWithDiagnostics(AddProgram(), SingleInputs()));
+        var withSingleValues = Assert.Throws<NotSupportedException>(() => worker.Execute(AddProgram(), SingleInputs()));
 
         Assert.Contains("vector.add@1", inDouble.Message, StringComparison.Ordinal);
         Assert.Contains("Double", inDouble.Message, StringComparison.Ordinal);
@@ -55,20 +55,21 @@ public sealed class MathBlockDoubleRejectionTests
             ["y"] = InternalPrecisionReflection.DoubleVector([3d, 4d])
         };
 
-        var single = Assert.Throws<ArgumentException>(() => MathBlocksCoreCLRWorker.Shared.Execute(program, DoubleInputs()));
-        var mixedSingle = Assert.Throws<ArgumentException>(() => MathBlocksCoreCLRWorker.Shared.Execute(program, mixed));
+        var worker = new MathBlocksCoreCLRWorker();
+        var single = Assert.Throws<ArgumentException>(() => worker.Execute(program, DoubleInputs()));
+        var mixedSingle = Assert.Throws<ArgumentException>(() => worker.Execute(program, mixed));
 
         Assert.Contains("one precision", single.Message, StringComparison.Ordinal);
         Assert.Contains("Double", single.Message, StringComparison.Ordinal);
         Assert.Contains("one precision", mixedSingle.Message, StringComparison.Ordinal);
-        Assert.Throws<ArgumentException>(() => MathBlocksCoreCLRWorker.Shared.Execute(program, SingleInputs().Concat(DoubleInputs()).GroupBy(pair => pair.Key, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Last().Value, StringComparer.Ordinal)));
+        Assert.Throws<ArgumentException>(() => worker.Execute(program, SingleInputs().Concat(DoubleInputs()).GroupBy(pair => pair.Key, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Last().Value, StringComparer.Ordinal)));
     }
 
     /// <summary>Verifies the Single execution is unchanged and records its precision.</summary>
     [Fact]
     public void TheSingleExecutionIsUnchangedAndRecordsItsPrecision()
     {
-        var result = MathBlocksCoreCLRWorker.Shared.ExecuteWithDiagnostics(AddProgram(), SingleInputs());
+        var result = new MathBlocksCoreCLRWorker().Execute(AddProgram(), SingleInputs());
         var vector = result.Outputs["sum"].AsVector();
 
         Assert.Equal([4f, 6f], vector.ToArray());

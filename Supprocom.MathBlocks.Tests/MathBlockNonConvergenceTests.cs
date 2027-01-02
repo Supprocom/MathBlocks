@@ -37,7 +37,7 @@ public sealed class MathBlockNonConvergenceTests
 
         foreach (var options in optionSets)
         {
-            var result = MathBlocksCoreCLRWorker.Create(options).ExecuteWithDiagnostics(program, Named(values));
+            var result = new MathBlocksCoreCLRWorker(options).Execute(program, Named(values));
 
             Assert.Empty(result.NonConvergedEvaluations);
             Assert.True(result.Outputs["result"].IsValid);
@@ -69,7 +69,7 @@ public sealed class MathBlockNonConvergenceTests
         var inputs = scalar
             ? Named(MathBlockValue.Matrix(matrix), MathBlockValue.Scalar(10f))
             : Named(MathBlockValue.Matrix(matrix));
-        return MathBlocksCoreCLRWorker.Create(options).ExecuteWithDiagnostics(program, inputs);
+        return new MathBlocksCoreCLRWorker(options).Execute(program, inputs);
     }
 
     /// <summary>Verifies a Jacobi sweep that ends at its rotation budget with off-diagonal entries left is counted per operation.</summary>
@@ -128,21 +128,21 @@ public sealed class MathBlockNonConvergenceTests
         var program = Program("graph.algebraic-connectivity", MathBlockType.Graph());
         var graph = Named(MathBlockValue.Graph(new MathBlockGraph(6, edges)));
 
-        var estimate = MathBlocksCoreCLRWorker.Create(new MathBlockDomainOptions { JacobiRotationMultiplier = 1 }).ExecuteWithDiagnostics(program, graph);
-        var invalid = MathBlocksCoreCLRWorker.Create(new MathBlockDomainOptions { JacobiRotationMultiplier = 1, JacobiNonConvergence = MathBlockNonConvergencePolicy.Invalid }).ExecuteWithDiagnostics(program, graph);
+        var estimate = new MathBlocksCoreCLRWorker(new MathBlockDomainOptions { JacobiRotationMultiplier = 1 }).Execute(program, graph);
+        var invalid = new MathBlocksCoreCLRWorker(new MathBlockDomainOptions { JacobiRotationMultiplier = 1, JacobiNonConvergence = MathBlockNonConvergencePolicy.Invalid }).Execute(program, graph);
 
         Assert.Equal(1L, estimate.NonConvergedEvaluations["graph.algebraic-connectivity@1"]);
         Assert.True(estimate.Outputs["result"].IsValid);
         Assert.False(invalid.Outputs["result"].IsValid);
     }
 
-    /// <summary>Verifies an execution without a non-converged evaluation reports an empty dictionary, and the shared worker counts under the defaults.</summary>
+    /// <summary>Verifies an execution without a non-converged evaluation reports an empty dictionary, and a default worker counts under the defaults.</summary>
     [Fact]
     public void ADefaultExecutionWithoutNonConvergenceReportsNothing()
     {
         var program = Program("special.regularized-incomplete-beta", MathBlockType.Scalar(), MathBlockType.Scalar(), MathBlockType.Scalar());
 
-        var result = MathBlocksCoreCLRWorker.Shared.ExecuteWithDiagnostics(
+        var result = new MathBlocksCoreCLRWorker().Execute(
             program,
             Named(MathBlockValue.Scalar(0.5f), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(3f)));
 

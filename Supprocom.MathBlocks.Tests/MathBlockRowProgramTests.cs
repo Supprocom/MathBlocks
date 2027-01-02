@@ -224,10 +224,10 @@ public sealed class MathBlockRowProgramTests
         {
             ["x"] = MathBlockValue.Vector(Enumerable.Repeat(1f, rows)),
         };
-        var worker = new MathBlocksCoreCLRWorker(1);
+        var worker = new MathBlocksCoreCLRWorker(maximumConcurrency: 1);
 
         // The first runs fill the caches.
-        Assert.True(worker.Execute(program, inputs)["result"].IsValid);
+        Assert.True(worker.Execute(program, inputs).Outputs["result"].IsValid);
         worker.Execute(program, inputs);
         var before = GC.GetAllocatedBytesForCurrentThread();
         worker.Execute(program, inputs);
@@ -244,7 +244,7 @@ public sealed class MathBlockRowProgramTests
         var flags = MathBlockValue.BooleanVector(Enumerable.Range(0, CostRows).Select(row => row % 3 == 0));
         var number = MathBlockValue.Scalar(1.5f);
         var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = x, ["y"] = y };
-        var worker = new MathBlocksCoreCLRWorker(1);
+        var worker = new MathBlocksCoreCLRWorker(maximumConcurrency: 1);
 
         foreach (var (name, program) in new[] { ("elementwise", ElementwiseFormula(CostRows, ElementwiseSteps)), ("vector", VectorFormula()) })
         {
@@ -252,7 +252,7 @@ public sealed class MathBlockRowProgramTests
             Assert.True(formula <= CostBar, $"The formula of 8 {name} operations took {formula:F3} ms.");
         }
 
-        var add = Milliseconds(() => MathBlockCatalog.Standard.Get("vector.add").Evaluate(x, y));
+        var add = Milliseconds(() => MathBlockCatalog.Standard.Get("vector.add").Evaluate([x, y]));
         var operations = new List<(string Name, MathBlockValue[] Inputs)>
         {
             ("vector.absolute", [x]), ("vector.square", [x]), ("vector.square-root", [x]), ("vector.positive-part", [x]),
@@ -330,7 +330,7 @@ public sealed class MathBlockRowProgramTests
                     {
                         var value = inputs["x"];
                         foreach (var (operation, other) in steps)
-                            value = other is { } argument ? operation.Evaluate(value, argument, fill) : operation.Evaluate(value, fill);
+                            value = other is { } argument ? operation.Evaluate([value, argument, fill]) : operation.Evaluate([value, fill]);
                     }
 
                     single = Math.Min(single, watch.Elapsed.TotalMilliseconds);
@@ -421,7 +421,7 @@ public sealed class MathBlockRowProgramTests
         {
             for (var index = 0; index < values.Count; index++)
                 builder.Output($"n{index}", values[index].Node);
-            var result = MathBlocksCoreCLRWorker.Create(Options, concurrency).ExecuteWithDiagnostics(builder.Build(), inputs);
+            var result = new MathBlocksCoreCLRWorker(Options, concurrency).Execute(builder.Build(), inputs);
             for (var index = 0; index < values.Count; index++)
                 AssertSame(values[index].Value, result.Outputs[$"n{index}"]);
             Assert.Equal(counts.OrderBy(pair => pair.Key, StringComparer.Ordinal), result.NonConvergedEvaluations.OrderBy(pair => pair.Key, StringComparer.Ordinal));
@@ -509,7 +509,7 @@ public sealed class MathBlockRowProgramTests
                 return single.Input($"i{index}", argument.Type);
             }).ToArray();
             var program = single.Output("result", single.Apply(name, 1, nodes)).Build();
-            foreach (var (identity, count) in MathBlocksCoreCLRWorker.Create(Options, 1).ExecuteWithDiagnostics(program, named).NonConvergedEvaluations)
+            foreach (var (identity, count) in new MathBlocksCoreCLRWorker(Options, 1).Execute(program, named).NonConvergedEvaluations)
                 counts[identity] = counts.GetValueOrDefault(identity) + count;
         }
 

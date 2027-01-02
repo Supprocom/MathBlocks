@@ -742,7 +742,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             if (probes[kind].Length == 0)
                 continue;
             var (program, named) = MathBlockCudaDomainDeviceTests.Build(identity, [MathBlockValue.Vector(probes[kind]), MathBlockValue.Scalar(Fill)]);
-            var result = MathBlocksCoreCLRWorker.Shared.Execute(program, named)["result"];
+            var result = new MathBlocksCoreCLRWorker().Execute(program, named).Outputs["result"];
             Assert.True(result.IsValid, $"{identity}: the CoreCLR probe {kind} is invalid.");
             var vector = result.AsVector();
             bits[kind] = MathBlockBits32.ToBits(vector[0]);

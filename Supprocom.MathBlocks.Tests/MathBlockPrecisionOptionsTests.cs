@@ -29,8 +29,8 @@ public sealed class MathBlockPrecisionOptionsTests
 
         Assert.Equal("Precision", Assert.Throws<ArgumentOutOfRangeException>(() => MathBlockCudaDeviceModule.GetSource(precision)).ParamName);
         Assert.Equal("DoubleRoute", Assert.Throws<ArgumentOutOfRangeException>(() => MathBlockCudaDeviceModule.GetSource(route)).ParamName);
-        Assert.Throws<ArgumentOutOfRangeException>(() => MathBlocksCoreCLRWorker.Create(precision));
-        Assert.Throws<ArgumentOutOfRangeException>(() => MathBlocksCoreCLRWorker.Create(route));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new MathBlocksCoreCLRWorker(precision));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new MathBlocksCoreCLRWorker(route));
         Assert.Throws<ArgumentOutOfRangeException>(() => MathBlockLimits.Resolve(domain: precision));
     }
 

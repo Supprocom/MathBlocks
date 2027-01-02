@@ -123,7 +123,7 @@ public sealed class MathBlockProgramTests
             ["second"] = MathBlockValue.Scalar(2f),
             ["third"] = MathBlockValue.Scalar(1f),
             ["fourth"] = MathBlockValue.Scalar(4f)
-        });
+        }).Outputs;
 
         Assert.Equal(8f, result["result"].AsScalar());
     }
@@ -160,7 +160,7 @@ public sealed class MathBlockProgramTests
         var right = builder.Apply("test.right", inputs: [input]);
         var sum = builder.Apply("scalar.add", inputs: [left, right]);
         var program = builder.Output("sum", sum).Build();
-        var worker = new MathBlocksCoreCLRWorker(2);
+        var worker = new MathBlocksCoreCLRWorker(maximumConcurrency: 2);
 
         var execution = System.Threading.Tasks.Task.Run(() => worker.Execute(
             program,
@@ -169,7 +169,7 @@ public sealed class MathBlockProgramTests
         var branchesEntered = entered.Wait(TimeSpan.FromSeconds(5));
         release.Set();
         Assert.True(branchesEntered, "Both branches did not start in parallel.");
-        Assert.Equal(6f, (await execution)["sum"].AsScalar());
+        Assert.Equal(6f, (await execution).Outputs["sum"].AsScalar());
     }
 
     /// <summary>Verifies the CoreCLR worker is safe for concurrent executions.</summary>
@@ -184,7 +184,7 @@ public sealed class MathBlockProgramTests
             var result = worker.Execute(program, new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
             {
                 ["input"] = MathBlockValue.Scalar(index)
-            });
+            }).Outputs;
             Assert.Equal(index * 2f, result["output"].AsScalar());
         });
     }
@@ -211,8 +211,8 @@ public sealed class MathBlockProgramTests
             ["input"] = MathBlockValue.Vector([1f, 2f, 3f, 4f])
         };
 
-        var serial = new MathBlocksCoreCLRWorker(1).Execute(program, inputs);
-        var parallel = new MathBlocksCoreCLRWorker(2).Execute(program, inputs);
+        var serial = new MathBlocksCoreCLRWorker(maximumConcurrency: 1).Execute(program, inputs).Outputs;
+        var parallel = new MathBlocksCoreCLRWorker(maximumConcurrency: 2).Execute(program, inputs).Outputs;
 
         var expected = new Dictionary<string, float[]>(StringComparer.Ordinal)
         {

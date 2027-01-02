@@ -141,7 +141,7 @@ public sealed class MathBlockTrigonometricDeviceTests
     private static (MathBlockValue CoreCLR, MathBlockValue Cuda) Evaluate(string identity, IReadOnlyList<MathBlockValue> values)
     {
         var (program, inputs) = MathBlockCudaDomainDeviceTests.Build(identity, values);
-        var coreclr = MathBlocksCoreCLRWorker.Shared.Execute(program, inputs)["result"];
+        var coreclr = new MathBlocksCoreCLRWorker().Execute(program, inputs).Outputs["result"];
         return (coreclr, MathBlockCudaHarness.Execute(program, inputs)["result"]);
     }
 }

@@ -24,19 +24,19 @@ public sealed class MathBlockFixedCostProbabilityTests
     private static readonly MathBlockOperation BallotCountOperation = MathBlockCatalog.Standard.Get("combinatorics.ballot-count");
 
     private static MathBlockValue PoissonPmfValue(float rate, int count) =>
-        PoissonPmfOperation.Evaluate(MathBlockValue.Scalar(rate), MathBlockValue.Scalar(count));
+        PoissonPmfOperation.Evaluate([MathBlockValue.Scalar(rate), MathBlockValue.Scalar(count)]);
 
     private static MathBlockValue PoissonCdfValue(float rate, int count) =>
-        PoissonCdfOperation.Evaluate(MathBlockValue.Scalar(rate), MathBlockValue.Scalar(count));
+        PoissonCdfOperation.Evaluate([MathBlockValue.Scalar(rate), MathBlockValue.Scalar(count)]);
 
     private static MathBlockValue IncompleteBetaValue(float x, float left, float right) =>
-        IncompleteBetaOperation.Evaluate(MathBlockValue.Scalar(x), MathBlockValue.Scalar(left), MathBlockValue.Scalar(right));
+        IncompleteBetaOperation.Evaluate([MathBlockValue.Scalar(x), MathBlockValue.Scalar(left), MathBlockValue.Scalar(right)]);
 
     private static MathBlockValue BinomialCoefficientValue(int n, int k) =>
-        BinomialCoefficientOperation.Evaluate(MathBlockValue.Scalar(n), MathBlockValue.Scalar(k));
+        BinomialCoefficientOperation.Evaluate([MathBlockValue.Scalar(n), MathBlockValue.Scalar(k)]);
 
     private static MathBlockValue BallotCountValue(int leading, int trailing) =>
-        BallotCountOperation.Evaluate(MathBlockValue.Scalar(leading), MathBlockValue.Scalar(trailing));
+        BallotCountOperation.Evaluate([MathBlockValue.Scalar(leading), MathBlockValue.Scalar(trailing)]);
 
     private static void Near(double expected, float actual, string what)
     {
@@ -280,7 +280,7 @@ public sealed class MathBlockFixedCostProbabilityTests
         MathBlockValue[] inputValues = [.. arguments.Select(column => MathBlockValue.Vector(column)), MathBlockValue.Scalar(-2f)];
         var (program, inputs) = MathBlockCudaDomainDeviceTests.Build(identity, inputValues);
 
-        var coreclr = MathBlocksCoreCLRWorker.Shared.Execute(program, inputs)["result"];
+        var coreclr = new MathBlocksCoreCLRWorker().Execute(program, inputs).Outputs["result"];
         var cuda = MathBlockCudaHarness.Execute(program, inputs)["result"];
 
         Assert.True(MathBlockDomainWiringTests.Same(coreclr, cuda), $"{identity}: the device differs from CoreCLR.");
