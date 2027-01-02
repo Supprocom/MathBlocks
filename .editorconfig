@@ -28,6 +28,7 @@ dotnet_diagnostic.HLQ013.severity = none
 # context than the analyzer's 60-line default; flag genuinely larger methods.
 MA0051.maximum_lines_per_method = 100
 MA0051.maximum_statements_per_method = 60
+ugg_logger_methods = M:Supprocom.MathBlocks.MathBlockTrace.RecordBranch(System.Int32);M:Supprocom.MathBlocks.MathBlockTrace.RecordLimit(System.Int32,System.Int64,System.Int64);M:Supprocom.MathBlocks.MathBlockTrace.RecordSaturation(System.Int32);M:Supprocom.MathBlocks.MathBlockTrace.RecordSkip(System.Int32)
 
 # Exact equivalent rules documented by Meziantou.Analyzer: prefer SDK CA rules.
 # https://github.com/meziantou/Meziantou.Analyzer/blob/main/docs/comparison-with-other-analyzers.md
