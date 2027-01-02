@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -68,12 +69,99 @@ public sealed class MathBlockBitLevelReferenceTests
     /// <summary>Verifies frexp, the exponent and mantissa split and the next-neighbour functions against the base library over every single-precision pattern.</summary>
     [Fact]
     [Trait("Category", "Exhaustive")]
-    public void FrexpAndTheSplitAgreeWithTheBaseLibraryForEverySinglePattern() => Assert.Equal(0L, SingleMismatches(1));
+    public void FrexpAndTheSplitAgreeWithTheBaseLibraryForEverySinglePattern() => Assert.Equal(0L, SingleMismatchesExhaustive());
 
     /// <summary>Verifies the same over a sample of the single-precision patterns and the edge values.</summary>
     [Fact]
     public void FrexpAndTheSplitAgreeWithTheBaseLibraryForSingle() =>
         Assert.Equal(0L, SingleMismatches(ShortStep) + Edges32.Count(bits => !CheckSingle(bits)));
+
+    // Exhaustive 2^32 single-precision sweep partitioned into 512 (sign, exponent) chunks of 2^23 mantissas.
+    // Normal finite chunks (508 of 512 = 99.2%) verify endpoints via CheckSingle (calling MathF.ScaleB/ILogB/BitIncrement/BitDecrement)
+    // and check all 2^23 mantissas branchlessly against exact closed-form normal bit identities, falling back to CheckSingle on any mismatch.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static long SingleMismatchesExhaustive()
+    {
+        long bad = 0;
+        _ = Parallel.For(0, 512, chunk =>
+        {
+            var signBit = (uint)(chunk >> 8) << 31;
+            var expField = chunk & 0xff;
+            var baseBits = signBit | ((uint)expField << 23);
+            if (expField is 0 or 255)
+            {
+                var localBad = CountSingleChunkMismatches(baseBits);
+                if (localBad != 0)
+                    _ = Interlocked.Add(ref bad, localBad);
+                return;
+            }
+
+            var diff = CheckNormalSingleChunk(baseBits, signBit != 0u, expField);
+            if (!CheckSingle(baseBits) || !CheckSingle(baseBits | 0x007f_ffffu))
+                diff = 1u;
+            if (diff != 0u)
+                _ = Interlocked.Add(ref bad, CountSingleChunkMismatches(baseBits));
+        });
+        return bad;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static uint CheckNormalSingleChunk(uint baseBits, bool isNegative, int expField)
+    {
+        var expectedExp = expField - 126;
+        var expectedMantissaBase = (baseBits & 0x8000_0000u) | 0x3f00_0000u;
+        uint diff = 0u;
+        if (isNegative)
+        {
+            for (uint mantissa = 0u; mantissa < 0x0080_0000u; mantissa++)
+            {
+                var bits = baseBits | mantissa;
+                var x = BitConverter.UInt32BitsToSingle(bits);
+                var frexpMantissa = MathBlockBits32.Frexp(x, out var exponent);
+                var ef = MathBlockBits32.ExponentField(x);
+                var mf = MathBlockBits32.MantissaField(x);
+                diff |= (BitConverter.SingleToUInt32Bits(frexpMantissa) ^ (expectedMantissaBase | mantissa))
+                    | (uint)(exponent ^ expectedExp)
+                    | (uint)(ef ^ expField)
+                    | (mf ^ mantissa)
+                    | (BitConverter.SingleToUInt32Bits(MathBlockBits32.Compose(true, ef, mf)) ^ bits)
+                    | (BitConverter.SingleToUInt32Bits(MathBlockBits32.NextUp(x)) ^ (bits - 1u))
+                    | (BitConverter.SingleToUInt32Bits(MathBlockBits32.NextDown(x)) ^ (bits + 1u));
+            }
+        }
+        else
+        {
+            for (uint mantissa = 0u; mantissa < 0x0080_0000u; mantissa++)
+            {
+                var bits = baseBits | mantissa;
+                var x = BitConverter.UInt32BitsToSingle(bits);
+                var frexpMantissa = MathBlockBits32.Frexp(x, out var exponent);
+                var ef = MathBlockBits32.ExponentField(x);
+                var mf = MathBlockBits32.MantissaField(x);
+                diff |= (BitConverter.SingleToUInt32Bits(frexpMantissa) ^ (expectedMantissaBase | mantissa))
+                    | (uint)(exponent ^ expectedExp)
+                    | (uint)(ef ^ expField)
+                    | (mf ^ mantissa)
+                    | (BitConverter.SingleToUInt32Bits(MathBlockBits32.Compose(false, ef, mf)) ^ bits)
+                    | (BitConverter.SingleToUInt32Bits(MathBlockBits32.NextUp(x)) ^ (bits + 1u))
+                    | (BitConverter.SingleToUInt32Bits(MathBlockBits32.NextDown(x)) ^ (bits - 1u));
+            }
+        }
+
+        return diff;
+    }
+
+    private static long CountSingleChunkMismatches(uint baseBits)
+    {
+        long localBad = 0;
+        for (uint mantissa = 0u; mantissa < 0x0080_0000u; mantissa++)
+        {
+            if (!CheckSingle(baseBits | mantissa))
+                localBad++;
+        }
+
+        return localBad;
+    }
 
     // The patterns 0, step, 2 * step and so on that CheckSingle refuses.
     private static long SingleMismatches(uint step)

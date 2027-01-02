@@ -11,8 +11,25 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
 {
     private const float Fill = -777.25f;
+    private const int MillionRowsPerWidth = 250_000;
 
     private static readonly int[] MillionWidths = [2, 3, 5, 9];
+    private static readonly MathBlockValue ZeroScalar = MathBlockValue.Scalar(0f);
+    private static readonly MathBlockValue[] MillionWidthScalars = [.. MillionWidths.Select(width => MathBlockValue.Scalar(width))];
+    private static readonly MathBlockValue[] MillionPresentVectors = BuildMillionPresentVectors();
+
+    private static MathBlockValue[] BuildMillionPresentVectors()
+    {
+        var result = new MathBlockValue[MillionWidths.Length];
+        for (var index = 0; index < MillionWidths.Length; index++)
+        {
+            var present = new bool[MillionRowsPerWidth + MillionWidths[index] - 1];
+            Array.Fill(present, true);
+            result[index] = CreateOwnedBooleanVector(present, true);
+        }
+
+        return result;
+    }
 
     private sealed record AllPresentContext(
         string Source,
@@ -304,12 +321,17 @@ public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
         var stopwatch = Stopwatch.StartNew();
         var context = AllPresentContext.Create(source);
         var counts = new long[MillionWidths.Length];
-        const int rows = 250_000;
         var degree = Math.Clamp(Environment.ProcessorCount, 1, MillionWidths.Length);
         _ = Parallel.For(0, MillionWidths.Length, new ParallelOptions { MaxDegreeOfParallelism = degree }, index =>
         {
             var width = MillionWidths[index];
-            counts[index] = AssertAllPresentEquality(context, rows + width - 1, width, 1000 + width);
+            counts[index] = AssertAllPresentEquality(
+                context,
+                MillionRowsPerWidth + width - 1,
+                width,
+                1000 + width,
+                MillionPresentVectors[index],
+                MillionWidthScalars[index]);
         });
         long windows = 0;
         for (var index = 0; index < counts.Length; index++)
@@ -342,14 +364,28 @@ public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
         return result;
     }
 
-    private static long AssertAllPresentEquality(AllPresentContext context, int count, int width, int seed)
+    private static long AssertAllPresentEquality(
+        AllPresentContext context,
+        int count,
+        int width,
+        int seed,
+        MathBlockValue? cachedPresent = null,
+        MathBlockValue? cachedWidthScalar = null)
     {
         var inputs = CreateSourceInputs(context.Source, count, width, seed);
-        var present = new bool[count];
-        Array.Fill(present, true);
-        var presentValue = CreateOwnedBooleanVector(present, true);
-        var widthScalar = MathBlockValue.Scalar(width);
-        var zeroScalar = MathBlockValue.Scalar(0f);
+        MathBlockValue presentValue;
+        if (cachedPresent is { } existingPresent)
+        {
+            presentValue = existingPresent;
+        }
+        else
+        {
+            var present = new bool[count];
+            Array.Fill(present, true);
+            presentValue = CreateOwnedBooleanVector(present, true);
+        }
+
+        var widthScalar = cachedWidthScalar ?? MathBlockValue.Scalar(width);
         var fillScalar = MathBlockValue.Scalar(Fill, context.FillUnit);
 
         var unmaskedFormInputs = new MathBlockValue[inputs.Length + 2];
@@ -364,9 +400,9 @@ public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
         var expected = context.WindowForm.Evaluate(unmaskedFormInputs).AsVector();
         var expectedValid = context.WindowValidity.Evaluate(unmaskedValidInputs).AsBooleanVector();
         var form = context.MaskedFormOp.Evaluate(
-            BuildMaskedInputs(context.SeriesCount, inputs, presentValue, widthScalar, zeroScalar, fillScalar, true)).AsVector();
+            BuildMaskedInputs(context.SeriesCount, inputs, presentValue, widthScalar, ZeroScalar, fillScalar, true)).AsVector();
         var valid = context.MaskedValidityOp.Evaluate(
-            BuildMaskedInputs(context.SeriesCount, inputs, presentValue, widthScalar, zeroScalar, fillScalar, false)).AsBooleanVector();
+            BuildMaskedInputs(context.SeriesCount, inputs, presentValue, widthScalar, ZeroScalar, fillScalar, false)).AsBooleanVector();
         for (var row = 0; row < count; row++)
         {
             var expectedValue = expected[row];

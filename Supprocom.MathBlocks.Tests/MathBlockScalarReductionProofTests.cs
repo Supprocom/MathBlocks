@@ -131,12 +131,15 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         Assert.True(mismatches == 0L, $"{mismatches} mismatches; first {firsts[0]}");
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static long PowerRandomMismatches(int firstChunk, int endChunk, string[] firsts)
     {
         var mismatches = 0L;
-        Parallel.For(firstChunk, endChunk, chunk =>
+        _ = Parallel.For(firstChunk, endChunk, chunk =>
         {
             var random = new Random(20_261_202 + chunk);
+            var localMismatches = 0L;
+            string? localFirst = null;
             for (var index = 0; index < PairChunk; index++)
             {
                 var value = DrawOperand(random, index & 3);
@@ -145,20 +148,40 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
                 var actual = MathBlockScalar.Power(value, exponent);
                 if (MathBlockBits32.ToBits(expected) == MathBlockBits32.ToBits(actual))
                     continue;
-                Interlocked.Increment(ref mismatches);
-                firsts[chunk] ??= Describe(value, exponent, expected, actual);
+                localMismatches++;
+                localFirst ??= Describe(value, exponent, expected, actual);
+            }
+
+            if (localMismatches != 0L)
+            {
+                _ = Interlocked.Add(ref mismatches, localMismatches);
+                firsts[chunk] ??= localFirst!;
             }
         });
         return mismatches;
     }
 
-    private static float DrawOperand(Random random, int kind) => kind switch
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static float DrawOperand(Random random, int kind)
     {
-        0 => MathBlockBits32.FromBits((uint)random.NextInt64(0, 1L << 32)),
-        1 => (float)((random.NextDouble() * 2_000.0) - 1_000.0),
-        2 => (float)random.NextDouble() * 10f,
-        _ => (float)Math.Round((random.NextDouble() * 40.0) - 20.0, random.Next(0, 3), MidpointRounding.ToEven),
-    };
+        switch (kind)
+        {
+            case 0:
+                return MathBlockBits32.FromBits((uint)random.NextInt64(0, 1L << 32));
+            case 1:
+                return (float)((random.NextDouble() * 2_000.0) - 1_000.0);
+            case 2:
+                return (float)random.NextDouble() * 10f;
+            default:
+                var value = (random.NextDouble() * 40.0) - 20.0;
+                return random.Next(0, 3) switch
+                {
+                    0 => (float)Math.Round(value, MidpointRounding.ToEven),
+                    1 => (float)(Math.Round(value * 10.0, MidpointRounding.ToEven) / 10.0),
+                    _ => (float)(Math.Round(value * 100.0, MidpointRounding.ToEven) / 100.0),
+                };
+        }
+    }
 
     private static float[] PowerClasses()
     {

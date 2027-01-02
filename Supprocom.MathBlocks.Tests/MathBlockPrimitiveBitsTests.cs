@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -52,6 +53,9 @@ public sealed unsafe class MathBlockPrimitiveBitsTests
         ["ScaleB"] = () => SpecialAndSpreadPairs<ScaleB>("ScaleB", typeof(float), typeof(int))
     };
 
+    private static readonly Lazy<Dictionary<string, string?>> ExhaustiveOneOperand =
+        new(RunAllOneOperandExhaustive, LazyThreadSafetyMode.ExecutionAndPublication);
+
     // One function: its operands and result as bit patterns.
     private interface IFunction<TSelf>
         where TSelf : IFunction<TSelf>
@@ -59,6 +63,8 @@ public sealed unsafe class MathBlockPrimitiveBitsTests
         static abstract uint Library(nint function, uint first, uint second);
 
         static abstract uint Reference(uint first, uint second);
+
+        static virtual bool HasIndependent => false;
 
         // The base library's answer, where the library's body is the reference and so proves nothing about it.
         static virtual uint Independent(uint first, uint second) => TSelf.Reference(first, second);
@@ -92,7 +98,7 @@ public sealed unsafe class MathBlockPrimitiveBitsTests
     [MemberData(nameof(OneOperand))]
     public void AOneOperandPrimitiveHasTheReferenceBitsForEveryPattern(string name)
     {
-        var difference = OneOperandRows[name](1);
+        var difference = ExhaustiveOneOperand.Value[name];
         Assert.True(difference is null, difference);
     }
 
@@ -164,13 +170,144 @@ public sealed unsafe class MathBlockPrimitiveBitsTests
         return difference;
     }
 
+    [StructLayout(LayoutKind.Auto)]
+    private readonly struct OneOperandFunctions(
+        nint abs,
+        nint sign,
+        nint truncate,
+        nint floor,
+        nint ceiling,
+        nint round,
+        nint ilogb,
+        nint isFinite,
+        nint isNaN,
+        nint toBits,
+        nint fromBits)
+    {
+        public readonly nint Abs = abs;
+        public readonly nint Sign = sign;
+        public readonly nint Truncate = truncate;
+        public readonly nint Floor = floor;
+        public readonly nint Ceiling = ceiling;
+        public readonly nint Round = round;
+        public readonly nint ILogB = ilogb;
+        public readonly nint IsFinite = isFinite;
+        public readonly nint IsNaN = isNaN;
+        public readonly nint ToBits = toBits;
+        public readonly nint FromBits = fromBits;
+    }
+
+    // Fuses all 11 unary 2^32 sweeps into a single parallel branchless pass over 256 chunks of 2^24 bit patterns.
+    private static Dictionary<string, string?> RunAllOneOperandExhaustive()
+    {
+        var fns = new OneOperandFunctions(
+            LibraryFunction("Abs", [typeof(float)]),
+            LibraryFunction("Sign", [typeof(float)]),
+            LibraryFunction("Truncate", [typeof(float)]),
+            LibraryFunction("Floor", [typeof(float)]),
+            LibraryFunction("Ceiling", [typeof(float)]),
+            LibraryFunction("Round", [typeof(float)]),
+            LibraryFunction("ILogB", [typeof(float)]),
+            LibraryFunction("IsFinite", [typeof(float)]),
+            LibraryFunction("IsNaN", [typeof(float)]),
+            LibraryFunction("ToBits", [typeof(float)]),
+            LibraryFunction("FromBits", [typeof(uint)]));
+
+        var results = new Dictionary<string, string?>(OneOperandRows.Count, StringComparer.Ordinal);
+        foreach (var name in OneOperandRows.Keys)
+            results[name] = null;
+
+        var gate = new Lock();
+        _ = Parallel.For(0, 256, hiByte =>
+        {
+            if (CheckOneOperandChunk(fns, hiByte) != 0u)
+                DiagnoseOneOperandChunk(fns, hiByte, results, gate);
+        });
+        return results;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static uint CheckOneOperandChunk(OneOperandFunctions fns, int hiByte)
+    {
+        var fnAbs = (delegate*<float, float>)fns.Abs;
+        var fnSign = (delegate*<float, int>)fns.Sign;
+        var fnTruncate = (delegate*<float, float>)fns.Truncate;
+        var fnFloor = (delegate*<float, float>)fns.Floor;
+        var fnCeiling = (delegate*<float, float>)fns.Ceiling;
+        var fnRound = (delegate*<float, float>)fns.Round;
+        var fnILogB = (delegate*<float, int>)fns.ILogB;
+        var fnIsFinite = (delegate*<float, bool>)fns.IsFinite;
+        var fnIsNaN = (delegate*<float, bool>)fns.IsNaN;
+        var fnToBits = (delegate*<float, uint>)fns.ToBits;
+        var fnFromBits = (delegate*<uint, float>)fns.FromBits;
+
+        var bits = (uint)hiByte << 24;
+        uint diff = 0u;
+        for (uint offset = 0u; offset < (1u << 24); offset++, bits++)
+        {
+            var x = Value(bits);
+            var refAbs = Bits(MathBlockBits32.Abs(x));
+            var refSign = (uint)MathBlockBits32.Sign(x);
+            var refIsFinite = Flag(MathBlockBits32.IsFinite(x));
+            diff |= (Bits(fnAbs(x)) ^ refAbs)
+                | (Bits(MathF.Abs(x)) ^ refAbs)
+                | ((uint)fnSign(x) ^ refSign)
+                | ((uint)(x > 0f ? 1 : x < 0f ? -1 : 0) ^ refSign)
+                | (Bits(fnTruncate(x)) ^ Bits(MathBlockBits32.Truncate(x)))
+                | (Bits(fnFloor(x)) ^ Bits(MathBlockBits32.Floor(x)))
+                | (Bits(fnCeiling(x)) ^ Bits(MathBlockBits32.Ceiling(x)))
+                | (Bits(fnRound(x)) ^ Bits(MathBlockBits32.Round(x)))
+                | ((uint)fnILogB(x) ^ (uint)MathBlockBits32.ILogB(x))
+                | (Flag(fnIsFinite(x)) ^ refIsFinite)
+                | (Flag(float.IsFinite(x)) ^ refIsFinite)
+                | (Flag(fnIsNaN(x)) ^ Flag(MathBlockBits32.IsNaN(x)))
+                | (fnToBits(x) ^ bits)
+                | (Bits(fnFromBits(bits)) ^ bits);
+        }
+
+        return diff;
+    }
+
+    private static void DiagnoseOneOperandChunk(OneOperandFunctions fns, int hiByte, Dictionary<string, string?> results, Lock gate)
+    {
+        var start = (uint)hiByte << 24;
+        DiagnoseFunction<Abs>("Abs", fns.Abs, start, results, gate);
+        DiagnoseFunction<Sign>("Sign", fns.Sign, start, results, gate);
+        DiagnoseFunction<Truncate>("Truncate", fns.Truncate, start, results, gate);
+        DiagnoseFunction<Floor>("Floor", fns.Floor, start, results, gate);
+        DiagnoseFunction<Ceiling>("Ceiling", fns.Ceiling, start, results, gate);
+        DiagnoseFunction<Round>("Round", fns.Round, start, results, gate);
+        DiagnoseFunction<ILogB>("ILogB", fns.ILogB, start, results, gate);
+        DiagnoseFunction<IsFinite>("IsFinite", fns.IsFinite, start, results, gate);
+        DiagnoseFunction<IsNaN>("IsNaN", fns.IsNaN, start, results, gate);
+        DiagnoseFunction<ToBits>("ToBits", fns.ToBits, start, results, gate);
+        DiagnoseFunction<FromBits>("FromBits", fns.FromBits, start, results, gate);
+    }
+
+    private static void DiagnoseFunction<TFunction>(string name, nint function, uint start, Dictionary<string, string?> results, Lock gate)
+        where TFunction : struct, IFunction<TFunction>
+    {
+        string? difference = null;
+        for (uint offset = 0u; offset < (1u << 24); offset++)
+        {
+            Compare<TFunction>(name, function, start + offset, 0u, ref difference);
+            if (difference is not null)
+                break;
+        }
+
+        if (difference is null)
+            return;
+        lock (gate)
+            results[name] ??= difference;
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void Compare<TFunction>(string name, nint function, uint first, uint second, ref string? difference)
         where TFunction : struct, IFunction<TFunction>
     {
         var expected = TFunction.Reference(first, second);
         var actual = TFunction.Library(function, first, second);
-        var independent = TFunction.Independent(first, second);
+        var independent = TFunction.HasIndependent ? TFunction.Independent(first, second) : expected;
         if (actual != expected || independent != expected)
         {
             _ = Interlocked.CompareExchange(
@@ -192,6 +329,8 @@ public sealed unsafe class MathBlockPrimitiveBitsTests
 
     private readonly struct Abs : IFunction<Abs>
     {
+        public static bool HasIndependent => true;
+
         public static uint Library(nint function, uint first, uint second) => Unary(function, first);
 
         public static uint Reference(uint first, uint second) => Bits(MathBlockBits32.Abs(Value(first)));
@@ -201,6 +340,8 @@ public sealed unsafe class MathBlockPrimitiveBitsTests
 
     private readonly struct Sign : IFunction<Sign>
     {
+        public static bool HasIndependent => true;
+
         public static uint Library(nint function, uint first, uint second) => (uint)((delegate*<float, int>)function)(Value(first));
 
         public static uint Reference(uint first, uint second) => (uint)MathBlockBits32.Sign(Value(first));
@@ -245,6 +386,8 @@ public sealed unsafe class MathBlockPrimitiveBitsTests
 
     private readonly struct IsFinite : IFunction<IsFinite>
     {
+        public static bool HasIndependent => true;
+
         public static uint Library(nint function, uint first, uint second) => Flag(((delegate*<float, bool>)function)(Value(first)));
 
         public static uint Reference(uint first, uint second) => Flag(MathBlockBits32.IsFinite(Value(first)));
@@ -297,6 +440,8 @@ public sealed unsafe class MathBlockPrimitiveBitsTests
     // The second operand is the exponent.
     private readonly struct ScaleB : IFunction<ScaleB>
     {
+        public static bool HasIndependent => true;
+
         public static uint Library(nint function, uint first, uint second) => Bits(((delegate*<float, int, float>)function)(Value(first), (int)second));
 
         public static uint Reference(uint first, uint second) => Bits(MathBlockBits32.ScaleB(Value(first), (int)second));
