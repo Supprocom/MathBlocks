@@ -186,6 +186,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                         : string.Equals(unit.Name, "Scalar", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockSoftDoubleExternals.cs")]
                         : string.Equals(unit.Name, "Statistics", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockSquareRoot.cs")]
                         : string.Equals(unit.Name, "Probability", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockProbabilityCalls.cs")]
+                        : string.Equals(unit.Name, "Transport", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockReadOnlyAlias.cs")]
                         : Array.Empty<string>()],
                     options: transpilationOptions)
                 : CudaTranspiler.TranspileFile(unitPath, options: transpilationOptions);

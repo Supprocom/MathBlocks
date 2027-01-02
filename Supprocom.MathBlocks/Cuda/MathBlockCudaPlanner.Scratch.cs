@@ -49,7 +49,6 @@ internal static partial class MathBlockCudaPlanner
         }
         return ResolveScratchBytes(
             node.RequiredOperationIdentity,
-            node.Type,
             inputTypes,
             inputCapacities,
             inputShapeRows,
@@ -59,7 +58,6 @@ internal static partial class MathBlockCudaPlanner
 
     private static int ResolveScratchBytes(
         string identity,
-        MathBlockType outputType,
         Supprocom.MathBlocks.MathBlockType[] inputTypes,
         int[] inputCapacities,
         int[] inputShapeRows,
@@ -186,18 +184,6 @@ internal static partial class MathBlockCudaPlanner
                 $"{identity}: the CUDA scratch of {bytes:N0} bytes for this shape exceeds the supported {int.MaxValue:N0} bytes."));
     }
 
-    private static int BinomialCoefficient(int count, int selected)
-    {
-        if (selected < 0 || count < 0 || selected > count)
-            return 0;
-        if (selected > count - selected)
-            selected = count - selected;
-        var result = 1L;
-        for (var index = 1; index <= selected; index++)
-            result = checked(result * (count - selected + index) / index);
-        return checked((int)result);
-    }
-
     // The dispatcher runs a window operation in one block, so the plan is for one block. Each thread owns the scratch values of the
     // planned width: those values x the bytes of one number of the precision x the block size. The width is the exact width input
     // (a prototype); without one, the series length bounds the width of the O(w) sources.
@@ -231,8 +217,6 @@ internal static partial class MathBlockCudaPlanner
                 System.Globalization.CultureInfo.InvariantCulture,
                 $"{identity}: CUDA supports widths of at most {maximum:N0} for this operation (scratch byte count); got {width:N0}."));
         }
-        if (perThread == 0L)
-            return 0;
         return (int)(perThread * elementBytes * blockSize);
     }
 

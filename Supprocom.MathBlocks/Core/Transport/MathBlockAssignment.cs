@@ -19,15 +19,15 @@ internal static unsafe class MathBlockAssignment
     private const int InfinityBits = 0x7f800000;
 
     // result[row] is the column of the row. The costs are the leading rows x rows values of a matrix with stride values in a row, taken times scale, a
-    // power of two; work holds ArraysPerRow * (rows + 1) values. Row and column 0 of the arrays stand for none, so rows and columns count from 1.
-    public static void Assign([CudaReadOnly] float* cost, int rows, int stride, float scale, float* work, float* result)
+    // power of two; floatWork holds 3 * (rows + 1) floats and intWork holds 3 * (rows + 1) ints. Row and column 0 stand for none, so rows and columns count from 1.
+    public static void Assign([CudaReadOnly] float* cost, int rows, int stride, float scale, float* floatWork, int* intWork, float* result)
     {
         int length = rows + 1;
-        float* rowPotential = work;
+        float* rowPotential = floatWork;
         float* columnPotential = rowPotential + length;
         float* distance = columnPotential + length;
         // The row of each column, the column before each one on its path, and whether the path search has taken it.
-        int* matched = (int*)(distance + length);
+        int* matched = intWork;
         int* previous = matched + length;
         int* taken = previous + length;
         for (int index = 0; index < length; index++)

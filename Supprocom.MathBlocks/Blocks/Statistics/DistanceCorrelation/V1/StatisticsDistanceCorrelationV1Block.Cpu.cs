@@ -11,13 +11,18 @@ internal static partial class MathBlockStatistics
         var count = left.Count;
         if (count == 0)
             return float.NaN;
-        // UGG override: UGG7001
-        // Why: MathBlockColumnDistance.Correlation holds 8 four-byte values a row.
-        var state = new uint[8L * count];
+        var a = new ulong[count];
+        var b = new ulong[count];
+        var u = new uint[count];
+        var v = new uint[count];
+        var order = new int[count];
+        var spare = new int[count];
         fixed (float* x = MathBlockSpans.AsSpan(left), y = MathBlockSpans.AsSpanSecond(right))
-        fixed (uint* held = state)
+        fixed (ulong* aPtr = a, bPtr = b)
+        fixed (uint* uPtr = u, vPtr = v)
+        fixed (int* orderPtr = order, sparePtr = spare)
         {
-            var value = MathBlockColumnDistance.Correlation(x, y, count, held);
+            var value = MathBlockColumnDistance.Correlation(x, y, count, aPtr, bPtr, uPtr, vPtr, orderPtr, sparePtr);
             // NaN for a value that is not finite.
             return value + MathBlockSortedColumns.Zero(x, count) + MathBlockSortedColumns.Zero(y, count);
         }

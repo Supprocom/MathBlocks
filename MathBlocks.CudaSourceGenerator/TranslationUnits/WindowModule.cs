@@ -292,7 +292,18 @@ internal static unsafe class WindowModule
     [CudaDevice]
     private static void mathblocks_window_distance_whole(float* x, float* y, int width, float* scratch)
     {
-        scratch[0] = Supprocom.MathBlocks.MathBlockColumnDistance.Correlation(x, y, width, (uint*)scratch);
+        uint* words = (uint*)scratch;
+        ulong* a = (ulong*)scratch;
+        scratch[0] = Supprocom.MathBlocks.MathBlockColumnDistance.Correlation(
+            x,
+            y,
+            width,
+            a,
+            a + width,
+            words + (4L * width),
+            words + (5L * width),
+            (int*)(words + (6L * width)),
+            (int*)(words + (7L * width)));
     }
 
     // 2 where value is below member, 1 where they are equal and 0 otherwise. Twice the average rank of a member among the

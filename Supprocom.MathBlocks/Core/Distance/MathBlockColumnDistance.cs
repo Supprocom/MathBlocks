@@ -41,7 +41,7 @@ internal static unsafe class MathBlockColumnDistance
     // The distance correlation, NaN for a constant column. The caller makes it NaN for a value that is not finite. state holds
     // 8 * count 4-byte values and starts on a multiple of 8 bytes: the row sums a and b (8 bytes a row), then the quantised
     // values u and v, each less its column's smallest, the order of the rows and the other array of its merges.
-    public static float Correlation(float* x, float* y, int count, uint* state)
+    public static float Correlation(float* x, float* y, int count, ulong* a, ulong* b, uint* u, uint* v, int* order, int* spare)
     {
         // UGG override: UGG7001
         // Why: the lowest and the highest value of both series.
@@ -52,12 +52,6 @@ internal static unsafe class MathBlockColumnDistance
         int bits = Bits(count);
         int exponentX = Unit(extremes[0], extremes[1], bits);
         int exponentY = Unit(extremes[2], extremes[3], bits);
-        ulong* a = (ulong*)state;
-        ulong* b = a + count;
-        uint* u = state + (4L * count);
-        uint* v = state + (5L * count);
-        int* order = (int*)(state + (6L * count));
-        int* spare = (int*)(state + (7L * count));
         ulong totalU = 0UL;
         ulong totalV = 0UL;
         ulong* squaresU = stackalloc ulong[2];

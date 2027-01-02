@@ -445,16 +445,19 @@ internal static class MathBlockSingleElementary
 
     private static ulong TwoOverPiWord(int index)
     {
-        switch (index)
-        {
-            case 0: return TwoOverPiWord0;
-            case 1: return TwoOverPiWord1;
-            case 2: return TwoOverPiWord2;
-            case 3: return TwoOverPiWord3;
-            case 4: return TwoOverPiWord4;
-            case 5: return TwoOverPiWord5;
-            default: return TwoOverPiWord6;
-        }
+        if (index == 0)
+            return TwoOverPiWord0;
+        if (index == 1)
+            return TwoOverPiWord1;
+        if (index == 2)
+            return TwoOverPiWord2;
+        if (index == 3)
+            return TwoOverPiWord3;
+        if (index == 4)
+            return TwoOverPiWord4;
+        if (index == 5)
+            return TwoOverPiWord5;
+        return TwoOverPiWord6;
     }
 
     // significand * 2^exponent * 2/pi in quarter turns, bit 62 one quarter turn and whole turns dropped, for exponent in [1, 104] (Payne and Hanek).

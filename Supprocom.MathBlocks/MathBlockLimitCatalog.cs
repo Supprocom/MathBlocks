@@ -25,7 +25,6 @@ internal static class MathBlockLimitCatalog
         domain.Validate();
         var limits = new List<MathBlockLimit>();
         AddSlotLayout(limits);
-        AddAccumulator(limits);
         AddElementwiseLayout(limits, domain.Precision);
         AddWindowWidths(limits);
         AddFused(limits);

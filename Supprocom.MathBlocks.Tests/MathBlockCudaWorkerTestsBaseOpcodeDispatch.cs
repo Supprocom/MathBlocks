@@ -444,9 +444,6 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
             IntPtr module,
             [MarshalAs(UnmanagedType.LPUTF8Str)] string name);
 
-        [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
-        public static extern int cuFuncGetAttribute(out int value, int attribute, IntPtr function);
-
         [DllImport("nvcuda.dll", EntryPoint = "cuMemAlloc_v2", CallingConvention = CallingConvention.Cdecl)]
         public static extern int cuMemAlloc(out ulong devicePointer, UIntPtr bytes);
 

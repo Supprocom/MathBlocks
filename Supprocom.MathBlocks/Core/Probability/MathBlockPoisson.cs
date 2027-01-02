@@ -74,8 +74,8 @@ internal static unsafe class MathBlockPoisson
         for (int index = 0; index < 12; index++)
         {
             float t = end * points[index];
-            float signed = upper ? t : -t;
-            float exponent = -(distance * t) - n * MathBlockStirling.LogGap(signed, 1.0f + signed);
+            float offset = upper ? t : -t;
+            float exponent = -(distance * t) - n * MathBlockStirling.LogGap(offset, 1.0f + offset);
             sum += weights[index] * MathBlockProbabilityCalls.Exponential(exponent);
         }
 

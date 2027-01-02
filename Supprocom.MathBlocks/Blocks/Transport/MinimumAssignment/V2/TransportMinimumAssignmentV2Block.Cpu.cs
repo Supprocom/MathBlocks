@@ -24,11 +24,13 @@ internal static partial class MathBlockTransport
                 largest = MathF.Abs(cost[row, column]) > largest ? MathF.Abs(cost[row, column]) : largest;
         }
 
+        var intScratch = new int[MathBlockAssignment.ScratchUnitsPerRow * (size + 1)];
         fixed (float* values = cost.Span)
         fixed (float* scratch = work)
+        fixed (int* indices = intScratch)
         fixed (float* result = output)
         {
-            MathBlockAssignment.Assign(values, size, cost.Columns, MathBlockScale.Of(largest, MathBlockAssignment.HighExponent), scratch, result);
+            MathBlockAssignment.Assign(values, size, cost.Columns, MathBlockScale.Of(largest, MathBlockAssignment.HighExponent), scratch, indices, result);
         }
     }
 }

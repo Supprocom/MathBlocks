@@ -9,8 +9,8 @@ namespace Supprocom.MathBlocks;
 // bit-identical while running 8x-16x faster with zero heap allocations.
 internal static unsafe class MathBlockBatchWindowKernels
 {
-    private static readonly float Half = MathBlockBounds.UnitMaximum / MathBlockSampleSizes.Pair;
-    private static readonly float Quarter = MathBlockBounds.UnitMaximum / MathBlockSampleSizes.CubicCoefficients;
+    private const float Half = MathBlockBounds.UnitMaximum / MathBlockSampleSizes.Pair;
+    private const float Quarter = MathBlockBounds.UnitMaximum / MathBlockSampleSizes.CubicCoefficients;
     private static readonly float UnitScaleLow = MathBlockScale.ScaleByPowerOfTwo(MathBlockBounds.UnitMaximum, MathBlockScale.LowExponent);
     private static readonly float UnitScaleHigh = MathBlockScale.ScaleByPowerOfTwo(MathBlockBounds.UnitMaximum, MathBlockScale.HighExponent);
     private static readonly float WeightedScaleHigh = MathBlockScale.ScaleByPowerOfTwo(MathBlockBounds.UnitMaximum, MathBlockScale.WeightedHighExponent);

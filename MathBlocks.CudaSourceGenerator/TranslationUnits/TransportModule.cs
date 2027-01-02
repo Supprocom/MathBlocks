@@ -65,6 +65,9 @@ internal static unsafe class TransportModule
     [CudaExternal(IsPure = true)]
     private static float mathblocks_even_scale(float largest, int high_exponent) => throw new NotSupportedException();
 
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_square_scale(float largest, int high_exponent) => throw new NotSupportedException();
+
     [CudaExternal]
     private static float mathblocks_statistics_energy_squared(
         [CudaReadOnly] float* left,
@@ -185,7 +188,7 @@ internal static unsafe class TransportModule
                     for (int index = 0; index < size * size; index++)
                         largest = MathF.Abs(a[index]) > largest ? MathF.Abs(a[index]) : largest;
                     float scale = mathblocks_square_scale(largest, Supprocom.MathBlocks.MathBlockAssignment.HighExponent);
-                    Supprocom.MathBlocks.MathBlockAssignment.Assign(a, size, size, scale, scratch, result);
+                    Supprocom.MathBlocks.MathBlockAssignment.Assign(a, size, size, scale, scratch, (int*)(scratch + (3 * (size + 1))), result);
                     break;
                 }
                 case 4:

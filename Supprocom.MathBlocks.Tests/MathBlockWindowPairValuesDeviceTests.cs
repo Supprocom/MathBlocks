@@ -11,7 +11,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// how many numbers a series keeps, makes its memory from the answer, fills it once a window, and tells both functions that room. Each of the
 /// twelve values of every window is compared, bit for bit, with the plain sums computed in this test. Where all numbers lie in the usual range
 /// (<see cref="PlainValues"/>) it is also compared with the window operation it stands for: with <c>mathblocks_window_value</c> for the source
-/// in the same kernel, with the operation on CoreCLR, and with the operation as <see cref="MathBlocksCUDAWorker"/> runs it. Elsewhere the
+/// in the same kernel, with the operation on CoreCLR, and with the operation as <see cref="MathBlockCudaHarness"/> runs it. Elsewhere the
 /// operations scale the numbers and the pair function does not. A statistic without a valid result has to be the quiet NaN 0x7fc00000.
 /// </summary>
 public sealed class MathBlockWindowPairValuesDeviceTests
@@ -145,7 +145,7 @@ public sealed class MathBlockWindowPairValuesDeviceTests
     /// <summary>
     /// Verifies the twelve values on every window of 1, 2, 3, 6, 12, 89 and 256 rows of two finite series that run through the same kinds of
     /// numbers, and of one series with itself. The references are <c>mathblocks_window_value</c> in the same kernel, the operation on CoreCLR
-    /// and the operation as <see cref="MathBlocksCUDAWorker"/> runs it.
+    /// and the operation as <see cref="MathBlockCudaHarness"/> runs it.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -159,9 +159,8 @@ public sealed class MathBlockWindowPairValuesDeviceTests
         var (together, alone) = card.Values(windows);
         var differences = new Differences();
         var counts = CompareWithWindowValue(windows, together, alone, differences);
-        var worker = new MathBlocksCUDAWorker();
         foreach (var item in series)
-            CompareSeries(windows, item, together, differences, worker);
+            CompareSeries(windows, item, together, differences);
 
         Assert.True(differences.None, differences.ToString());
         AssertBothOutcomes(counts, 5_000, 5_000);
@@ -549,7 +548,7 @@ public sealed class MathBlockWindowPairValuesDeviceTests
 
     // Every window of the two series against the operation on the whole series, on CoreCLR and as the worker runs it on the device: one program
     // with the twelve forms and their siblings on the two series, and on the first series with itself.
-    private static void CompareSeries(Windows windows, Series series, uint[] together, Differences differences, MathBlocksCUDAWorker worker)
+    private static void CompareSeries(Windows windows, Series series, uint[] together, Differences differences)
     {
         var builder = new MathBlockProgramBuilder(Windowed);
         var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
@@ -577,8 +576,7 @@ public sealed class MathBlockWindowPairValuesDeviceTests
 
         var program = builder.Build();
         var coreclr = program.Evaluate(inputs);
-        using var compiled = worker.Compile(program, inputs);
-        var cuda = compiled.Execute(inputs);
+        var cuda = MathBlockCudaHarness.Execute(program, inputs);
         for (var index = 0; index < Statistics.Length; index++)
         {
             foreach (var same in new[] { false, true })

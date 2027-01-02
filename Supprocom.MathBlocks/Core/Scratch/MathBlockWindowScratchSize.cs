@@ -23,8 +23,6 @@ internal static class MathBlockWindowScratchSize
                 ? 0L
                 : MathBlockWindowTile.ScratchValues(rows, width, terms ? 1 : MathBlockWindowSource.SeriesCount(source), !terms, lanes);
         }
-        if (source == MathBlockWindowSource.DistanceCorrelation)
-            return 0L;
         // Spearman shares its window across a warp and keeps two doubled ranks per member.
         if (source == MathBlockWindowSource.SpearmanCorrelation)
             return 2L * MathBlockWarpWindow.Slots(width, lanes);

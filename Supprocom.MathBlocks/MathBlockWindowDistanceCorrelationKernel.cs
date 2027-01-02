@@ -177,8 +177,8 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
         // The places after the cuts take no part; 0 keeps their lanes finite.
         var cutX = stackalloc float[CutLanes];
         var cutY = stackalloc float[CutLanes];
-        new Span<float>(cutX, CutLanes).Clear();
-        new Span<float>(cutY, CutLanes).Clear();
+        ZeroFloats(cutX, CutLanes);
+        ZeroFloats(cutY, CutLanes);
         MathBlockDistanceEstimate.Places(sortedX, extremesX, frameX, cutX);
         MathBlockDistanceEstimate.Places(sortedY, extremesY, frameY, cutY);
         MathBlockDistanceEstimate.SortCuts(cutX);
@@ -194,9 +194,9 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
         var countX = stackalloc int[Cuts];
         var countY = stackalloc int[Cuts];
         var joint = stackalloc int[Cuts * Cuts];
-        new Span<int>(countX, Cuts).Clear();
-        new Span<int>(countY, Cuts).Clear();
-        new Span<int>(joint, Cuts * Cuts).Clear();
+        ZeroInts(countX, Cuts);
+        ZeroInts(countY, Cuts);
+        ZeroInts(joint, Cuts * Cuts);
         var totalX = 0f;
         var totalY = 0f;
         for (var start = 0; start < width; start += WordRows)
@@ -204,8 +204,8 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
             var rows = width - start < WordRows ? width - start : WordRows;
             if (rows < WordRows)
             {
-                new Span<byte>(bitsX, WordRows).Clear();
-                new Span<byte>(bitsY, WordRows).Clear();
+                ZeroBytes(bitsX, WordRows);
+                ZeroBytes(bitsY, WordRows);
             }
 
             for (var row = 0; row < rows; row++)
@@ -262,8 +262,8 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
         Frames(x, y, width, extremesX, extremesY, sortedX, sortedY, frameX, frameY);
         var u = stackalloc float[PaddedRows];
         var v = stackalloc float[PaddedRows];
-        new Span<float>(u, PaddedRows).Clear();
-        new Span<float>(v, PaddedRows).Clear();
+        ZeroFloats(u, PaddedRows);
+        ZeroFloats(v, PaddedRows);
         for (var row = 0; row < width; row++)
         {
             u[row] = MathBlockDistanceEstimate.Centred(x[row], frameX);
@@ -345,5 +345,23 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
         }
 
         return MathBlockDistanceEstimate.Ratio(covariance, varianceX, varianceY);
+    }
+
+    private static void ZeroFloats(float* values, int count)
+    {
+        for (var index = 0; index < count; index++)
+            values[index] = 0f;
+    }
+
+    private static void ZeroInts(int* values, int count)
+    {
+        for (var index = 0; index < count; index++)
+            values[index] = 0;
+    }
+
+    private static void ZeroBytes(byte* values, int count)
+    {
+        for (var index = 0; index < count; index++)
+            values[index] = 0;
     }
 }
