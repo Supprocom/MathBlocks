@@ -314,6 +314,7 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
 
     /// <summary>Verifies the device rolling median and quantile are exact at full-length widths of 2,048, 4,096 and 8,192 rows.</summary>
     [Fact]
+    [Trait("Category", "CudaDevice")]
     [Trait("Category", "Performance")]
     public void CUDARollingOrderStatisticsAreExactAtDoublingLengths()
     {
@@ -356,6 +357,7 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
 
     /// <summary>Verifies the device full-history rolling median and quantile are exact.</summary>
     [Fact]
+    [Trait("Category", "CudaDevice")]
     [Trait("Category", "Performance")]
     public void CUDAFullHistoryOrderStatisticsAreExact()
     {
@@ -401,6 +403,7 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
 
     /// <summary>Verifies cudarolling order statistics cover full scale windows and adversarial inputs.</summary>
     [Fact]
+    [Trait("Category", "CudaDevice")]
     [Trait("Category", "Performance")]
     public void CUDARollingOrderStatisticsCoverFullScaleWindowsAndAdversarialInputs()
     {

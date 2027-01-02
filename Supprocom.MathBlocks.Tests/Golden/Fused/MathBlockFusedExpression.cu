@@ -1,3 +1,14 @@
+// MathBlocks: this source does not compile with flush-to-zero on (--ftz=true, or --use_fast_math, which turns it on).
+#if !defined(MATHBLOCKS_ALLOW_FLUSH_TO_ZERO) && !defined(MATHBLOCKS_FLUSH_CHECK)
+#define MATHBLOCKS_FLUSH_CHECK
+#if defined(__CUDA_FTZ) && __CUDA_FTZ
+#error "MathBlocks: --ftz=true is on (--use_fast_math turns it on too). It turns very small results into 0, so they no longer match the CPU. Compile with --ftz=false, or define MATHBLOCKS_ALLOW_FLUSH_TO_ZERO to accept that."
+#endif
+extern "C" __device__ int __nvvm_reflect(const char*);
+extern "C" __device__ void MathBlocks_compile_with_ftz_false_or_define_MATHBLOCKS_ALLOW_FLUSH_TO_ZERO();
+template <int N> __global__ void mathblocks_flush_check_t() { if (__nvvm_reflect("__CUDA_FTZ")) MathBlocks_compile_with_ftz_false_or_define_MATHBLOCKS_ALLOW_FLUSH_TO_ZERO(); }
+template __global__ void mathblocks_flush_check_t<0>();
+#endif
 // MathBlocks fused expression <fused-fingerprint>.
 // Program fingerprint <program-fingerprint>.
 // MathBlocks CUDA source fingerprint <source-fingerprint>.

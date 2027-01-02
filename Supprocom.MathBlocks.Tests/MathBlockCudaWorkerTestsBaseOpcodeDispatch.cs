@@ -59,6 +59,7 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
 #pragma warning disable MA0051
     /// <summary>Verifies a consumer kernel that dispatches an elementwise form with the base opcode gets the CoreCLR result.</summary>
     [Theory]
+    [Trait("Category", "CudaDevice")]
     [MemberData(nameof(CaseNames))]
     public void CUDADeviceDispatchWithTheBaseOpcodeGivesTheCoreCLRResult(string name)
     {
@@ -73,6 +74,7 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
     /// <see cref="MathBlockCudaOperationContract.PlanCUDA(IReadOnlyList{MathBlockValue}, MathBlockDomainOptions, int)"/> plans for the block size.
     /// </summary>
     [Theory]
+    [Trait("Category", "CudaDevice")]
     [MemberData(nameof(BlockSizedCaseNames))]
     public void CUDADeviceDispatchGivesTheCoreCLRResultAtEveryBlockSize(string name, int blockSize)
     {
@@ -122,6 +124,7 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
 
     /// <summary>Verifies the dispatcher gives the CoreCLR row for non-finite arguments: invalid before the source runs, vector rows and broadcast scalars alike.</summary>
     [Theory]
+    [Trait("Category", "CudaDevice")]
     [MemberData(nameof(NonFiniteCaseNames))]
     public void CUDADeviceDispatchGivesTheCoreCLRRowForNonFiniteArguments(string name)
     {
