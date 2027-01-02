@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
 
 namespace Supprocom.MathBlocks;
 
@@ -61,6 +62,8 @@ internal static class MathBlockSimd
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Vector128<float> MinimumWithoutNaN(Vector128<float> left, Vector128<float> right)
     {
+        if (Sse.IsSupported)
+            return Sse.Or(Sse.Min(left, right), Sse.Min(right, left));
         var tie = Vector128.AsSingle(Vector128.AsUInt32(left) | Vector128.AsUInt32(right));
         return Vector128.ConditionalSelect(
             Vector128.LessThan(left, right),
@@ -72,6 +75,8 @@ internal static class MathBlockSimd
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Vector128<float> MaximumWithoutNaN(Vector128<float> left, Vector128<float> right)
     {
+        if (Sse.IsSupported)
+            return Sse.And(Sse.Max(left, right), Sse.Max(right, left));
         var tie = Vector128.AsSingle(Vector128.AsUInt32(left) & Vector128.AsUInt32(right));
         return Vector128.ConditionalSelect(
             Vector128.GreaterThan(left, right),
@@ -83,6 +88,8 @@ internal static class MathBlockSimd
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Vector256<float> MinimumWithoutNaN256(Vector256<float> left, Vector256<float> right)
     {
+        if (Avx.IsSupported)
+            return Avx.Or(Avx.Min(left, right), Avx.Min(right, left));
         var tie = Vector256.AsSingle(Vector256.AsUInt32(left) | Vector256.AsUInt32(right));
         return Vector256.ConditionalSelect(
             Vector256.LessThan(left, right),
@@ -94,6 +101,8 @@ internal static class MathBlockSimd
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Vector256<float> MaximumWithoutNaN256(Vector256<float> left, Vector256<float> right)
     {
+        if (Avx.IsSupported)
+            return Avx.And(Avx.Max(left, right), Avx.Max(right, left));
         var tie = Vector256.AsSingle(Vector256.AsUInt32(left) & Vector256.AsUInt32(right));
         return Vector256.ConditionalSelect(
             Vector256.GreaterThan(left, right),
@@ -152,7 +161,7 @@ internal static class MathBlockSimd
         if (Vector256.IsHardwareAccelerated && safeCount >= Vector256<float>.Count)
         {
             for (; index <= safeCount - Vector256<float>.Count; index += Vector256<float>.Count)
-                TOp.ApplyVector256(Vector256.LoadUnsafe(ref leftRef, (nuint)index), right.Load256(index)).StoreUnsafe(ref dstRef, (nuint)index);
+                TOp.ApplyVector256(Vector256.LoadUnsafe(ref leftRef, (nuint)index), right.Load256((nuint)index)).StoreUnsafe(ref dstRef, (nuint)index);
         }
 
         if (UseBlocks && index <= safeCount - BlockWidth)
@@ -166,6 +175,7 @@ internal static class MathBlockSimd
     }
 
     // The row kernel of a one-argument operation that has a block form.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static bool Unary<TOp>(in MathBlockRowBlock block)
         where TOp : struct, IElementwiseUnaryOp
     {
@@ -176,6 +186,7 @@ internal static class MathBlockSimd
     }
 
     // The row kernel of a two-argument operation that has a block form.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static bool Binary<TOp>(in MathBlockRowBlock block)
         where TOp : struct, IElementwiseBinaryOp
     {
@@ -212,31 +223,9 @@ internal static class MathBlockSimd
             {
                 if (!numbers.IsEmpty && flags.IsEmpty)
                 {
-                    ref var dst = ref MemoryMarshal.GetReference(numbers);
-                    var expMask = Vector256.Create(ExponentMask);
-                    var missed = Vector256<uint>.Zero;
-                    if (isForm)
-                    {
-                        var fillBlock = Vector256.Create(fill);
-                        for (; index <= safeCount - Vector256<float>.Count; index += Vector256<float>.Count)
-                        {
-                            var raw = TOp.ApplyVector256(values.Load256(index));
-                            var missedLane = Vector256.Equals(raw.AsUInt32() & expMask, expMask);
-                            missed |= missedLane;
-                            Vector256.ConditionalSelect(missedLane.AsSingle(), fillBlock, raw).StoreUnsafe(ref dst, (nuint)index);
-                        }
-                    }
-                    else
-                    {
-                        for (; index <= safeCount - Vector256<float>.Count; index += Vector256<float>.Count)
-                        {
-                            var raw = TOp.ApplyVector256(values.Load256(index));
-                            missed |= Vector256.Equals(raw.AsUInt32() & expMask, expMask);
-                            raw.StoreUnsafe(ref dst, (nuint)index);
-                        }
-                    }
-
-                    computed &= missed == Vector256<uint>.Zero;
+                    computed = Unary256ValuesOnly<TOp, TValues>(values, numbers, isForm, fill, safeCount, out index);
+                    if (index == count)
+                        return computed;
                 }
                 else
                 {
@@ -260,6 +249,77 @@ internal static class MathBlockSimd
         return computed;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.AggressiveInlining)]
+    private static bool Unary256ValuesOnly<TOp, TValues>(
+        TValues values,
+        Span<float> numbers,
+        bool isForm,
+        float fill,
+        int safeCount,
+        out int index)
+        where TOp : struct, IElementwiseUnaryOp
+        where TValues : struct, IBlockRows, allows ref struct
+    {
+        ref var dst = ref MemoryMarshal.GetReference(numbers);
+        var width = (nuint)Vector256<float>.Count;
+        var pairWidth = width + width;
+        var limit = (nuint)safeCount;
+        nuint offset = 0;
+        if (TOp.AlwaysFinite)
+        {
+            if (limit >= pairWidth)
+            {
+                var unrollEnd = limit - pairWidth;
+                for (; offset <= unrollEnd; offset += pairWidth)
+                {
+                    TOp.ApplyVector256(values.Load256(offset)).StoreUnsafe(ref dst, offset);
+                    TOp.ApplyVector256(values.Load256(offset + width)).StoreUnsafe(ref dst, offset + width);
+                }
+            }
+
+            if (offset <= limit - width)
+            {
+                TOp.ApplyVector256(values.Load256(offset)).StoreUnsafe(ref dst, offset);
+                offset += width;
+            }
+
+            index = (int)offset;
+            return true;
+        }
+
+        var expMask = Vector256.Create(ExponentMask);
+        var missed0 = Vector256<uint>.Zero;
+        var missed1 = Vector256<uint>.Zero;
+        if (limit >= pairWidth)
+        {
+            var unrollEnd = limit - pairWidth;
+            for (; offset <= unrollEnd; offset += pairWidth)
+            {
+                var raw0 = TOp.ApplyVector256(values.Load256(offset));
+                var raw1 = TOp.ApplyVector256(values.Load256(offset + width));
+                missed0 |= Vector256.Equals(raw0.AsUInt32() & expMask, expMask);
+                missed1 |= Vector256.Equals(raw1.AsUInt32() & expMask, expMask);
+                raw0.StoreUnsafe(ref dst, offset);
+                raw1.StoreUnsafe(ref dst, offset + width);
+            }
+        }
+
+        if (offset <= limit - width)
+        {
+            var raw = TOp.ApplyVector256(values.Load256(offset));
+            missed0 |= Vector256.Equals(raw.AsUInt32() & expMask, expMask);
+            raw.StoreUnsafe(ref dst, offset);
+            offset += width;
+        }
+
+        index = (int)offset;
+        if ((missed0 | missed1) == Vector256<uint>.Zero)
+            return true;
+        if (isForm)
+            FillNonFinite256(ref dst, offset, fill);
+        return false;
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static bool Unary256WithFlags<TOp, TValues>(
         TValues values,
@@ -280,7 +340,7 @@ internal static class MathBlockSimd
         {
             for (; index <= safeCount - Vector256<float>.Count; index += Vector256<float>.Count)
             {
-                var raw = TOp.ApplyVector256(values.Load256(index));
+                var raw = TOp.ApplyVector256(values.Load256((nuint)index));
                 var missedLane = Vector256.Equals(raw.AsUInt32() & expMask, expMask);
                 missed |= missedLane;
                 WriteValidityFlags8(ref dstFlags, flags, index, ~missedLane);
@@ -293,7 +353,7 @@ internal static class MathBlockSimd
             var filled = isForm ? Vector256<uint>.AllBitsSet : Vector256<uint>.Zero;
             for (; index <= safeCount - Vector256<float>.Count; index += Vector256<float>.Count)
             {
-                var raw = TOp.ApplyVector256(values.Load256(index));
+                var raw = TOp.ApplyVector256(values.Load256((nuint)index));
                 var missedLane = Vector256.Equals(raw.AsUInt32() & expMask, expMask);
                 missed |= missedLane;
                 Vector256.ConditionalSelect((missedLane & filled).AsSingle(), fillBlock, raw).StoreUnsafe(ref dst, (nuint)index);
@@ -324,31 +384,9 @@ internal static class MathBlockSimd
             {
                 if (!numbers.IsEmpty && flags.IsEmpty)
                 {
-                    ref var dst = ref MemoryMarshal.GetReference(numbers);
-                    var expMask = Vector256.Create(ExponentMask);
-                    var missed = Vector256<uint>.Zero;
-                    if (isForm)
-                    {
-                        var fillBlock = Vector256.Create(fill);
-                        for (; index <= safeCount - Vector256<float>.Count; index += Vector256<float>.Count)
-                        {
-                            var raw = TOp.ApplyVector256(left.Load256(index), right.Load256(index));
-                            var missedLane = Vector256.Equals(raw.AsUInt32() & expMask, expMask);
-                            missed |= missedLane;
-                            Vector256.ConditionalSelect(missedLane.AsSingle(), fillBlock, raw).StoreUnsafe(ref dst, (nuint)index);
-                        }
-                    }
-                    else
-                    {
-                        for (; index <= safeCount - Vector256<float>.Count; index += Vector256<float>.Count)
-                        {
-                            var raw = TOp.ApplyVector256(left.Load256(index), right.Load256(index));
-                            missed |= Vector256.Equals(raw.AsUInt32() & expMask, expMask);
-                            raw.StoreUnsafe(ref dst, (nuint)index);
-                        }
-                    }
-
-                    computed &= missed == Vector256<uint>.Zero;
+                    computed = Binary256ValuesOnly<TOp, TLeft, TRight>(left, right, numbers, isForm, fill, safeCount, out index);
+                    if (index == count)
+                        return computed;
                 }
                 else
                 {
@@ -370,6 +408,95 @@ internal static class MathBlockSimd
         for (; index < count; index++)
             computed &= WriteRow(TOp.ApplyScalar(left[index], right[index]), index, isForm, fill, numbers, flags);
         return computed;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.AggressiveInlining)]
+    private static bool Binary256ValuesOnly<TOp, TLeft, TRight>(
+        TLeft left,
+        TRight right,
+        Span<float> numbers,
+        bool isForm,
+        float fill,
+        int safeCount,
+        out int index)
+        where TOp : struct, IElementwiseBinaryOp
+        where TLeft : struct, IBlockRows, allows ref struct
+        where TRight : struct, IBlockRows, allows ref struct
+    {
+        ref var dst = ref MemoryMarshal.GetReference(numbers);
+        var width = (nuint)Vector256<float>.Count;
+        var pairWidth = width + width;
+        var limit = (nuint)safeCount;
+        nuint offset = 0;
+        if (TOp.AlwaysFinite)
+        {
+            if (limit >= pairWidth)
+            {
+                var unrollEnd = limit - pairWidth;
+                for (; offset <= unrollEnd; offset += pairWidth)
+                {
+                    var raw0 = TOp.ApplyVector256(left.Load256(offset), right.Load256(offset));
+                    var raw1 = TOp.ApplyVector256(left.Load256(offset + width), right.Load256(offset + width));
+                    raw0.StoreUnsafe(ref dst, offset);
+                    raw1.StoreUnsafe(ref dst, offset + width);
+                }
+            }
+
+            if (offset <= limit - width)
+            {
+                TOp.ApplyVector256(left.Load256(offset), right.Load256(offset)).StoreUnsafe(ref dst, offset);
+                offset += width;
+            }
+
+            index = (int)offset;
+            return true;
+        }
+
+        var expMask = Vector256.Create(ExponentMask);
+        var missed0 = Vector256<uint>.Zero;
+        var missed1 = Vector256<uint>.Zero;
+        if (limit >= pairWidth)
+        {
+            var unrollEnd = limit - pairWidth;
+            for (; offset <= unrollEnd; offset += pairWidth)
+            {
+                var raw0 = TOp.ApplyVector256(left.Load256(offset), right.Load256(offset));
+                var raw1 = TOp.ApplyVector256(left.Load256(offset + width), right.Load256(offset + width));
+                missed0 |= Vector256.Equals(raw0.AsUInt32() & expMask, expMask);
+                missed1 |= Vector256.Equals(raw1.AsUInt32() & expMask, expMask);
+                raw0.StoreUnsafe(ref dst, offset);
+                raw1.StoreUnsafe(ref dst, offset + width);
+            }
+        }
+
+        if (offset <= limit - width)
+        {
+            var raw = TOp.ApplyVector256(left.Load256(offset), right.Load256(offset));
+            missed0 |= Vector256.Equals(raw.AsUInt32() & expMask, expMask);
+            raw.StoreUnsafe(ref dst, offset);
+            offset += width;
+        }
+
+        index = (int)offset;
+        if ((missed0 | missed1) == Vector256<uint>.Zero)
+            return true;
+        if (isForm)
+            FillNonFinite256(ref dst, offset, fill);
+        return false;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+    private static void FillNonFinite256(ref float dst, nuint count, float fill)
+    {
+        var width = (nuint)Vector256<float>.Count;
+        var expMask = Vector256.Create(ExponentMask);
+        var fillBlock = Vector256.Create(fill);
+        for (nuint offset = 0; offset < count; offset += width)
+        {
+            var raw = Vector256.LoadUnsafe(ref dst, offset);
+            var missedLane = Vector256.Equals(raw.AsUInt32() & expMask, expMask);
+            Vector256.ConditionalSelect(missedLane.AsSingle(), fillBlock, raw).StoreUnsafe(ref dst, offset);
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -394,7 +521,7 @@ internal static class MathBlockSimd
         {
             for (; index <= safeCount - Vector256<float>.Count; index += Vector256<float>.Count)
             {
-                var raw = TOp.ApplyVector256(left.Load256(index), right.Load256(index));
+                var raw = TOp.ApplyVector256(left.Load256((nuint)index), right.Load256((nuint)index));
                 var missedLane = Vector256.Equals(raw.AsUInt32() & expMask, expMask);
                 missed |= missedLane;
                 WriteValidityFlags8(ref dstFlags, flags, index, ~missedLane);
@@ -407,7 +534,7 @@ internal static class MathBlockSimd
             var filled = isForm ? Vector256<uint>.AllBitsSet : Vector256<uint>.Zero;
             for (; index <= safeCount - Vector256<float>.Count; index += Vector256<float>.Count)
             {
-                var raw = TOp.ApplyVector256(left.Load256(index), right.Load256(index));
+                var raw = TOp.ApplyVector256(left.Load256((nuint)index), right.Load256((nuint)index));
                 var missedLane = Vector256.Equals(raw.AsUInt32() & expMask, expMask);
                 missed |= missedLane;
                 Vector256.ConditionalSelect((missedLane & filled).AsSingle(), fillBlock, raw).StoreUnsafe(ref dst, (nuint)index);
@@ -743,21 +870,17 @@ internal static class MathBlockSimd
     // The scaled domain: a value x with |x| below TinyLimit is held as x * 2^149, which is an integer count of the smallest subnormal (2^-149).
     internal static readonly float TinyLimit = BitConverter.Int32BitsToSingle((127 - 100) << 23);
 
-    // UGG override: UGG7001
-    // Why: the IEEE single bit patterns of 2^-100 and of the sign.
-    private const uint
-        TinyLimitBits = (127u - 100u) << 23,
-        TinyLimitMinusOne = TinyLimitBits - 1u,
-        SignBit = 0x8000_0000u;
-    // UGG override: UGG7001
-    // Why: one unit of the IEEE single exponent field: the bits of the smallest normal value.
-    private const uint ExponentOne = 1u << 23;
+    // The IEEE single bit patterns of 2^-100, the sign bit, one exponent unit (the smallest normal), and 2^23.
+    private static readonly uint
+        TinyLimitBits = BitConverter.SingleToUInt32Bits(TinyLimit),
+        TinyLimitMinusOne = TinyLimitBits - (uint)MathBlockSampleSizes.Single,
+        SignBit = BitConverter.SingleToUInt32Bits(-MathBlockBounds.UnitMaximum) ^ BitConverter.SingleToUInt32Bits(MathBlockBounds.UnitMaximum),
+        ExponentOne = BitConverter.SingleToUInt32Bits(MathBlockBounds.UnitMaximum) - BitConverter.SingleToUInt32Bits(MathBlockBounds.UnitMaximum / MathBlockSampleSizes.Pair);
     private const uint ScaleExponent = 149u << 23;
     private const uint TwoToThe23Bits = 0x4b00_0000u;
     private const uint MantissaMask = 0x007F_FFFFu;
-    // UGG override: UGG7001
-    // Why: 2^23, from which every IEEE single is an integer.
-    private const float TwoToThe23 = 8388608f;
+    private static readonly float TwoToThe23 =
+        MathBlockBounds.UnitMaximum / (float.BitIncrement(MathBlockBounds.UnitMaximum) - MathBlockBounds.UnitMaximum);
 
     // Adds value to a running prefix sum (never -0.0f) without hardware subnormal assists, preserving exact IEEE-754 binary32 bits.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -888,7 +1011,7 @@ internal static class MathBlockSimd
         Vector128<float> Load(int row);
 
         // The 256-bit block of rows that start at row.
-        Vector256<float> Load256(int row);
+        Vector256<float> Load256(nuint row);
     }
 
     private readonly ref struct SpanRows(ReadOnlySpan<float> values) : IBlockRows
@@ -908,7 +1031,7 @@ internal static class MathBlockSimd
         public Vector128<float> Load(int row) => Vector128.LoadUnsafe(ref MemoryMarshal.GetReference(_values), (nuint)row);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Vector256<float> Load256(int row) => Vector256.LoadUnsafe(ref MemoryMarshal.GetReference(_values), (nuint)row);
+        public Vector256<float> Load256(nuint row) => Vector256.LoadUnsafe(ref MemoryMarshal.GetReference(_values), row);
     }
 
     [StructLayout(LayoutKind.Auto)]
@@ -930,11 +1053,12 @@ internal static class MathBlockSimd
         public Vector128<float> Load(int row) => _wideBlock.GetLower();
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Vector256<float> Load256(int row) => _wideBlock;
+        public Vector256<float> Load256(nuint row) => _wideBlock;
     }
 
     internal interface IElementwiseUnaryOp
     {
+        static abstract bool AlwaysFinite { get; }
         static abstract Vector256<float> ApplyVector256(Vector256<float> value);
         static abstract Vector128<float> ApplyVector(Vector128<float> value);
         static abstract float ApplyScalar(float value);
@@ -942,6 +1066,7 @@ internal static class MathBlockSimd
 
     internal interface IElementwiseBinaryOp
     {
+        static abstract bool AlwaysFinite { get; }
         static abstract Vector256<float> ApplyVector256(Vector256<float> left, Vector256<float> right);
         static abstract Vector128<float> ApplyVector(Vector128<float> left, Vector128<float> right);
         static abstract float ApplyScalar(float left, float right);
@@ -949,6 +1074,7 @@ internal static class MathBlockSimd
 
     internal readonly struct AbsoluteOp : IElementwiseUnaryOp
     {
+        public static bool AlwaysFinite => true;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector256<float> ApplyVector256(Vector256<float> value) => Vector256.Abs(value);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -959,6 +1085,7 @@ internal static class MathBlockSimd
 
     internal readonly struct NegateOp : IElementwiseUnaryOp
     {
+        public static bool AlwaysFinite => true;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector256<float> ApplyVector256(Vector256<float> value) => -value;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -969,16 +1096,20 @@ internal static class MathBlockSimd
 
     internal readonly struct PositivePartOp : IElementwiseUnaryOp
     {
+        public static bool AlwaysFinite => true;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Vector256<float> ApplyVector256(Vector256<float> value) => MaximumWithoutNaN256(value, Vector256<float>.Zero);
+        public static Vector256<float> ApplyVector256(Vector256<float> value) =>
+            Avx.IsSupported ? Avx.Max(value, Vector256<float>.Zero) : MaximumWithoutNaN256(value, Vector256<float>.Zero);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Vector128<float> ApplyVector(Vector128<float> value) => MaximumWithoutNaN(value, Vector128<float>.Zero);
+        public static Vector128<float> ApplyVector(Vector128<float> value) =>
+            Sse.IsSupported ? Sse.Max(value, Vector128<float>.Zero) : MaximumWithoutNaN(value, Vector128<float>.Zero);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float ApplyScalar(float value) => Math.Max(value, 0f);
     }
 
     internal readonly struct ReciprocalOp : IElementwiseUnaryOp
     {
+        public static bool AlwaysFinite => false;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector256<float> ApplyVector256(Vector256<float> value) => Vector256.Create(1f) / value;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -989,6 +1120,7 @@ internal static class MathBlockSimd
 
     internal readonly struct SquareOp : IElementwiseUnaryOp
     {
+        public static bool AlwaysFinite => false;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector256<float> ApplyVector256(Vector256<float> value) => value * value;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -999,6 +1131,7 @@ internal static class MathBlockSimd
 
     internal readonly struct SquareRootOp : IElementwiseUnaryOp
     {
+        public static bool AlwaysFinite => false;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector256<float> ApplyVector256(Vector256<float> value) => Vector256.Sqrt(value);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1009,6 +1142,7 @@ internal static class MathBlockSimd
 
     internal readonly struct AddOp : IElementwiseBinaryOp
     {
+        public static bool AlwaysFinite => false;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector256<float> ApplyVector256(Vector256<float> left, Vector256<float> right) => left + right;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1019,6 +1153,7 @@ internal static class MathBlockSimd
 
     internal readonly struct SubtractOp : IElementwiseBinaryOp
     {
+        public static bool AlwaysFinite => false;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector256<float> ApplyVector256(Vector256<float> left, Vector256<float> right) => left - right;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1029,6 +1164,7 @@ internal static class MathBlockSimd
 
     internal readonly struct MultiplyOp : IElementwiseBinaryOp
     {
+        public static bool AlwaysFinite => false;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector256<float> ApplyVector256(Vector256<float> left, Vector256<float> right) => left * right;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1039,6 +1175,7 @@ internal static class MathBlockSimd
 
     internal readonly struct DivideOp : IElementwiseBinaryOp
     {
+        public static bool AlwaysFinite => false;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector256<float> ApplyVector256(Vector256<float> left, Vector256<float> right) => left / right;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1049,6 +1186,7 @@ internal static class MathBlockSimd
 
     internal readonly struct MinimumOp : IElementwiseBinaryOp
     {
+        public static bool AlwaysFinite => true;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector256<float> ApplyVector256(Vector256<float> left, Vector256<float> right) => MinimumWithoutNaN256(left, right);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1059,6 +1197,7 @@ internal static class MathBlockSimd
 
     internal readonly struct MaximumOp : IElementwiseBinaryOp
     {
+        public static bool AlwaysFinite => true;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector256<float> ApplyVector256(Vector256<float> left, Vector256<float> right) => MaximumWithoutNaN256(left, right);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
