@@ -3,10 +3,15 @@ namespace Supprocom.MathBlocks;
 internal static class MathBlockCollectionPrimitives
 {
     // The run length insertion-sorted before merging, in every merge sort here; speed only, the merge is stable.
-    private static int MergeRunLength => MathBlockBlockTuningOptions.Default.MergeRunLength;
+    private const int MergeRunLength = 8;
+
+    private const int InitialCapacityValue = 4;
+
+    // Small-partition cutoff for insertion sort inside introselect; output order is identical for any cutoff.
+    private const int IntroSelectCutoff = 16;
 
     // The first size of a growing buffer, here and in the number reader; it doubles when full.
-    internal static int InitialCapacity => MathBlockBlockTuningOptions.Default.CollectionInitialCapacity;
+    internal static int InitialCapacity => InitialCapacityValue;
 
     public static int CompareDoubleAscending(float left, float right) =>
         left < right ? -1 : left > right ? 1 : 0;
@@ -463,11 +468,10 @@ internal static class MathBlockCollectionPrimitives
         for (var size = right - left + 1; size > 1; size >>= 1)
             remainingDepth += 2;
 
-        var introSelectCutoff = MathBlockBlockTuningOptions.Default.IntroSelectCutoff;
         while (left < right)
         {
             var length = right - left + 1;
-            if (length <= introSelectCutoff)
+            if (length <= IntroSelectCutoff)
             {
                 InsertionSortFloats(values, left, right);
                 return;

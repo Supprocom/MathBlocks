@@ -3,7 +3,7 @@ namespace Supprocom.MathBlocks;
 internal static partial class MathBlockStatistics
 {
     // The longest series whose working arrays are allocated on the stack; longer series use the heap with identical results.
-    private static int MaximumStackElements => MathBlockBlockTuningOptions.Default.KendallTauBMaxStackElements;
+    private const int MaximumStackElements = 256;
 
     /// <summary>Computes the <c>statistics.kendall-tau-b@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
     public static float KendallTauB(IReadOnlyList<float> left, IReadOnlyList<float> right)

@@ -13,7 +13,7 @@ internal static class MathBlockPrimitives
     /// <summary>The constant e in single precision.</summary>
     public const float E = MathF.E;
     /// <summary>How far from 1 the sum of a probability distribution may be.</summary>
-    public static float DistributionSumTolerance => MathBlockCpuTuningOptions.Default.DistributionSumTolerance;
+    public const float DistributionSumTolerance = 1e-5f;
 
     public static float PositiveInfinity => FromBits(0x7f80_0000u);
     public static float NegativeInfinity => FromBits(0xff80_0000u);

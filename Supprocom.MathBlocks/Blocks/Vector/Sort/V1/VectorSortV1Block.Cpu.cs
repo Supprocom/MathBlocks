@@ -3,7 +3,7 @@ namespace Supprocom.MathBlocks;
 internal static partial class MathBlockVectorMath
 {
     // The longest column whose sorted copy is allocated on the stack; longer columns use the heap with identical results.
-    internal static int MaximumStackSortElements => MathBlockBlockTuningOptions.Default.VectorSortMaxStackElements;
+    internal const int MaximumStackSortElements = 256;
 
     // The values in ascending order, written to sorted; spare holds at least as many.
     internal static void SortInto(IReadOnlyList<float> values, Span<float> sorted, Span<float> spare)

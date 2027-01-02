@@ -18,7 +18,7 @@ internal static partial class MathBlockVectorMath
     private const int FlagsPerWideVector = sizeof(ulong);
     private const int ByteSweepWidth = sizeof(ulong);
     private const uint FourTrueFlags = 0x0101_0101u;
-    private static int TargetChunkRows => MathBlockCpuTuningOptions.Default.TargetChunkRows;
+    private const int TargetChunkRows = 512;
     private static int QuadWidth => Vector256<double>.Count;
     private static int PackedSweepWidth => Vector128<byte>.Count;
     private static readonly double HalfFloatMaxUlp = BitConverter.Int64BitsToDouble((1023L + 103L) << 52);
