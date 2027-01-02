@@ -10,7 +10,22 @@ internal static partial class MathBlockVectorMath
         MathBlockFlagOutput valid)
     {
         var count = counts.Length;
-        for (var row = 0; row < count; row++)
-            valid.Set(row, row < count - distance && counts[row + distance] >= distance && available[row + distance]);
+        var shift = Math.Min(distance, count);
+        var validCount = count - shift;
+        var outFlags = valid.Flags;
+        if (!outFlags.IsEmpty)
+        {
+            if (validCount > 0)
+                ShiftValidityFlags(available[shift..count], counts[shift..count], distance, outFlags[..validCount]);
+            if (validCount < count)
+                outFlags[validCount..count].Clear();
+        }
+        else
+        {
+            if (validCount > 0)
+                WriteShiftedValidityChunks(available[shift..count], counts[shift..count], distance, 0, valid);
+            if (validCount < count)
+                WriteFalseChunks(valid, validCount, count - validCount);
+        }
     }
 }
