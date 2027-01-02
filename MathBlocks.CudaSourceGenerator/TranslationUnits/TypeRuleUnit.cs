@@ -617,6 +617,17 @@ internal static unsafe class MathBlockTypeRuleModule
                     consistent = 0;
             }
         }
+        if (skipIndex >= 0)
+        {
+            int presenceRows = inputs[skipIndex].rows;
+            if (presenceRows > 0)
+            {
+                if (rows == 0)
+                    rows = presenceRows;
+                else if (rows != presenceRows)
+                    consistent = 0;
+            }
+        }
         if (consistent == 0)
             rows = 0;
         MathBlockDeviceType result;
