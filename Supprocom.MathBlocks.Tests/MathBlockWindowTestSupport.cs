@@ -116,7 +116,8 @@ internal static class MathBlockWindowTestSupport
 
     public static int WindowFormVersion(string source) =>
         string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal) ||
-        string.Equals(source, "statistics.theil-sen-slope", StringComparison.Ordinal)
+        string.Equals(source, "statistics.theil-sen-slope", StringComparison.Ordinal) ||
+        string.Equals(source, "statistics.distance-correlation", StringComparison.Ordinal)
             ? 2
             : 1;
 

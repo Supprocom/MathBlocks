@@ -108,6 +108,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
         "__device__ float mathblocks_scaled_sum(const float* values, int count, float scale);\n" +
         "// Defined in the Window unit.\n" +
         "__device__ float mathblocks_pseudomedian_of_sorted(float* sorted, int count);\n" +
+        "__device__ void mathblocks_window_distance_whole(float* x, float* y, int width, float* scratch);\n" +
         "__device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_FromSingle_b6df1c6fa35ace59(unsigned int f);\n" +
         "__device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_Add_f9aee319a006c9b4(unsigned long long a, unsigned long long b);\n" +
         "__device__ unsigned long long cs2cuda_global_namespace_MathBlockSoftDouble_Sub_987abd19fac8cf55(unsigned long long a, unsigned long long b);\n" +
@@ -176,12 +177,13 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
             string[] coreFiles = string.Equals(unit.Name, "SequencePath", StringComparison.Ordinal) ? ["Masked/MathBlockMaskedWindow.cs"]
                 : string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? ["Masked/MathBlockMaskedGather.cs", "Masked/MathBlockMaskedExtreme.cs",
                     "Order/MathBlockRankSet.cs", "Order/MathBlockOrderStatistic.cs",
-                    "Distance/MathBlockDistanceWindow.cs", "Order/MathBlockPseudomedian.cs",
+                    "Distance/MathBlockDistanceEstimate.cs", "Distance/MathBlockColumnDistance.cs", "MathBlockWarpWindow.cs", "Order/MathBlockPseudomedian.cs",
                     "Order/MathBlockTheilSen.cs",
                     "SoftDouble/MathBlockSoftDouble.cs", "Accurate/MathBlockWindowAccurateSum.cs", "MathBlockWindowSource.cs", "MathBlockWindowTile.cs", "MathBlockWindowWidth.cs"]
                 : string.Equals(unit.Name, "Scalar", StringComparison.Ordinal) ? ["Single/MathBlockSingleElementary.cs"]
                 : string.Equals(unit.Name, "Statistics", StringComparison.Ordinal) ? ["../MathBlockSampleSizes.cs", "Bits/MathBlockBits32.cs",
-                    "Statistics/MathBlockScale.cs", "Statistics/MathBlockPairMoments.cs"]
+                    "Statistics/MathBlockScale.cs", "Statistics/MathBlockPairMoments.cs",
+                    "Statistics/MathBlockSortedColumns.cs"]
                 : string.Equals(unit.Name, "Probability", StringComparison.Ordinal) ? ["Probability/MathBlockStirling.cs", "Probability/MathBlockPoisson.cs",
                     "Probability/MathBlockBeta.cs", "Probability/MathBlockBinomial.cs"]
                 : [];

@@ -71,20 +71,13 @@ internal static unsafe class TransportModule
     [CudaExternal(IsPure = true)]
     private static float mathblocks_even_scale(float largest, int high_exponent) => throw new NotSupportedException();
 
-    [CudaDevice]
-    private static float mathblocks_transport_mean_pairwise(
+    [CudaExternal]
+    private static float mathblocks_statistics_energy_squared(
         [CudaReadOnly] float* left,
         int left_count,
         [CudaReadOnly] float* right,
         int right_count,
-        float scale)
-    {
-        float sum = 0.0f;
-        for (int left_index = 0; left_index < left_count; left_index++)
-            for (int right_index = 0; right_index < right_count; right_index++)
-                sum += MathF.Abs(left[left_index] * scale - right[right_index] * scale);
-        return sum / (left_count * right_count);
-    }
+        float scale) => throw new NotSupportedException();
 
     [CudaDevice(Name = "mathblocks_transport_dispatch")]
     private static void mathblocks_transport(
@@ -161,7 +154,7 @@ internal static unsafe class TransportModule
                     break;
                 }
                 case 2:
-                    if (first->count <= 0 || second->count <= 0)
+                    if (first->count <= 0 || second->count <= 0 || scratch == null)
                     {
                         output->valid = 0;
                         break;
@@ -174,15 +167,14 @@ internal static unsafe class TransportModule
                     for (int index = 0; index < second->count; index++)
                         largest = MathF.Abs(b[index]) > largest ? MathF.Abs(b[index]) : largest;
                     float scale = mathblocks_even_scale(largest, 47);
-                    float cross = mathblocks_transport_mean_pairwise(
-                        a, first->count, b, second->count, scale);
-                    float left_within = mathblocks_transport_mean_pairwise(
-                        a, first->count, a, first->count, scale);
-                    float right_within = mathblocks_transport_mean_pairwise(
-                        b, second->count, b, second->count, scale);
-                    float squared = 2.0f * cross - left_within - right_within;
-                    // The owned maximum, as CoreCLR: a NaN (inf - inf from overflowing pairwise means) stays NaN and the result is invalid.
-                    output->scalar_value = mathblocks_square_root(mathblocks_maximum(squared, 0.0f)) / mathblocks_square_root(scale);
+                    float* left_sorted = scratch;
+                    float* right_sorted = scratch + 2L * first->count;
+                    mathblocks_statistics_sort_copy(a, first->count, left_sorted, false);
+                    mathblocks_statistics_sort_copy(b, second->count, right_sorted, false);
+                    float squared = mathblocks_statistics_energy_squared(
+                        left_sorted, first->count, right_sorted, second->count, scale);
+                    // A value that is not finite makes the squared distance NaN and the result is invalid.
+                    output->scalar_value = mathblocks_square_root(squared) / mathblocks_square_root(scale);
                     break;
                 }
                 case 3:

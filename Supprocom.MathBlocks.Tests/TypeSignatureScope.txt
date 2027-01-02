@@ -250,7 +250,7 @@ window-valid.path.turning-point-count@1
 window-valid.path.zero-crossing-count@1
 window-valid.statistics.autocorrelation@1
 window-valid.statistics.central-moment@1
-window-valid.statistics.distance-correlation@1
+window-valid.statistics.distance-correlation@2
 window-valid.statistics.interquartile-range@1
 window-valid.statistics.kendall-tau-b@1
 window-valid.statistics.linear-intercept@1
@@ -303,7 +303,7 @@ window.path.turning-point-count@1
 window.path.zero-crossing-count@1
 window.statistics.autocorrelation@1
 window.statistics.central-moment@1
-window.statistics.distance-correlation@1
+window.statistics.distance-correlation@2
 window.statistics.interquartile-range@1
 window.statistics.kendall-tau-b@1
 window.statistics.linear-intercept@1

@@ -100,11 +100,17 @@ public sealed class MathBlockScaleFreeRangeTests
 
             foreach (var source in PairSources)
             {
-                var result = Evaluate($"window.{source}@1", PairInputs(series, width)).AsVector();
+                var version = MathBlockWindowTestSupport.WindowFormVersion(source);
+                var result = Evaluate($"window.{source}@{version}", PairInputs(series, width)).AsVector();
                 for (var end = width - 1; end < series.Length; end++)
                 {
                     var window = MathBlockValue.Vector(series[(end - width + 1)..(end + 1)]);
-                    AssertBits(Evaluate($"{source}@1", window, window).AsScalar(), result[end]);
+                    var expected = Evaluate($"{source}@1", window, window).AsScalar();
+                    // A window form of another version computes in float: its row is near its source, not its bits.
+                    if (version == 1)
+                        AssertBits(expected, result[end]);
+                    else
+                        Assert.Equal(expected, result[end], 1e-4f);
                 }
             }
         }
@@ -138,7 +144,7 @@ public sealed class MathBlockScaleFreeRangeTests
         foreach (var width in (int[])[3, 6])
         {
             foreach (var source in PairSources)
-                AssertDevice($"window.{source}@1", PairInputs(Jump(), width));
+                AssertDevice($"window.{source}@{MathBlockWindowTestSupport.WindowFormVersion(source)}", PairInputs(Jump(), width));
             AssertDevice("window.statistics.population-skewness@1", WindowInputs(Jump(), width));
             AssertDevice("window.statistics.population-excess-kurtosis@1", WindowInputs(Jump(), width));
         }

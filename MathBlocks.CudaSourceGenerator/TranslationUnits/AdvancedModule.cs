@@ -134,6 +134,9 @@ internal static unsafe class AdvancedModule
     [CudaExternal]
     private static void mathblocks_statistics_sort_copy([CudaReadOnly] float* values, int count, float* result, bool descending) => throw new NotSupportedException();
 
+    [CudaExternal]
+    private static float mathblocks_statistics_gini([CudaReadOnly] float* sorted, int count) => throw new NotSupportedException();
+
     [CudaDevice(Name = "mathblocks_advanced_dispatch")]
     private static void mathblocks_advanced(
         int opcode,
@@ -310,20 +313,14 @@ internal static unsafe class AdvancedModule
                     }
                     break; // Filled by the block-parallel section above.
                 case 6:
-                    if (first->count <= 0)
+                    if (first->count <= 0 || scratch == null)
                     {
                         output->valid = 0;
                         break;
                     }
-                {
-                    float sum = 0.0f;
-                    for (int left = 0; left < first->count; left++)
-                        for (int right = 0; right < first->count; right++)
-                            sum += MathF.Abs(a[left] - a[right]);
-                    output->scalar_value = sum /
-                        (2.0f * first->count * mathblocks_compensated_sum(a, first->count));
+                    mathblocks_statistics_sort_copy(a, first->count, scratch, false);
+                    output->scalar_value = mathblocks_statistics_gini(scratch, first->count);
                     break;
-                }
                 case 7:
                     if (!mathblocks_sequence_set_vector_shape(output, first->count + 1))
                         break;

@@ -130,7 +130,7 @@ public sealed class MathBlockWindowMaskedDeviceTests
         var call = new VectorBlockCall($"window-masked.{source}@1", "dispatch", "5", 5f, 0f, [$"window-masked.{source}@1", $"window-masked-valid.{source}@1"], 2);
         var firstMasked = MathBlockCudaDeviceModule.GetOperation($"window-masked.{source}@1").Opcode
             - MathBlockCudaDeviceModule.GetOperation($"window.{source}@1").Opcode;
-        var opcode = firstMasked + MathBlockCudaDeviceModule.GetOperation("window.statistics.distance-correlation@1").Opcode;
+        var opcode = firstMasked + MathBlockCudaDeviceModule.GetOperation("window.statistics.distance-correlation@2").Opcode;
         using var device = new VectorBlockDevice();
         using var run = new VectorBlockRun(device, call, [inputs, inputs[..^1]]);
         Assert.All(run.Execute(), output => Assert.True(output.IsValid));

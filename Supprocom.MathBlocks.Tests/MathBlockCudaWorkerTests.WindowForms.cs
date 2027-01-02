@@ -88,13 +88,13 @@ public sealed partial class MathBlockCudaWorkerTests
     }
 
     /// <summary>
-    /// Verifies the card's own width check of distance correlation: a width of 65,537 that the program computes, which the
-    /// plan cannot refuse, leaves every row holding the fill and not computed.
+    /// Verifies the distance correlation at a width of 65,537 that the program computes, so that the plan does not know it: the
+    /// card's rows have the CoreCLR bits.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     [Trait("Category", "WindowCuda")]
-    public void CUDARowsOfARunTimeWidthPastTheArithmeticAreInvalid()
+    public void CUDARowsOfAWideRunTimeWidthHaveTheCoreCLRBits()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         const int width = 65_537;
@@ -127,8 +127,11 @@ public sealed partial class MathBlockCudaWorkerTests
 
         var rows = outputs["rows"];
         Assert.True(rows.IsValid, rows.InvalidReason);
-        Assert.Equal(-1, Array.FindIndex(rows.AsVector().ToArray(), value => value != -7f));
-        Assert.DoesNotContain(true, outputs["valid"].AsBooleanVector().ToArray());
+        MathBlockValue[] pair = [inputs["x"], inputs["x"]];
+        var expected = form.Evaluate(FormInputs(pair, width, inputs["fill"])).AsVector();
+        Assert.Equal(
+            expected.Select(BitConverter.SingleToInt32Bits), rows.AsVector().Select(BitConverter.SingleToInt32Bits));
+        Assert.Equal(validity.Evaluate(ValidityInputs(pair, width)).AsBooleanVector(), outputs["valid"].AsBooleanVector());
     }
 
     /// <summary>

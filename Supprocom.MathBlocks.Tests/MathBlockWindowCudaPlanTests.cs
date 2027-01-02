@@ -55,9 +55,9 @@ public sealed class MathBlockWindowCudaPlanTests
 
     /// <summary>
     /// Verifies the plan gives each thread the scratch of the planned width and fits all slices of the grid in the
-    /// 256 MiB budget: Theil-Sen none, distance correlation 4 ceil(w / 32) + 26, Spearman
+    /// 256 MiB budget: Theil-Sen none, distance correlation none, Spearman
     /// 2 ceil(w / 32), geometric mean w, Kendall tau-b a constant 12, every other source none (except the order statistics,
-    /// which share a block's group). Distance and Spearman correlation, the order statistics and Kendall
+    /// which share a block's group). Spearman correlation, the order statistics and Kendall
     /// threads take more than one row, so their grid is smaller.
     /// <para>
     /// The order statistics (IQR, MAD, median, pseudomedian, quantile), for n rows at width w and blocks of 128 threads. A block sorts a
@@ -82,17 +82,15 @@ public sealed class MathBlockWindowCudaPlanTests
     /// 10 x 4 x 128 = 5,120 bytes.
     /// </para>
     /// <para>
-    /// Distance correlation: the 32 threads of a warp share a run of n / 512 rows, at least max(32, w/2) and at most
-    /// 4 max(32, w), rounded up to a multiple of 32. n 302,893, w 96: 384 rows, 12 a thread, 25,242 threads, 198 blocks of
-    /// 128 x 152 bytes = 3,852,288 bytes. n 65,536, w 256: 128 rows, 4 a thread, 16,384 threads, 128 blocks of
-    /// 128 x 232 bytes = 3,801,088 bytes. For the order statistics, n 65,536,
+    /// Distance correlation takes no scratch. For the order statistics, n 65,536,
     /// w 256: 16 rows, 32 blocks of 60,416 bytes = 1,933,312 bytes.
     /// </para>
     /// <para>
     /// The geometric mean takes tiles of 128 rows. n 1,000, w 17: 144 terms, 2 a thread, 8 blocks of 128 x 8 bytes = 8,192 bytes.
     /// </para>
     /// <para>
-    /// Spearman shares its runs as distance correlation does. n 1,000, w 17: 32 rows, 1 a thread, 8 blocks of 128 x 8 bytes
+    /// Spearman: the 32 threads of a warp share a run of n / 512 rows, at least max(32, w/2) and at most 4 max(32, w),
+    /// rounded up to a multiple of 32. n 1,000, w 17: 32 rows, 1 a thread, 8 blocks of 128 x 8 bytes
     /// = 8,192 bytes. n 5,000, w 1,984: 992 rows, 31 a thread, 2 blocks of 128 x 496 bytes = 126,976 bytes. n 5,000,
     /// w 2,500: 1,280 rows, 40 a thread, 1 block of 128 x 632 bytes = 80,896 bytes.
     /// </para>
@@ -100,8 +98,8 @@ public sealed class MathBlockWindowCudaPlanTests
     [Theory]
     [InlineData("vector.median", 10_000_000, 96, 268_427_264)]
     [InlineData("statistics.pseudomedian", 302_893, 96, 8_486_912)]
-    [InlineData("statistics.distance-correlation", 302_893, 96, 3_852_288)]
-    [InlineData("statistics.distance-correlation", 65_536, 256, 3_801_088)]
+    [InlineData("statistics.distance-correlation", 302_893, 96, 0)]
+    [InlineData("statistics.distance-correlation", 65_536, 256, 0)]
     [InlineData("statistics.interquartile-range", 1_000, 17, 28_672)]
     [InlineData("statistics.median-absolute-deviation", 1_000, 17, 28_672)]
     [InlineData("statistics.spearman-correlation", 1_000, 17, 8_192)]

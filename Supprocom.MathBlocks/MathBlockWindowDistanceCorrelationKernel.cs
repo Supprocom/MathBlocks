@@ -1,22 +1,41 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 
 namespace Supprocom.MathBlocks;
 
-// The kernel of window.statistics.distance-correlation: the parts of MathBlockDistanceWindow, which the device runs too,
-// slid over the series, with four slots a step in Vector128. The last operations of a row are the hardware's here and
-// MathBlockSoftDouble's on the device (MathBlockDistanceWindow.Correlation), with the same bits.
-// A wider window rounds to coarser steps, at most width / 2^26 of its range, so that every sum keeps its bound at any
-// width: an estimate, with the same bits on the device.
-internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindowKernel
+// The kernel of window.statistics.distance-correlation: MathBlockDistanceEstimate, which the device runs too, with vectors
+// where the hardware has them, with the same bits. The estimate holds the cuts of a series in one Vector256 and takes
+// 64 rows a word; the exact form takes four rows of the window side by side in Vector128.
+
+/// <remarks>
+/// window.statistics.distance-correlation and window-valid.statistics.distance-correlation, version 2. Up to a width of 24
+/// the value is taken over all pairs of rows. Above it the value is an estimate from 7 cut points of each series. The
+/// results make a small jump at the width where the estimate begins.
+/// </remarks>
+internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBlockWindowKernel
 {
-    // The mark in held[0] that the arrays hold the window of the row before.
-    private const long HoldsWindow = 1L;
+    // UGG override: UGG7001
+    // Why: the rows of a word of bits.
+    private const int WordRows = 64;
 
     // UGG override: UGG7001
-    // Why: a held window is a valid flag, two exponents and the running numbers.
-    private const int Held = 3 + MathBlockDistanceWindow.Running;
+    // Why: the floats of the Vector256 that holds the cuts of a series: Cuts of them, and the places after them unused.
+    private const int CutLanes = 8;
 
-    internal override unsafe void Run(
+    // UGG override: UGG7001
+    // Why: ExactWidth rounded up to whole vectors of four.
+    private const int PaddedRows = (MathBlockDistanceEstimate.ExactWidth + 3) / 4 * 4;
+
+    // The pairs of Green's network, the comparisons of MathBlockDistanceEstimate.Sort in its order.
+    private static ReadOnlySpan<byte> Network =>
+    [
+        0, 13, 1, 12, 2, 15, 3, 14, 4, 8, 5, 6, 7, 11, 9, 10, 0, 5, 1, 7, 2, 9, 3, 4, 6, 13, 8, 14, 10, 15, 11, 12,
+        0, 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, 0, 2, 1, 3, 4, 10, 5, 11, 6, 7, 8, 9, 12, 14, 13, 15,
+        1, 2, 3, 12, 4, 6, 5, 7, 8, 10, 9, 11, 13, 14, 1, 4, 2, 6, 5, 8, 7, 10, 9, 13, 11, 14, 2, 4, 3, 6, 9, 12,
+        11, 13, 3, 5, 6, 8, 7, 9, 10, 12, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 6, 7, 8, 9
+    ];
+
+    internal override void Run(
         object? prepared,
         IReadOnlyList<MathBlockValue> inputs,
         int count,
@@ -26,239 +45,317 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
         Span<bool> valid)
     {
         MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
-        // UGG override: UGG7001
-        // Why: each holds two arrays of width values: the places q and r, and the row sums a and b.
-        var places = new int[2L * width];
-        // UGG override: UGG7001
-        // Why: as above.
-        var sums = new uint[2L * width];
-        var held = stackalloc long[Held];
-        var totals = stackalloc long[MathBlockDistanceWindow.Totals];
-        held[0] = 0L;
-        var bits = MathBlockDistanceWindow.Bits(width);
         fixed (float* x = inputs[0].AsVector().Span, y = inputs[1].AsVector().Span)
-        fixed (int* q = places)
-        fixed (uint* a = sums)
         {
             for (var end = width - 1; end < count; end++)
             {
-                var value = 0f;
-                var computed = Row(x, y, end, width, bits, held, q, a, totals);
-                if (computed)
-                {
-                    value = Correlation(totals, width);
-                    computed = float.IsFinite(value);
-                }
-
-                if (!values.IsEmpty)
-                    values[end] = computed ? value : fill;
-                if (!valid.IsEmpty)
-                    valid[end] = computed;
+                var first = end - width + 1;
+                MathBlockWindowSliceKernel.StoreRow(end, Row(x + first, y + first, width), fill, values, valid);
             }
         }
     }
 
-    // The window x[end - width + 1 .. end] and y, with bits from MathBlockDistanceWindow.Bits(width). q and a each hold
-    // 2 * width values: q those of q and r, a those of a and b. held[0] is 0, or held, q and a hold the window that ended
-    // one row earlier. Returns whether the window has distances (a constant series has none), and then gives its totals.
-    private static unsafe bool Row(float* x, float* y, int end, int width, int bits, long* held, int* q, uint* a, long* totals)
+    // MathBlockDistanceEstimate.Value of one window.
+    private static float Row(float* x, float* y, int width)
     {
-        var first = end - width + 1;
+        if (width <= MathBlockDistanceEstimate.ExactWidth)
+            return Vector128.IsHardwareAccelerated ? Exact(x, y, width) : MathBlockDistanceEstimate.Value(x, y, width);
+        return Vector256.IsHardwareAccelerated ? Estimate(x, y, width) : MathBlockDistanceEstimate.Value(x, y, width);
+    }
+
+    private static void Sort(Vector128<float>* values)
+    {
+        var network = Network;
+        for (var step = 0; step < network.Length; step += 2)
+        {
+            var a = values[network[step]];
+            var b = values[network[step + 1]];
+            var less = Vector128.LessThan(a, b);
+            values[network[step]] = Vector128.ConditionalSelect(less, a, b);
+            values[network[step + 1]] = Vector128.ConditionalSelect(less, b, a);
+        }
+    }
+
+    // The samples of both series sorted side by side, and from them and the extremes both frames.
+    private static void Frames(
+        float* x, float* y, int width, float* extremesX, float* extremesY,
+        float* sortedX, float* sortedY, float* frameX, float* frameY)
+    {
+        var both = stackalloc Vector128<float>[MathBlockDistanceEstimate.Sample];
+        for (var sample = 0; sample < MathBlockDistanceEstimate.Sample; sample++)
+        {
+            var row = MathBlockDistanceEstimate.SampleRow(sample, width);
+            both[sample] = Vector128.Create(x[row], y[row], 0f, 0f);
+        }
+
+        Sort(both);
+        for (var sample = 0; sample < MathBlockDistanceEstimate.Sample; sample++)
+        {
+            sortedX[sample] = both[sample].GetElement(0);
+            sortedY[sample] = both[sample].GetElement(1);
+        }
+
+        MathBlockDistanceEstimate.Scale(extremesX[0], extremesX[1], sortedX[MathBlockDistanceEstimate.Sample / 2], frameX);
+        MathBlockDistanceEstimate.Scale(extremesY[0], extremesY[1], sortedY[MathBlockDistanceEstimate.Sample / 2], frameY);
+    }
+
+    // MathBlockDistanceEstimate.Extremes, eight rows a step. The sign of a zero extreme may differ, which Centred removes.
+    private static void Extremes(float* values, int width, float* extremes)
+    {
+        if (width < Vector256<float>.Count)
+        {
+            MathBlockDistanceEstimate.Extremes(values, width, extremes);
+            return;
+        }
+
+        var low = Vector256.Create(values[0]);
+        var high = low;
+        var last = width - Vector256<float>.Count;
+        for (var row = 0; ; row += Vector256<float>.Count)
+        {
+            // The last step ends at the last row and repeats some rows.
+            var value = Vector256.Load(values + (row < last ? row : last));
+            low = Vector256.ConditionalSelect(Vector256.LessThan(value, low), value, low);
+            high = Vector256.ConditionalSelect(Vector256.GreaterThan(value, high), value, high);
+            if (row >= last)
+                break;
+        }
+
+        var smallest = low.GetElement(0);
+        var largest = high.GetElement(0);
+        for (var lane = 1; lane < Vector256<float>.Count; lane++)
+        {
+            smallest = low.GetElement(lane) < smallest ? low.GetElement(lane) : smallest;
+            largest = high.GetElement(lane) > largest ? high.GetElement(lane) : largest;
+        }
+
+        extremes[0] = smallest;
+        extremes[1] = largest;
+    }
+
+    // One row against the cuts of one series: its bits, and its parts of the sums below the cuts.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Below(float value, Vector256<float> cuts, ref Vector256<float> below, byte* bits)
+    {
+        var d = Vector256.Create(value) - cuts;
+        *bits = (byte)d.ExtractMostSignificantBits();
+        below += d & Vector256.LessThan(d, Vector256<float>.Zero);
+    }
+
+    // From 64 bytes of 8 places each to 8 words of 64 rows each, one for each place.
+    private static void Words(byte* bits, ulong* words)
+    {
+        var lower = Vector256.Load(bits);
+        var upper = Vector256.Load(bits + Vector256<byte>.Count);
         // UGG override: UGG7001
-        // Why: the lowest and the highest value of both series.
-        var extremes = stackalloc float[4];
-        Extremes(x, y, first, width, extremes);
-        var exponentX = 0;
-        var exponentY = 0;
-        if (!MathBlockDistanceWindow.Units(extremes, bits, &exponentX, &exponentY))
+        // Why: the 8 bits of a byte, one for each place.
+        for (var place = 7; place >= 0; place--)
         {
-            held[0] = 0L;
-            return false;
+            words[place] = lower.ExtractMostSignificantBits() | ((ulong)upper.ExtractMostSignificantBits() << 32);
+            lower += lower;
+            upper += upper;
         }
-
-        var r = q + width;
-        var b = a + width;
-        var running = held + 3;
-        var pass = stackalloc long[MathBlockDistanceWindow.Accumulators];
-        for (var index = 0; index < MathBlockDistanceWindow.Accumulators; index++)
-            pass[index] = 0L;
-        if (held[0] == HoldsWindow && held[1] == exponentX && held[2] == exponentY)
-        {
-            var slot = end % width;
-            var newX = MathBlockDistanceWindow.Quantise(x[end], exponentX);
-            var newY = MathBlockDistanceWindow.Quantise(y[end], exponentY);
-            var oldX = MathBlockDistanceWindow.Quantise(x[first - 1], exponentX);
-            var oldY = MathBlockDistanceWindow.Quantise(y[first - 1], exponentY);
-            var goneA = a[slot];
-            var goneB = b[slot];
-            MathBlockDistanceWindow.Enter(q, r, a, b, slot, (int)newX, (int)newY, (int)oldX, (int)oldY);
-            Slide(q, r, a, b, width, (int)newX, (int)newY, (int)oldX, (int)oldY, pass);
-            MathBlockDistanceWindow.Slid(a, b, slot, newX, newY, oldX, oldY, goneA, goneB, pass, running);
-        }
-        else
-        {
-            for (var index = 0; index < MathBlockDistanceWindow.Running; index++)
-                running[index] = 0L;
-            for (var row = first; row <= end; row++)
-                MathBlockDistanceWindow.Place(x, y, row, row % width, exponentX, exponentY, q, r, running);
-            Build(q, r, a, b, width, pass);
-            MathBlockDistanceWindow.Begun(pass, running);
-            held[0] = HoldsWindow;
-            held[1] = exponentX;
-            held[2] = exponentY;
-        }
-
-        MathBlockDistanceWindow.Moments(width, running, pass, totals);
-        return true;
     }
 
-    // MathBlockDistanceWindow.Extremes over the whole window, four rows a step.
-    private static unsafe void Extremes(float* x, float* y, int first, int width, float* extremes)
+    private static float Estimate(float* x, float* y, int width)
     {
-        var lowX = Vector128.Create(x[first]);
-        var highX = lowX;
-        var lowY = Vector128.Create(y[first]);
-        var highY = lowY;
-        var whole = width - (width % Vector128<int>.Count);
-        for (var offset = 0; offset < whole; offset += Vector128<float>.Count)
-        {
-            var valueX = Vector128.Load(x + first + offset);
-            var valueY = Vector128.Load(y + first + offset);
-            lowX = Vector128.ConditionalSelect(Vector128.LessThan(valueX, lowX), valueX, lowX);
-            highX = Vector128.ConditionalSelect(Vector128.GreaterThan(valueX, highX), valueX, highX);
-            lowY = Vector128.ConditionalSelect(Vector128.LessThan(valueY, lowY), valueY, lowY);
-            highY = Vector128.ConditionalSelect(Vector128.GreaterThan(valueY, highY), valueY, highY);
-        }
-
+        const int Cuts = MathBlockDistanceEstimate.Cuts;
+        const int Sample = MathBlockDistanceEstimate.Sample;
         // UGG override: UGG7001
-        // Why: one thread takes every row.
-        MathBlockDistanceWindow.Extremes(x, y, first, whole, 1, width, extremes);
-        for (var lane = 0; lane < Vector128<float>.Count; lane++)
+        // Why: the smallest and the largest value.
+        var extremesX = stackalloc float[2];
+        // UGG override: UGG7001
+        // Why: as above.
+        var extremesY = stackalloc float[2];
+        Extremes(x, width, extremesX);
+        Extremes(y, width, extremesY);
+        if (!(extremesX[1] > extremesX[0]) || !(extremesY[1] > extremesY[0]))
+            return float.NaN;
+        var sortedX = stackalloc float[Sample];
+        var sortedY = stackalloc float[Sample];
+        // UGG override: UGG7001
+        // Why: the four numbers of a frame (Scale).
+        var frameX = stackalloc float[4];
+        // UGG override: UGG7001
+        // Why: as above.
+        var frameY = stackalloc float[4];
+        Frames(x, y, width, extremesX, extremesY, sortedX, sortedY, frameX, frameY);
+        // The places after the cuts take no part; 0 keeps their lanes finite.
+        var cutX = stackalloc float[CutLanes];
+        var cutY = stackalloc float[CutLanes];
+        new Span<float>(cutX, CutLanes).Clear();
+        new Span<float>(cutY, CutLanes).Clear();
+        MathBlockDistanceEstimate.Places(sortedX, extremesX, frameX, cutX);
+        MathBlockDistanceEstimate.Places(sortedY, extremesY, frameY, cutY);
+        MathBlockDistanceEstimate.SortCuts(cutX);
+        MathBlockDistanceEstimate.SortCuts(cutY);
+        var lanesX = Vector256.Load(cutX);
+        var lanesY = Vector256.Load(cutY);
+        var sumsX = Vector256<float>.Zero;
+        var sumsY = Vector256<float>.Zero;
+        var bitsX = stackalloc byte[WordRows];
+        var bitsY = stackalloc byte[WordRows];
+        var wordX = stackalloc ulong[CutLanes];
+        var wordY = stackalloc ulong[CutLanes];
+        var countX = stackalloc int[Cuts];
+        var countY = stackalloc int[Cuts];
+        var joint = stackalloc int[Cuts * Cuts];
+        new Span<int>(countX, Cuts).Clear();
+        new Span<int>(countY, Cuts).Clear();
+        new Span<int>(joint, Cuts * Cuts).Clear();
+        var totalX = 0f;
+        var totalY = 0f;
+        for (var start = 0; start < width; start += WordRows)
         {
-            extremes[0] = lowX.GetElement(lane) < extremes[0] ? lowX.GetElement(lane) : extremes[0];
-            extremes[1] = highX.GetElement(lane) > extremes[1] ? highX.GetElement(lane) : extremes[1];
-            extremes[2] = lowY.GetElement(lane) < extremes[2] ? lowY.GetElement(lane) : extremes[2];
-            extremes[3] = highY.GetElement(lane) > extremes[3] ? highY.GetElement(lane) : extremes[3];
-        }
-    }
-
-    // MathBlockDistanceWindow.Difference of four pairs.
-    private static Vector128<uint> Difference(Vector128<int> left, Vector128<int> right)
-    {
-        var difference = left - right;
-        var sign = Vector128.ShiftRightArithmetic(difference, 31);
-        return ((difference ^ sign) - sign).AsUInt32();
-    }
-
-    // The 64-bit products of four pairs of 32-bit values, added in two pairs.
-    private static Vector128<ulong> Multiply(Vector128<uint> left, Vector128<uint> right) =>
-        (Vector128.WidenLower(left) * Vector128.WidenLower(right)) + (Vector128.WidenUpper(left) * Vector128.WidenUpper(right));
-
-    // Adds the low and the high halves of the 64-bit products of four pairs of 32-bit values.
-    private static void Split(Vector128<uint> left, Vector128<uint> right, ref Vector128<ulong> low, ref Vector128<ulong> high)
-    {
-        var lower = Vector128.WidenLower(left) * Vector128.WidenLower(right);
-        var upper = Vector128.WidenUpper(left) * Vector128.WidenUpper(right);
-        var mask = Vector128.Create((ulong)uint.MaxValue);
-        low += (lower & mask) + (upper & mask);
-        high += Vector128.ShiftRightLogical(lower, 32) + Vector128.ShiftRightLogical(upper, 32);
-    }
-
-    // The pass of a slide: MathBlockDistanceWindow.Slot on every slot.
-    private static unsafe void Slide(
-        int* q, int* r, uint* a, uint* b, int width, int newX, int newY, int oldX, int oldY, long* pass)
-    {
-        var enterX = Vector128.Create(newX);
-        var enterY = Vector128.Create(newY);
-        var leaveX = Vector128.Create(oldX);
-        var leaveY = Vector128.Create(oldY);
-        var sumX = Vector128<uint>.Zero;
-        var sumY = Vector128<uint>.Zero;
-        var products = Vector128<ulong>.Zero;
-        var lowAB = Vector128<ulong>.Zero;
-        var lowAA = Vector128<ulong>.Zero;
-        var lowBB = Vector128<ulong>.Zero;
-        var highAB = Vector128<ulong>.Zero;
-        var highAA = Vector128<ulong>.Zero;
-        var highBB = Vector128<ulong>.Zero;
-        var whole = width - (width % Vector128<int>.Count);
-        for (var slot = 0; slot < whole; slot += Vector128<int>.Count)
-        {
-            var valueX = Vector128.Load(q + slot);
-            var valueY = Vector128.Load(r + slot);
-            var dx = Difference(valueX, enterX);
-            var dy = Difference(valueY, enterY);
-            var goneX = Difference(valueX, leaveX);
-            var goneY = Difference(valueY, leaveY);
-            var sumA = Vector128.Load(a + slot) + dx - goneX;
-            var sumB = Vector128.Load(b + slot) + dy - goneY;
-            sumA.Store(a + slot);
-            sumB.Store(b + slot);
-            sumX += dx;
-            sumY += dy;
-            products += Multiply(dx, dy) - Multiply(goneX, goneY);
-            Split(sumA, sumB, ref lowAB, ref highAB);
-            Split(sumA, sumA, ref lowAA, ref highAA);
-            Split(sumB, sumB, ref lowBB, ref highBB);
-        }
-
-        pass[0] = (long)Vector128.Sum(products);
-        // The new member's row sums fit 32 bits.
-        pass[1] = Vector128.Sum(sumX);
-        pass[2] = Vector128.Sum(sumY);
-        pass[3] = (long)Vector128.Sum(lowAB);
-        pass[4] = (long)Vector128.Sum(lowAA);
-        pass[5] = (long)Vector128.Sum(lowBB);
-        pass[6] = (long)Vector128.Sum(highAB);
-        pass[7] = (long)Vector128.Sum(highAA);
-        pass[8] = (long)Vector128.Sum(highBB);
-        for (var slot = whole; slot < width; slot++)
-            MathBlockDistanceWindow.Slot(q, r, a, b, slot, newX, newY, oldX, oldY, pass);
-    }
-
-    // Every member's distances to all members, four a step.
-    private static unsafe void Build(int* q, int* r, uint* a, uint* b, int width, long* pass)
-    {
-        var whole = width - (width % Vector128<int>.Count);
-        for (var slot = 0; slot < width; slot++)
-        {
-            var valueX = Vector128.Create(q[slot]);
-            var valueY = Vector128.Create(r[slot]);
-            var sumsA = Vector128<uint>.Zero;
-            var sumsB = Vector128<uint>.Zero;
-            var products = Vector128<ulong>.Zero;
-            for (var other = 0; other < whole; other += Vector128<int>.Count)
+            var rows = width - start < WordRows ? width - start : WordRows;
+            if (rows < WordRows)
             {
-                var dx = Difference(Vector128.Load(q + other), valueX);
-                var dy = Difference(Vector128.Load(r + other), valueY);
-                sumsA += dx;
-                sumsB += dy;
-                products += Multiply(dx, dy);
+                new Span<byte>(bitsX, WordRows).Clear();
+                new Span<byte>(bitsY, WordRows).Clear();
             }
 
-            var sumA = Vector128.Sum(sumsA);
-            var sumB = Vector128.Sum(sumsB);
-            var rest = MathBlockDistanceWindow.Distances(q, r, slot, whole, width, &sumA, &sumB);
-            MathBlockDistanceWindow.Built(a, b, slot, sumA, sumB, (long)Vector128.Sum(products) + rest, pass);
+            for (var row = 0; row < rows; row++)
+            {
+                var u = MathBlockDistanceEstimate.Centred(x[start + row], frameX);
+                var v = MathBlockDistanceEstimate.Centred(y[start + row], frameY);
+                totalX += u;
+                totalY += v;
+                Below(u, lanesX, ref sumsX, bitsX + row);
+                Below(v, lanesY, ref sumsY, bitsY + row);
+            }
+
+            Words(bitsX, wordX);
+            Words(bitsY, wordY);
+            for (var first = 0; first < Cuts; first++)
+            {
+                var word = wordX[first];
+                countX[first] += MathBlockBitCount.Of(word);
+                countY[first] += MathBlockBitCount.Of(wordY[first]);
+                for (var second = 0; second < Cuts; second++)
+                    joint[(first * Cuts) + second] += MathBlockBitCount.Of(word & wordY[second]);
+            }
         }
+
+        var belowX = stackalloc float[CutLanes];
+        var belowY = stackalloc float[CutLanes];
+        sumsX.Store(belowX);
+        sumsY.Store(belowY);
+        return MathBlockDistanceEstimate.Finish(
+            cutX, belowX, countX, totalX, cutY, belowY, countY, totalY, joint, width);
     }
 
-    // MathBlockDistanceWindow.Correlation in hardware double precision.
-    private static unsafe float Correlation(long* totals, int width)
+    // The all-pairs form with rows i .. i + 3 side by side, each lane in the order of the shared form.
+    private static float Exact(float* x, float* y, int width)
     {
-        var square = (double)width * width;
-        var twice = 2.0 * width;
-        double sa = totals[3];
-        double sb = totals[4];
-        var covariance = (square * (2.0 * totals[0])) - (twice * Wide(totals[5], totals[6])) + (sa * sb);
-        var varianceX = (square * (2.0 * totals[1])) - (twice * Wide(totals[7], totals[8])) + (sa * sa);
-        var varianceY = (square * (2.0 * totals[2])) - (twice * Wide(totals[9], totals[10])) + (sb * sb);
-        covariance = covariance > 0.0 ? covariance : 0.0;
-        return (float)Root(covariance / Root(varianceX * varianceY));
+        // UGG override: UGG7001
+        // Why: the smallest and the largest value.
+        var extremesX = stackalloc float[2];
+        // UGG override: UGG7001
+        // Why: as above.
+        var extremesY = stackalloc float[2];
+        Extremes(x, width, extremesX);
+        Extremes(y, width, extremesY);
+        if (!(extremesX[1] > extremesX[0]) || !(extremesY[1] > extremesY[0]))
+            return float.NaN;
+        var sortedX = stackalloc float[MathBlockDistanceEstimate.Sample];
+        var sortedY = stackalloc float[MathBlockDistanceEstimate.Sample];
+        // UGG override: UGG7001
+        // Why: the four numbers of a frame (Scale).
+        var frameX = stackalloc float[4];
+        // UGG override: UGG7001
+        // Why: as above.
+        var frameY = stackalloc float[4];
+        Frames(x, y, width, extremesX, extremesY, sortedX, sortedY, frameX, frameY);
+        var u = stackalloc float[PaddedRows];
+        var v = stackalloc float[PaddedRows];
+        new Span<float>(u, PaddedRows).Clear();
+        new Span<float>(v, PaddedRows).Clear();
+        for (var row = 0; row < width; row++)
+        {
+            u[row] = MathBlockDistanceEstimate.Centred(x[row], frameX);
+            v[row] = MathBlockDistanceEstimate.Centred(y[row], frameY);
+        }
+
+        var a = stackalloc float[PaddedRows];
+        var b = stackalloc float[PaddedRows];
+        var sumsA = stackalloc float[PaddedRows];
+        var sumsB = stackalloc float[PaddedRows];
+        var members = Vector128.Create((float)width);
+        for (var row = 0; row < width; row += Vector128<float>.Count)
+        {
+            var valueU = Vector128.Load(u + row);
+            var valueV = Vector128.Load(v + row);
+            var sumA = Vector128<float>.Zero;
+            var sumB = Vector128<float>.Zero;
+            for (var other = 0; other < width; other++)
+            {
+                sumA += Vector128.Abs(valueU - Vector128.Create(u[other]));
+                sumB += Vector128.Abs(valueV - Vector128.Create(v[other]));
+            }
+
+            sumA.Store(sumsA + row);
+            sumB.Store(sumsB + row);
+            (sumA / members).Store(a + row);
+            (sumB / members).Store(b + row);
+        }
+
+        var totalA = 0f;
+        var totalB = 0f;
+        for (var row = 0; row < width; row++)
+        {
+            totalA += sumsA[row];
+            totalB += sumsB[row];
+        }
+
+        var meanA = Vector128.Create(totalA / ((float)width * width));
+        var meanB = Vector128.Create(totalB / ((float)width * width));
+        var twice = Vector128.Create(2f);
+        var covariance = 0f;
+        var varianceX = 0f;
+        var varianceY = 0f;
+        // UGG override: UGG7001
+        // Why: the four lanes of a Vector128.
+        var partsAB = stackalloc float[4];
+        // UGG override: UGG7001
+        // Why: as above.
+        var partsAA = stackalloc float[4];
+        // UGG override: UGG7001
+        // Why: as above.
+        var partsBB = stackalloc float[4];
+        for (var row = 0; row < width; row += Vector128<float>.Count)
+        {
+            var valueU = Vector128.Load(u + row);
+            var valueV = Vector128.Load(v + row);
+            var rowA = Vector128.Load(a + row);
+            var rowB = Vector128.Load(b + row);
+            var p = meanA - (twice * rowA);
+            var q = meanB - (twice * rowB);
+            var ab = p * q;
+            var aa = p * p;
+            var bb = q * q;
+            var index = Vector128.Create(row, row + 1, row + 2, row + 3);
+            var end = row + Vector128<float>.Count - 1 < width ? row + Vector128<float>.Count - 1 : width;
+            for (var other = 0; other < end; other++)
+            {
+                var before = Vector128.LessThan(Vector128.Create(other), index).AsSingle();
+                p = Vector128.Abs(valueU - Vector128.Create(u[other])) - rowA - Vector128.Create(a[other]) + meanA;
+                q = Vector128.Abs(valueV - Vector128.Create(v[other])) - rowB - Vector128.Create(b[other]) + meanB;
+                ab += before & (twice * p * q);
+                aa += before & (twice * p * p);
+                bb += before & (twice * q * q);
+            }
+
+            ab.Store(partsAB);
+            aa.Store(partsAA);
+            bb.Store(partsBB);
+            for (var lane = 0; lane < Vector128<float>.Count && row + lane < width; lane++)
+            {
+                covariance += partsAB[lane];
+                varianceX += partsAA[lane];
+                varianceY += partsBB[lane];
+            }
+        }
+
+        return MathBlockDistanceEstimate.Ratio(covariance, varianceX, varianceY);
     }
-
-    // The correctly rounded square root of a double, by the hardware.
-    private static double Root(double value) => Vector128.Sqrt(Vector128.CreateScalar(value)).ToScalar();
-
-    private static double Wide(long low, long high) => (high * 18446744073709551616.0) + (ulong)low;
 }

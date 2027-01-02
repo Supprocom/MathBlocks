@@ -1,4 +1,5 @@
 using Supprocom.MathBlocks.Cuda;
+using Supprocom.MathBlocks.Tests.Proof;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -23,11 +24,11 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
         var failures = new List<string>();
         var formOp = Form(Source);
         var validOp = Validity(Source);
-        var kinds = MathBlockWindowDistanceCorrelationTests.Kinds;
+        var kinds = MathBlockWindowDistanceEstimateTests.Kinds;
         var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) };
-        foreach (var width in new[] { 1, 2, 3, 12, 89, 256, 1024 })
+        foreach (var width in new[] { 1, 2, 3, 12, 24, 25, 89, 256, 1024, 4096 })
         {
-            foreach (var count in new[] { width, width + 1, width < 256 ? 20_000 : 4_000 })
+            foreach (var count in new[] { width, width + 1, width < 256 ? 20_000 : width + 300 })
             {
                 var formInputsList = new MathBlockValue[kinds][];
                 var validInputsList = new MathBlockValue[kinds][];
@@ -38,7 +39,7 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
                 var fillValue = MathBlockValue.Scalar(-7f);
                 for (var kind = 0; kind < kinds; kind++)
                 {
-                    var (x, y) = MathBlockWindowDistanceCorrelationTests.Data(kind, count, 91 + width + kind);
+                    var (x, y) = MathBlockWindowDistanceEstimateTests.Data(kind, count, 91 + width + kind);
                     MathBlockValue[] series = [MathBlockValue.Vector(x), MathBlockValue.Vector(y)];
                     validInputsList[kind] = ValidityInputs(series, width);
                     formInputsList[kind] = FormInputs(series, width, fillValue);
@@ -75,7 +76,7 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
     }
 
     /// <summary>
-    /// Checks the CoreCLR bits under block sizes whose warps share a window (a multiple of 32) and whose threads have one each.
+    /// Checks the CoreCLR bits under several block sizes.
     /// </summary>
     [Theory]
     [InlineData(1)]
@@ -90,11 +91,11 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
         var failures = new List<string>();
         var formOp = Form(Source);
         var validOp = Validity(Source);
-        foreach (var width in new[] { 3, 33, 89 })
+        foreach (var width in new[] { 3, 24, 33, 89 })
         {
-            for (var kind = 0; kind < MathBlockWindowDistanceCorrelationTests.Kinds; kind++)
+            for (var kind = 0; kind < MathBlockWindowDistanceEstimateTests.Kinds; kind++)
             {
-                var (x, y) = MathBlockWindowDistanceCorrelationTests.Data(kind, 3_000, 57 + width + kind);
+                var (x, y) = MathBlockWindowDistanceEstimateTests.Data(kind, 3_000, 57 + width + kind);
                 MathBlockValue[] series = [MathBlockValue.Vector(x), MathBlockValue.Vector(y)];
                 var formInputs = FormInputs(series, width, MathBlockValue.Scalar(-7f));
                 var validInputs = ValidityInputs(series, width);
@@ -105,6 +106,36 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
         }
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
+    }
+
+    /// <summary>Checks that a value that is not finite, written into the device's operand, makes the outputs invalid.</summary>
+    [Fact]
+    public void CUDAValuesThatAreNotFiniteMakeTheOutputsInvalid()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        const int width = 4_096;
+        var form = $"window.{Source}@2";
+        var sibling = $"window-valid.{Source}@2";
+        var (x, y) = MathBlockWindowDistanceEstimateTests.Data(0, width + 4, 11);
+        MathBlockValue[] series = [MathBlockValue.Vector(x), MathBlockValue.Vector(y)];
+        using var device = new VectorBlockDevice();
+        foreach (var (row, value) in new[] { (-1, 0f), (1, float.NaN), (width / 2, float.PositiveInfinity), (width + 3, float.NegativeInfinity) })
+        {
+            var call = new VectorBlockCall(form, "lane", form, 1f, 0f, [form, sibling], 2);
+            MathBlockValue[][] inputs = [FormInputs(series, width, MathBlockValue.Scalar(0f)), ValidityInputs(series, width)];
+            using var run = new VectorBlockRun(device, call, inputs);
+            if (row >= 0)
+            {
+                run.SetInputRow(0, 0, row, value);
+                run.SetInputRow(1, 0, row, value);
+            }
+
+            using var grid = new LaneGrid(device, [run], call.Contracts.Length, 128);
+            grid.Execute();
+            var actual = run.Download();
+            Assert.Equal(row < 0, actual[0].IsValid);
+            Assert.Equal(row < 0, actual[1].IsValid);
+        }
     }
 
     private static MathBlockValue[] ExecuteGroup(

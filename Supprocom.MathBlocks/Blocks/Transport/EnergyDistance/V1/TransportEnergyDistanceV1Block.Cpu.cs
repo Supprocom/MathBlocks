@@ -3,7 +3,7 @@ namespace Supprocom.MathBlocks;
 public static partial class MathBlockTransport
 {
     /// <summary>Computes the <c>transport.energy-distance@1</c> mathematical operation.</summary>
-    public static float EnergyDistance(IReadOnlyList<float> left, IReadOnlyList<float> right)
+    public static unsafe float EnergyDistance(IReadOnlyList<float> left, IReadOnlyList<float> right)
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
@@ -15,9 +15,18 @@ public static partial class MathBlockTransport
         for (var index = 0; index < right.Count; index++)
             largest = MathBlockSquareScale.Larger(largest, right[index]);
         var scale = MathBlockScale.EvenOf(largest, MathBlockSquareScale.SlopeHighExponent);
-        var cross = MeanPairwiseDistance(left, right, scale);
-        var leftWithin = MeanPairwiseDistance(left, left, scale);
-        var rightWithin = MeanPairwiseDistance(right, right, scale);
-        return MathBlockScalar.SquareRoot(MathBlockScalar.Maximum(2f * cross - leftWithin - rightWithin, 0f)) / MathBlockScalar.SquareRoot(scale);
+        var leftCount = left.Count;
+        var rightCount = right.Count;
+        var longest = Math.Max(leftCount, rightCount);
+        var leftSorted = leftCount <= MathBlockVectorMath.MaximumStackSortElements ? stackalloc float[leftCount] : new float[leftCount];
+        var rightSorted = rightCount <= MathBlockVectorMath.MaximumStackSortElements ? stackalloc float[rightCount] : new float[rightCount];
+        var spare = longest <= MathBlockVectorMath.MaximumStackSortElements ? stackalloc float[longest] : new float[longest];
+        MathBlockVectorMath.SortInto(left, leftSorted, spare);
+        MathBlockVectorMath.SortInto(right, rightSorted, spare);
+        fixed (float* leftFirst = leftSorted, rightFirst = rightSorted)
+        {
+            var squared = MathBlockSortedColumns.EnergySquared(leftFirst, leftCount, rightFirst, rightCount, scale);
+            return MathBlockScalar.SquareRoot(squared) / MathBlockScalar.SquareRoot(scale);
+        }
     }
 }

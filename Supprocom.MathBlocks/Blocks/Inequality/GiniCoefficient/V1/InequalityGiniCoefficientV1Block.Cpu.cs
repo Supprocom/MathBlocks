@@ -4,13 +4,14 @@ namespace Supprocom.MathBlocks;
 public static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>inequality.gini-coefficient@1</c> mathematical operation.</summary>
-    public static float GiniCoefficient(IReadOnlyList<float> values)
+    public static unsafe float GiniCoefficient(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        var sum = 0f;
-        for (var left = 0; left < values.Count; left++)
-            for (var right = 0; right < values.Count; right++)
-                sum += Math.Abs(values[left] - values[right]);
-        return sum / (2f * values.Count * MathBlockVectorMath.Sum(values));
+        var count = values.Count;
+        var sorted = count <= MathBlockVectorMath.MaximumStackSortElements ? stackalloc float[count] : new float[count];
+        var spare = count <= MathBlockVectorMath.MaximumStackSortElements ? stackalloc float[count] : new float[count];
+        MathBlockVectorMath.SortInto(values, sorted, spare);
+        fixed (float* first = sorted)
+            return MathBlockSortedColumns.Gini(first, count);
     }
 }

@@ -161,11 +161,13 @@ public sealed partial class MathBlocksCUDAProgram
         "statistics.theil-sen-slope@1" => checked(n * (n - 1)),
         "statistics.interquartile-range@1" or "statistics.median-absolute-deviation@1" or "vector.median@1" or
             "vector.quantile@1" or "vector.sort@1" or "statistics.pseudomedian@2" => checked(n * 2),
-        "inequality.lorenz-curve@1" or "statistics.kendall-tau-b@1" => n,
+        "inequality.gini-coefficient@1" or "inequality.lorenz-curve@1" or "statistics.kendall-tau-b@1" => n,
         "order.majorizes@1" or "transport.uniform-wasserstein@1" => checked(n * 3),
         // A count of scratch units (ScratchUnitBytes each), not bytes: 8 units per row for the hull's keys and indices.
         "geometry.convex-hull@1" => checked(n * 8),
         "topology.zero-dimensional-persistence@1" => checked(n * (n - 1) * 2 + n * 2),
+        // The 8 four-byte values a row of MathBlockColumnDistance.Correlation, two values to a unit.
+        "statistics.distance-correlation@1" => checked(n * 4),
         _ => null
     };
 
@@ -244,7 +246,8 @@ public sealed partial class MathBlocksCUDAProgram
             "path.signature-level-two@1" => checked(columns * 2),
             "path.signature-level-three@1" => checked(columns * columns + columns * 2),
             "statistics.covariance-matrix@1" => columns,
-            "statistics.distance-correlation@1" => checked(firstCount * firstCount * 2 + firstCount),
+            // Both sorted columns, each with the other array of its merge.
+            "transport.energy-distance@1" => checked(firstCount + inputCapacities[1]),
             // Two rank vectors and the two index arrays of their sort, in units that hold a Double rank.
             "statistics.spearman-correlation@1" => checked(firstCount * 3),
             "geometry.delaunay-graph@1" => checked(firstCount * firstCount + firstCount),
