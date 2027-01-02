@@ -1,4 +1,3 @@
-using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 
@@ -259,7 +258,7 @@ public sealed unsafe class MathBlockBatchEvaluator
         if (cachedRowCount == rowCount && cachedPrefixLength > 0)
         {
             var steps = formula.StepSpan;
-            var limit = System.Math.Min(cachedPrefixLength, formula.ResultStepIndex + MathBlockSampleSizes.Single);
+            var limit = MathBlockPrimitives.Min(cachedPrefixLength, formula.ResultStepIndex + MathBlockSampleSizes.Single);
             while (shared < limit && cachedPrefixSteps[shared] == steps[shared])
                 shared++;
         }
@@ -373,7 +372,7 @@ public sealed unsafe class MathBlockBatchEvaluator
         {
             for (var rowStart = 0; rowStart < rowCount; rowStart += BlockRows)
             {
-                var length = System.Math.Min(BlockRows, rowCount - rowStart);
+                var length = MathBlockPrimitives.Min(BlockRows, rowCount - rowStart);
                 for (var index = runStart; index <= runEnd; index++)
                 {
                     var step = steps[index];
@@ -496,7 +495,7 @@ public sealed unsafe class MathBlockBatchEvaluator
                     var word = (ulong)ExtractFiniteBits32(pRow)
                         | ((ulong)ExtractFiniteBits32(pRow + halfWordRows) << halfWordRows);
                     pOut[wordIdx] = word;
-                    count += BitOperations.PopCount(word);
+                    count += MathBlockBatchRowKernels.PopCount(word);
                 }
             }
         }
@@ -509,7 +508,7 @@ public sealed unsafe class MathBlockBatchEvaluator
         for (var wordIdx = fullWords; wordIdx < validBits.Length; wordIdx++)
         {
             var word = 0UL;
-            var limit = System.Math.Min(BitsPerWord, values.Length - rowStart);
+            var limit = MathBlockPrimitives.Min(BitsPerWord, values.Length - rowStart);
             for (var bit = 0; bit < limit; bit++)
             {
                 if (float.IsFinite(values[rowStart + bit]))
@@ -517,7 +516,7 @@ public sealed unsafe class MathBlockBatchEvaluator
             }
 
             validBits[wordIdx] = word;
-            count += BitOperations.PopCount(word);
+            count += MathBlockBatchRowKernels.PopCount(word);
             rowStart += BitsPerWord;
         }
 
@@ -588,7 +587,7 @@ public sealed unsafe class MathBlockBatchEvaluator
                     }
 
                     pOut[wordIdx] = word;
-                    count += BitOperations.PopCount(word);
+                    count += MathBlockBatchRowKernels.PopCount(word);
                 }
             }
         }
@@ -601,7 +600,7 @@ public sealed unsafe class MathBlockBatchEvaluator
         for (var wordIdx = fullWords; wordIdx < fireBits.Length; wordIdx++)
         {
             var word = 0UL;
-            var limit = System.Math.Min(BitsPerWord, values.Length - rowStart);
+            var limit = MathBlockPrimitives.Min(BitsPerWord, values.Length - rowStart);
             for (var bit = 0; bit < limit; bit++)
             {
                 var value = values[rowStart + bit];
@@ -610,7 +609,7 @@ public sealed unsafe class MathBlockBatchEvaluator
             }
 
             fireBits[wordIdx] = word;
-            count += BitOperations.PopCount(word);
+            count += MathBlockBatchRowKernels.PopCount(word);
             rowStart += BitsPerWord;
         }
 

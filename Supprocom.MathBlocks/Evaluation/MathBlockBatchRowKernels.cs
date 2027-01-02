@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
 
 namespace Supprocom.MathBlocks;
 
@@ -11,6 +12,27 @@ internal static unsafe class MathBlockBatchRowKernels
     internal static uint ExponentMask => MathBlockBits32.ExponentMask;
 
     internal static float QuietNaN => MathBlockPrimitives.NaN;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int PopCount(ulong word)
+    {
+        var count = 0;
+        if (Popcnt.X64.IsSupported)
+        {
+            count = (int)Popcnt.X64.PopCount(word);
+        }
+        else
+        {
+            var unit = (ulong)MathBlockSampleSizes.Single;
+            while (word != 0UL)
+            {
+                word &= word - unit;
+                count++;
+            }
+        }
+
+        return count;
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Vector256<uint> FiniteMask(Vector256<float> value)
@@ -26,7 +48,7 @@ internal static unsafe class MathBlockBatchRowKernels
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void CopyColumnBlock(ReadOnlySpan<float> column, int startRow, int length, int lag, Span<float> dst)
     {
-        var invalidPrefix = lag > startRow ? System.Math.Min(length, lag - startRow) : 0;
+        var invalidPrefix = lag > startRow ? MathBlockPrimitives.Min(length, lag - startRow) : 0;
         if (invalidPrefix > 0)
             dst[..invalidPrefix].Fill(QuietNaN);
 
@@ -574,7 +596,7 @@ internal static unsafe class MathBlockBatchRowKernels
     private readonly struct AbsoluteOp : IUnaryVecOp
     {
         public static Vector256<float> ApplyVector(Vector256<float> a) => Vector256.Abs(a);
-        public static float ApplyScalar(float a) => Math.Abs(a);
+        public static float ApplyScalar(float a) => MathBlockPrimitives.Abs(a);
     }
 
     private readonly struct NegateOp : IUnaryVecOp
@@ -587,7 +609,7 @@ internal static unsafe class MathBlockBatchRowKernels
     {
         public static Vector256<float> ApplyVector(Vector256<float> a) =>
             Vector256.ConditionalSelect(Vector256.GreaterThan(a, Vector256<float>.Zero), a, Vector256<float>.Zero);
-        public static float ApplyScalar(float a) => Math.Max(a, 0f);
+        public static float ApplyScalar(float a) => MathBlockPrimitives.Max(a, 0f);
     }
 
     private readonly struct ReciprocalOp : IUnaryVecOp
@@ -621,7 +643,7 @@ internal static unsafe class MathBlockBatchRowKernels
     private readonly struct SquareRootOp : IUnaryVecOp
     {
         public static Vector256<float> ApplyVector(Vector256<float> a) => Vector256.Sqrt(a);
-        public static float ApplyScalar(float a) => Math.Sqrt(a);
+        public static float ApplyScalar(float a) => MathBlockPrimitives.Sqrt(a);
     }
 
     private readonly struct AddOp : IBinaryVecOp
@@ -659,7 +681,7 @@ internal static unsafe class MathBlockBatchRowKernels
                 Vector256.ConditionalSelect(Vector256.GreaterThan(a, b), b, tie));
         }
 
-        public static float ApplyScalar(float a, float b) => Math.Min(a, b);
+        public static float ApplyScalar(float a, float b) => MathBlockPrimitives.Min(a, b);
     }
 
     private readonly struct MaximumOp : IBinaryVecOp
@@ -673,7 +695,7 @@ internal static unsafe class MathBlockBatchRowKernels
                 Vector256.ConditionalSelect(Vector256.LessThan(a, b), b, tie));
         }
 
-        public static float ApplyScalar(float a, float b) => Math.Max(a, b);
+        public static float ApplyScalar(float a, float b) => MathBlockPrimitives.Max(a, b);
     }
 
     private readonly struct EqualOp : ICompareVecOp

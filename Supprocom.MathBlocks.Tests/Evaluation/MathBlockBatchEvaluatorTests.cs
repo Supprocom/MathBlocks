@@ -9,6 +9,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// Verifies bit-identity, NaN validity propagation, zero-allocation execution, shared-pair evaluation,
 /// and the two MB-1 speed bars for <see cref="MathBlockBatchEvaluator"/> and <see cref="MathBlockSharedPairEvaluator"/>.
 /// </summary>
+[Collection("SerialTiming")]
 public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
 {
     private const uint QuietNaNBits = 0x7fc0_0000u;

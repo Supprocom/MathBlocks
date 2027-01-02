@@ -10,6 +10,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// <see cref="MathBlockProgram"/> / <see cref="MathBlocksCoreCLRWorker"/> against
 /// <see cref="MathBlockBatchEvaluator"/> and <see cref="MathBlockSharedPairEvaluator"/>.
 /// </summary>
+[Collection("SerialTiming")]
 public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
 {
     private const int BaselineRows = 864_000;
