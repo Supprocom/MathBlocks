@@ -24,7 +24,6 @@ public sealed unsafe class MathBlockBatchEvaluator
     private float[] fireScratch = [];
     private float[] spearmanRing = [];
     private int[] spearmanRanks = [];
-    private ReadOnlyMemory<float>[] columnScratch = [];
     private MathBlockBatchStep[] cachedPrefixSteps = [];
     private int cachedPrefixLength;
     private int cachedRowCount;
@@ -33,16 +32,6 @@ public sealed unsafe class MathBlockBatchEvaluator
     /// <summary>Initializes a new <see cref="MathBlockBatchEvaluator"/> with empty initial scratch buffers.</summary>
     public MathBlockBatchEvaluator()
     {
-    }
-
-    /// <summary>Initializes a new <see cref="MathBlockBatchEvaluator"/> pre-sized for the given row and step counts.</summary>
-    /// <param name="initialRowCapacity">The initial number of rows to pre-allocate per materialized step buffer.</param>
-    /// <param name="initialStepCapacity">The initial number of formula steps to pre-allocate buffers for.</param>
-    public MathBlockBatchEvaluator(int initialRowCapacity, int initialStepCapacity)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(initialRowCapacity);
-        ArgumentOutOfRangeException.ThrowIfNegative(initialStepCapacity);
-        EnsureCapacity(initialRowCapacity, initialStepCapacity);
     }
 
     /// <summary>Computes the number of 64-bit bitset words needed to hold one bit per row.</summary>
@@ -89,55 +78,11 @@ public sealed unsafe class MathBlockBatchEvaluator
         }
     }
 
-    /// <summary>Evaluates a formula over shared columns into caller-owned value and byte validity spans.</summary>
+    /// <summary>Evaluates a formula over shared columns into caller-owned value and packed 64-bit validity bitset spans.</summary>
     /// <param name="formula">The compiled formula to evaluate.</param>
     /// <param name="columns">The shared input columns, each having at least <paramref name="rowCount"/> rows.</param>
     /// <param name="rowCount">The number of rows to evaluate.</param>
     /// <param name="values">Destination span receiving one float per row (quiet NaN <c>0x7fc00000</c> on invalid rows).</param>
-    /// <param name="validMask">Destination span receiving <c>1</c> for valid rows and <c>0</c> for invalid rows.</param>
-    /// <returns>The count of valid rows.</returns>
-    public int Evaluate(
-        MathBlockBatchFormula formula,
-        ReadOnlySpan<ReadOnlyMemory<float>> columns,
-        int rowCount,
-        Span<float> values,
-        Span<byte> validMask)
-    {
-        ArgumentNullException.ThrowIfNull(formula);
-        ValidateInputs(formula, columns, rowCount, values.Length);
-        if (validMask.Length < rowCount)
-            throw new ArgumentException("The validity mask span is shorter than rowCount.", nameof(validMask));
-
-        EnsureCapacity(rowCount, formula.StepCount);
-        EvaluateFormulaCore(formula, columns, rowCount, values[..rowCount], reusablePrefix: 0, materializeAll: false);
-        return ExtractValidBytes(values[..rowCount], validMask[..rowCount]);
-    }
-
-    /// <summary>Evaluates a formula over <c>float[]</c> columns into caller-owned value and byte validity spans.</summary>
-    /// <param name="formula">The compiled formula to evaluate.</param>
-    /// <param name="columns">The shared input column arrays.</param>
-    /// <param name="rowCount">The number of rows to evaluate.</param>
-    /// <param name="values">Destination span receiving one float per row.</param>
-    /// <param name="validMask">Destination span receiving <c>1</c> for valid rows and <c>0</c> for invalid rows.</param>
-    /// <returns>The count of valid rows.</returns>
-    public int Evaluate(
-        MathBlockBatchFormula formula,
-        IReadOnlyList<float[]> columns,
-        int rowCount,
-        Span<float> values,
-        Span<byte> validMask)
-    {
-        ArgumentNullException.ThrowIfNull(formula);
-        ArgumentNullException.ThrowIfNull(columns);
-        var wrapped = WrapColumns(columns);
-        return Evaluate(formula, wrapped, rowCount, values, validMask);
-    }
-
-    /// <summary>Evaluates a formula over shared columns into caller-owned value and packed 64-bit validity bitset spans.</summary>
-    /// <param name="formula">The compiled formula to evaluate.</param>
-    /// <param name="columns">The shared input columns.</param>
-    /// <param name="rowCount">The number of rows to evaluate.</param>
-    /// <param name="values">Destination span receiving one float per row.</param>
     /// <param name="validBits">Destination bitset span receiving bit <c>1</c> on valid rows and <c>0</c> on invalid rows.</param>
     /// <returns>The count of valid rows.</returns>
     public int Evaluate(
@@ -186,47 +131,26 @@ public sealed unsafe class MathBlockBatchEvaluator
         return ExtractFireBits(output, cutoff, side, fireBits[..requiredWords]);
     }
 
-    /// <summary>Evaluates a formula over <c>float[]</c> columns and thresholds directly into packed fire bits.</summary>
-    /// <param name="formula">The compiled formula to evaluate.</param>
-    /// <param name="columns">The shared input column arrays.</param>
-    /// <param name="rowCount">The number of rows to evaluate.</param>
-    /// <param name="cutoff">The scalar threshold value.</param>
-    /// <param name="side">Which side of <paramref name="cutoff"/> fires a row bit.</param>
-    /// <param name="fireBits">Destination packed bitset span.</param>
-    /// <returns>The number of firing rows.</returns>
-    public int EvaluateFireBits(
-        MathBlockBatchFormula formula,
-        IReadOnlyList<float[]> columns,
-        int rowCount,
-        float cutoff,
-        MathBlockBatchComparisonSide side,
-        Span<ulong> fireBits)
-    {
-        ArgumentNullException.ThrowIfNull(formula);
-        ArgumentNullException.ThrowIfNull(columns);
-        var wrapped = WrapColumns(columns);
-        return EvaluateFireBits(formula, wrapped, rowCount, cutoff, side, fireBits);
-    }
-
     /// <summary>Evaluates a list of formulas over shared columns, reusing identical step prefixes across consecutive formulas.</summary>
     /// <param name="formulas">The list of formulas to evaluate.</param>
     /// <param name="columns">The shared input columns.</param>
     /// <param name="rowCount">The number of rows to evaluate.</param>
     /// <param name="outputValues">One destination value buffer per formula.</param>
-    /// <param name="outputValidMasks">One destination byte validity mask buffer per formula.</param>
+    /// <param name="outputValidBits">One destination packed 64-bit validity bitset buffer per formula.</param>
     /// <param name="validCounts">Destination span receiving the valid row count of each formula.</param>
     public void EvaluateBatch(
         ReadOnlySpan<MathBlockBatchFormula> formulas,
         ReadOnlySpan<ReadOnlyMemory<float>> columns,
         int rowCount,
         ReadOnlySpan<Memory<float>> outputValues,
-        ReadOnlySpan<Memory<byte>> outputValidMasks,
+        ReadOnlySpan<Memory<ulong>> outputValidBits,
         Span<int> validCounts)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(rowCount);
-        if (outputValues.Length < formulas.Length || outputValidMasks.Length < formulas.Length || validCounts.Length < formulas.Length)
+        if (outputValues.Length < formulas.Length || outputValidBits.Length < formulas.Length || validCounts.Length < formulas.Length)
             throw new ArgumentException("Output spans must have at least as many entries as formulas.", nameof(outputValues));
 
+        var requiredWords = RequiredBitsetWords(rowCount);
         var maxSteps = 0;
         for (var index = 0; index < formulas.Length; index++)
         {
@@ -244,15 +168,15 @@ public sealed unsafe class MathBlockBatchEvaluator
         {
             var formula = formulas[index];
             var values = outputValues[index].Span;
-            var validMask = outputValidMasks[index].Span;
+            var validBits = outputValidBits[index].Span;
             ValidateInputs(formula, columns, rowCount, values.Length);
-            if (validMask.Length < rowCount)
-                throw new ArgumentException($"Validity mask buffer {index} is shorter than rowCount.", nameof(outputValidMasks));
+            if (validBits.Length < requiredWords)
+                throw new ArgumentException($"Validity bitset buffer {index} is too short for rowCount.", nameof(outputValidBits));
 
             var sharedPrefix = ComputeSharedPrefixLength(formula, rowCount);
             EvaluateFormulaCore(formula, columns, rowCount, values[..rowCount], sharedPrefix, materializeAll: true);
             UpdateCachedPrefix(formula, rowCount);
-            validCounts[index] = ExtractValidBytes(values[..rowCount], validMask[..rowCount]);
+            validCounts[index] = ExtractValidBits(values[..rowCount], validBits[..requiredWords]);
         }
     }
 
@@ -306,21 +230,6 @@ public sealed unsafe class MathBlockBatchEvaluator
             UpdateCachedPrefix(formula, rowCount);
             fireCounts[index] = ExtractFireBits(output, cutoffs[index], sides[index], fireBits[..requiredWords]);
         }
-    }
-
-    private ReadOnlySpan<ReadOnlyMemory<float>> WrapColumns(IReadOnlyList<float[]> columns)
-    {
-        ArgumentNullException.ThrowIfNull(columns);
-        if (columnScratch.Length < columns.Count)
-            columnScratch = new ReadOnlyMemory<float>[columns.Count];
-        for (var index = 0; index < columns.Count; index++)
-        {
-            var column = columns[index];
-            ArgumentNullException.ThrowIfNull(column);
-            columnScratch[index] = column;
-        }
-
-        return columnScratch.AsSpan(0, columns.Count);
     }
 
     private static void ValidateInputs(
@@ -567,46 +476,6 @@ public sealed unsafe class MathBlockBatchEvaluator
         if (operandIndex < runStart || materializeAll || needsMaterialized[operandIndex])
             return stepBuffers[operandIndex].AsSpan(rowStart, length);
         return blockBuffers[operandIndex].AsSpan(0, length);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static int ExtractValidBytes(ReadOnlySpan<float> values, Span<byte> validMask)
-    {
-        var count = 0;
-        var index = 0;
-        var lanes = Vector256<float>.Count;
-        var blockRows = Vector256<byte>.Count;
-        if (Vector256.IsHardwareAccelerated && values.Length >= blockRows)
-        {
-            var oneByte = Vector256.Create((byte)MathBlockSampleSizes.Single);
-            var pairLanes = lanes * MathBlockSampleSizes.Pair;
-            var tripleLanes = lanes * MathBlockSampleSizes.Triangle;
-            fixed (float* pVal = values)
-            fixed (byte* pMask = validMask)
-            {
-                var limit = values.Length - blockRows;
-                for (; index <= limit; index += blockRows)
-                {
-                    var f0 = MathBlockBatchRowKernels.FiniteMask(Vector256.Load(pVal + index));
-                    var f1 = MathBlockBatchRowKernels.FiniteMask(Vector256.Load(pVal + index + lanes));
-                    var f2 = MathBlockBatchRowKernels.FiniteMask(Vector256.Load(pVal + index + pairLanes));
-                    var f3 = MathBlockBatchRowKernels.FiniteMask(Vector256.Load(pVal + index + tripleLanes));
-                    var maskBytes = Vector256.Narrow(Vector256.Narrow(f0, f1), Vector256.Narrow(f2, f3));
-                    Vector256.Store(maskBytes & oneByte, pMask + index);
-                    count += BitOperations.PopCount(Vector256.ExtractMostSignificantBits(maskBytes));
-                }
-            }
-        }
-
-        for (; index < values.Length; index++)
-        {
-            var valid = float.IsFinite(values[index]);
-            validMask[index] = valid ? (byte)MathBlockSampleSizes.Single : (byte)0;
-            if (valid)
-                count++;
-        }
-
-        return count;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]

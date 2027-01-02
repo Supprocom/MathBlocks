@@ -44,21 +44,6 @@ public sealed class MathBlockBatchFormula
         CompileAndValidate(steps);
     }
 
-    /// <summary>Initializes a formula from a list of steps whose final step is the formula result.</summary>
-    /// <param name="steps">The topologically ordered steps.</param>
-    public MathBlockBatchFormula(IReadOnlyList<MathBlockBatchStep> steps)
-        : this(CopyList(steps), CopyListLength(steps) - MathBlockSampleSizes.Single)
-    {
-    }
-
-    /// <summary>Initializes a formula from a list of steps with an explicit result step index.</summary>
-    /// <param name="steps">The topologically ordered steps.</param>
-    /// <param name="resultStepIndex">The zero-based index of the step producing the formula output.</param>
-    public MathBlockBatchFormula(IReadOnlyList<MathBlockBatchStep> steps, int resultStepIndex)
-        : this(CopyList(steps), resultStepIndex)
-    {
-    }
-
     /// <summary>Gets the ordered steps of the formula.</summary>
     public IReadOnlyList<MathBlockBatchStep> Steps => Array.AsReadOnly(steps);
 
@@ -68,11 +53,9 @@ public sealed class MathBlockBatchFormula
     /// <summary>Gets the zero-based index of the step producing the formula's output.</summary>
     public int ResultStepIndex { get; }
 
-    /// <summary>Gets whether the formula contains any trailing-window step.</summary>
-    public bool HasWindowSteps { get; private set; }
+    internal bool HasWindowSteps { get; private set; }
 
-    /// <summary>Gets the highest column index referenced by the formula, or <see cref="MathBlockBatchStep.UnusedIndex"/> when none.</summary>
-    public int MaxColumnIndex { get; private set; } = MathBlockBatchStep.UnusedIndex;
+    internal int MaxColumnIndex { get; private set; } = MathBlockBatchStep.UnusedIndex;
 
     internal ReadOnlySpan<MathBlockBatchStep> StepSpan => steps;
 
@@ -85,21 +68,6 @@ public sealed class MathBlockBatchFormula
     internal ReadOnlySpan<bool> IsWindowStep => isWindowStep;
 
     internal ReadOnlySpan<bool> NeedsMaterializedBuffer => needsMaterializedBuffer;
-
-    private static MathBlockBatchStep[] CopyList(IReadOnlyList<MathBlockBatchStep> steps)
-    {
-        ArgumentNullException.ThrowIfNull(steps);
-        var copy = new MathBlockBatchStep[steps.Count];
-        for (var index = 0; index < steps.Count; index++)
-            copy[index] = steps[index];
-        return copy;
-    }
-
-    private static int CopyListLength(IReadOnlyList<MathBlockBatchStep> steps)
-    {
-        ArgumentNullException.ThrowIfNull(steps);
-        return steps.Count;
-    }
 
     private void CompileAndValidate(ReadOnlySpan<MathBlockBatchStep> formulaSteps)
     {

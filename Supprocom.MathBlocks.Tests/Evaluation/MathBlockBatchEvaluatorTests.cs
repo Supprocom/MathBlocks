@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Reflection;
 using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -37,9 +38,9 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
 
         var evaluator = new MathBlockBatchEvaluator();
         var values = new float[rows];
-        var validMask = new byte[rows];
-        float[][] columns = [a, b, c];
-        var validCount = evaluator.Evaluate(formula, columns, rows, values, validMask);
+        var validBits = new ulong[MathBlockBatchEvaluator.RequiredBitsetWords(rows)];
+        ReadOnlyMemory<float>[] columns = [a, b, c];
+        var validCount = evaluator.Evaluate(formula, columns, rows, values, validBits);
 
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var inA = builder.Input("a", MathBlockType.Vector());
@@ -54,17 +55,20 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         var sqrt = builder.Apply("vector.square-root", 1, sel);
         var program = builder.Output("out", sqrt).Build();
 
-        var expected = program.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
-        {
-            ["a"] = MathBlockValue.Vector(a),
-            ["b"] = MathBlockValue.Vector(b),
-            ["c"] = MathBlockValue.Vector(c)
-        })["out"].AsVector().ToArray();
+        var worker = new MathBlocksCoreCLRWorker(maximumConcurrency: 1);
+        var expected = worker.Execute(
+            program,
+            new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
+            {
+                ["a"] = MathBlockValue.Vector(a),
+                ["b"] = MathBlockValue.Vector(b),
+                ["c"] = MathBlockValue.Vector(c)
+            }).Outputs["out"].AsVector().ToArray();
 
         Assert.Equal(rows, validCount);
         for (var row = 0; row < rows; row++)
         {
-            Assert.Equal((byte)1, validMask[row]);
+            Assert.True(IsBitSet(validBits, row));
             Assert.Equal(BitConverter.SingleToUInt32Bits(expected[row]), BitConverter.SingleToUInt32Bits(values[row]));
         }
     }
@@ -109,7 +113,7 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
 
         var evaluator = new MathBlockBatchEvaluator();
         var actualValues = new float[rows];
-        var actualValid = new byte[rows];
+        var actualValid = new ulong[MathBlockBatchEvaluator.RequiredBitsetWords(rows)];
         ReadOnlyMemory<float>[] columns = [series];
         _ = evaluator.Evaluate(formula, columns, rows, actualValues, actualValid);
 
@@ -134,12 +138,12 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         var formula = new MathBlockBatchFormula(
         [
             MathBlockBatchStep.FromColumn(0),
-            MathBlockBatchStep.WindowUnaryWithScalar("window.vector.quantile@1", 0, width, probability)
+            MathBlockBatchStep.WindowUnary("window.vector.quantile@1", 0, width, probability)
         ]);
 
         var evaluator = new MathBlockBatchEvaluator();
         var actualValues = new float[rows];
-        var actualValid = new byte[rows];
+        var actualValid = new ulong[MathBlockBatchEvaluator.RequiredBitsetWords(rows)];
         ReadOnlyMemory<float>[] columns = [series];
         _ = evaluator.Evaluate(formula, columns, rows, actualValues, actualValid);
 
@@ -150,6 +154,38 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
             .Evaluate([vec, probScalar, widthScalar, MathBlockValue.Scalar(-99_999.25f)]).AsVector().ToArray();
         var expectedValid = MathBlockCatalog.Standard.Get("window-valid.vector.quantile", 1)
             .Evaluate([vec, probScalar, widthScalar]).AsBooleanVector().ToArray();
+
+        AssertExactWindowParity(rows, expectedValues, expectedValid, actualValues, actualValid);
+    }
+
+    /// <summary>Verifies dual-parameter first-passage-index window matches <see cref="MathBlockCatalog.Standard"/> bit for bit.</summary>
+    [Fact]
+    public void FirstPassageIndexWindowMatchesCatalogBitForBit()
+    {
+        const int rows = 200;
+        const int width = 15;
+        const float threshold = 4.0f;
+        var series = CreateSeries(rows, seed: 47, min: 1f, max: 5f);
+        var formula = new MathBlockBatchFormula(
+        [
+            MathBlockBatchStep.FromColumn(0),
+            MathBlockBatchStep.WindowUnary("window.path.first-passage-index@1", 0, width, threshold, 1f)
+        ]);
+
+        var evaluator = new MathBlockBatchEvaluator();
+        var actualValues = new float[rows];
+        var actualValid = new ulong[MathBlockBatchEvaluator.RequiredBitsetWords(rows)];
+        ReadOnlyMemory<float>[] columns = [series];
+        _ = evaluator.Evaluate(formula, columns, rows, actualValues, actualValid);
+
+        var vec = MathBlockValue.Vector(series);
+        var thresholdScalar = MathBlockValue.Scalar(threshold);
+        var atOrAboveBool = MathBlockValue.Boolean(true);
+        var widthScalar = MathBlockValue.Scalar(width);
+        var expectedValues = MathBlockCatalog.Standard.Get("window.path.first-passage-index", 1)
+            .Evaluate([vec, thresholdScalar, atOrAboveBool, widthScalar, MathBlockValue.Scalar(-99_999.25f)]).AsVector().ToArray();
+        var expectedValid = MathBlockCatalog.Standard.Get("window-valid.path.first-passage-index", 1)
+            .Evaluate([vec, thresholdScalar, atOrAboveBool, widthScalar]).AsBooleanVector().ToArray();
 
         AssertExactWindowParity(rows, expectedValues, expectedValid, actualValues, actualValid);
     }
@@ -185,7 +221,7 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
 
         var evaluator = new MathBlockBatchEvaluator();
         var actualValues = new float[rows];
-        var actualValid = new byte[rows];
+        var actualValid = new ulong[MathBlockBatchEvaluator.RequiredBitsetWords(rows)];
         ReadOnlyMemory<float>[] columns = [left, right];
         _ = evaluator.Evaluate(formula, columns, rows, actualValues, actualValid);
 
@@ -240,28 +276,20 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
 
         var evaluator = new MathBlockBatchEvaluator();
         var values = new float[rows];
-        var validMask = new byte[rows];
         var validBits = new ulong[MathBlockBatchEvaluator.RequiredBitsetWords(rows)];
         var fireBits = new ulong[MathBlockBatchEvaluator.RequiredBitsetWords(rows)];
 
-        float[][] columnArrays = [colA, colB];
         ReadOnlyMemory<float>[] columnMemories = [colA, colB];
-        var validCountByte = evaluator.Evaluate(formula, columnArrays, rows, values, validMask);
-        var values2 = new float[rows];
-        var validCountBits = evaluator.Evaluate(formula, columnMemories, rows, values2, validBits);
-        var fireCount = evaluator.EvaluateFireBits(formula, columnArrays, rows, -1e6f, MathBlockBatchComparisonSide.GreaterOrEqual, fireBits);
+        var validCount = evaluator.Evaluate(formula, columnMemories, rows, values, validBits);
+        var fireCount = evaluator.EvaluateFireBits(formula, columnMemories, rows, -1e6f, MathBlockBatchComparisonSide.GreaterOrEqual, fireBits);
 
-        Assert.Equal(validCountByte, validCountBits);
-        Assert.Equal(validCountByte, fireCount);
+        Assert.Equal(validCount, fireCount);
 
         for (var row = 0; row < rows; row++)
         {
             var expectedValid = IsRowWindowValid(row);
-            Assert.Equal(expectedValid ? (byte)1 : (byte)0, validMask[row]);
-            var bitSet = ((validBits[row >> 6] >> (row & 63)) & 1UL) != 0UL;
-            var fireSet = ((fireBits[row >> 6] >> (row & 63)) & 1UL) != 0UL;
-            Assert.Equal(expectedValid, bitSet);
-            Assert.Equal(expectedValid, fireSet);
+            Assert.Equal(expectedValid, IsBitSet(validBits, row));
+            Assert.Equal(expectedValid, IsBitSet(fireBits, row));
             if (!expectedValid)
                 Assert.Equal(QuietNaNBits, BitConverter.SingleToUInt32Bits(values[row]));
             else
@@ -288,21 +316,20 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         ]);
 
         var evaluator = new MathBlockBatchEvaluator();
+        var words = MathBlockBatchEvaluator.RequiredBitsetWords(usedRows);
         var out1 = new float[usedRows];
         var out2 = new float[usedRows];
-        var mask1 = new byte[usedRows];
-        var mask2 = new byte[usedRows];
+        var validBits1 = new ulong[words];
+        var validBits2 = new ulong[words];
         ReadOnlyMemory<float>[] columns1 = [a1];
         ReadOnlyMemory<float>[] columns2 = [a2];
-        var count1 = evaluator.Evaluate(formula, columns1, usedRows, out1, mask1);
-        var count2 = evaluator.Evaluate(formula, columns2, usedRows, out2, mask2);
+        var count1 = evaluator.Evaluate(formula, columns1, usedRows, out1, validBits1);
+        var count2 = evaluator.Evaluate(formula, columns2, usedRows, out2, validBits2);
 
         Assert.Equal(count1, count2);
+        Assert.Equal(validBits1, validBits2);
         for (var row = 0; row < usedRows; row++)
-        {
-            Assert.Equal(mask1[row], mask2[row]);
             Assert.Equal(BitConverter.SingleToUInt32Bits(out1[row]), BitConverter.SingleToUInt32Bits(out2[row]));
-        }
     }
 
     /// <summary>Verifies batch evaluation with shared prefixes matches standalone evaluation bit for bit.</summary>
@@ -328,23 +355,26 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         ]);
 
         var evaluator = new MathBlockBatchEvaluator();
+        var words = MathBlockBatchEvaluator.RequiredBitsetWords(rows);
         ReadOnlyMemory<float>[] columns = [a, b];
         var out0 = new float[rows];
         var out1 = new float[rows];
-        var mask0 = new byte[rows];
-        var mask1 = new byte[rows];
+        var validBits0 = new ulong[words];
+        var validBits1 = new ulong[words];
         var validCounts = new int[2];
-        evaluator.EvaluateBatch([f0, f1], columns, rows, [out0, out1], [mask0, mask1], validCounts);
+        evaluator.EvaluateBatch([f0, f1], columns, rows, [out0, out1], [validBits0, validBits1], validCounts);
 
         var ref0 = new float[rows];
         var ref1 = new float[rows];
-        var refMask0 = new byte[rows];
-        var refMask1 = new byte[rows];
-        var refCount0 = evaluator.Evaluate(f0, columns, rows, ref0, refMask0);
-        var refCount1 = evaluator.Evaluate(f1, columns, rows, ref1, refMask1);
+        var refValidBits0 = new ulong[words];
+        var refValidBits1 = new ulong[words];
+        var refCount0 = evaluator.Evaluate(f0, columns, rows, ref0, refValidBits0);
+        var refCount1 = evaluator.Evaluate(f1, columns, rows, ref1, refValidBits1);
 
         Assert.Equal(refCount0, validCounts[0]);
         Assert.Equal(refCount1, validCounts[1]);
+        Assert.Equal(refValidBits0, validBits0);
+        Assert.Equal(refValidBits1, validBits1);
         for (var row = 0; row < rows; row++)
         {
             Assert.Equal(BitConverter.SingleToUInt32Bits(ref0[row]), BitConverter.SingleToUInt32Bits(out0[row]));
@@ -401,37 +431,30 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
                 ["b"] = MathBlockValue.Vector(b),
                 ["cLag"] = MathBlockValue.Vector(cLagged),
                 ["d"] = MathBlockValue.Vector(d)
-            })["out"].AsVector().ToArray();
+            }).Outputs["out"].AsVector().ToArray();
 
-        var evaluator = new MathBlockBatchEvaluator(rows, formula.StepCount);
+        var evaluator = new MathBlockBatchEvaluator();
+        evaluator.EnsureCapacity(rows, formula.StepCount);
         ReadOnlyMemory<float>[] columns = [a, b, c, d];
-        var valuesBytes = new float[rows];
-        var validMask = new byte[rows];
-        var valuesBits = new float[rows];
+        var values = new float[rows];
         var validBits = new ulong[MathBlockBatchEvaluator.RequiredBitsetWords(rows)];
 
         // Warmup
-        _ = evaluator.Evaluate(formula, columns, rows, valuesBytes, validMask);
-        _ = evaluator.Evaluate(formula, columns, rows, valuesBits, validBits);
+        _ = evaluator.Evaluate(formula, columns, rows, values, validBits);
 
         var beforeAlloc = GC.GetAllocatedBytesForCurrentThread();
-        var validCountBytes = evaluator.Evaluate(formula, columns, rows, valuesBytes, validMask);
-        var validCountBits = evaluator.Evaluate(formula, columns, rows, valuesBits, validBits);
+        var validCount = evaluator.Evaluate(formula, columns, rows, values, validBits);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - beforeAlloc;
 
         Assert.Equal(0L, allocated);
-        Assert.Equal(rows - firstValidRow, validCountBytes);
-        Assert.Equal(rows - firstValidRow, validCountBits);
+        Assert.Equal(rows - firstValidRow, validCount);
 
         for (var row = 0; row < rows; row++)
         {
             var isValid = row >= firstValidRow;
-            var bitSet = ((validBits[row >> 6] >> (row & 63)) & 1UL) != 0UL;
-            Assert.Equal(isValid ? (byte)1 : (byte)0, validMask[row]);
-            Assert.Equal(isValid, bitSet);
+            Assert.Equal(isValid, IsBitSet(validBits, row));
             var expectedBits = isValid ? BitConverter.SingleToUInt32Bits(expected[row]) : QuietNaNBits;
-            Assert.Equal(expectedBits, BitConverter.SingleToUInt32Bits(valuesBytes[row]));
-            Assert.Equal(expectedBits, BitConverter.SingleToUInt32Bits(valuesBits[row]));
+            Assert.Equal(expectedBits, BitConverter.SingleToUInt32Bits(values[row]));
         }
     }
 
@@ -458,23 +481,25 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
             MathBlockBatchStep.FromColumn(0)
         ]);
 
-        var evaluator = new MathBlockBatchEvaluator(rows, squareFormula.StepCount);
+        var evaluator = new MathBlockBatchEvaluator();
+        evaluator.EnsureCapacity(rows, squareFormula.StepCount);
+        var words = MathBlockBatchEvaluator.RequiredBitsetWords(rows);
         ReadOnlyMemory<float>[] columns = [col];
         var standaloneValues = new float[rows];
-        var standaloneMask = new byte[rows];
-        var standaloneCount = evaluator.Evaluate(columnFormula, columns, rows, standaloneValues, standaloneMask);
+        var standaloneValidBits = new ulong[words];
+        var standaloneCount = evaluator.Evaluate(columnFormula, columns, rows, standaloneValues, standaloneValidBits);
 
         var batchOut0 = new float[rows];
         var batchOut1 = new float[rows];
-        var batchMask0 = new byte[rows];
-        var batchMask1 = new byte[rows];
+        var batchValidBits0 = new ulong[words];
+        var batchValidBits1 = new ulong[words];
         var batchCounts = new int[2];
         evaluator.EvaluateBatch(
             [squareFormula, columnFormula],
             columns,
             rows,
             [batchOut0, batchOut1],
-            [batchMask0, batchMask1],
+            [batchValidBits0, batchValidBits1],
             batchCounts);
 
         Assert.Equal(rows - 3, standaloneCount);
@@ -483,8 +508,8 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         {
             var isFinite = float.IsFinite(col[row]);
             var expectedBits = isFinite ? BitConverter.SingleToUInt32Bits(col[row]) : QuietNaNBits;
-            Assert.Equal(isFinite ? (byte)1 : (byte)0, standaloneMask[row]);
-            Assert.Equal(isFinite ? (byte)1 : (byte)0, batchMask1[row]);
+            Assert.Equal(isFinite, IsBitSet(standaloneValidBits, row));
+            Assert.Equal(isFinite, IsBitSet(batchValidBits1, row));
             Assert.Equal(expectedBits, BitConverter.SingleToUInt32Bits(standaloneValues[row]));
             Assert.Equal(expectedBits, BitConverter.SingleToUInt32Bits(batchOut1[row]));
         }
@@ -504,7 +529,7 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
 
         var statCount = MathBlockSharedPairEvaluator.WindowPairStatisticCount;
         Assert.Equal(12, statCount);
-        Assert.Equal(2, MathBlockSharedPairEvaluator.ComputeWindowPairSeries(a.AsSpan(0, width), Span<float>.Empty));
+        AssertWindowPairInternalsHidden();
 
         var outputs = new float[statCount][];
         var outputMemories = new Memory<float>[statCount];
@@ -514,8 +539,22 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
             outputMemories[i] = outputs[i];
         }
 
-        var pairEvaluator = new MathBlockSharedPairEvaluator();
-        pairEvaluator.EvaluateWindowPairAll(a, b, rows, width, outputMemories);
+        var aKeptSums = new float[rows];
+        var aKeptVariances = new float[rows];
+        var bKeptSums = new float[rows];
+        var bKeptVariances = new float[rows];
+        MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(a, rows, width, aKeptSums, aKeptVariances);
+        MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(b, rows, width, bKeptSums, bKeptVariances);
+        MathBlockSharedPairEvaluator.EvaluateWindowPairAll(
+            a,
+            b,
+            rows,
+            width,
+            aKeptSums,
+            aKeptVariances,
+            bKeptSums,
+            bKeptVariances,
+            outputMemories);
 
         (string Id, bool Swapped)[] specs =
         [
@@ -555,11 +594,25 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
             }
         }
 
-        // Invalid capacity writes quiet NaN to all 12 slots.
-        Span<float> invalidOut = stackalloc float[12];
-        MathBlockSharedPairEvaluator.ComputeWindowPairValues(a.AsSpan(0, width), b.AsSpan(0, width), ReadOnlySpan<float>.Empty, ReadOnlySpan<float>.Empty, invalidOut);
+        // Width exceeding rowCount writes quiet NaN to all 12 slots.
+        const int shortRows = width - 1;
+        MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(a, shortRows, width, aKeptSums, aKeptVariances);
+        MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(b, shortRows, width, bKeptSums, bKeptVariances);
+        MathBlockSharedPairEvaluator.EvaluateWindowPairAll(
+            a,
+            b,
+            shortRows,
+            width,
+            aKeptSums,
+            aKeptVariances,
+            bKeptSums,
+            bKeptVariances,
+            outputMemories);
         for (var stat = 0; stat < statCount; stat++)
-            Assert.Equal(QuietNaNBits, BitConverter.SingleToUInt32Bits(invalidOut[stat]));
+        {
+            for (var row = 0; row < shortRows; row++)
+                Assert.Equal(QuietNaNBits, BitConverter.SingleToUInt32Bits(outputs[stat][row]));
+        }
     }
 
     /// <summary>Verifies 64x64-style shared-pair fire-bits evaluation across operations, sides, NaN/Inf, divide-by-zero, and tail rows.</summary>
@@ -595,8 +648,15 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
             MathBlockSharedPairOperation.Equal
         ];
 
+        var leftMemories = new ReadOnlyMemory<float>[leftCount];
+        var rightMemories = new ReadOnlyMemory<float>[rightCount];
+        for (var i = 0; i < leftCount; i++)
+            leftMemories[i] = left[i];
+        for (var j = 0; j < rightCount; j++)
+            rightMemories[j] = right[j];
+
         var pairCount = leftCount * rightCount;
-        var words = MathBlockSharedPairEvaluator.RequiredBitsetWords(rows);
+        var words = MathBlockBatchEvaluator.RequiredBitsetWords(rows);
         var buffers = new ulong[pairCount][];
         var memories = new Memory<ulong>[pairCount];
         for (var i = 0; i < pairCount; i++)
@@ -605,12 +665,16 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
             memories[i] = buffers[i];
         }
 
+        var cutoffs = new float[pairCount];
+        var sides = new MathBlockBatchComparisonSide[pairCount];
+        Array.Fill(sides, MathBlockBatchComparisonSide.GreaterOrEqual);
         var evaluator = new MathBlockSharedPairEvaluator();
         var counts = new int[pairCount];
         foreach (var op in ops)
         {
             var cutoff = op >= MathBlockSharedPairOperation.GreaterThan ? 0.5f : 0.25f;
-            evaluator.EvaluatePairsToFireBits(op, left, right, rows, cutoff, MathBlockBatchComparisonSide.GreaterOrEqual, memories, counts);
+            Array.Fill(cutoffs, cutoff);
+            evaluator.EvaluatePairsToFireBits(op, leftMemories, rightMemories, rows, cutoffs, sides, memories, counts);
             AssertPairGridFireBits(op, left, right, rows, cutoff, buffers, counts);
         }
     }
@@ -636,47 +700,30 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
             MathBlockBatchStep.Unary("vector.square-root@1", 6)
         ]);
 
-        var evaluator = new MathBlockBatchEvaluator(rows, formula.StepCount);
+        var evaluator = new MathBlockBatchEvaluator();
+        evaluator.EnsureCapacity(rows, formula.StepCount);
+        var words = MathBlockBatchEvaluator.RequiredBitsetWords(rows);
         var values = new float[rows];
-        var validMask = new byte[rows];
-        var fireBits = new ulong[MathBlockBatchEvaluator.RequiredBitsetWords(rows)];
+        var validBits = new ulong[words];
+        var fireBits = new ulong[words];
         MathBlockBatchFormula[] batchFormulas = [formula];
         Memory<float>[] batchValues = [values];
-        Memory<byte>[] batchMasks = [validMask];
+        Memory<ulong>[] batchValidBits = [validBits];
         var batchCounts = new int[1];
 
         // Warmup
-        _ = evaluator.Evaluate(formula, columns, rows, values, validMask);
+        _ = evaluator.Evaluate(formula, columns, rows, values, validBits);
         _ = evaluator.EvaluateFireBits(formula, columns, rows, 0.5f, MathBlockBatchComparisonSide.GreaterOrEqual, fireBits);
-        evaluator.EvaluateBatch(batchFormulas, columns, rows, batchValues, batchMasks, batchCounts);
+        evaluator.EvaluateBatch(batchFormulas, columns, rows, batchValues, batchValidBits, batchCounts);
 
         var beforeEval = GC.GetAllocatedBytesForCurrentThread();
-        _ = evaluator.Evaluate(formula, columns, rows, values, validMask);
+        _ = evaluator.Evaluate(formula, columns, rows, values, validBits);
         _ = evaluator.EvaluateFireBits(formula, columns, rows, 0.5f, MathBlockBatchComparisonSide.GreaterOrEqual, fireBits);
-        evaluator.EvaluateBatch(batchFormulas, columns, rows, batchValues, batchMasks, batchCounts);
+        evaluator.EvaluateBatch(batchFormulas, columns, rows, batchValues, batchValidBits, batchCounts);
         var afterEval = GC.GetAllocatedBytesForCurrentThread();
         Assert.Equal(0L, afterEval - beforeEval);
 
-        // Shared pair evaluator zero-allocation check
-        var pairEvaluator = new MathBlockSharedPairEvaluator();
-        pairEvaluator.EnsureCapacity(2, 2, rows);
-        ReadOnlyMemory<float>[] left = [col0, col1];
-        ReadOnlyMemory<float>[] right = [col1, col0];
-        var words = MathBlockSharedPairEvaluator.RequiredBitsetWords(rows);
-        Memory<ulong>[] pairFireBits = [new ulong[words], new ulong[words], new ulong[words], new ulong[words]];
-        var pairCounts = new int[4];
-        var statOutputs = new Memory<float>[MathBlockSharedPairEvaluator.WindowPairStatisticCount];
-        for (var i = 0; i < statOutputs.Length; i++)
-            statOutputs[i] = new float[rows];
-
-        pairEvaluator.EvaluatePairsToFireBits(MathBlockSharedPairOperation.Subtract, left, right, rows, 0f, MathBlockBatchComparisonSide.GreaterThan, pairFireBits, pairCounts);
-        pairEvaluator.EvaluateWindowPairAll(col0, col1, rows, 12, statOutputs);
-
-        var beforePair = GC.GetAllocatedBytesForCurrentThread();
-        pairEvaluator.EvaluatePairsToFireBits(MathBlockSharedPairOperation.Subtract, left, right, rows, 0f, MathBlockBatchComparisonSide.GreaterThan, pairFireBits, pairCounts);
-        pairEvaluator.EvaluateWindowPairAll(col0, col1, rows, 12, statOutputs);
-        var afterPair = GC.GetAllocatedBytesForCurrentThread();
-        Assert.Equal(0L, afterPair - beforePair);
+        AssertSharedPairZeroAllocations(col0, col1, rows);
     }
 
     /// <summary>
@@ -705,12 +752,12 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
             MathBlockBatchStep.Unary("vector.positive-part@1", 8)
         ]);
 
-        var evaluator = new MathBlockBatchEvaluator(rows, formula.StepCount);
+        var evaluator = new MathBlockBatchEvaluator();
+        evaluator.EnsureCapacity(rows, formula.StepCount);
         var values = new float[rows];
-        var validMask = new byte[rows];
+        var validBits = new ulong[MathBlockBatchEvaluator.RequiredBitsetWords(rows)];
 
-        // Warmup
-        _ = evaluator.Evaluate(formula, columns, rows, values, validMask);
+        WarmUpBatchEvaluatorTier1(evaluator, formula, col0, col1, columns, rows, values, validBits);
 
         const int runs = 5;
         var bestTicks = long.MaxValue;
@@ -719,7 +766,7 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         {
             var allocBefore = GC.GetAllocatedBytesForCurrentThread();
             var start = Stopwatch.GetTimestamp();
-            var validCount = evaluator.Evaluate(formula, columns, rows, values, validMask);
+            var validCount = evaluator.Evaluate(formula, columns, rows, values, validBits);
             var elapsed = Stopwatch.GetTimestamp() - start;
             totalAllocated += GC.GetAllocatedBytesForCurrentThread() - allocBefore;
             Assert.Equal(rows - 88, validCount);
@@ -758,21 +805,24 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
             right[i] = CreateSeries(rows, seed: 700 + i, min: -10f, max: 10f);
         }
 
-        var words = MathBlockSharedPairEvaluator.RequiredBitsetWords(rows);
+        var words = MathBlockBatchEvaluator.RequiredBitsetWords(rows);
         var fireBits = new Memory<ulong>[pairCount];
         for (var i = 0; i < pairCount; i++)
             fireBits[i] = new ulong[words];
         var fireCounts = new int[pairCount];
+        var cutoffs = new float[pairCount];
+        var sides = new MathBlockBatchComparisonSide[pairCount];
+        Array.Fill(cutoffs, 0.25f);
+        Array.Fill(sides, MathBlockBatchComparisonSide.GreaterOrEqual);
 
         var evaluator = new MathBlockSharedPairEvaluator();
-        evaluator.EnsureCapacity(sideCount, sideCount, 0);
+        evaluator.EnsureCapacity(sideCount, sideCount);
 
-        // Warmup
-        evaluator.EvaluatePairsToFireBits(MathBlockSharedPairOperation.Subtract, left, right, rows, 0.25f, MathBlockBatchComparisonSide.GreaterOrEqual, fireBits, fireCounts);
+        WarmUpSharedPairFireBitsTier1(evaluator, left, right, rows, cutoffs, sides, fireBits, fireCounts);
 
         var allocBefore = GC.GetAllocatedBytesForCurrentThread();
         var start = Stopwatch.GetTimestamp();
-        evaluator.EvaluatePairsToFireBits(MathBlockSharedPairOperation.Subtract, left, right, rows, 0.25f, MathBlockBatchComparisonSide.GreaterOrEqual, fireBits, fireCounts);
+        evaluator.EvaluatePairsToFireBits(MathBlockSharedPairOperation.Subtract, left, right, rows, cutoffs, sides, fireBits, fireCounts);
         var elapsed = Stopwatch.GetTimestamp() - start;
         var allocated = GC.GetAllocatedBytesForCurrentThread() - allocBefore;
 
@@ -797,7 +847,7 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         var inCLag = builder.Input("cLag", MathBlockType.Vector());
         var inD = builder.Input("d", MathBlockType.Vector());
         var widthNode = builder.Constant(MathBlockValue.Scalar(width));
-        var fillNode = builder.Constant(MathBlockValue.Scalar(0f));
+        var fillNode = builder.Constant(MathBlockValue.Scalar(1f));
 
         var sub = builder.Apply("vector.subtract", 1, inA, inB);
         var abs = builder.Apply("vector.absolute", 1, sub);
@@ -829,16 +879,148 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         return "window-valid." + identifier["window.".Length..];
     }
 
+    private static bool IsBitSet(ReadOnlySpan<ulong> bits, int row) =>
+        ((bits[row >> 6] >> (row & 63)) & 1UL) != 0UL;
+
+    private static void AssertWindowPairInternalsHidden()
+    {
+        const BindingFlags publicStatic = BindingFlags.Static | BindingFlags.Public;
+        const BindingFlags nonPublicStatic = BindingFlags.Static | BindingFlags.NonPublic;
+        var evaluatorType = typeof(MathBlockSharedPairEvaluator);
+
+        Assert.Null(evaluatorType.GetMethod("ComputeWindowPairSeries", publicStatic));
+        Assert.NotNull(evaluatorType.GetMethod("ComputeWindowPairSeries", nonPublicStatic));
+        Assert.Null(evaluatorType.GetMethod("ComputeWindowPairValues", publicStatic));
+        Assert.NotNull(evaluatorType.GetMethod("ComputeWindowPairValues", nonPublicStatic));
+        Assert.Null(evaluatorType.GetProperty("WindowPairSeriesKeptCount", publicStatic));
+        var keptCountProperty = evaluatorType.GetProperty("WindowPairSeriesKeptCount", nonPublicStatic);
+        Assert.NotNull(keptCountProperty);
+        Assert.Equal(2, Assert.IsType<int>(keptCountProperty.GetValue(null)));
+    }
+
+    private static void AssertSharedPairZeroAllocations(float[] col0, float[] col1, int rows)
+    {
+        var pairEvaluator = new MathBlockSharedPairEvaluator();
+        pairEvaluator.EnsureCapacity(2, 2);
+        ReadOnlyMemory<float>[] left = [col0, col1];
+        ReadOnlyMemory<float>[] right = [col1, col0];
+        var words = MathBlockBatchEvaluator.RequiredBitsetWords(rows);
+        Memory<ulong>[] pairFireBits = [new ulong[words], new ulong[words], new ulong[words], new ulong[words]];
+        var pairCounts = new int[4];
+        var pairCutoffs = new float[4];
+        var pairSides = new MathBlockBatchComparisonSide[4];
+        Array.Fill(pairSides, MathBlockBatchComparisonSide.GreaterThan);
+
+        var sumsA = new float[rows];
+        var varsA = new float[rows];
+        var sumsB = new float[rows];
+        var varsB = new float[rows];
+        var statOutputs = new Memory<float>[MathBlockSharedPairEvaluator.WindowPairStatisticCount];
+        for (var i = 0; i < statOutputs.Length; i++)
+            statOutputs[i] = new float[rows];
+
+        pairEvaluator.EvaluatePairsToFireBits(MathBlockSharedPairOperation.Subtract, left, right, rows, pairCutoffs, pairSides, pairFireBits, pairCounts);
+        MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(col0, rows, 12, sumsA, varsA);
+        MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(col1, rows, 12, sumsB, varsB);
+        MathBlockSharedPairEvaluator.EvaluateWindowPairAll(col0, col1, rows, 12, sumsA, varsA, sumsB, varsB, statOutputs);
+
+        var beforePair = GC.GetAllocatedBytesForCurrentThread();
+        pairEvaluator.EvaluatePairsToFireBits(MathBlockSharedPairOperation.Subtract, left, right, rows, pairCutoffs, pairSides, pairFireBits, pairCounts);
+        MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(col0, rows, 12, sumsA, varsA);
+        MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(col1, rows, 12, sumsB, varsB);
+        MathBlockSharedPairEvaluator.EvaluateWindowPairAll(col0, col1, rows, 12, sumsA, varsA, sumsB, varsB, statOutputs);
+        var afterPair = GC.GetAllocatedBytesForCurrentThread();
+        Assert.Equal(0L, afterPair - beforePair);
+    }
+
+    private static void WarmUpBatchEvaluatorTier1(
+        MathBlockBatchEvaluator evaluator,
+        MathBlockBatchFormula formula,
+        float[] col0,
+        float[] col1,
+        ReadOnlyMemory<float>[] fullColumns,
+        int fullRows,
+        float[] values,
+        ulong[] validBits)
+    {
+        const int warmupRows = 512;
+        const int tierWarmupCalls = 40;
+        const int tierPromotionDelayMs = 120;
+        ReadOnlyMemory<float>[] warmColumns = [col0.AsMemory(0, warmupRows), col1.AsMemory(0, warmupRows)];
+
+        for (var round = 0; round < 2; round++)
+        {
+            for (var call = 0; call < tierWarmupCalls; call++)
+                _ = evaluator.Evaluate(formula, warmColumns, warmupRows, values, validBits);
+            if (round == 0)
+                Thread.Sleep(tierPromotionDelayMs);
+        }
+
+        _ = evaluator.Evaluate(formula, fullColumns, fullRows, values, validBits);
+    }
+
+    private static void WarmUpSharedPairFireBitsTier1(
+        MathBlockSharedPairEvaluator evaluator,
+        ReadOnlyMemory<float>[] left,
+        ReadOnlyMemory<float>[] right,
+        int fullRows,
+        float[] cutoffs,
+        MathBlockBatchComparisonSide[] sides,
+        Memory<ulong>[] fireBits,
+        int[] fireCounts)
+    {
+        const int warmupRows = 512;
+        const int warmSideCount = 4;
+        const int warmPairCount = warmSideCount * warmSideCount;
+        const int tierWarmupCalls = 40;
+        const int tierPromotionDelayMs = 120;
+        var warmLeft = left.AsSpan(0, warmSideCount);
+        var warmRight = right.AsSpan(0, warmSideCount);
+        var warmCutoffs = cutoffs.AsSpan(0, warmPairCount);
+        var warmSides = sides.AsSpan(0, warmPairCount);
+        var warmFireBits = fireBits.AsSpan(0, warmPairCount);
+        var warmFireCounts = fireCounts.AsSpan(0, warmPairCount);
+
+        for (var round = 0; round < 2; round++)
+        {
+            for (var call = 0; call < tierWarmupCalls; call++)
+            {
+                evaluator.EvaluatePairsToFireBits(
+                    MathBlockSharedPairOperation.Subtract,
+                    warmLeft,
+                    warmRight,
+                    warmupRows,
+                    warmCutoffs,
+                    warmSides,
+                    warmFireBits,
+                    warmFireCounts);
+            }
+
+            if (round == 0)
+                Thread.Sleep(tierPromotionDelayMs);
+        }
+
+        evaluator.EvaluatePairsToFireBits(
+            MathBlockSharedPairOperation.Subtract,
+            left,
+            right,
+            fullRows,
+            cutoffs,
+            sides,
+            fireBits,
+            fireCounts);
+    }
+
     private static void AssertExactWindowParity(
         int rows,
         ReadOnlySpan<float> expectedValues,
         ReadOnlySpan<bool> expectedValid,
         ReadOnlySpan<float> actualValues,
-        ReadOnlySpan<byte> actualValid)
+        ReadOnlySpan<ulong> actualValidBits)
     {
         for (var row = 0; row < rows; row++)
         {
-            Assert.Equal(expectedValid[row] ? (byte)1 : (byte)0, actualValid[row]);
+            Assert.Equal(expectedValid[row], IsBitSet(actualValidBits, row));
             var expectedBits = expectedValid[row] ? BitConverter.SingleToUInt32Bits(expectedValues[row]) : QuietNaNBits;
             var actualBits = BitConverter.SingleToUInt32Bits(actualValues[row]);
             Assert.Equal(expectedBits, actualBits);
