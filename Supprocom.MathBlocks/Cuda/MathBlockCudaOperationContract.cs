@@ -143,10 +143,17 @@ public sealed class MathBlockCudaOperationContract
     public MathBlockType ResolveOutputType(IReadOnlyList<MathBlockType> inputTypes) =>
         operation.ResolveOutputType(inputTypes);
 
-    /// <summary>Evaluates the operation on CoreCLR under the given domain options (<see cref="MathBlockDomainOptions.Default"/> when null), which are the options the CUDA device source is compiled with.</summary>
+    /// <summary>Evaluates the operation on CoreCLR with a read-only input list.</summary>
+    public MathBlockValue EvaluateCoreCLR(IReadOnlyList<MathBlockValue> inputs) =>
+        EvaluateCoreCLR(inputs, MathBlockDomainOptions.Default);
+
+    /// <summary>Evaluates the operation on CoreCLR under the given domain options, which are the options the CUDA device source is compiled with.</summary>
     /// <exception cref="ArgumentOutOfRangeException">An option is outside the range its limit allows.</exception>
-    public MathBlockValue EvaluateCoreCLR(IReadOnlyList<MathBlockValue> inputs, MathBlockDomainOptions? domainOptions = null) =>
-        operation.Evaluate(inputs, domainOptions);
+    public MathBlockValue EvaluateCoreCLR(IReadOnlyList<MathBlockValue> inputs, MathBlockDomainOptions domainOptions)
+    {
+        ArgumentNullException.ThrowIfNull(domainOptions);
+        return operation.Evaluate(inputs, domainOptions);
+    }
 
     /// <summary>Evaluates a vector-to-vector operation on CoreCLR into a caller-owned span without allocating in the common case.</summary>
     /// <remarks>
