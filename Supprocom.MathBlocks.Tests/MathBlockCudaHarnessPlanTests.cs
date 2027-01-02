@@ -7,6 +7,7 @@ public sealed class MathBlockCudaHarnessPlanTests
 {
     /// <summary>Verifies the public list is the options that the equality of bits depends on, and the harness compiles with exactly them.</summary>
     [Fact]
+    [Trait("Category", "NvrtcInteropContract")]
     public void TheHarnessCompilesWithThePublicCompileOptions()
     {
         Assert.Equal(["--fmad=false", "--prec-div=true", "--prec-sqrt=true"], MathBlockCudaDeviceModule.CompileOptions);
@@ -17,6 +18,7 @@ public sealed class MathBlockCudaHarnessPlanTests
 
     /// <summary>Verifies the one kernel of every program compiles after the device module, with NVRTC and no device.</summary>
     [Fact]
+    [Trait("Category", "NvrtcInteropContract")]
     public void TheProgramKernelCompiles() =>
         Assert.NotEmpty(MathBlockCudaTestPtx.CompileFor(
             MathBlockCudaHarness.KernelSource, "mathblocks-test-program.cu", MathBlockDomainOptions.Default, "compute_80"));

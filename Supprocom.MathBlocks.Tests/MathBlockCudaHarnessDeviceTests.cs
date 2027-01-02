@@ -23,6 +23,7 @@ public sealed class MathBlockCudaHarnessDeviceTests
 
     /// <summary>Verifies one operation gives the CoreCLR result.</summary>
     [Theory]
+    [Trait("Category", "CudaDevice")]
     [MemberData(nameof(CaseNames))]
     public void CUDADeviceHarnessGivesTheCoreCLRResult(string name)
     {
@@ -48,6 +49,7 @@ public sealed class MathBlockCudaHarnessDeviceTests
 
     /// <summary>Verifies a node that reads the result of another node on the card.</summary>
     [Fact]
+    [Trait("Category", "CudaDevice")]
     public void CUDADeviceHarnessRunsTheNodesInOrder()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
