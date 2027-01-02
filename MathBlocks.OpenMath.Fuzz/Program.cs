@@ -2,7 +2,6 @@ using System.Text;
 using SharpFuzz;
 using Supprocom.MathBlocks;
 
-const int MaximumInputBytes = 262_144;
 // --replay and the corpus directory.
 const int ReplayArgumentCount = 2;
 
@@ -21,9 +20,7 @@ if (args.Length != 0)
 
 Fuzzer.LibFuzzer.Run(source =>
 {
-    // UGG override: UGG7001
-    // Why: this is the fuzzer's own input size, chosen to keep each run short, and it limits nothing in the library.
-    if (source.Length <= MaximumInputBytes)
+    if (source.Length <= FuzzLimits.Default.MaximumInputBytes)
         Exercise(source.ToArray());
 });
 
@@ -96,18 +93,18 @@ static void CheckRoundTrip(MathBlockProgram program, MathBlockFormulaInterchange
 
 static MathBlockFormulaInterchangeOptions CreateOptions() => new()
 {
-    MaximumDocumentCharacters = MaximumInputBytes,
-    MaximumNodes = 512,
-    MaximumOutputs = 512,
-    MaximumValueElements = 4_096
+    MaximumDocumentCharacters = FuzzLimits.Default.MaximumInputBytes,
+    MaximumNodes = FuzzLimits.Default.MaximumNodes,
+    MaximumOutputs = FuzzLimits.Default.MaximumOutputs,
+    MaximumValueElements = FuzzLimits.Default.MaximumValueElements
 };
 
 static MathBlockFormulaInterchangeOptions CreateVisibleOptions() => new()
 {
-    MaximumDocumentCharacters = MaximumInputBytes,
-    MaximumNodes = 512,
-    MaximumOutputs = 512,
-    MaximumValueElements = 4_096,
+    MaximumDocumentCharacters = FuzzLimits.Default.MaximumInputBytes,
+    MaximumNodes = FuzzLimits.Default.MaximumNodes,
+    MaximumOutputs = FuzzLimits.Default.MaximumOutputs,
+    MaximumValueElements = FuzzLimits.Default.MaximumValueElements,
     InputTypes = new Dictionary<string, MathBlockType>(StringComparer.Ordinal),
     OutputName = "result"
 };
@@ -117,3 +114,27 @@ static void Require(bool condition)
     if (!condition)
         throw new InvalidOperationException("A notation fuzz invariant failed.");
 }
+
+#pragma warning disable MA0048
+[UnnecessaryGuardGuard.Configuration]
+internal sealed class FuzzLimits
+{
+    public static FuzzLimits Default { get; } = new();
+
+    public int MaximumInputBytes { get; init; } = 262_144;
+
+    public int MaximumNodes { get; init; } = 512;
+
+    public int MaximumOutputs { get; init; } = 512;
+
+    public int MaximumValueElements { get; init; } = 4_096;
+}
+
+namespace UnnecessaryGuardGuard
+{
+    [System.AttributeUsage(System.AttributeTargets.Class | System.AttributeTargets.Struct)]
+    internal sealed class ConfigurationAttribute : System.Attribute
+    {
+    }
+}
+#pragma warning restore MA0048

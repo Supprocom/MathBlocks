@@ -2,13 +2,11 @@ namespace Supprocom.MathBlocks;
 
 internal static class MathBlockCollectionPrimitives
 {
-    // UGG override: UGG7001
-    // Why: the run length insertion-sorted before merging, in every merge sort here; speed only, the merge is stable.
-    private const int MergeRunLength = 8;
+    // The run length insertion-sorted before merging, in every merge sort here; speed only, the merge is stable.
+    private static int MergeRunLength => MathBlockBlockTuningOptions.Default.MergeRunLength;
 
-    // UGG override: UGG7001
-    // Why: the first size of a growing buffer, here and in the number reader; it doubles when full.
-    internal const int InitialCapacity = 4;
+    // The first size of a growing buffer, here and in the number reader; it doubles when full.
+    internal static int InitialCapacity => MathBlockBlockTuningOptions.Default.CollectionInitialCapacity;
 
     public static int CompareDoubleAscending(float left, float right) =>
         left < right ? -1 : left > right ? 1 : 0;
@@ -465,12 +463,11 @@ internal static class MathBlockCollectionPrimitives
         for (var size = right - left + 1; size > 1; size >>= 1)
             remainingDepth += 2;
 
+        var introSelectCutoff = MathBlockBlockTuningOptions.Default.IntroSelectCutoff;
         while (left < right)
         {
             var length = right - left + 1;
-            // UGG override: UGG7001
-            // Why: small-partition cutoff for insertion sort inside introselect; output order is identical for any cutoff.
-            if (length <= 16)
+            if (length <= introSelectCutoff)
             {
                 InsertionSortFloats(values, left, right);
                 return;
