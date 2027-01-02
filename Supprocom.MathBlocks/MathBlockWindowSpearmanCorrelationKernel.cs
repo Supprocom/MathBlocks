@@ -13,8 +13,8 @@ namespace Supprocom.MathBlocks;
 // Pearson's on the ranks, each sum rounded once, the bits of the 32-bit accumulation for every width up to 369.
 internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindowKernel
 {
-    // Flush interval in slots so partial double sums stay exact before folding into 128-bit integer totals.
-    private const int ExactSlots = 512;
+    // Flush interval in slots (one OS page of binary64 accumulators) so partial double sums stay exact before folding into 128-bit integer totals.
+    private static readonly int ExactSlots = Environment.SystemPageSize / sizeof(double);
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal override void Run(
@@ -28,7 +28,11 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
     {
         var first = inputs[0].AsVector().Span;
         var second = inputs[1].AsVector().Span;
-        var exactDouble = (ulong)width * (ulong)width <= (MathBlockBits64.ImplicitBit + MathBlockBits64.ImplicitBit) / (ulong)ExactSlots;
+        var maxExactSquare = (MathBlockBits64.ImplicitBit + MathBlockBits64.ImplicitBit) / (ulong)ExactSlots;
+        var widthSquare = (ulong)width * (ulong)width;
+        var exactDouble = widthSquare <= maxExactSquare;
+        if (!exactDouble)
+            MathBlockTrace.RecordLimit(38, (long)widthSquare, (long)maxExactSquare);
 
         var lanes = Vector256<float>.Count;
         var slots = checked((width + lanes - 1) / lanes * lanes);
@@ -42,7 +46,8 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
         ref var yRank = ref Unsafe.Add(ref xRank, slots);
         var center = Vector256.Create(width + 1);
         var slot = 0;
-        MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+        var firstFullRow = width - MathBlockSampleSizes.Single;
+        MathBlockWindowSliceKernel.FillPrefix(firstFullRow, fill, values, valid);
         for (var row = 0; row < count; row++)
         {
             var xOld = Unsafe.Add(ref x, slot);
@@ -59,9 +64,7 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
             Unsafe.Add(ref xRank, slot) = xFresh;
             Unsafe.Add(ref yRank, slot) = yFresh;
             slot = slot + 1 == width ? 0 : slot + 1;
-            // UGG override: UGG7001
-            // Why: the first full window ends at row width - 1, so earlier rows only fill the ring.
-            if (row < width - 1)
+            if (row < firstFullRow)
                 continue;
             long xCentred = xFresh - (width + 1);
             long yCentred = yFresh - (width + 1);

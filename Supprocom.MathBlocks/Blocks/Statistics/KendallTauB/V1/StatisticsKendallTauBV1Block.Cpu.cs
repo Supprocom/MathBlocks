@@ -1,10 +1,9 @@
+using System.Buffers;
+
 namespace Supprocom.MathBlocks;
 
 internal static partial class MathBlockStatistics
 {
-    // The longest series whose working arrays are allocated on the stack; longer series use the heap with identical results.
-    private const int MaximumStackElements = 256;
-
     /// <summary>Computes the <c>statistics.kendall-tau-b@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
     public static float KendallTauB(IReadOnlyList<float> left, IReadOnlyList<float> right)
     {
@@ -17,28 +16,52 @@ internal static partial class MathBlockStatistics
         if (MathBlockSpans.TryGet(left, out var leftSpan) && MathBlockSpans.TryGet(right, out var rightSpan))
             return KendallTauBOfLength(leftSpan, rightSpan[..count]);
 
-        var leftCopy = count <= MaximumStackElements ? stackalloc float[count] : new float[count];
-        var rightCopy = count <= MaximumStackElements ? stackalloc float[count] : new float[count];
-        for (var index = 0; index < count; index++)
+        var copyBuffer = ArrayPool<float>.Shared.Rent(checked(count * MathBlockSampleSizes.Pair));
+        try
         {
-            leftCopy[index] = left[index];
-            rightCopy[index] = right[index];
-        }
+            var leftCopy = copyBuffer.AsSpan(0, count);
+            var rightCopy = copyBuffer.AsSpan(count, count);
+            for (var index = 0; index < count; index++)
+            {
+                leftCopy[index] = left[index];
+                rightCopy[index] = right[index];
+            }
 
-        return KendallTauBOfLength(leftCopy, rightCopy);
+            return KendallTauBOfLength(leftCopy, rightCopy);
+        }
+        finally
+        {
+            ArrayPool<float>.Shared.Return(copyBuffer);
+        }
     }
 
-    // The working arrays of Knight's algorithm, on the stack up to MaximumStackElements.
+    // The working arrays of Knight's algorithm, rented from ArrayPool so every size takes one branchless path.
     private static float KendallTauBOfLength(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
     {
         var count = left.Length;
-        return KendallTauBSpan(
-            left,
-            right,
-            count <= MaximumStackElements ? stackalloc int[count] : new int[count],
-            count <= MaximumStackElements ? stackalloc int[count] : new int[count],
-            count <= MaximumStackElements ? stackalloc float[count] : new float[count],
-            count <= MaximumStackElements ? stackalloc float[count] : new float[count]);
+        var indexBuffer = ArrayPool<int>.Shared.Rent(checked(count * MathBlockSampleSizes.Pair));
+        try
+        {
+            var valueBuffer = ArrayPool<float>.Shared.Rent(checked(count * MathBlockSampleSizes.Pair));
+            try
+            {
+                return KendallTauBSpan(
+                    left,
+                    right,
+                    indexBuffer.AsSpan(0, count),
+                    indexBuffer.AsSpan(count, count),
+                    valueBuffer.AsSpan(0, count),
+                    valueBuffer.AsSpan(count, count));
+            }
+            finally
+            {
+                ArrayPool<float>.Shared.Return(valueBuffer);
+            }
+        }
+        finally
+        {
+            ArrayPool<int>.Shared.Return(indexBuffer);
+        }
     }
 
     // Knight (1966) O(n log n) exact Kendall tau-b: orders pairs ascending by (left, right), counts exact 64-bit

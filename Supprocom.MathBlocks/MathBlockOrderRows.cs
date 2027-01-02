@@ -11,16 +11,14 @@ namespace Supprocom.MathBlocks;
 internal static unsafe class MathBlockOrderRows
 {
     internal const int FewestGroupRows = 4096;
+    private const int KeyBits = sizeof(uint) * 8;
     // UGG override: UGG7001
     // Why: radix-sort digit width that splits a 32-bit float order key into three passes (3 * 11 >= 32).
     private const int DigitBits = 11;
-    // UGG override: UGG7001
-    // Why: bucket count derived directly from DigitBits for one radix-sort pass.
-    private const int Digits = 1 << DigitBits;
-    // UGG override: UGG7001
-    // Why: three 11-bit radix passes cover the 32-bit float order key.
-    // The counters Sort takes: one array of buckets for each of its three passes.
-    internal const int HistogramLength = 3 * Digits;
+    private const int Digits = MathBlockSampleSizes.Single << DigitBits;
+    private const int PassCount = (KeyBits + DigitBits - MathBlockSampleSizes.Single) / DigitBits;
+    // The counters Sort takes: one array of buckets for each of its passes.
+    internal const int HistogramLength = PassCount * Digits;
 
     [ThreadStatic] private static ulong[]? keys;
     [ThreadStatic] private static ulong[]? spare;
@@ -84,7 +82,7 @@ internal static unsafe class MathBlockOrderRows
         int offset)
     {
         var rows = series.Length - width + 1;
-        var groupRows = (int)Math.Min(rows, Math.Max(FewestGroupRows, 4L * width));
+        var groupRows = ResolveGroupRows(rows, width);
         var largest = groupRows + width - 1;
         var keyBuffer = Grown(ref keys, largest);
         var spareBuffer = Grown(ref spare, largest);
@@ -111,9 +109,8 @@ internal static unsafe class MathBlockOrderRows
                 Sort(series.Slice(first, size), keyBuffer, spareBuffer, histogramBuffer, rank, sorted);
                 MathBlockRankSet.Clear(word, activeCounts, size);
                 var members = 0;
-                // UGG override: UGG7001
-                // Why: seeds the sliding window with the width - 1 elements preceding the first window end.
-                for (var position = 0; position < width - 1; position++)
+                var prefixWidth = width - MathBlockSampleSizes.Single;
+                for (var position = 0; position < prefixWidth; position++)
                 {
                     if (present == null || present[first + position] != 0)
                     {
@@ -188,9 +185,7 @@ internal static unsafe class MathBlockOrderRows
             digits[Digits + ((int)(key >> (32 + DigitBits)) & (Digits - 1))]++;
             digits[(2 * Digits) + (int)(key >> (32 + (2 * DigitBits)))]++;
         }
-        // UGG override: UGG7001
-        // Why: three 11-bit radix passes cover all 32 bits of the float order key.
-        for (var pass = 0; pass < 3; pass++)
+        for (var pass = 0; pass < PassCount; pass++)
         {
             var places = digits.Slice(pass * Digits, Digits);
             var total = 0;
@@ -214,6 +209,23 @@ internal static unsafe class MathBlockOrderRows
             rank[position] = index;
             sorted[index] = group[position];
         }
+    }
+
+    private static int ResolveGroupRows(int rows, int width)
+    {
+        var scaledRows = 4L * width;
+        long targetGroupRows;
+        if (scaledRows < FewestGroupRows)
+        {
+            MathBlockTrace.RecordLimit(37, scaledRows, FewestGroupRows);
+            targetGroupRows = FewestGroupRows;
+        }
+        else
+        {
+            targetGroupRows = scaledRows;
+        }
+
+        return (int)Math.Min(rows, targetGroupRows);
     }
 
     internal static T[] Grown<T>(ref T[]? buffer, int length)

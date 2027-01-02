@@ -1,17 +1,18 @@
+using System.Numerics;
+using System.Runtime.Intrinsics;
+
 namespace Supprocom.MathBlocks;
 
 internal static class MathBlockCollectionPrimitives
 {
-    // The run length insertion-sorted before merging, in every merge sort here; speed only, the merge is stable.
-    private const int MergeRunLength = 8;
-
-    private const int InitialCapacityValue = 4;
+    // The run length insertion-sorted before merging (one Vector256<float> width); speed only, the merge is stable.
+    private static readonly int MergeRunLength = Vector256<float>.Count;
 
     // Small-partition cutoff for insertion sort inside introselect; output order is identical for any cutoff.
     private const int IntroSelectCutoff = 16;
 
-    // The first size of a growing buffer, here and in the number reader; it doubles when full.
-    internal static int InitialCapacity => InitialCapacityValue;
+    // The default initial capacity of List<T> used when copying a growing sequence.
+    internal static int InitialCapacity => 4;
 
     public static int CompareDoubleAscending(float left, float right) =>
         left < right ? -1 : left > right ? 1 : 0;
@@ -29,26 +30,10 @@ internal static class MathBlockCollectionPrimitives
 
     public static T[] CopyEnumerable<T>(IEnumerable<T> values)
     {
-        var result = new T[InitialCapacity];
-        var count = 0;
+        var list = new List<T>();
         foreach (var value in values)
-        {
-            if (count == result.Length)
-            {
-                if (result.Length > int.MaxValue / 2)
-                    throw new InvalidOperationException("The sequence is too large.");
-                var expanded = new T[result.Length * 2];
-                for (var index = 0; index < count; index++)
-                    expanded[index] = result[index];
-                result = expanded;
-            }
-            result[count++] = value;
-        }
-
-        var exact = new T[count];
-        for (var index = 0; index < count; index++)
-            exact[index] = result[index];
-        return exact;
+            list.Add(value);
+        return list.ToArray();
     }
 
     public static TResult[] Map<TSource, TResult>(
@@ -462,17 +447,14 @@ internal static class MathBlockCollectionPrimitives
     // it and larger elements after it. Precondition: values[left..right] contains no NaN.
     internal static void SelectFloatRange(Span<float> values, int left, int right, int target, Span<float> scratch)
     {
-        var remainingDepth = 8;
-        // UGG override: UGG7001
-        // Why: halves size down to 1 to budget O(log2 n) introselect depth before falling back to merge sort.
-        for (var size = right - left + 1; size > 1; size >>= 1)
-            remainingDepth += 2;
+        var remainingDepth = 8 + (2 * BitOperations.Log2((uint)(right - left + 1)));
 
         while (left < right)
         {
             var length = right - left + 1;
             if (length <= IntroSelectCutoff)
             {
+                MathBlockTrace.RecordBranch(36);
                 InsertionSortFloats(values, left, right);
                 return;
             }

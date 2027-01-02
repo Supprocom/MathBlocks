@@ -24,8 +24,13 @@ if (args.Length != 0)
 
 Fuzzer.LibFuzzer.Run(source =>
 {
-    if (source.Length <= MaximumInputBytes)
-        Exercise(source.ToArray());
+    if (source.Length > MaximumInputBytes)
+    {
+        Console.Error.WriteLine($"skipped={source.Length} limit={MaximumInputBytes}");
+        return;
+    }
+
+    Exercise(source.ToArray());
 });
 
 static void Exercise(byte[] source) =>

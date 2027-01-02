@@ -15,7 +15,7 @@ namespace Supprocom.MathBlocks;
 /// </remarks>
 public sealed unsafe class MathBlockBatchEvaluator
 {
-    private const int BlockRows = 1024;
+    private static readonly int BlockRows = Environment.SystemPageSize / sizeof(float);
     private static readonly int BitsPerWord = sizeof(ulong) * Vector256<float>.Count;
 
     private float[][] stepBuffers = [];
