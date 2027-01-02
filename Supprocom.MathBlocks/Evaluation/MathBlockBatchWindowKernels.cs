@@ -4,9 +4,9 @@ using System.Runtime.Intrinsics;
 namespace Supprocom.MathBlocks;
 
 // Bit-identical SIMD sliding window kernels for MathBlockBatchEvaluator.
-// Eight or sixteen consecutive output rows are accumulated side-by-side in Vector256<float>
+// Eight, sixteen or thirty-two consecutive output rows are accumulated side-by-side in Vector256<float>
 // using the exact same operation order as the CPU/CUDA definitions, so every finite row is
-// bit-identical while running 8x-16x faster with zero heap allocations.
+// bit-identical while running 8x-32x faster with zero heap allocations.
 internal static unsafe class MathBlockBatchWindowKernels
 {
     private const float Half = MathBlockBounds.UnitMaximum / MathBlockSampleSizes.Pair;
@@ -221,7 +221,7 @@ internal static unsafe class MathBlockBatchWindowKernels
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void InvalidateNonFiniteWindows(ReadOnlySpan<float> series, int count, int width, Span<float> dst)
     {
-        if (!MathBlockSimd.AllFinite(series[..count]))
+        if (!AllFiniteFast(series[..count]))
         {
             var quietNaN = MathBlockBatchRowKernels.QuietNaN;
             var firstFull = width - MathBlockSampleSizes.Single;
@@ -236,6 +236,67 @@ internal static unsafe class MathBlockBatchWindowKernels
                     dst[row] = quietNaN;
             }
         }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static bool AllFiniteFast(ReadOnlySpan<float> values)
+    {
+        var count = values.Length;
+        var index = 0;
+        if (Vector256.IsHardwareAccelerated)
+        {
+            var lanes = Vector256<float>.Count;
+            var lanes2 = lanes * MathBlockSampleSizes.Pair;
+            var lanes3 = lanes * MathBlockSampleSizes.Triangle;
+            var lanes4 = lanes * MathBlockSampleSizes.CubicCoefficients;
+            var mask = Vector256.Create(MathBlockBatchRowKernels.ExponentMask);
+            var anyBad = Vector256<uint>.Zero;
+            fixed (float* p = values)
+            {
+                var limit32 = count - lanes4;
+                for (; index <= limit32; index += lanes4)
+                {
+                    var b0 = Vector256.Equals(Vector256.AsUInt32(Vector256.Load(p + index)) & mask, mask);
+                    var b1 = Vector256.Equals(Vector256.AsUInt32(Vector256.Load(p + index + lanes)) & mask, mask);
+                    var b2 = Vector256.Equals(Vector256.AsUInt32(Vector256.Load(p + index + lanes2)) & mask, mask);
+                    var b3 = Vector256.Equals(Vector256.AsUInt32(Vector256.Load(p + index + lanes3)) & mask, mask);
+                    anyBad |= (b0 | b1) | (b2 | b3);
+                }
+
+                var limit8 = count - lanes;
+                for (; index <= limit8; index += lanes)
+                    anyBad |= Vector256.Equals(Vector256.AsUInt32(Vector256.Load(p + index)) & mask, mask);
+            }
+
+            if (anyBad != Vector256<uint>.Zero)
+                return false;
+        }
+
+        for (; index < count; index++)
+        {
+            if (!float.IsFinite(values[index]))
+                return false;
+        }
+
+        return true;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void NeumaierStep(ref Vector256<float> sum, ref Vector256<float> corr, Vector256<float> value)
+    {
+        var next = sum + value;
+        var cmp = Vector256.GreaterThanOrEqual(Vector256.Abs(sum), Vector256.Abs(value));
+        var hi = Vector256.ConditionalSelect(cmp, sum, value);
+        var lo = Vector256.ConditionalSelect(cmp, value, sum);
+        corr += (hi - next) + lo;
+        sum = next;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void StoreSumOrMeanVector(float* pDst, Vector256<float> sum, Vector256<float> corr, Vector256<float> widthVec, bool divideByWidth)
+    {
+        var r = divideByWidth ? (sum + corr) / widthVec : sum + corr;
+        Vector256.Store(MathBlockBatchRowKernels.SelectFinite(MathBlockBatchRowKernels.FiniteMask(r), r), pDst);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -266,54 +327,93 @@ internal static unsafe class MathBlockBatchWindowKernels
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static int RunSumOrMeanVector(float* pSrc, float* pDst, int row, int count, int width, int firstFull, bool divideByWidth)
     {
+        row = RunSumOrMeanVector32(pSrc, pDst, row, count, width, firstFull, divideByWidth);
+        row = RunSumOrMeanVector16(pSrc, pDst, row, count, width, firstFull, divideByWidth);
+        return RunSumOrMeanVector8(pSrc, pDst, row, count, width, firstFull, divideByWidth);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static int RunSumOrMeanVector32(float* pSrc, float* pDst, int row, int count, int width, int firstFull, bool divideByWidth)
+    {
         var lanes = Vector256<float>.Count;
-        var doubleLanes = lanes * MathBlockSampleSizes.Pair;
+        var lanes2 = lanes * MathBlockSampleSizes.Pair;
+        var lanes3 = lanes * MathBlockSampleSizes.Triangle;
+        var lanes4 = lanes * MathBlockSampleSizes.CubicCoefficients;
         var widthVec = Vector256.Create((float)width);
-        var limit16 = count - doubleLanes;
-        for (; row <= limit16; row += doubleLanes)
+        var limit = count - lanes4;
+        for (; row <= limit; row += lanes4)
         {
-            var baseIdx = row - firstFull;
+            var pBase = pSrc + row - firstFull;
+            var pEnd = pBase + width;
             var sum0 = Vector256<float>.Zero;
             var corr0 = Vector256<float>.Zero;
             var sum1 = Vector256<float>.Zero;
             var corr1 = Vector256<float>.Zero;
-            for (var k = 0; k < width; k++)
+            var sum2 = Vector256<float>.Zero;
+            var corr2 = Vector256<float>.Zero;
+            var sum3 = Vector256<float>.Zero;
+            var corr3 = Vector256<float>.Zero;
+            for (var p = pBase; p < pEnd; p++)
             {
-                var v0 = Vector256.Load(pSrc + baseIdx + k);
-                var v1 = Vector256.Load(pSrc + baseIdx + lanes + k);
-                var next0 = sum0 + v0;
-                var next1 = sum1 + v1;
-                var cmp0 = Vector256.GreaterThanOrEqual(Vector256.Abs(sum0), Vector256.Abs(v0));
-                var cmp1 = Vector256.GreaterThanOrEqual(Vector256.Abs(sum1), Vector256.Abs(v1));
-                corr0 += Vector256.ConditionalSelect(cmp0, (sum0 - next0) + v0, (v0 - next0) + sum0);
-                corr1 += Vector256.ConditionalSelect(cmp1, (sum1 - next1) + v1, (v1 - next1) + sum1);
-                sum0 = next0;
-                sum1 = next1;
+                NeumaierStep(ref sum0, ref corr0, Vector256.Load(p));
+                NeumaierStep(ref sum1, ref corr1, Vector256.Load(p + lanes));
+                NeumaierStep(ref sum2, ref corr2, Vector256.Load(p + lanes2));
+                NeumaierStep(ref sum3, ref corr3, Vector256.Load(p + lanes3));
             }
 
-            var r0 = divideByWidth ? (sum0 + corr0) / widthVec : sum0 + corr0;
-            var r1 = divideByWidth ? (sum1 + corr1) / widthVec : sum1 + corr1;
-            Vector256.Store(MathBlockBatchRowKernels.SelectFinite(MathBlockBatchRowKernels.FiniteMask(r0), r0), pDst + row);
-            Vector256.Store(MathBlockBatchRowKernels.SelectFinite(MathBlockBatchRowKernels.FiniteMask(r1), r1), pDst + row + lanes);
+            StoreSumOrMeanVector(pDst + row, sum0, corr0, widthVec, divideByWidth);
+            StoreSumOrMeanVector(pDst + row + lanes, sum1, corr1, widthVec, divideByWidth);
+            StoreSumOrMeanVector(pDst + row + lanes2, sum2, corr2, widthVec, divideByWidth);
+            StoreSumOrMeanVector(pDst + row + lanes3, sum3, corr3, widthVec, divideByWidth);
         }
 
-        var limit8 = count - lanes;
-        for (; row <= limit8; row += lanes)
+        return row;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static int RunSumOrMeanVector16(float* pSrc, float* pDst, int row, int count, int width, int firstFull, bool divideByWidth)
+    {
+        var lanes = Vector256<float>.Count;
+        var lanes2 = lanes * MathBlockSampleSizes.Pair;
+        var widthVec = Vector256.Create((float)width);
+        var limit = count - lanes2;
+        for (; row <= limit; row += lanes2)
         {
-            var baseIdx = row - firstFull;
-            var sum = Vector256<float>.Zero;
-            var corr = Vector256<float>.Zero;
-            for (var k = 0; k < width; k++)
+            var pBase = pSrc + row - firstFull;
+            var pEnd = pBase + width;
+            var sum0 = Vector256<float>.Zero;
+            var corr0 = Vector256<float>.Zero;
+            var sum1 = Vector256<float>.Zero;
+            var corr1 = Vector256<float>.Zero;
+            for (var p = pBase; p < pEnd; p++)
             {
-                var v = Vector256.Load(pSrc + baseIdx + k);
-                var next = sum + v;
-                var cmp = Vector256.GreaterThanOrEqual(Vector256.Abs(sum), Vector256.Abs(v));
-                corr += Vector256.ConditionalSelect(cmp, (sum - next) + v, (v - next) + sum);
-                sum = next;
+                NeumaierStep(ref sum0, ref corr0, Vector256.Load(p));
+                NeumaierStep(ref sum1, ref corr1, Vector256.Load(p + lanes));
             }
 
-            var r = divideByWidth ? (sum + corr) / widthVec : sum + corr;
-            Vector256.Store(MathBlockBatchRowKernels.SelectFinite(MathBlockBatchRowKernels.FiniteMask(r), r), pDst + row);
+            StoreSumOrMeanVector(pDst + row, sum0, corr0, widthVec, divideByWidth);
+            StoreSumOrMeanVector(pDst + row + lanes, sum1, corr1, widthVec, divideByWidth);
+        }
+
+        return row;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static int RunSumOrMeanVector8(float* pSrc, float* pDst, int row, int count, int width, int firstFull, bool divideByWidth)
+    {
+        var lanes = Vector256<float>.Count;
+        var widthVec = Vector256.Create((float)width);
+        var limit = count - lanes;
+        for (; row <= limit; row += lanes)
+        {
+            var pBase = pSrc + row - firstFull;
+            var pEnd = pBase + width;
+            var sum = Vector256<float>.Zero;
+            var corr = Vector256<float>.Zero;
+            for (var p = pBase; p < pEnd; p++)
+                NeumaierStep(ref sum, ref corr, Vector256.Load(p));
+
+            StoreSumOrMeanVector(pDst + row, sum, corr, widthVec, divideByWidth);
         }
 
         return row;
@@ -352,7 +452,83 @@ internal static unsafe class MathBlockBatchWindowKernels
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static int RunVarianceVector(float* pSrc, float* pDst, int row, int count, int width, int firstFull, bool sample, bool squareRoot)
     {
-        var quietNaN = MathBlockBatchRowKernels.QuietNaN;
+        row = RunVarianceVector32(pSrc, pDst, row, count, width, firstFull, sample, squareRoot);
+        return RunVarianceVector8(pSrc, pDst, row, count, width, firstFull, sample, squareRoot);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static int RunVarianceVector32(
+        float* pSrc,
+        float* pDst,
+        int row,
+        int count,
+        int width,
+        int firstFull,
+        bool sample,
+        bool squareRoot)
+    {
+        var lanes = Vector256<float>.Count;
+        var lanes4 = lanes * MathBlockSampleSizes.CubicCoefficients;
+        var allLanesMask = (1u << lanes) - 1u;
+        var widthVec = Vector256.Create((float)width);
+        var denomVec = Vector256.Create((float)firstFull);
+        var lowVec = Vector256.Create(UnitScaleLow);
+        var highVec = Vector256.Create(UnitScaleHigh);
+        var limit = count - lanes4;
+        for (; row <= limit; row += lanes4)
+        {
+            var pBase = pSrc + row - firstFull;
+            VarianceFirstPass32(
+                pBase,
+                width,
+                out var largest0,
+                out var largest1,
+                out var largest2,
+                out var largest3,
+                out var total0,
+                out var total1,
+                out var total2,
+                out var total3);
+
+            var fastOk = VarianceFastOk(largest0, total0, lowVec, highVec)
+                & VarianceFastOk(largest1, total1, lowVec, highVec)
+                & VarianceFastOk(largest2, total2, lowVec, highVec)
+                & VarianceFastOk(largest3, total3, lowVec, highVec);
+            if (Vector256.ExtractMostSignificantBits(fastOk) == allLanesMask)
+            {
+                VarianceSecondPass32AndStore(
+                    pBase,
+                    pDst + row,
+                    width,
+                    sample,
+                    squareRoot,
+                    widthVec,
+                    denomVec,
+                    total0 / widthVec,
+                    total1 / widthVec,
+                    total2 / widthVec,
+                    total3 / widthVec);
+            }
+            else
+            {
+                ScalarVarianceFallback(pBase, pDst + row, lanes4, width, sample, squareRoot);
+            }
+        }
+
+        return row;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static int RunVarianceVector8(
+        float* pSrc,
+        float* pDst,
+        int row,
+        int count,
+        int width,
+        int firstFull,
+        bool sample,
+        bool squareRoot)
+    {
         var lanes = Vector256<float>.Count;
         var allLanesMask = (1u << lanes) - 1u;
         var widthVec = Vector256.Create((float)width);
@@ -362,52 +538,172 @@ internal static unsafe class MathBlockBatchWindowKernels
         var limit = count - lanes;
         for (; row <= limit; row += lanes)
         {
-            var baseIdx = row - firstFull;
+            var pBase = pSrc + row - firstFull;
+            var pEnd = pBase + width;
             var largest = Vector256<float>.Zero;
             var sum = Vector256<float>.Zero;
             var corr = Vector256<float>.Zero;
-            for (var k = 0; k < width; k++)
-            {
-                var v = Vector256.Load(pSrc + baseIdx + k);
-                var mag = Vector256.Abs(v);
-                largest = Vector256.ConditionalSelect(Vector256.GreaterThan(mag, largest), mag, largest);
-                var next = sum + v;
-                var cmp = Vector256.GreaterThanOrEqual(Vector256.Abs(sum), mag);
-                corr += Vector256.ConditionalSelect(cmp, (sum - next) + v, (v - next) + sum);
-                sum = next;
-            }
+            for (var p = pBase; p < pEnd; p++)
+                VarianceFirstPassStep(ref largest, ref sum, ref corr, Vector256.Load(p));
 
             var total = sum + corr;
-            var unitScale = Vector256.GreaterThanOrEqual(largest, lowVec) & Vector256.LessThan(largest, highVec);
-            var fastOk = unitScale & Vector256.AsSingle(MathBlockBatchRowKernels.FiniteMask(total));
+            var fastOk = VarianceFastOk(largest, total, lowVec, highVec);
             if (Vector256.ExtractMostSignificantBits(fastOk) == allLanesMask)
             {
                 var mean = total / widthVec;
                 var sq = Vector256<float>.Zero;
-                for (var k = 0; k < width; k++)
+                for (var p = pBase; p < pEnd; p++)
                 {
-                    var diff = Vector256.Load(pSrc + baseIdx + k) - mean;
+                    var diff = Vector256.Load(p) - mean;
                     sq += diff * diff;
                 }
 
-                var value = sq / widthVec;
-                if (sample)
-                    value = (value * widthVec) / denomVec;
-                if (squareRoot)
-                    value = Vector256.Sqrt(value);
-                Vector256.Store(MathBlockBatchRowKernels.SelectFinite(MathBlockBatchRowKernels.FiniteMask(value), value), pDst + row);
+                StoreVarianceVector(pDst + row, sq, widthVec, denomVec, sample, squareRoot);
             }
             else
             {
-                for (var lane = 0; lane < lanes; lane++)
-                {
-                    var r = ScalarVarianceOrStd(pSrc + baseIdx + lane, width, sample, squareRoot);
-                    pDst[row + lane] = float.IsFinite(r) ? r : quietNaN;
-                }
+                ScalarVarianceFallback(pBase, pDst + row, lanes, width, sample, squareRoot);
             }
         }
 
         return row;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    private static void VarianceFirstPass32(
+        float* pBase,
+        int width,
+        out Vector256<float> largest0,
+        out Vector256<float> largest1,
+        out Vector256<float> largest2,
+        out Vector256<float> largest3,
+        out Vector256<float> total0,
+        out Vector256<float> total1,
+        out Vector256<float> total2,
+        out Vector256<float> total3)
+    {
+        var lanes = Vector256<float>.Count;
+        var lanes2 = lanes * MathBlockSampleSizes.Pair;
+        var lanes3 = lanes * MathBlockSampleSizes.Triangle;
+        largest0 = Vector256<float>.Zero;
+        largest1 = Vector256<float>.Zero;
+        largest2 = Vector256<float>.Zero;
+        largest3 = Vector256<float>.Zero;
+        var sum0 = Vector256<float>.Zero;
+        var corr0 = Vector256<float>.Zero;
+        var sum1 = Vector256<float>.Zero;
+        var corr1 = Vector256<float>.Zero;
+        var sum2 = Vector256<float>.Zero;
+        var corr2 = Vector256<float>.Zero;
+        var sum3 = Vector256<float>.Zero;
+        var corr3 = Vector256<float>.Zero;
+        var pEnd = pBase + width;
+        for (var p = pBase; p < pEnd; p++)
+        {
+            VarianceFirstPassStep(ref largest0, ref sum0, ref corr0, Vector256.Load(p));
+            VarianceFirstPassStep(ref largest1, ref sum1, ref corr1, Vector256.Load(p + lanes));
+            VarianceFirstPassStep(ref largest2, ref sum2, ref corr2, Vector256.Load(p + lanes2));
+            VarianceFirstPassStep(ref largest3, ref sum3, ref corr3, Vector256.Load(p + lanes3));
+        }
+
+        total0 = sum0 + corr0;
+        total1 = sum1 + corr1;
+        total2 = sum2 + corr2;
+        total3 = sum3 + corr3;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void VarianceFirstPassStep(
+        ref Vector256<float> largest,
+        ref Vector256<float> sum,
+        ref Vector256<float> corr,
+        Vector256<float> value)
+    {
+        var mag = Vector256.Abs(value);
+        largest = Vector256.MaxNative(mag, largest);
+        var next = sum + value;
+        var cmp = Vector256.GreaterThanOrEqual(Vector256.Abs(sum), mag);
+        var hi = Vector256.ConditionalSelect(cmp, sum, value);
+        var lo = Vector256.ConditionalSelect(cmp, value, sum);
+        corr += (hi - next) + lo;
+        sum = next;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector256<float> VarianceFastOk(
+        Vector256<float> largest,
+        Vector256<float> total,
+        Vector256<float> lowVec,
+        Vector256<float> highVec) =>
+        Vector256.GreaterThanOrEqual(largest, lowVec)
+        & Vector256.LessThan(largest, highVec)
+        & Vector256.AsSingle(MathBlockBatchRowKernels.FiniteMask(total));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    private static void VarianceSecondPass32AndStore(
+        float* pBase,
+        float* pDst,
+        int width,
+        bool sample,
+        bool squareRoot,
+        Vector256<float> widthVec,
+        Vector256<float> denomVec,
+        Vector256<float> mean0,
+        Vector256<float> mean1,
+        Vector256<float> mean2,
+        Vector256<float> mean3)
+    {
+        var lanes = Vector256<float>.Count;
+        var lanes2 = lanes * MathBlockSampleSizes.Pair;
+        var lanes3 = lanes * MathBlockSampleSizes.Triangle;
+        var sq0 = Vector256<float>.Zero;
+        var sq1 = Vector256<float>.Zero;
+        var sq2 = Vector256<float>.Zero;
+        var sq3 = Vector256<float>.Zero;
+        var pEnd = pBase + width;
+        for (var p = pBase; p < pEnd; p++)
+        {
+            var d0 = Vector256.Load(p) - mean0;
+            var d1 = Vector256.Load(p + lanes) - mean1;
+            var d2 = Vector256.Load(p + lanes2) - mean2;
+            var d3 = Vector256.Load(p + lanes3) - mean3;
+            sq0 += d0 * d0;
+            sq1 += d1 * d1;
+            sq2 += d2 * d2;
+            sq3 += d3 * d3;
+        }
+
+        StoreVarianceVector(pDst, sq0, widthVec, denomVec, sample, squareRoot);
+        StoreVarianceVector(pDst + lanes, sq1, widthVec, denomVec, sample, squareRoot);
+        StoreVarianceVector(pDst + lanes2, sq2, widthVec, denomVec, sample, squareRoot);
+        StoreVarianceVector(pDst + lanes3, sq3, widthVec, denomVec, sample, squareRoot);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void StoreVarianceVector(
+        float* pDst,
+        Vector256<float> sq,
+        Vector256<float> widthVec,
+        Vector256<float> denomVec,
+        bool sample,
+        bool squareRoot)
+    {
+        var value = sq / widthVec;
+        if (sample)
+            value = (value * widthVec) / denomVec;
+        if (squareRoot)
+            value = Vector256.Sqrt(value);
+        Vector256.Store(MathBlockBatchRowKernels.SelectFinite(MathBlockBatchRowKernels.FiniteMask(value), value), pDst);
+    }
+
+    private static void ScalarVarianceFallback(float* pBase, float* pDst, int count, int width, bool sample, bool squareRoot)
+    {
+        var quietNaN = MathBlockBatchRowKernels.QuietNaN;
+        for (var lane = 0; lane < count; lane++)
+        {
+            var r = ScalarVarianceOrStd(pBase + lane, width, sample, squareRoot);
+            pDst[lane] = float.IsFinite(r) ? r : quietNaN;
+        }
     }
 
     private static float ScalarVarianceOrStd(float* x, int width, bool sample, bool squareRoot)
@@ -485,10 +781,71 @@ internal static unsafe class MathBlockBatchWindowKernels
         int firstFull)
     {
         var lanes = Vector256<float>.Count;
-        var limit = count - lanes;
-        for (; row <= limit; row += lanes)
+        var lanes2 = lanes * MathBlockSampleSizes.Pair;
+        var limit16 = count - lanes2;
+        for (; row <= limit16; row += lanes2)
+            RunPairMomentSixteenRows(opCode, pX, pY, pDst, row, row - firstFull, width);
+
+        var limit8 = count - lanes;
+        for (; row <= limit8; row += lanes)
             RunPairMomentEightRows(opCode, pX, pY, pDst, row, row - firstFull, width);
+
         return row;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void RunPairMomentSixteenRows(
+        MathBlockBatchOpCode opCode,
+        float* pX,
+        float* pY,
+        float* pDst,
+        int row,
+        int baseIdx,
+        int width)
+    {
+        var quietNaN = MathBlockBatchRowKernels.QuietNaN;
+        var lanes = Vector256<float>.Count;
+        var lanes2 = lanes * MathBlockSampleSizes.Pair;
+        var allLanesMask = (1u << lanes) - 1u;
+        var widthVec = Vector256.Create((float)width);
+        var pairMeanHighVec = Vector256.Create(PairMeanHigh);
+        var infVec = Vector256.Create(float.PositiveInfinity);
+
+        PairSeriesFirstPass16(pX + baseIdx, width, infVec, out var xMost0, out var xMost1, out var xLeast0, out var xLeast1, out var xSum0, out var xSum1);
+        PairSeriesFirstPass16(pY + baseIdx, width, infVec, out var yMost0, out var yMost1, out var yLeast0, out var yLeast1, out var ySum0, out var ySum1);
+
+        var fastRange = PairFastRange(xMost0, yMost0, xSum0, ySum0, pairMeanHighVec)
+            & PairFastRange(xMost1, yMost1, xSum1, ySum1, pairMeanHighVec);
+        if (Vector256.ExtractMostSignificantBits(fastRange) != allLanesMask)
+        {
+            for (var lane = 0; lane < lanes2; lane++)
+            {
+                var r = ScalarPairMoment(opCode, pX + baseIdx + lane, pY + baseIdx + lane, width);
+                pDst[row + lane] = float.IsFinite(r) ? r : quietNaN;
+            }
+        }
+        else
+        {
+            RunPairMomentSecondPass16AndStore(
+                opCode,
+                pX + baseIdx,
+                pY + baseIdx,
+                pDst + row,
+                width,
+                widthVec,
+                xMost0,
+                xMost1,
+                yMost0,
+                yMost1,
+                xLeast0,
+                xLeast1,
+                yLeast0,
+                yLeast1,
+                xSum0,
+                xSum1,
+                ySum0,
+                ySum1);
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -508,10 +865,10 @@ internal static unsafe class MathBlockBatchWindowKernels
         var pairMeanHighVec = Vector256.Create(PairMeanHigh);
         var infVec = Vector256.Create(float.PositiveInfinity);
 
-        PairFirstPassVector(pX + baseIdx, pY + baseIdx, width, infVec, out var xMost, out var yMost, out var xLeast, out var yLeast, out var xSum, out var ySum);
+        PairSeriesFirstPass8(pX + baseIdx, width, infVec, out var xMost, out var xLeast, out var xSum);
+        PairSeriesFirstPass8(pY + baseIdx, width, infVec, out var yMost, out var yLeast, out var ySum);
 
-        var fastRange = Vector256.LessThan(xMost, pairMeanHighVec) & Vector256.LessThan(yMost, pairMeanHighVec)
-            & Vector256.AsSingle(MathBlockBatchRowKernels.FiniteMask(xSum) & MathBlockBatchRowKernels.FiniteMask(ySum));
+        var fastRange = PairFastRange(xMost, yMost, xSum, ySum, pairMeanHighVec);
         if (Vector256.ExtractMostSignificantBits(fastRange) != allLanesMask)
         {
             for (var lane = 0; lane < lanes; lane++)
@@ -522,8 +879,6 @@ internal static unsafe class MathBlockBatchWindowKernels
         }
         else
         {
-            var xMean = xSum / widthVec;
-            var yMean = ySum / widthVec;
             RunPairMomentSecondPassAndStore(
                 opCode,
                 pX + baseIdx,
@@ -537,10 +892,101 @@ internal static unsafe class MathBlockBatchWindowKernels
                 yLeast,
                 xSum,
                 ySum,
-                xMean,
-                yMean);
+                xSum / widthVec,
+                ySum / widthVec);
         }
     }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector256<float> PairFastRange(
+        Vector256<float> xMost,
+        Vector256<float> yMost,
+        Vector256<float> xSum,
+        Vector256<float> ySum,
+        Vector256<float> pairMeanHighVec) =>
+        Vector256.LessThan(xMost, pairMeanHighVec)
+        & Vector256.LessThan(yMost, pairMeanHighVec)
+        & Vector256.AsSingle(MathBlockBatchRowKernels.FiniteMask(xSum) & MathBlockBatchRowKernels.FiniteMask(ySum));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void StorePairVectors(float* dst, int offset, Vector256<float> first, Vector256<float> second)
+    {
+        Vector256.Store(first, dst);
+        Vector256.Store(second, dst + offset);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void RunPairMomentSecondPass16AndStore(
+        MathBlockBatchOpCode opCode,
+        float* pX,
+        float* pY,
+        float* pDst,
+        int width,
+        Vector256<float> widthVec,
+        Vector256<float> xMost0,
+        Vector256<float> xMost1,
+        Vector256<float> yMost0,
+        Vector256<float> yMost1,
+        Vector256<float> xLeast0,
+        Vector256<float> xLeast1,
+        Vector256<float> yLeast0,
+        Vector256<float> yLeast1,
+        Vector256<float> xSum0,
+        Vector256<float> xSum1,
+        Vector256<float> ySum0,
+        Vector256<float> ySum1)
+    {
+        var lanes = Vector256<float>.Count;
+        var lanes2 = lanes * MathBlockSampleSizes.Pair;
+        var xLargestBuf = stackalloc float[lanes2];
+        var yLargestBuf = stackalloc float[lanes2];
+        var xSmallestBuf = stackalloc float[lanes2];
+        var ySmallestBuf = stackalloc float[lanes2];
+        var xSumBuf = stackalloc float[lanes2];
+        var ySumBuf = stackalloc float[lanes2];
+        var xMeanBuf = stackalloc float[lanes2];
+        var yMeanBuf = stackalloc float[lanes2];
+        var xScaleBuf = stackalloc float[lanes2];
+        var yScaleBuf = stackalloc float[lanes2];
+        var xPowerBuf = stackalloc int[lanes2];
+        var yPowerBuf = stackalloc int[lanes2];
+        StorePairVectors(xLargestBuf, lanes, xMost0, xMost1);
+        StorePairVectors(yLargestBuf, lanes, yMost0, yMost1);
+        StorePairVectors(xSmallestBuf, lanes, xLeast0, xLeast1);
+        StorePairVectors(ySmallestBuf, lanes, yLeast0, yLeast1);
+        StorePairVectors(xSumBuf, lanes, xSum0, xSum1);
+        StorePairVectors(ySumBuf, lanes, ySum0, ySum1);
+        StorePairVectors(xMeanBuf, lanes, xSum0 / widthVec, xSum1 / widthVec);
+        StorePairVectors(yMeanBuf, lanes, ySum0 / widthVec, ySum1 / widthVec);
+        PreparePairScales(lanes2, xLargestBuf, yLargestBuf, xPowerBuf, yPowerBuf, xScaleBuf, yScaleBuf);
+
+        PairSecondPassVector16(
+            pX, pY, width, xMeanBuf, yMeanBuf, xScaleBuf, yScaleBuf,
+            out var products0, out var products1, out var xSquares0, out var xSquares1,
+            out var ySquares0, out var ySquares1, out var lostMask);
+
+        var sumsFinite0 = PairSumsFiniteMask(products0, xSquares0, ySquares0);
+        var sumsFinite1 = PairSumsFiniteMask(products1, xSquares1, ySquares1);
+        var covBuf = stackalloc float[lanes2];
+        var xVarBuf = stackalloc float[lanes2];
+        var yVarBuf = stackalloc float[lanes2];
+        StorePairVectors(covBuf, lanes, products0 / widthVec, products1 / widthVec);
+        StorePairVectors(xVarBuf, lanes, xSquares0 / widthVec, xSquares1 / widthVec);
+        StorePairVectors(yVarBuf, lanes, ySquares0 / widthVec, ySquares1 / widthVec);
+
+        StorePairMomentLanes(
+            opCode, pX, pY, pDst, width, lanes2, lostMask, sumsFinite0 | (sumsFinite1 << lanes),
+            xLargestBuf, yLargestBuf, xSmallestBuf, ySmallestBuf, xSumBuf, ySumBuf,
+            xMeanBuf, yMeanBuf, xPowerBuf, yPowerBuf, xScaleBuf, yScaleBuf, covBuf, xVarBuf, yVarBuf);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static uint PairSumsFiniteMask(Vector256<float> products, Vector256<float> xSquares, Vector256<float> ySquares) =>
+        Vector256.ExtractMostSignificantBits(
+            Vector256.AsSingle(
+                MathBlockBatchRowKernels.FiniteMask(products)
+                & MathBlockBatchRowKernels.FiniteMask(xSquares)
+                & MathBlockBatchRowKernels.FiniteMask(ySquares)));
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void RunPairMomentSecondPassAndStore(
@@ -586,20 +1032,16 @@ internal static unsafe class MathBlockBatchWindowKernels
             pX,
             pY,
             width,
-            xMean,
-            yMean,
-            Vector256.Load(xScaleBuf),
-            Vector256.Load(yScaleBuf),
+            xMeanBuf,
+            yMeanBuf,
+            xScaleBuf,
+            yScaleBuf,
             out var products,
             out var xSquares,
             out var ySquares,
             out var lostMask);
 
-        var sumsFinite = Vector256.ExtractMostSignificantBits(
-            Vector256.AsSingle(
-                MathBlockBatchRowKernels.FiniteMask(products)
-                & MathBlockBatchRowKernels.FiniteMask(xSquares)
-                & MathBlockBatchRowKernels.FiniteMask(ySquares)));
+        var sumsFinite = PairSumsFiniteMask(products, xSquares, ySquares);
         var covBuf = stackalloc float[lanes];
         var xVarBuf = stackalloc float[lanes];
         var yVarBuf = stackalloc float[lanes];
@@ -679,57 +1121,156 @@ internal static unsafe class MathBlockBatchWindowKernels
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void PairFirstPassVector(
-        float* pX,
-        float* pY,
+    private static void PairSeriesFirstPassStep(
+        ref Vector256<float> most,
+        ref Vector256<float> least,
+        ref Vector256<float> total,
+        ref Vector256<float> corr,
+        Vector256<float> value)
+    {
+        var mag = Vector256.Abs(value);
+        most = Vector256.MaxNative(mag, most);
+        least = Vector256.ConditionalSelect(
+            Vector256.LessThan(mag, least) & Vector256.GreaterThan(mag, Vector256<float>.Zero),
+            mag,
+            least);
+        var next = total + value;
+        var cmp = Vector256.GreaterThanOrEqual(Vector256.Abs(total), mag);
+        var hi = Vector256.ConditionalSelect(cmp, total, value);
+        var lo = Vector256.ConditionalSelect(cmp, value, total);
+        corr += (hi - next) + lo;
+        total = next;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    private static void PairSeriesFirstPass16(
+        float* pSrc,
         int width,
         Vector256<float> infVec,
-        out Vector256<float> xMost,
-        out Vector256<float> yMost,
-        out Vector256<float> xLeast,
-        out Vector256<float> yLeast,
-        out Vector256<float> xSum,
-        out Vector256<float> ySum)
+        out Vector256<float> most0,
+        out Vector256<float> most1,
+        out Vector256<float> least0,
+        out Vector256<float> least1,
+        out Vector256<float> sum0,
+        out Vector256<float> sum1)
     {
-        xMost = Vector256<float>.Zero;
-        yMost = Vector256<float>.Zero;
-        xLeast = infVec;
-        yLeast = infVec;
-        var xTotal = Vector256<float>.Zero;
-        var xCorr = Vector256<float>.Zero;
-        var yTotal = Vector256<float>.Zero;
-        var yCorr = Vector256<float>.Zero;
-        for (var k = 0; k < width; k++)
+        var lanes = Vector256<float>.Count;
+        most0 = Vector256<float>.Zero;
+        most1 = Vector256<float>.Zero;
+        least0 = infVec;
+        least1 = infVec;
+        var total0 = Vector256<float>.Zero;
+        var corr0 = Vector256<float>.Zero;
+        var total1 = Vector256<float>.Zero;
+        var corr1 = Vector256<float>.Zero;
+        var pEnd = pSrc + width;
+        for (var p = pSrc; p < pEnd; p++)
         {
-            var vx = Vector256.Load(pX + k);
-            var vy = Vector256.Load(pY + k);
-            var mx = Vector256.Abs(vx);
-            var my = Vector256.Abs(vy);
-            xMost = Vector256.ConditionalSelect(Vector256.GreaterThan(mx, xMost), mx, xMost);
-            yMost = Vector256.ConditionalSelect(Vector256.GreaterThan(my, yMost), my, yMost);
-            xLeast = Vector256.ConditionalSelect(Vector256.LessThan(mx, xLeast) & ~Vector256.Equals(mx, Vector256<float>.Zero), mx, xLeast);
-            yLeast = Vector256.ConditionalSelect(Vector256.LessThan(my, yLeast) & ~Vector256.Equals(my, Vector256<float>.Zero), my, yLeast);
-            var nx = xTotal + vx;
-            var ny = yTotal + vy;
-            xCorr += Vector256.ConditionalSelect(Vector256.GreaterThanOrEqual(Vector256.Abs(xTotal), mx), (xTotal - nx) + vx, (vx - nx) + xTotal);
-            yCorr += Vector256.ConditionalSelect(Vector256.GreaterThanOrEqual(Vector256.Abs(yTotal), my), (yTotal - ny) + vy, (vy - ny) + yTotal);
-            xTotal = nx;
-            yTotal = ny;
+            PairSeriesFirstPassStep(ref most0, ref least0, ref total0, ref corr0, Vector256.Load(p));
+            PairSeriesFirstPassStep(ref most1, ref least1, ref total1, ref corr1, Vector256.Load(p + lanes));
         }
 
-        xSum = xTotal + xCorr;
-        ySum = yTotal + yCorr;
+        sum0 = total0 + corr0;
+        sum1 = total1 + corr1;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    private static void PairSeriesFirstPass8(
+        float* pSrc,
+        int width,
+        Vector256<float> infVec,
+        out Vector256<float> most,
+        out Vector256<float> least,
+        out Vector256<float> sum)
+    {
+        most = Vector256<float>.Zero;
+        least = infVec;
+        var total = Vector256<float>.Zero;
+        var corr = Vector256<float>.Zero;
+        var pEnd = pSrc + width;
+        for (var p = pSrc; p < pEnd; p++)
+            PairSeriesFirstPassStep(ref most, ref least, ref total, ref corr, Vector256.Load(p));
+
+        sum = total + corr;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void PairSecondPassStep(
+        float* pX,
+        float* pY,
+        float* pXMean,
+        float* pYMean,
+        float* pXScale,
+        float* pYScale,
+        Vector256<float> smallestFactorVec,
+        ref Vector256<float> products,
+        ref Vector256<float> xSquares,
+        ref Vector256<float> ySquares,
+        ref Vector256<float> lostVec)
+    {
+        var xDev = Vector256.Load(pX) - Vector256.Load(pXMean);
+        var yDev = Vector256.Load(pY) - Vector256.Load(pYMean);
+        var dx = xDev * Vector256.Load(pXScale);
+        var dy = yDev * Vector256.Load(pYScale);
+        products += dx * dy;
+        xSquares += dx * dx;
+        ySquares += dy * dy;
+        var xLost = ~Vector256.Equals(xDev, Vector256<float>.Zero) & Vector256.LessThan(Vector256.Abs(dx), smallestFactorVec);
+        var yLost = ~Vector256.Equals(yDev, Vector256<float>.Zero) & Vector256.LessThan(Vector256.Abs(dy), smallestFactorVec);
+        lostVec |= xLost | yLost;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    private static void PairSecondPassVector16(
+        float* pX,
+        float* pY,
+        int width,
+        float* xMeanBuf,
+        float* yMeanBuf,
+        float* xScaleBuf,
+        float* yScaleBuf,
+        out Vector256<float> products0,
+        out Vector256<float> products1,
+        out Vector256<float> xSquares0,
+        out Vector256<float> xSquares1,
+        out Vector256<float> ySquares0,
+        out Vector256<float> ySquares1,
+        out uint lostMask)
+    {
+        var lanes = Vector256<float>.Count;
+        var smallestFactorVec = Vector256.Create(SmallestFactor);
+        products0 = Vector256<float>.Zero;
+        products1 = Vector256<float>.Zero;
+        xSquares0 = Vector256<float>.Zero;
+        xSquares1 = Vector256<float>.Zero;
+        ySquares0 = Vector256<float>.Zero;
+        ySquares1 = Vector256<float>.Zero;
+        var lostVec0 = Vector256<float>.Zero;
+        var lostVec1 = Vector256<float>.Zero;
+        for (var k = 0; k < width; k++)
+        {
+            var px = pX + k;
+            var py = pY + k;
+            PairSecondPassStep(
+                px, py, xMeanBuf, yMeanBuf, xScaleBuf, yScaleBuf,
+                smallestFactorVec, ref products0, ref xSquares0, ref ySquares0, ref lostVec0);
+            PairSecondPassStep(
+                px + lanes, py + lanes, xMeanBuf + lanes, yMeanBuf + lanes, xScaleBuf + lanes, yScaleBuf + lanes,
+                smallestFactorVec, ref products1, ref xSquares1, ref ySquares1, ref lostVec1);
+        }
+
+        lostMask = Vector256.ExtractMostSignificantBits(lostVec0) | (Vector256.ExtractMostSignificantBits(lostVec1) << lanes);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static void PairSecondPassVector(
         float* pX,
         float* pY,
         int width,
-        Vector256<float> xMean,
-        Vector256<float> yMean,
-        Vector256<float> xScaleVec,
-        Vector256<float> yScaleVec,
+        float* xMeanBuf,
+        float* yMeanBuf,
+        float* xScaleBuf,
+        float* yScaleBuf,
         out Vector256<float> products,
         out Vector256<float> xSquares,
         out Vector256<float> ySquares,
@@ -742,16 +1283,9 @@ internal static unsafe class MathBlockBatchWindowKernels
         var lostVec = Vector256<float>.Zero;
         for (var k = 0; k < width; k++)
         {
-            var xDev = Vector256.Load(pX + k) - xMean;
-            var yDev = Vector256.Load(pY + k) - yMean;
-            var dx = xDev * xScaleVec;
-            var dy = yDev * yScaleVec;
-            products += dx * dy;
-            xSquares += dx * dx;
-            ySquares += dy * dy;
-            var xLost = ~Vector256.Equals(xDev, Vector256<float>.Zero) & Vector256.LessThan(Vector256.Abs(dx), smallestFactorVec);
-            var yLost = ~Vector256.Equals(yDev, Vector256<float>.Zero) & Vector256.LessThan(Vector256.Abs(dy), smallestFactorVec);
-            lostVec |= xLost | yLost;
+            PairSecondPassStep(
+                pX + k, pY + k, xMeanBuf, yMeanBuf, xScaleBuf, yScaleBuf,
+                smallestFactorVec, ref products, ref xSquares, ref ySquares, ref lostVec);
         }
 
         lostMask = Vector256.ExtractMostSignificantBits(lostVec);
