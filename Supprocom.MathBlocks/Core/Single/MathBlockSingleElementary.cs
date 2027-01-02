@@ -161,7 +161,7 @@ internal static class MathBlockSingleElementary
     }
 
     // ln((n + nLow) / (d + dLow)) as a pair, about 2^-30 relative.
-    private static float Logarithm(float n, float nLow, float d, float dLow, out float low)
+    internal static float Logarithm(float n, float nLow, float d, float dLow, out float low)
     {
         float qLow;
         int exponent;

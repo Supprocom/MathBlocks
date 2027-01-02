@@ -3,8 +3,8 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// Contains the CUDA device tests of the binomial coefficient where the product loop overflows although C(n, k) fits in a double: the binomial coefficient and the ballot
-/// count give the CoreCLR bits, and the rows are valid. They need a CUDA device and are excluded from the device-free runs.
+/// Contains the CUDA device tests of large binomial coefficients: the binomial coefficient and the ballot count give the CoreCLR bits near the largest float and
+/// beyond it. They need a CUDA device and are excluded from the device-free runs.
 /// </summary>
 [Collection("CudaCard")]
 public sealed class MathBlockBinomialOverflowDeviceTests
@@ -12,7 +12,7 @@ public sealed class MathBlockBinomialOverflowDeviceTests
     private const string BallotCount = "elementwise.combinatorics.ballot-count@1";
     private const string BinomialCoefficient = "elementwise.combinatorics.binomial-coefficient@1";
 
-    // Pairs (n, k) whose product loop overflows although C(n, k) fits in a single, then pairs whose value is above the largest single, then the pairs next to them.
+    // Pairs (n, k) whose C(n, k) is near the largest single, then pairs whose value is above the largest single, then the pairs next to them.
     private static readonly (int N, int K)[] Pairs =
     [
         (129, 64), (131, 65), (130, 65), (128, 64), (127, 63), (131, 66), (1000000, 7), (1000000, 999993), (1000000, 8), (200, 100), (500, 60), (132, 66),
@@ -39,7 +39,7 @@ public sealed class MathBlockBinomialOverflowDeviceTests
         return (first.ToArray(), second.ToArray());
     }
 
-    /// <summary>Verifies the device gives the CoreCLR bits for the binomial coefficient and the ballot count on the pairs the product loop overflowed on, and that the rows of the fixed pairs are valid.</summary>
+    /// <summary>Verifies the device gives the CoreCLR bits for the binomial coefficient and the ballot count on those pairs, and that finite rows are finite.</summary>
     [Theory]
     [Trait("Category", "CudaDevice")]
     [InlineData(BallotCount)]

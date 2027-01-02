@@ -8,8 +8,6 @@ namespace Supprocom.MathBlocks.Tests;
 [Collection("CudaCard")]
 public sealed class MathBlockFusedDomainTests
 {
-    private const string Form = "elementwise.special.regularized-incomplete-beta@1";
-    private const string Sibling = "elementwise-valid.special.regularized-incomplete-beta@1";
     private const int Rows = 5;
     private const BindingFlags Statics = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
@@ -52,24 +50,19 @@ public sealed class MathBlockFusedDomainTests
         _ => MathBlockDomainOptions.Default
     };
 
-    /// <summary>Verifies the CoreCLR fused evaluation applies the domain options to its elementwise rows and counts the non-converged rows by identity.</summary>
+    /// <summary>Verifies the CoreCLR fused evaluation gives the same rows under every incomplete-beta option, counts none, and still checks the options.</summary>
     [Fact]
-    public void TheFusedCoreCLREvaluationAppliesTheDomainOptions()
+    public void TheFusedCoreCLREvaluationDoesNotReadTheConvergenceOptions()
     {
         var (expression, inputs) = BetaExpression();
 
         var defaults = expression.EvaluateCoreCLR(inputs);
         var invalid = expression.EvaluateCoreCLR(inputs, null, Options("invalid"), MathBlocksCudaOptions.Default);
-        var converging = expression.EvaluateCoreCLR(inputs, null, Options("converging"), MathBlocksCudaOptions.Default);
 
-        Assert.Equal((long)Rows, defaults.NonConvergedEvaluations[Form]);
-        Assert.Equal((long)Rows, defaults.NonConvergedEvaluations[Sibling]);
-        Assert.All(defaults.Outputs["valid"].AsBooleanVector().ToArray(), flag => Assert.True(flag));
-        Assert.Equal((long)Rows, invalid.NonConvergedEvaluations[Form]);
-        Assert.All(invalid.Outputs["valid"].AsBooleanVector().ToArray(), flag => Assert.False(flag));
-        Assert.Equal(Enumerable.Repeat(-1f, Rows), invalid.Outputs["values"].AsVector().ToArray());
-        Assert.Empty(converging.NonConvergedEvaluations);
-        Assert.All(converging.Outputs["valid"].AsBooleanVector().ToArray(), flag => Assert.True(flag));
+        Assert.Empty(defaults.NonConvergedEvaluations);
+        Assert.Empty(invalid.NonConvergedEvaluations);
+        Assert.All(invalid.Outputs["valid"].AsBooleanVector().ToArray(), flag => Assert.True(flag));
+        Assert.Equal(defaults.Outputs["values"].AsVector().ToArray(), invalid.Outputs["values"].AsVector().ToArray());
         Assert.Throws<ArgumentOutOfRangeException>(() => expression.EvaluateCoreCLR(inputs, null, new MathBlockDomainOptions { IncompleteBetaMaximumIterations = 0 }, MathBlocksCudaOptions.Default));
     }
 

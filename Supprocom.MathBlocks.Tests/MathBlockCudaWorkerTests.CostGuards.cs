@@ -4,7 +4,7 @@ using static Supprocom.MathBlocks.Tests.MathBlockElementwiseTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
 
-// The elementwise ballot count on price-like integer pairs: the loop of the binomial coefficient is cut short, so a
+// The elementwise ballot count on price-like integer pairs: the binomial coefficient has a fixed cost, so a
 // million rows finish quickly, and the bits are the CoreCLR lift's.
 public sealed partial class MathBlockCudaWorkerTests
 {

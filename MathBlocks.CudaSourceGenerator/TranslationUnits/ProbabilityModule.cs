@@ -9,25 +9,8 @@ internal static unsafe class ProbabilityModule
     [CudaExternal(IsPure = true)]
     private static int mathblocks_limit_explicit_subset_size() => throw new NotSupportedException();
 
-    [CudaExternal(IsPure = true)]
-    private static int mathblocks_limit_incomplete_beta_maximum_iterations() => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static float mathblocks_limit_incomplete_beta_tolerance() => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static int mathblocks_limit_incomplete_beta_policy() => throw new NotSupportedException();
-
     [CudaExternal]
     private static void mathblocks_nonconvergence_record_probability(int opcode) => throw new NotSupportedException();
-
-    // The accessors of the binomial table, which the device prelude defines: the library's prelude reads and writes the module-global table,
-    // the generator's default prelude has a load that returns 0 and a store that does nothing.
-    [CudaExternal]
-    private static float mathblocks_binomial_table_load(int index) => throw new NotSupportedException();
-
-    [CudaExternal]
-    private static void mathblocks_binomial_table_store(int index, float value) => throw new NotSupportedException();
 
     [CudaExternal]
     public struct MathBlockSlot
@@ -100,16 +83,16 @@ internal static unsafe class ProbabilityModule
     private static float mathblocks_error_function(float value) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_exponential(float value) => throw new NotSupportedException();
+    internal static float mathblocks_exponential(float value) => throw new NotSupportedException();
 
-    [CudaExternal(IsPure = true)]
-    private static float mathblocks_log_one_plus(float value) => throw new NotSupportedException();
+    [CudaExternal]
+    internal static float mathblocks_logarithm_pair(float numerator, float numeratorLow, float denominator, float denominatorLow, float* low) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_maximum(float first, float second) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_natural_logarithm(float value) => throw new NotSupportedException();
+    internal static float mathblocks_natural_logarithm(float value) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_power(float value, float exponent) => throw new NotSupportedException();
@@ -121,7 +104,7 @@ internal static unsafe class ProbabilityModule
     private static float mathblocks_sine(float value) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_square_root(float value) => throw new NotSupportedException();
+    internal static float mathblocks_square_root(float value) => throw new NotSupportedException();
     [CudaDevice]
     private static bool mathblocks_probability_integer(float value, int* result)
     {
@@ -129,71 +112,6 @@ internal static unsafe class ProbabilityModule
             return false;
         *result = (int)value;
         return true;
-    }
-
-    // The binomial coefficient n choose k as the running product of the loop below, with n in 64 bits so that a sum
-    // of two int32 values does not wrap. After the symmetry step n is at least 2k, so from k = 600 on the coefficient
-    // exceeds 1e359 and the loop ends at +Infinity; that value is returned without running it. A smaller k that overflows
-    // part way stops at the first +Infinity as well.
-    [CudaDevice]
-    private static float mathblocks_probability_binomial(long n, int k)
-    {
-        if (k < 0 || k > n)
-            return 0.0f;
-        if (k > n - k)
-            k = (int)(n - k);
-        if (k >= 600)
-            return BitConverter.Int32BitsToSingle(0x7f800000);
-        float result = 1.0f;
-        for (int index = 1; index <= k; index++)
-        {
-            result = result * (float)(n - k + index) / index;
-            // Every factor and divisor from here on is at least 1, so +Infinity stays +Infinity.
-            if (float.IsInfinity(result))
-                break;
-        }
-
-        if (float.IsInfinity(result))
-            return mathblocks_probability_binomial_ordered(n, k);
-        return result;
-    }
-
-    // Recomputes C(n, k) for 0 <= k <= n - k when the product loop above overflowed: each step multiplies by the already divided factor
-    // (n - k + index) / index, so the running value after step i is about C(n - k + i, i), never above the final value; the result is +infinity
-    // only when C(n, k) itself exceeds the largest double.
-    [CudaDevice]
-    private static float mathblocks_probability_binomial_ordered(long n, int k)
-    {
-        float result = 1.0f;
-        for (int index = 1; index <= k; index++)
-        {
-            result = result * ((float)(n - k + index) / index);
-            // Every quotient is at least 1, so +Infinity stays +Infinity.
-            if (float.IsInfinity(result))
-                break;
-        }
-        return result;
-    }
-
-    // The binomial coefficient through a table of the symmetric half of C(n, k), 0 <= k <= n <= 1023. The entry of (n, k) is at the offset of
-    // row n, floor(n / 2) * floor((n - 1) / 2) + n (the entries of the rows below it, floor(m / 2) + 1 for row m), plus min(k, n - k). A
-    // zero entry is unfilled, since a coefficient in this range is at least 1 or +infinity. The first evaluation of a pair stores the
-    // helper's own result, so a later load returns the same bits; the stores are aligned 64-bit writes, so two threads that fill one entry
-    // write the same bits, and a thread that reads a zero evaluates the helper itself. A pair outside the range goes straight to the helper.
-    [CudaDevice]
-    private static float mathblocks_probability_binomial_memo(long n, int k)
-    {
-        if (k < 0 || k > n || n > 1023)
-            return mathblocks_probability_binomial(n, k);
-        int row = (int)n;
-        int half = k > row - k ? row - k : k;
-        int index = (row / 2) * ((row - 1) / 2) + row + half;
-        float entry = mathblocks_binomial_table_load(index);
-        if (entry != 0.0f)
-            return entry;
-        entry = mathblocks_probability_binomial(n, k);
-        mathblocks_binomial_table_store(index, entry);
-        return entry;
     }
 
     [CudaDevice]
@@ -274,71 +192,6 @@ internal static unsafe class ProbabilityModule
     }
 
     [CudaDevice]
-    private static float mathblocks_probability_beta_fraction(float x, float left, float right, bool* converged)
-    {
-        int maximum_iterations = mathblocks_limit_incomplete_beta_maximum_iterations();
-        float tolerance = mathblocks_limit_incomplete_beta_tolerance();
-        const float minimum = 1e-30f;
-        *converged = false;
-        float qab = left + right;
-        float qap = left + 1.0f;
-        float qam = left - 1.0f;
-        float c = 1.0f;
-        float d = 1.0f - qab * x / qap;
-        if (MathF.Abs(d) < minimum) d = minimum;
-        d = 1.0f / d;
-        float result = d;
-        for (int iteration = 1; iteration <= maximum_iterations; iteration++)
-        {
-            float doubled = 2.0f * iteration;
-            float coefficient = iteration * (right - iteration) * x /
-                ((qam + doubled) * (left + doubled));
-            d = 1.0f + coefficient * d;
-            if (MathF.Abs(d) < minimum) d = minimum;
-            c = 1.0f + coefficient / c;
-            if (MathF.Abs(c) < minimum) c = minimum;
-            d = 1.0f / d;
-            result *= d * c;
-            coefficient = -(left + iteration) * (qab + iteration) * x /
-                ((left + doubled) * (qap + doubled));
-            d = 1.0f + coefficient * d;
-            if (MathF.Abs(d) < minimum) d = minimum;
-            c = 1.0f + coefficient / c;
-            if (MathF.Abs(c) < minimum) c = minimum;
-            d = 1.0f / d;
-            float delta = d * c;
-            result *= delta;
-            if (MathF.Abs(delta - 1.0f) <= tolerance)
-            {
-                *converged = true;
-                break;
-            }
-        }
-        return result;
-    }
-
-    [CudaDevice]
-    private static float mathblocks_probability_incomplete_beta(
-        float x,
-        float left,
-        float right,
-        bool* converged)
-    {
-        *converged = true;
-        if (x == 0.0f) return 0.0f;
-        if (x == 1.0f) return 1.0f;
-        float front = mathblocks_exponential(
-            mathblocks_probability_log_gamma(left + right) -
-            mathblocks_probability_log_gamma(left) -
-            mathblocks_probability_log_gamma(right) +
-            left * mathblocks_natural_logarithm(x) +
-            right * mathblocks_log_one_plus(-x));
-        return x < (left + 1.0f) / (left + right + 2.0f)
-            ? front * mathblocks_probability_beta_fraction(x, left, right, converged) / left
-            : 1.0f - front * mathblocks_probability_beta_fraction(1.0f - x, right, left, converged) / right;
-    }
-
-    [CudaDevice]
     private static MathBlockComplexValue mathblocks_probability_complex_cube_root(
         MathBlockComplexValue value)
     {
@@ -399,14 +252,11 @@ internal static unsafe class ProbabilityModule
             }
             if (opcode == 0)
             {
-                long total = (long)first_integer + second_integer;
-                *value = (float)(first_integer - second_integer) /
-                    (float)total *
-                    mathblocks_probability_binomial_memo(total, second_integer);
+                *value = Supprocom.MathBlocks.MathBlockBinomial.Ballot(first_integer, second_integer);
             }
             else if (opcode == 1)
             {
-                *value = mathblocks_probability_binomial_memo(first_integer, second_integer);
+                *value = Supprocom.MathBlocks.MathBlockBinomial.Coefficient(first_integer, second_integer);
             }
             else
             {
@@ -429,57 +279,10 @@ internal static unsafe class ProbabilityModule
             float rate = a;
             if (!mathblocks_probability_integer(b, &count) || count < 0 || rate < 0.0f)
                 return false;
-            float sum = 0.0f;
-            if (opcode == 25 && rate == 0.0f)
-            {
-                // Index 0 contributes 1.0 and every later term is +0.0, so the sum is exactly 1.0.
-                sum = 1.0f;
-            }
-            else if (opcode == 25)
-            {
-                // The sum of terms 0..count in index order. A term whose exponent is below -104 is exactly +0.0
-                // (the exponential returns 0.0 below -103.98), and adding +0.0 leaves the sum unchanged, so those
-                // terms are skipped: the exponent rises with the index up to the rate and falls after it.
-                float log_rate = mathblocks_natural_logarithm(rate);
-                int peak = rate < count ? (int)rate : count;
-                int first = 0;
-                bool reached = -rate + peak * log_rate - mathblocks_probability_log_gamma(peak + 1.0f) >= -104.0f;
-                if (reached)
-                {
-                    int high = peak;
-                    while (first < high)
-                    {
-                        int middle = first + (high - first) / 2;
-                        if (-rate + middle * log_rate - mathblocks_probability_log_gamma(middle + 1.0f) >= -104.0f)
-                            high = middle;
-                        else
-                            first = middle + 1;
-                    }
-                    for (long index = first; index <= count; index++)
-                    {
-                        float exponent = -rate + index * log_rate - mathblocks_probability_log_gamma(index + 1.0f);
-                        if (index > rate && exponent < -104.0f)
-                            break;
-                        // Past the peak the terms only fall, so once one leaves the sum unchanged every later one does too.
-                        float next_sum = sum + mathblocks_exponential(exponent);
-                        if (index > rate && next_sum == sum)
-                            break;
-                        sum = next_sum;
-                    }
-                }
-            }
-            else
-            {
-                // One term, at index count. (A loop from count to count would never end at int.MaxValue, where the counter wraps.)
-                float probability = rate == 0.0f
-                    ? (count == 0 ? 1.0f : 0.0f)
-                    : mathblocks_exponential(
-                        -rate + count * mathblocks_natural_logarithm(rate) -
-                        mathblocks_probability_log_gamma(count + 1.0f));
-                sum += probability;
-            }
-            *value = sum;
-            return float.IsFinite(sum);
+            *value = opcode == 25
+                ? Supprocom.MathBlocks.MathBlockPoisson.Distribution(rate, count)
+                : Supprocom.MathBlocks.MathBlockPoisson.Probability(rate, count);
+            return float.IsFinite(*value);
         }
 
         if (opcode == 28)
@@ -497,10 +300,7 @@ internal static unsafe class ProbabilityModule
         {
             if (a < 0.0f || a > 1.0f || b <= 0.0f || c <= 0.0f)
                 return false;
-            *value = mathblocks_probability_incomplete_beta(a, b, c, converged);
-            // The Invalid policy makes a non-converged row invalid; the caller counts the row from converged.
-            if (!*converged && mathblocks_limit_incomplete_beta_policy() == 1)
-                return false;
+            *value = Supprocom.MathBlocks.MathBlockBeta.Regularized(a, b, c);
         }
         else
         {
@@ -825,7 +625,7 @@ internal static unsafe class ProbabilityModule
             int degree = first->count - 1;
             float value = 0.0f;
             for (int index = 0; index <= degree; index++)
-                value += a[index] * mathblocks_probability_binomial(degree, index) *
+                value += a[index] * Supprocom.MathBlocks.MathBlockBinomial.Coefficient(degree, index) *
                     mathblocks_power(parameter, (float)index) *
                     mathblocks_power(1.0f - parameter, (float)(degree - index));
             output->scalar_value = value;

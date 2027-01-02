@@ -77,7 +77,7 @@ public sealed class MathBlockRowProgramTests
 
     /// <summary>
     /// Verifies the work by which the chunk of a row program is chosen: a clamp calls its function once for each row, and
-    /// every function that counts evaluations that did not converge iterates.
+    /// no function with a domain context counts an evaluation that did not converge.
     /// </summary>
     [Fact]
     public void TheFunctionsThatIterateAreKnownAsIterating()
@@ -104,8 +104,8 @@ public sealed class MathBlockRowProgramTests
                 counting.Add(operation.Identity);
         }
 
-        Assert.Equal(["special.regularized-incomplete-beta@1"], counting);
-        Assert.All(counting, identity => Assert.Equal("Iterating", Work(identity)));
+        Assert.Empty(counting);
+        Assert.Equal("Iterating", Work("special.regularized-incomplete-beta@1"));
         Assert.Equal("Iterating", Work("scalar.cube-root@1"));
         Assert.Equal("EachRow", Work("scalar.clamp@1"));
 

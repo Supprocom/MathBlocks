@@ -257,6 +257,16 @@ internal static unsafe class ScalarModule
         return reduced + correction + exponent * 0.693359375f;
     }
 
+    // ln((numerator + numeratorLow) / (denominator + denominatorLow)) as a pair, for the Probability unit.
+    [CudaDevice]
+    private static float mathblocks_logarithm_pair(float numerator, float numeratorLow, float denominator, float denominatorLow, float* low)
+    {
+        float rest;
+        float high = Supprocom.MathBlocks.MathBlockSingleElementary.Logarithm(numerator, numeratorLow, denominator, denominatorLow, out rest);
+        *low = rest;
+        return high;
+    }
+
     [CudaDevice]
     private static float mathblocks_log_one_plus(float value) => Supprocom.MathBlocks.MathBlockSingleElementary.LogOnePlus(value);
 

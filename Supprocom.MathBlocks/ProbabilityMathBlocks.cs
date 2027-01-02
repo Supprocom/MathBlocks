@@ -15,62 +15,6 @@ public static partial class MathBlockProbability
         9.9843695780195716e-6f,
         1.5056327351493116e-7f
     ];
-
-    // The continued fraction stops at the first step whose correction is within tolerance of 1; converged is false when it
-    // used all maximumIterations steps without that.
-    private static float BetaContinuedFraction(
-        float x,
-        float left,
-        float right,
-        int maximumIterations,
-        float tolerance,
-        out bool converged)
-    {
-        // UGG override: UGG7001
-        // Why: the smallest denominator of Lentz's continued fraction; a smaller one is replaced by it so the division stays finite.
-        const float minimum = 1e-30f;
-        converged = false;
-        var qab = left + right;
-        var qap = left + 1f;
-        var qam = left - 1f;
-        var c = 1f;
-        var d = 1f - qab * x / qap;
-        if (Math.Abs(d) < minimum)
-            d = minimum;
-        d = 1f / d;
-        var result = d;
-        for (var iteration = 1; iteration <= maximumIterations; iteration++)
-        {
-            var doubled = 2f * iteration;
-            var coefficient = iteration * (right - iteration) * x /
-                              ((qam + doubled) * (left + doubled));
-            d = 1f + coefficient * d;
-            if (Math.Abs(d) < minimum)
-                d = minimum;
-            c = 1f + coefficient / c;
-            if (Math.Abs(c) < minimum)
-                c = minimum;
-            d = 1f / d;
-            result *= d * c;
-            coefficient = -(left + iteration) * (qab + iteration) * x /
-                          ((left + doubled) * (qap + doubled));
-            d = 1f + coefficient * d;
-            if (Math.Abs(d) < minimum)
-                d = minimum;
-            c = 1f + coefficient / c;
-            if (Math.Abs(c) < minimum)
-                c = minimum;
-            d = 1f / d;
-            var delta = d * c;
-            result *= delta;
-            if (Math.Abs(delta - 1f) <= tolerance)
-            {
-                converged = true;
-                break;
-            }
-        }
-        return result;
-    }
 }
 
 internal static partial class ProbabilityMathBlocks
