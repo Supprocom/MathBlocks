@@ -104,7 +104,8 @@ public sealed partial class MathBlockCudaWorkerTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         const int rows = 3_000;
         // Each thread of this operation takes one stretch of consecutive rows, so the last row is the last block's.
-        var operation = NewestOperation("window.statistics.theil-sen-slope");
+        var operation = MathBlockCatalog.Standard.Operations
+            .Single(candidate => string.Equals(candidate.Identity, "window.statistics.theil-sen-slope@2", StringComparison.Ordinal));
         var named = BlockInputs(operation, 12, rows);
 
         var result = MathBlockCudaHarness.Run(

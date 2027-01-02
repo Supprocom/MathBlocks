@@ -166,7 +166,8 @@ public sealed class MathBlockEveryArgumentTests
     private static readonly MathBlockOperation SineOperation = MathBlockCatalog.Standard.Get("scalar.sine");
     private static readonly MathBlockOperation CosineOperation = MathBlockCatalog.Standard.Get("scalar.cosine");
     private static readonly MathBlockOperation TangentOperation = MathBlockCatalog.Standard.Get("scalar.tangent");
-    private static readonly MathBlockOperation MinimumAssignmentOperation = MathBlockCatalog.Standard.Get("transport.minimum-assignment", 2);
+    private static readonly MathBlockOperation MinimumAssignmentOperation =
+        MathBlockCatalog.Standard.Operations.Single(operation => string.Equals(operation.Identity, "transport.minimum-assignment@2", StringComparison.Ordinal));
 
     private static float[] MinimumAssignment(MathBlockMatrix costs) =>
         MinimumAssignmentOperation.Evaluate([MathBlockValue.Matrix(costs)]).AsVector().ToArray();

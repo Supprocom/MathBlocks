@@ -77,7 +77,7 @@ public sealed class MathBlockWindowCudaPlanTests
     /// </summary>
     [Theory]
     [InlineData("statistics.theil-sen-slope", 302_893, 96, 0)]
-    [InlineData("statistics.pseudomedian", 302_893, 96, 60_416)]
+    [InlineData("statistics.pseudomedian@2", 302_893, 96, 60_416)]
     [InlineData("statistics.distance-correlation", 302_893, 96, 0)]
     [InlineData("statistics.distance-correlation", 65_536, 256, 0)]
     [InlineData("statistics.interquartile-range", 1_000, 17, 31_744)]
@@ -94,7 +94,7 @@ public sealed class MathBlockWindowCudaPlanTests
     [InlineData("statistics.theil-sen-slope", 6, 3, 0)]
     [InlineData("vector.median", 6, 3, 8_192)]
     [InlineData("statistics.theil-sen-slope", 6, 1, 0)]
-    [InlineData("statistics.pseudomedian", 6, 1, 8_192)]
+    [InlineData("statistics.pseudomedian@2", 6, 1, 8_192)]
     [InlineData("vector.sum", 302_893, 96, 0)]
     [InlineData("statistics.kendall-tau-b", 302_893, 96, 6_144)]
     [InlineData("path.recurrence-rate", 302_893, 96, 2_048)]
@@ -104,10 +104,13 @@ public sealed class MathBlockWindowCudaPlanTests
         int width,
         int expectedScratchBytes)
     {
-        var series = CreateSourceInputs(source, count, width, 11);
-        var formPlan = MathBlockCudaDeviceModule.GetOperation($"window.{source}@{WindowFormVersion(source)}")
-            .PlanCUDA(FormInputs(series, width, FillFor(source, series)));
-        var siblingPlan = MathBlockCudaDeviceModule.GetOperation($"window-valid.{source}@{WindowFormVersion(source)}")
+        ArgumentNullException.ThrowIfNull(source);
+        var at = source.IndexOf('@', StringComparison.Ordinal);
+        var identifier = at >= 0 ? source[..at] : source;
+        var series = CreateSourceInputs(identifier, count, width, 11);
+        var formPlan = MathBlockCudaDeviceModule.GetOperation($"window.{identifier}@{WindowFormVersion(identifier)}")
+            .PlanCUDA(FormInputs(series, width, FillFor(identifier, series)));
+        var siblingPlan = MathBlockCudaDeviceModule.GetOperation($"window-valid.{identifier}@{WindowFormVersion(identifier)}")
             .PlanCUDA(ValidityInputs(series, width));
 
         Assert.Equal(expectedScratchBytes, formPlan.ScratchBytes);

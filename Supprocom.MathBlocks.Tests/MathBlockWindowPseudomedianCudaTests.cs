@@ -10,7 +10,7 @@ namespace Supprocom.MathBlocks.Tests;
 [Collection("CudaCard")]
 public sealed class MathBlockWindowPseudomedianCudaTests
 {
-    private const string Source = "statistics.pseudomedian";
+    private const string SourceIdentity = "statistics.pseudomedian@2";
 
     /// <summary>Checks that the device gives the CoreCLR bits of the form and its validity sibling.</summary>
     [Fact]
@@ -18,8 +18,9 @@ public sealed class MathBlockWindowPseudomedianCudaTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var failures = new List<string>();
-        var formOp = Form(Source);
-        var validOp = Validity(Source);
+        var source = SourceIdentity[..SourceIdentity.IndexOf('@', StringComparison.Ordinal)];
+        var formOp = Form(source);
+        var validOp = Validity(source);
         var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) };
         foreach (var width in new[] { 1, 2, 3, 12, 16, 17, 89, 256, 2500 })
         {

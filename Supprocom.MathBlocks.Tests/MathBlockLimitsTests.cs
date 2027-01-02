@@ -167,7 +167,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
                 string.Equals(source, "vector.quantile", StringComparison.Ordinal) ||
                 string.Equals(source, "statistics.interquartile-range", StringComparison.Ordinal) ||
                 string.Equals(source, "statistics.median-absolute-deviation", StringComparison.Ordinal) ||
-                string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal) ||
+                string.Equals(MathBlockWindowTestSupport.Form(source).Identity, "window.statistics.pseudomedian@2", StringComparison.Ordinal) ||
                 string.Equals(source, "vector.rank", StringComparison.Ordinal);
             if (orderStatistic)
             {

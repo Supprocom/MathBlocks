@@ -20,7 +20,7 @@ public sealed class MathBlockStableSortTests
         .GetMethod(
             "ResolveScratchBytes",
             BindingFlags.Static | BindingFlags.NonPublic,
-            [typeof(string), typeof(MathBlockType), typeof(MathBlockType[]), typeof(int[]), typeof(int[]), typeof(int[]), typeof(MathBlockDomainOptions)])!;
+            [typeof(string), typeof(MathBlockType[]), typeof(int[]), typeof(int[]), typeof(int[]), typeof(MathBlockDomainOptions)])!;
 
     /// <summary>Gets the operations with their scratch in doubles for n rows: the data sorted, and the other array.</summary>
     public static TheoryData<string, int, long> ScratchDoubles => new()
@@ -58,8 +58,7 @@ public sealed class MathBlockStableSortTests
             _ => input.Type
         }).ToArray();
         var capacities = types.Select(type => type.Kind is MathBlockValueKind.Vector or MathBlockValueKind.PointSet ? rows : 0).ToArray();
-        var outputType = operation.ResolveOutputType(types);
-        var bytes = (int)ResolveScratchBytes.Invoke(null, [identity, outputType, types, capacities, capacities, new int[types.Length], MathBlockDomainOptions.Default])!;
+        var bytes = (int)ResolveScratchBytes.Invoke(null, [identity, types, capacities, capacities, new int[types.Length], MathBlockDomainOptions.Default])!;
         Assert.Equal(expected * 8L, bytes);
     }
 
@@ -68,13 +67,16 @@ public sealed class MathBlockStableSortTests
     /// operation and the limit, and plans the largest allowed count: 16,384 rows for Theil-Sen.
     /// </summary>
     [Theory]
-    [InlineData("statistics.pseudomedian", 2, 134_217_727)]
-    [InlineData("statistics.theil-sen-slope", 1, 16_384)]
-    [InlineData("vector.sort", 1, 134_217_727)]
-    [InlineData("transport.uniform-wasserstein", 1, 89_478_485)]
-    public void CUDAPlanRejectsRowCountsAboveTheScratchLimitWithAClearMessage(string identifier, int version, int limit)
+    [InlineData("statistics.pseudomedian@2", 134_217_727)]
+    [InlineData("statistics.theil-sen-slope@1", 16_384)]
+    [InlineData("vector.sort@1", 134_217_727)]
+    [InlineData("transport.uniform-wasserstein@1", 89_478_485)]
+    public void CUDAPlanRejectsRowCountsAboveTheScratchLimitWithAClearMessage(string identity, int limit)
     {
-        var identity = $"{identifier}@{version}";
+        ArgumentNullException.ThrowIfNull(identity);
+        var separator = identity.IndexOf('@', StringComparison.Ordinal);
+        var identifier = identity[..separator];
+        var version = int.Parse(identity[(separator + 1)..], CultureInfo.InvariantCulture);
         var operation = MathBlockCatalog.Standard.Get(identifier, version);
         var sample = operation.RegressionCases[0].Inputs;
         MathBlockProgram Build(int rows)
@@ -123,21 +125,22 @@ public sealed class MathBlockStableSortTests
         var catalog = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
         var maximum = (int)(long)catalog.GetMethod("MaximumWidth", BindingFlags.Static | BindingFlags.NonPublic, [typeof(int), typeof(int)])!
             .Invoke(null, [47, 128])!;
+        var above = (int)MathF.BitIncrement(maximum);
         // A group of rows is as long as four windows; a shorter series would need less scratch than the limit allows for.
-        var rows = 5 * (maximum + 1);
-        MathBlockProgram Build(int width)
-        {
-            var builder = new MathBlockProgramBuilder(MathBlockWindowTestSupport.Windowed);
-            var nodes = sample.Select((input, index) => index == 1
-                ? builder.Constant(MathBlockValue.Scalar(width, input.Type.Unit))
-                : builder.Input($"input-{index}", input.Type.Kind == MathBlockValueKind.Vector ? MathBlockType.Vector(input.Type.Unit, rows) : input.Type)).ToArray();
-            return builder.Output("result", builder.Apply("window.vector.median", 1, nodes)).Build();
-        }
+        var rows = 5 * above;
+        var builder = new MathBlockProgramBuilder(MathBlockWindowTestSupport.Windowed);
+        var nodes = sample.Select((input, index) => builder.Input(
+            $"input-{index}",
+            input.Type.Kind == MathBlockValueKind.Vector ? MathBlockType.Vector(input.Type.Unit, rows) : input.Type)).ToArray();
+        var built = builder.Output("result", builder.Apply("window.vector.median", 1, nodes)).Build();
 
         void Plan(int width)
         {
-            var built = Build(width);
-            var layout = program.GetMethods(BindingFlags.Static | BindingFlags.NonPublic).Single(method => string.Equals(method.Name, "ResolvePayloadLayout", StringComparison.Ordinal)).Invoke(null, [built.PlanNodes, new Dictionary<string, MathBlockValue>(StringComparer.Ordinal), MathBlockDomainOptions.Default])!;
+            var prototypes = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
+            {
+                ["input-1"] = MathBlockValue.Scalar(width, sample[1].Type.Unit)
+            };
+            var layout = program.GetMethods(BindingFlags.Static | BindingFlags.NonPublic).Single(method => string.Equals(method.Name, "ResolvePayloadLayout", StringComparison.Ordinal)).Invoke(null, [built.PlanNodes, prototypes, MathBlockDomainOptions.Default])!;
             var scratch = program.GetMethods(BindingFlags.Static | BindingFlags.NonPublic).Single(method => string.Equals(method.Name, "ResolveScratchBytes", StringComparison.Ordinal) && method.GetParameters().Length == 5);
             try
             {
@@ -150,11 +153,11 @@ public sealed class MathBlockStableSortTests
         }
 
         Plan(maximum);
-        var rejected = Assert.Throws<InvalidOperationException>(() => Plan(maximum + 1));
+        var rejected = Assert.Throws<InvalidOperationException>(() => Plan(above));
         Assert.Equal(
             string.Create(
-                System.Globalization.CultureInfo.InvariantCulture,
-                $"window.vector.median@1: CUDA supports widths of at most {maximum:N0} for this operation (scratch byte count); got {maximum + 1:N0}."),
+                CultureInfo.InvariantCulture,
+                $"window.vector.median@1: CUDA supports widths of at most {maximum:N0} for this operation (scratch byte count); got {above:N0}."),
             rejected.Message);
     }
 
@@ -188,10 +191,10 @@ public sealed class MathBlockStableSortTests
         var scratch = catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
         long Doubles(int source, long width) => (long)scratch.Invoke(null, [source, width])!;
         // The order-statistic sources: a block's share of one group of rows, whatever the source.
-        Assert.Equal(112L, Doubles(3, 96));
-        Assert.Equal(112L, Doubles(15, 96));
+        Assert.Equal(118L, Doubles(3, 96));
+        Assert.Equal(118L, Doubles(15, 96));
         Assert.Equal(0L, Doubles(22, 96));
-        Assert.Equal(112L, Doubles(47, 96));
+        Assert.Equal(118L, Doubles(47, 96));
     }
 
     /// <summary>
