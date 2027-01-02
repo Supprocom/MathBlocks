@@ -274,9 +274,9 @@ public sealed class MathBlockOperationRowDeviceTests
         var selection = string.Equals(identity, "vector.select@1", StringComparison.Ordinal);
         var first = logic || selection ? MathBlockValue.BooleanVector(rows.A.Select(flag => flag != 0f)) : MathBlockValue.Vector(rows.A);
         var second = logic ? MathBlockValue.BooleanVector(rows.B.Select(flag => flag != 0f)) : MathBlockValue.Vector(rows.B);
-        var result = string.Equals(identity, "boolean-vector.not@1", StringComparison.Ordinal) ? operation.Evaluate(first)
-            : selection ? operation.Evaluate(first, second, MathBlockValue.Vector(rows.C))
-            : operation.Evaluate(first, second);
+        var result = string.Equals(identity, "boolean-vector.not@1", StringComparison.Ordinal) ? operation.Evaluate([first])
+            : selection ? operation.Evaluate([first, second, MathBlockValue.Vector(rows.C)])
+            : operation.Evaluate([first, second]);
         Assert.True(result.IsValid, $"{identity}: {result.InvalidReason}");
         var values = selection ? result.AsVector().ToArray() : Array.ConvertAll(result.AsBooleanVector().ToArray(), flag => flag ? 1f : 0f);
         for (var row = 0; row < rows.Count && differences.Count < 20; row++)

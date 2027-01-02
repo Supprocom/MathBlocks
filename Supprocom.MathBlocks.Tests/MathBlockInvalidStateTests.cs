@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Verifies that out-of-domain inputs give an invalid value of the declared type instead of an exception.</summary>
 /// <remarks>
-/// <see cref="MathBlockOperation.Evaluate(IReadOnlyList{MathBlockValue})"/> throws when an evaluator returns a type
+/// <see cref="MathBlockOperation.Evaluate(IReadOnlyList{MathBlockValue}, MathBlockDomainOptions)"/> throws when an evaluator returns a type
 /// that its declared output type does not accept. An invalid result built from a bare kind such as
 /// <c>MathBlockType.Vector()</c> has no length, so it is rejected whenever the declared type knows the length; an
 /// empty vector's type has no length either, so a resolver cannot reject it beside a longer vector.
@@ -148,8 +148,10 @@ public sealed class MathBlockInvalidStateTests
     public void ComplexDivideAndEnergyDistanceReturnValidFiniteResultsOnExtremeInputs()
     {
         var quotient = MathBlockCatalog.Standard.Get("complex.divide").Evaluate(
+        [
             MathBlockValue.Complex(new Complex(1f, 1f)),
-            MathBlockValue.Complex(new Complex(1e25f, 1e25f)));
+            MathBlockValue.Complex(new Complex(1e25f, 1e25f))
+        ]);
         Assert.True(quotient.IsValid, $"complex.divide returned {quotient.InvalidReason}");
         var complex = quotient.AsComplex();
         Assert.True(float.IsFinite(complex.Real) && float.IsFinite(complex.Imaginary));
@@ -157,8 +159,10 @@ public sealed class MathBlockInvalidStateTests
         Assert.Equal(0f, complex.Imaginary);
 
         var distance = MathBlockCatalog.Standard.Get("transport.energy-distance").Evaluate(
+        [
             Vector(-3.38e38f, 3.38e38f),
-            Vector(0f, 0f));
+            Vector(0f, 0f)
+        ]);
         Assert.True(distance.IsValid, $"transport.energy-distance returned {distance.InvalidReason}");
         var scalar = distance.AsScalar();
         Assert.True(float.IsFinite(scalar) && scalar > 0f);
@@ -219,9 +223,9 @@ public sealed class MathBlockInvalidStateTests
     public void RelativeDeclineWindowsWithAZeroPeakFollowedByZeroAreInvalid()
     {
         var series = Vector(-0f, 2f, 0f, -0f, 0f, 1.25f);
-        var validity = MathBlockCatalog.Standard.Get("window-valid.path.maximum-relative-decline").Evaluate(series, Scalar(3f));
+        var validity = MathBlockCatalog.Standard.Get("window-valid.path.maximum-relative-decline").Evaluate([series, Scalar(3f)]);
         Assert.Equal([false, false, true, true, false, false], validity.AsBooleanVector());
-        var form = MathBlockCatalog.Standard.Get("window.path.maximum-relative-decline").Evaluate(series, Scalar(3f), Scalar(-1f));
+        var form = MathBlockCatalog.Standard.Get("window.path.maximum-relative-decline").Evaluate([series, Scalar(3f), Scalar(-1f)]);
         Assert.Equal([-1f, -1f, 1f, 1f, -1f, -1f], form.AsVector());
     }
 
@@ -234,10 +238,10 @@ public sealed class MathBlockInvalidStateTests
     public void MatrixExponentialIsInvalidAboveTheTraceBoundAndValidBelowIt()
     {
         var operation = MathBlockCatalog.Standard.Get("matrix.exponential");
-        Assert.True(operation.Evaluate(Matrix(2, 2, 80f, 0f, 0f, 0f)).IsValid);
-        Assert.True(operation.Evaluate(Matrix(2, 2, 1.0f, 0f, 0f, 1f)).IsValid);
-        Assert.False(operation.Evaluate(Matrix(2, 2, 200f, 0f, 0f, 0f)).IsValid);
-        Assert.False(operation.Evaluate(Matrix(2, 2, 1.56e25f, -4.8e12f, 5.52e37f, -1.0737128770591469f)).IsValid);
+        Assert.True(operation.Evaluate([Matrix(2, 2, 80f, 0f, 0f, 0f)]).IsValid);
+        Assert.True(operation.Evaluate([Matrix(2, 2, 1.0f, 0f, 0f, 1f)]).IsValid);
+        Assert.False(operation.Evaluate([Matrix(2, 2, 200f, 0f, 0f, 0f)]).IsValid);
+        Assert.False(operation.Evaluate([Matrix(2, 2, 1.56e25f, -4.8e12f, 5.52e37f, -1.0737128770591469f)]).IsValid);
     }
 
     /// <summary>Verifies the sign of a zero tie in a max-plus and a min-plus product is the owned maximum's and minimum's.</summary>
@@ -245,9 +249,9 @@ public sealed class MathBlockInvalidStateTests
     [Trait("Category", "InvalidState")]
     public void TropicalProductsKeepTheSignOfAZeroTieOfTheOwnedMaximumAndMinimum()
     {
-        var maximum = MathBlockCatalog.Standard.Get("tropical.max-plus-multiply").Evaluate(Matrix(1, 2, 0f, -0f), Matrix(2, 1, 0f, -0f));
+        var maximum = MathBlockCatalog.Standard.Get("tropical.max-plus-multiply").Evaluate([Matrix(1, 2, 0f, -0f), Matrix(2, 1, 0f, -0f)]);
         Assert.Equal(0L, BitConverter.SingleToInt32Bits(maximum.AsMatrix()[0, 0]));
-        var minimum = MathBlockCatalog.Standard.Get("tropical.min-plus-multiply").Evaluate(Matrix(1, 2, -0f, 0f), Matrix(2, 1, -0f, 0f));
+        var minimum = MathBlockCatalog.Standard.Get("tropical.min-plus-multiply").Evaluate([Matrix(1, 2, -0f, 0f), Matrix(2, 1, -0f, 0f)]);
         Assert.Equal(int.MinValue, BitConverter.SingleToInt32Bits(minimum.AsMatrix()[0, 0]));
     }
 
@@ -265,7 +269,7 @@ public sealed class MathBlockInvalidStateTests
         var result = operation.Evaluate(inputs);
         Assert.True(result.IsValid);
         Assert.Equal(squared, result.Type.Unit);
-        var tooWide = operation.Evaluate(MathBlockValue.Vector([1f, 2f], unit), Scalar(3f));
+        var tooWide = operation.Evaluate([MathBlockValue.Vector([1f, 2f], unit), Scalar(3f)]);
         Assert.False(tooWide.IsValid);
         Assert.Equal(squared, tooWide.Type.Unit);
     }
