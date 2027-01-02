@@ -69,7 +69,7 @@ internal sealed class LaneGrid : IDisposable
     /// <summary>Launches the grid once and waits for it.</summary>
     internal void Execute()
     {
-        VectorBlockDevice.LaunchLanesForFamily(family, lanes, blockSize, argumentBlock);
+        device.LaunchLanes(lanes, blockSize, argumentBlock);
         VectorBlockDevice.Synchronize();
     }
 
@@ -81,7 +81,7 @@ internal sealed class LaneGrid : IDisposable
         for (var index = 0; index < samples.Length; index++)
         {
             device.Begin();
-            VectorBlockDevice.LaunchLanesForFamily(family, lanes, blockSize, argumentBlock);
+            device.LaunchLanes(lanes, blockSize, argumentBlock);
             samples[index] = device.End();
         }
 

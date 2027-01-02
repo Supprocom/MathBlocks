@@ -9,7 +9,6 @@ namespace Supprocom.MathBlocks.Tests;
 /// on a grid of finite, non-finite, signed-zero and subnormal arguments, and compares the rows bit for bit with the dispatch's output for the
 /// same inputs, computed by the same kernel.
 /// </summary>
-[Collection("CudaCard")]
 public sealed class MathBlockElementwiseRowDeviceTests
 {
     private const float Fill = -98_765.25f;
@@ -18,7 +17,7 @@ public sealed class MathBlockElementwiseRowDeviceTests
 
     // NVRTC ignores source line endings; this is not a fingerprinted fixture.
 #pragma warning disable MA0136
-    internal const string Kernel = """
+    private const string Kernel = """
         __device__ void row_probe_slot(MathBlockSlot* slot, const float* data, int rows, int valid)
         {
             slot->scalar_value = 0.0f;
@@ -32,7 +31,7 @@ public sealed class MathBlockElementwiseRowDeviceTests
             slot->capacity = rows;
         }
 
-        extern "C" __global__ void elementwise_row_vs_dispatch(
+        extern "C" __global__ void row_vs_dispatch(
             int source, int wide, float fill, int rows, const float* a, const float* b, const float* c,
             float* dispatch_values, int* dispatch_valid, float* row_values, int* row_valid)
         {
@@ -59,28 +58,15 @@ public sealed class MathBlockElementwiseRowDeviceTests
                 value_inputs[arity] = &slots[3];
             }
             __syncthreads();
-            #pragma unroll 1
-            for (int pass = 0; pass < 2; ++pass)
-            {
-                mathblocks_operation_dispatch(
-                    12,
-                    pass == 0 ? values_opcode : valid_opcode,
-                    pass == 0 ? value_inputs : valid_inputs,
-                    pass == 0 ? arity + 1 : arity,
-                    pass == 0 ? &slots[4] : &slots[5]);
-            }
+            mathblocks_operation_dispatch(12, values_opcode, value_inputs, arity + 1, &slots[4]);
+            mathblocks_operation_dispatch(12, valid_opcode, valid_inputs, arity, &slots[5]);
             for (int row = threadIdx.x; row < rows; row += blockDim.x)
             {
-                #pragma unroll 1
-                for (int pass = 0; pass < 2; ++pass)
-                {
-                    float out_value = 0.0f;
-                    bool ok = mathblocks_elementwise_row(pass == 0 ? values_opcode : valid_opcode, a[row], b[row], c[row], fill, &out_value);
-                    if (pass == 0)
-                        row_values[row] = out_value;
-                    else
-                        row_valid[row] = ok ? 1 : 0;
-                }
+                float value = 0.0f;
+                float ignored = 0.0f;
+                (void)mathblocks_elementwise_row(values_opcode, a[row], b[row], c[row], fill, &value);
+                row_values[row] = value;
+                row_valid[row] = mathblocks_elementwise_row(valid_opcode, a[row], b[row], c[row], fill, &ignored) ? 1 : 0;
             }
         }
         """;
@@ -111,12 +97,17 @@ public sealed class MathBlockElementwiseRowDeviceTests
             c[row] = Grid[row / (Grid.Length * Grid.Length)];
         }
 
+        var module = IntPtr.Zero;
         var buffers = new List<ulong>();
         var host = new List<IntPtr>();
         try
         {
             Driver.Initialize();
-            var function = MathBlockCudaSharedTestModule.GetFunction("elementwise_row_vs_dispatch");
+            var ptx = MathBlockCudaTestPtx.Compile(Kernel, "elementwise-row-dispatch.cu", MathBlockDomainOptions.Default);
+            Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
+            Driver.Require(
+                Driver.cuModuleGetFunction(out var function, module, "row_vs_dispatch"),
+                "cuModuleGetFunction");
 
             var aDevice = Upload(a, buffers);
             var bDevice = Upload(b, buffers);
@@ -170,6 +161,8 @@ public sealed class MathBlockElementwiseRowDeviceTests
                 Marshal.FreeHGlobal(host[index]);
             for (var index = 0; index < buffers.Count; index++)
                 _ = Driver.cuMemFree(buffers[index]);
+            if (module != IntPtr.Zero)
+                _ = Driver.cuModuleUnload(module);
         }
     }
 

@@ -1,4 +1,3 @@
-using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -38,11 +37,10 @@ public sealed partial class MathBlockCudaWorkerTests
                 .ToDictionary(item => item.Name, item => item.Input, StringComparer.Ordinal);
             var coreclr = program.Evaluate(named)["result"];
             // Not disposed when the deadline passes: disposing would wait for the kernel.
-            var compiled = new MathBlocksCUDAWorker().Compile(program, named);
             MathBlockValue cuda;
             try
             {
-                cuda = (await Task.Run(() => compiled.Execute(named)["result"]).WaitAsync(StableSortDeadline));
+                cuda = (await Task.Run(() => MathBlockCudaHarness.Execute(program, named)["result"]).WaitAsync(StableSortDeadline));
             }
             catch (TimeoutException)
             {
@@ -50,7 +48,6 @@ public sealed partial class MathBlockCudaWorkerTests
                 break;
             }
 
-            compiled.Dispose();
             if (!IsExact(coreclr, cuda))
                 failures.Add($"{source}/{name}: CoreCLR={DescribeBits(coreclr)}, CUDA={DescribeBits(cuda)}");
         }
@@ -73,5 +70,12 @@ public sealed partial class MathBlockCudaWorkerTests
         yield return ("signed zeros", Make(row => row, _ => random.Next(16) switch { 0 => 1f, 1 => -1f, var pick => pick % 2 == 0 ? -0f : 0f }));
         // Ties among non-zero values.
         yield return ("ties", Make(row => row * 0.25f, _ => random.Next(5) - 2f));
+    }
+
+    private static MathBlockProgram BuildSingleOperationProgram(MathBlockRegistry registry, MathBlockOperation operation, MathBlockValue[] prototype)
+    {
+        var builder = new MathBlockProgramBuilder(registry);
+        var nodes = prototype.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
+        return builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
     }
 }

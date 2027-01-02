@@ -7,7 +7,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// Measures CoreCLR versus CUDA value-bit and validity parity for <c>window.vector.standardize@1</c> and
 /// <c>window-valid.vector.standardize@1</c> on spoof market columns (with 50-to-500-row flat stretches and frequent
 /// ties) and slow-field staircase series (flat <c>w = 5</c> runs punctuated by single steps and single-ULP steps), both
-/// through the public <see cref="MathBlocksCUDAProgram"/> route and the lane route.
+/// through the harness route and the consumer's lane route.
 /// </summary>
 [Collection("CudaCard")]
 public sealed class StandardizeFlatWindowParityTests
@@ -40,7 +40,6 @@ public sealed class StandardizeFlatWindowParityTests
 
         var failures = new List<string>();
         using var device = new VectorBlockDevice();
-        var worker = new MathBlocksCUDAWorker();
         var totalFlatValidPm1AtFive = 0;
         foreach (var width in new[] { 2, 5 })
         {
@@ -48,7 +47,6 @@ public sealed class StandardizeFlatWindowParityTests
             {
                 var flatValidPm1 = CheckColumn(
                     device,
-                    worker,
                     columns[index].Name,
                     columns[index].Values,
                     width,
@@ -65,7 +63,6 @@ public sealed class StandardizeFlatWindowParityTests
 
     private static int CheckColumn(
         VectorBlockDevice device,
-        MathBlocksCUDAWorker worker,
         string name,
         float[] values,
         int width,
@@ -81,7 +78,7 @@ public sealed class StandardizeFlatWindowParityTests
         var coreForm = formContract.EvaluateCoreCLR([series, widthScalar, fillScalar]);
         var coreValid = siblingContract.EvaluateCoreCLR([series, widthScalar]);
 
-        var (programForm, programValid) = EvaluateOnProgramRoute(worker, series, width, SentinelFill);
+        var (programForm, programValid) = EvaluateOnProgramRoute(series, width, SentinelFill);
         var (laneForm, laneValid) = EvaluateOnLaneRoute(device, series, width, SentinelFill);
 
         RecordDifference($"{name} w={width} program form", coreForm, programForm, failures);
@@ -136,7 +133,6 @@ public sealed class StandardizeFlatWindowParityTests
     }
 
     private static (MathBlockValue Form, MathBlockValue Valid) EvaluateOnProgramRoute(
-        MathBlocksCUDAWorker worker,
         MathBlockValue series,
         int width,
         float fill)
@@ -152,8 +148,8 @@ public sealed class StandardizeFlatWindowParityTests
         var f = builder.Input("fill", MathBlockType.Scalar());
         builder.Output("form", builder.Apply("window.vector.standardize", 1, x, w, f));
         builder.Output("valid", builder.Apply("window-valid.vector.standardize", 1, x, w));
-        using var compiled = worker.Compile(builder.Build(), inputs);
-        var outputs = compiled.Execute(inputs);
+        var compiledProgram = builder.Build();
+        var outputs = MathBlockCudaHarness.Execute(compiledProgram, inputs);
         return (outputs["form"], outputs["valid"]);
     }
 

@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
-using Supprocom.MathBlocks.Cuda;
 using Supprocom.MathBlocks.Tests.Proof;
 using Xunit.Abstractions;
 
@@ -11,7 +10,6 @@ namespace Supprocom.MathBlocks.Tests;
 /// Proves that the consumer kernel (MathBlockFusedExpression.CudaSource) reports the same invalid mask, outputs and validity as the CPU routines when the invalid bits are gathered per thread, OR-reduced across the warp and
 /// issued as one atomic per warp. They need a CUDA device and are excluded from the device-free runs.
 /// </summary>
-[Collection("CudaCard")]
 public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
 {
     // Not a multiple of 32 or of the launch block size.
@@ -21,40 +19,12 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
 
     /// <summary>
     /// One kernel with three Number outputs (exponential of x, natural logarithm of y, x + y; one invalid-mask bit each) over 1,048,583 raw rows, launched with the default block size and with 100, 20 and 1 threads per block
-    /// (the smallest FusedBlockSize allowed is 1, MathBlockLimitSeam.cs:33). Row sets: every row invalid, every 16th row invalid, a lone invalid row at lane 31 of a warp, a lone invalid row as the last row, no invalid row, invalid
+    /// (the smallest block size is 1). Row sets: every row invalid, every 16th row invalid, a lone invalid row at lane 31 of a warp, a lone invalid row as the last row, no invalid row, invalid
     /// rows on different output nodes (several distinct mask bits, and each bit alone), 1,000 rows on the maximum grid and on 64 blocks (most threads run no loop iteration), and rows invalid only through the validity of an input
     /// (mask 0, output validity 0); 1, 7 and 31 rows (none, all and the last row invalid); a lone lane-31 row in the last block of a 256-thread grid (the block partly filled, and full). A second kernel of 34 operation nodes sets mask bits 32 and 33 (rows of 3e38) and 0 to 33 (a NaN row). The device mask must equal the OR of the CPU per-row results, and every output and validity
     /// bit must match the CPU bit for bit (a result that is not finite is the quiet NaN 0x7fc00000).
     /// With MATHBLOCKS_SANITIZER_SMALL=1 (for compute-sanitizer runs) every set is capped at a few thousand rows (3,001; the lane-31 last-block sets 2,148 and 2,048; the idle-thread sets 300) and every value is still checked.
     /// </summary>
-    internal static IEnumerable<MathBlockFusedExpression> SharedExpressions()
-    {
-        var vector = MathBlockValue.Vector([0f]).Type;
-        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var x = builder.Input("x", vector);
-        var y = builder.Input("y", vector);
-        var exponential = builder.Apply("vector.exponential", 1, x);
-        var logarithm = builder.Apply("vector.natural-logarithm", 1, y);
-        var sum = builder.Apply("vector.add", 1, x, y);
-        yield return MathBlockFusedExpression.Create(builder.Output("a", exponential).Output("b", logarithm).Output("c", sum).Build());
-        yield return CreateBitsAbove31Expression();
-    }
-
-    private static MathBlockFusedExpression CreateBitsAbove31Expression()
-    {
-        var vector = MathBlockValue.Vector([0f]).Type;
-        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var x = builder.Input("x", vector);
-        var z = builder.Input("z", vector);
-        var node = builder.Apply("vector.add", 1, x, z);
-        for (var step = 1; step < 32; step++)
-            node = builder.Apply("vector.add", 1, node, z);
-        node = builder.Apply("vector.multiply", 1, node, x);
-        node = builder.Apply("vector.add", 1, node, z);
-        return MathBlockFusedExpression.Create(builder.Output("t", node).Build());
-    }
-
-    /// <summary>Verifies the device invalid mask and outputs match CoreCLR on every invalid row set.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     public void CUDAInvalidMaskAndOutputsMatchTheCpuOnEveryInvalidRowSet()
@@ -76,17 +46,24 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         var yOrdinal = expression.VectorInputNames.ToList().IndexOf("y");
         Assert.True(xOrdinal >= 0 && yOrdinal >= 0 && xOrdinal != yOrdinal);
 
-        var module = MathBlockCudaSharedTestModule.GetModuleForFunction(expression.CudaKernelName);
+        VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var module, MathBlockCudaTestPtx.Compile(expression.CudaSource, "mathblocks-consumer.cu", MathBlockDomainOptions.Default)), "cuModuleLoadData");
         var table = new StringBuilder("row_set\tblock_size\texpected_mask\tdevice_mask\toutput_mismatches\tvalidity_mismatches\n");
         var failures = new List<string>();
-        VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
-        var small = string.Equals(Environment.GetEnvironmentVariable("MATHBLOCKS_SANITIZER_SMALL"), "1", StringComparison.Ordinal);
-        var rowSets = RowSets(small);
-        rowSets.AddRange(EdgeRowSets(small));
-        rowSets.AddRange(SmallRowSets(small));
-        foreach (ref var rowSet in CollectionsMarshal.AsSpan(rowSets))
-            CheckRowSet(function, bits, xOrdinal, yOrdinal, rowSet, table, failures);
-        CheckBitsAbove31(failures, table, small ? SanitizerRows : MaskRows);
+        try
+        {
+            VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
+            var small = string.Equals(Environment.GetEnvironmentVariable("MATHBLOCKS_SANITIZER_SMALL"), "1", StringComparison.Ordinal);
+            var rowSets = RowSets(small);
+            rowSets.AddRange(EdgeRowSets(small));
+            rowSets.AddRange(SmallRowSets(small));
+            foreach (ref var rowSet in CollectionsMarshal.AsSpan(rowSets))
+                CheckRowSet(function, bits, xOrdinal, yOrdinal, rowSet, table, failures);
+            CheckBitsAbove31(failures, table, small ? SanitizerRows : MaskRows);
+        }
+        finally
+        {
+            _ = VectorBlockDriver.cuModuleUnload(module);
+        }
 
         output.WriteLine(table.ToString());
         Assert.True(failures.Count == 0, string.Join(" | ", failures));
@@ -159,7 +136,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         var validityY = Enumerable.Range(0, rows).Select(row => row == rows - 1 ? 0u : 1u).ToArray();
         return
         [
-            ($"{fewRows} rows, maximum grid", fewX, fewY, null, null, MathBlocksCudaOptions.Default.FusedMaximumBlocks),
+            ($"{fewRows} rows, maximum grid", fewX, fewY, null, null, MathBlockCudaFusedHarness.DefaultMaximumBlocks),
             ($"{fewRows} rows, 64 blocks", fewX, fewY, null, null, 64),
             ("invalid only through input validity", FiniteColumn(rows, 0.5f, 8), FiniteColumn(rows, 1.5f, 13), validityX, validityY, 0),
         ];
@@ -212,7 +189,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         var (label, xs, ys, validityX, validityY, gridBlocks) = rowSet;
         var rowCount = xs.Length;
         var (expected, expectedValidity, expectedMask) = CpuExpected(bits, xs, ys, validityX, validityY);
-        foreach (var blockSize in new[] { MathBlocksCudaOptions.Default.FusedBlockSize, 100, 20, 1 })
+        foreach (var blockSize in new[] { MathBlockCudaFusedHarness.DefaultBlockSize, 100, 20, 1 })
         {
             var inputs = new uint[2][];
             inputs[xOrdinal] = xs;
@@ -277,48 +254,64 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
     // bits 0 to 33, and the device mask must equal the CPU OR (bits at or above 32 are the upper half of the 64-bit value shuffled and ORed across the warp).
     private static void CheckBitsAbove31(List<string> failures, StringBuilder table, int rowCount)
     {
-        var expression = CreateBitsAbove31Expression();
+        var vector = MathBlockValue.Vector([0f]).Type;
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var x = builder.Input("x", vector);
+        var z = builder.Input("z", vector);
+        var node = builder.Apply("vector.add", 1, x, z);
+        for (var step = 1; step < 32; step++)
+            node = builder.Apply("vector.add", 1, node, z);
+        node = builder.Apply("vector.multiply", 1, node, x);
+        node = builder.Apply("vector.add", 1, node, z);
+        var expression = MathBlockFusedExpression.Create(builder.Output("t", node).Build());
         Assert.Equal(34, expression.MaskNodeIndexes.Count);
         var xOrdinal = expression.VectorInputNames.ToList().IndexOf("x");
         var zOrdinal = expression.VectorInputNames.ToList().IndexOf("z");
-        var module = MathBlockCudaSharedTestModule.GetModuleForFunction(expression.CudaKernelName);
-        VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
-        foreach (var (label, xs) in ChainRowSets(rowCount))
+        VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var module, MathBlockCudaTestPtx.Compile(expression.CudaSource, "mathblocks-consumer.cu", MathBlockDomainOptions.Default)), "cuModuleLoadData");
+        try
         {
-            var rows = xs.Length;
-            var expected = new uint[rows];
-            ulong expectedMask = 0;
-            for (var row = 0; row < rows; row++)
+            VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
+            foreach (var (label, xs) in ChainRowSets(rowCount))
             {
-                var value = MathBlockBits32.FromBits(xs[row]);
-                var current = value + 0f;
-                var bitsSet = 0UL;
-                for (var step = 0; step < 34; step++)
+                var rows = xs.Length;
+                var expected = new uint[rows];
+                ulong expectedMask = 0;
+                for (var row = 0; row < rows; row++)
                 {
-                    if (step == 32)
-                        current *= value;
-                    else if (step > 0)
-                        current += 0f;
-                    if (!MathBlockBits32.IsFinite(current))
-                        bitsSet |= 1UL << step;
+                    var value = MathBlockBits32.FromBits(xs[row]);
+                    var current = value + 0f;
+                    var bitsSet = 0UL;
+                    for (var step = 0; step < 34; step++)
+                    {
+                        if (step == 32)
+                            current *= value;
+                        else if (step > 0)
+                            current += 0f;
+                        if (!MathBlockBits32.IsFinite(current))
+                            bitsSet |= 1UL << step;
+                    }
+
+                    expectedMask |= bitsSet;
+                    expected[row] = MathBlockBits32.IsFinite(current) ? MathBlockBits32.ToBits(current) : QuietNaN;
                 }
 
-                expectedMask |= bitsSet;
-                expected[row] = MathBlockBits32.IsFinite(current) ? MathBlockBits32.ToBits(current) : QuietNaN;
+                foreach (var blockSize in new[] { MathBlockCudaFusedHarness.DefaultBlockSize, 100, 20 })
+                {
+                    var inputs = new uint[2][];
+                    inputs[xOrdinal] = xs;
+                    inputs[zOrdinal] = new uint[rows];
+                    var (device, validity, mask) = Launch(function, inputs, new uint[]?[2], 1, blockSize, 0);
+                    var outputMismatches = device[0].Where((value, row) => value != expected[row]).LongCount();
+                    var validityMismatches = validity[0].LongCount(value => value != 1u);
+                    table.Append(CultureInfo.InvariantCulture, $"{label}\t{blockSize}\t0x{expectedMask:X}\t0x{mask:X}\t{outputMismatches}\t{validityMismatches}\n");
+                    if (mask != expectedMask || outputMismatches != 0 || validityMismatches != 0)
+                        failures.Add($"{label} (block {blockSize}): mask expected 0x{expectedMask:X} got 0x{mask:X}, {outputMismatches} output mismatches, {validityMismatches} validity mismatches");
+                }
             }
-
-            foreach (var blockSize in new[] { MathBlocksCudaOptions.Default.FusedBlockSize, 100, 20 })
-            {
-                var inputs = new uint[2][];
-                inputs[xOrdinal] = xs;
-                inputs[zOrdinal] = new uint[rows];
-                var (device, validity, mask) = Launch(function, inputs, new uint[]?[2], 1, blockSize, 0);
-                var outputMismatches = device[0].Where((value, row) => value != expected[row]).LongCount();
-                var validityMismatches = validity[0].LongCount(value => value != 1u);
-                table.Append(CultureInfo.InvariantCulture, $"{label}\t{blockSize}\t0x{expectedMask:X}\t0x{mask:X}\t{outputMismatches}\t{validityMismatches}\n");
-                if (mask != expectedMask || outputMismatches != 0 || validityMismatches != 0)
-                    failures.Add($"{label} (block {blockSize}): mask expected 0x{expectedMask:X} got 0x{mask:X}, {outputMismatches} output mismatches, {validityMismatches} validity mismatches");
-            }
+        }
+        finally
+        {
+            _ = VectorBlockDriver.cuModuleUnload(module);
         }
     }
 
@@ -368,10 +361,9 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
             parameters[4] = (IntPtr)(&outputTable);
             parameters[5] = (IntPtr)(&validityTable);
             parameters[6] = (IntPtr)(&maskBuffer);
-            var options = MathBlocksCudaOptions.Default;
             var blocks = gridBlocks > 0
                 ? (uint)gridBlocks
-                : (uint)Math.Min((long)options.FusedMaximumBlocks, (rows + blockSize - 1L) / blockSize);
+                : (uint)Math.Min((long)MathBlockCudaFusedHarness.DefaultMaximumBlocks, (rows + blockSize - 1L) / blockSize);
             VectorBlockDriver.Require(
                 VectorBlockDriver.cuLaunchKernel(function, blocks, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
                 "cuLaunchKernel");

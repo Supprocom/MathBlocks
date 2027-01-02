@@ -1,5 +1,4 @@
 using System.Collections;
-using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockFusedTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -44,17 +43,18 @@ public sealed class MathBlockRowProgramCudaTests
         }
 
         var source = string.Join('\n', cases.Select(item => item.Expression).Distinct().Select(expression => expression.CudaSource));
-        var results = RunCudaWithDomain(
+        var results = MathBlockCudaFusedHarness.Run(
             source,
+            false,
             [.. cases.Select(item => item.Expression)],
             [.. cases.Select(item => (IReadOnlyDictionary<string, MathBlockValue>)item.Inputs)],
-            MathBlocksCudaOptions.Default,
+            [.. cases.Select(_ => (IReadOnlyDictionary<string, MathBlockValue>?)null)],
             Options);
 
         for (var index = 0; index < cases.Count; index++)
         {
             var (name, expression, inputs) = cases[index];
-            var expected = expression.EvaluateCoreCLR(inputs, null, Options, null);
+            var expected = expression.EvaluateCoreCLR(inputs, null, Options);
             var actual = results[index];
             Assert.True(expected.InvalidMask == actual.InvalidMask, $"{name}: mask {actual.InvalidMask}, expected {expected.InvalidMask}.");
             Assert.Equal(

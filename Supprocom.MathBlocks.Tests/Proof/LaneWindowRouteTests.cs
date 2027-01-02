@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests.Proof;
@@ -14,7 +15,6 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// split across runs, 1/1). The report files are the prefix plus .cost.tsv and .growth.tsv.
 /// </summary>
 #pragma warning disable MA0051
-[Collection("CudaCard")]
 public sealed class LaneWindowRouteTests
 {
     private const string FormsVariable = "MATHBLOCKS_WINDOW_FORMS";
@@ -40,9 +40,7 @@ public sealed class LaneWindowRouteTests
     private const double GigaByte = 1_000_000_000d;
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Grid, long Block, long Total)> LaneBytesCache = new(StringComparer.Ordinal);
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long PerBlock, long Blocks, double Milliseconds, int Rows)> LibraryBlockCache = new(StringComparer.Ordinal);
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string ClassName, int Rows), (bool NeedsShift, MathBlockValue DirectValue, float[]? SourceValues)> BaseColumnCache = new();
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, MathBlockValue> TypicalPrototypeCache = new();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> LibraryBlockCache = new(StringComparer.Ordinal);
 
     // PR device-route window forms: flat150 run specification included list (27) united with PR's default catalog walk (+ window.statistics.pseudomedian, window.vector.rank), 5 Dec 2026.
     // Pseudomedian and rank are in PR's CpuExpensive set (dropped unless IncludeExpensive, which no run sets), so the default list is the 27 forms of the included list (28 variants with quantile at 0.25 and 0.75).
@@ -111,7 +109,6 @@ public sealed class LaneWindowRouteTests
         var pinned = 0;
         var compared = 0;
         using var device = new VectorBlockDevice();
-        using var batch = new LaneBatchArena();
         Timing.Reset();
         for (var classIndex = 0; classIndex < classNames.Count; classIndex++)
         {
@@ -131,7 +128,7 @@ public sealed class LaneWindowRouteTests
 
                     for (var fillIndex = 0; fillIndex < ParityFills.Length; fillIndex++)
                     {
-                        CompareCell(batch, matrix.Lanes, form, width, classNames[classIndex], ParityFills[fillIndex], (formIndex * 31) + (widthIndex * 7) + classIndex + fillIndex, failures);
+                        CompareCell(device, matrix.Lanes, form, width, classNames[classIndex], ParityFills[fillIndex], (formIndex * 31) + (widthIndex * 7) + classIndex + fillIndex, failures);
                         compared++;
                     }
                 }
@@ -147,7 +144,7 @@ public sealed class LaneWindowRouteTests
     /// Verifies the scratch-pointer guard of the window kernel (WindowModule.cs, "required > 0 &amp;&amp; output->scratch_pointer == 0" marks the result invalid) on the lane route: for the five forms that need
     /// scratch (interquartile range, median absolute deviation, geometric mean, median, quantile at 0.25 and 0.75) at widths 12 and 89 on the Typical class, the library's scratch is first required to be
     /// above 0. A control with the library's scratch must be valid and match CoreCLR bit for bit; the same cell with 0 scratch bytes (the header then holds scratch_pointer 0) must give an invalid
-    /// result for the form and for its validity sibling (the guard calls mathblocks_window_publish with valid false), with no exception and no device fault.
+    /// result for the form and for its validity sibling (the guard calls mathblocks_publish_rows with valid false), with no exception and no device fault.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -175,11 +172,10 @@ public sealed class LaneWindowRouteTests
             foreach (var width in widths)
             {
                 var label = string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width}");
-                var library = LibraryBlock(form, width).PerBlock;
-                var formula = BlockScratchBytes(form, width);
-                if (library <= 0 || formula <= 0)
+                var library = LibraryBlock(form, width);
+                if (library <= 0)
                 {
-                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: the library scratch per block is {library} and the block formula {formula}; the form must need scratch"));
+                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: the library scratch per block is {library}; the form must need scratch"));
                     continue;
                 }
 
@@ -197,11 +193,11 @@ public sealed class LaneWindowRouteTests
         ProofBar.Fail("Lane window route zero scratch pointer", failures);
     }
 
-    // One cell of the zero-scratch Fact: the control with the library's scratch against CoreCLR, then the same lanes with 0 scratch bytes, which must be invalid for both dispatches.
+    // One cell of the zero-scratch Fact: the control with the library's scratch against CoreCLR, then the same lanes with 0 scratch bytes, which every lane must refuse.
     private static void ZeroScratchCell(VectorBlockDevice device, Form form, int width, int lanes, long library, string label, List<string> failures)
     {
         var call = Call(form, true);
-        var invalidLanes = 0;
+        var refusedLanes = 0;
         var controlCompared = 0;
         foreach (var scratch in new[] { library, 0L })
         {
@@ -212,7 +208,7 @@ public sealed class LaneWindowRouteTests
                 for (var lane = 0; lane < lanes; lane++)
                 {
                     var column = Column(ProductRouteBlocks.Typical, LongRows, lane, 1);
-                    var prototype = TypicalPrototype(LongRows);
+                    var prototype = Column(ProductRouteBlocks.Typical, LongRows, 0, 0);
                     expected[lane] = Evaluate(call, Inputs(form, column, width, VectorBlockCalls.Fill));
                     runs[lane] = new VectorBlockRun(device, call, Inputs(form, column, width, VectorBlockCalls.Fill), Inputs(form, prototype, width, VectorBlockCalls.Fill), [scratch, scratch]);
                 }
@@ -221,25 +217,30 @@ public sealed class LaneWindowRouteTests
                 grid.Execute();
                 for (var lane = 0; lane < lanes; lane++)
                 {
+                    if (scratch == 0)
+                    {
+                        try
+                        {
+                            _ = runs[lane].Download();
+                            failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane}: not refused with 0 scratch bytes"));
+                        }
+                        catch (InvalidOperationException exception) when (exception.Message.Contains("working memory", StringComparison.Ordinal))
+                        {
+                            refusedLanes++;
+                        }
+
+                        continue;
+                    }
+
                     var actual = runs[lane].Download();
                     for (var step = 0; step < actual.Length; step++)
                     {
-                        if (scratch == 0)
-                        {
-                            if (actual[step].IsValid)
-                                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} step {call.Contracts[step]}: valid with scratch_pointer 0 (the guard must mark it invalid)"));
-                            else
-                                invalidLanes++;
-                        }
-                        else
-                        {
-                            controlCompared++;
-                            if (!expected[lane][step].IsValid)
-                                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} step {call.Contracts[step]}: the CoreCLR expectation is invalid, the control is vacuous"));
-                            var difference = LogicBlocks.Difference(expected[lane][step], actual[step]);
-                            if (difference is not null)
-                                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} step {call.Contracts[step]} control: {difference}"));
-                        }
+                        controlCompared++;
+                        if (!expected[lane][step].IsValid)
+                            failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} step {call.Contracts[step]}: the CoreCLR expectation is invalid, the control is vacuous"));
+                        var difference = LogicBlocks.Difference(expected[lane][step], actual[step]);
+                        if (difference is not null)
+                            failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} step {call.Contracts[step]} control: {difference}"));
                     }
                 }
             }
@@ -253,7 +254,7 @@ public sealed class LaneWindowRouteTests
             }
         }
 
-        Say(string.Create(CultureInfo.InvariantCulture, $"cell {label}: lanes {lanes} rows {LongRows} library scratch {library} bytes, control dispatches compared {controlCompared}, zero-scratch dispatches invalid {invalidLanes} of {lanes * call.Contracts.Length}"));
+        Say(string.Create(CultureInfo.InvariantCulture, $"cell {label}: lanes {lanes} rows {LongRows} library scratch {library} bytes, control dispatches compared {controlCompared}, lanes refused with 0 scratch bytes {refusedLanes} of {lanes}"));
     }
 
     /// <summary>
@@ -282,7 +283,6 @@ public sealed class LaneWindowRouteTests
         // A whole-vector validity flip is a reported property, not a failure: it is CoreCLR's rule that a valid vector holds only finite rows, identical on both routes, and no row's value depends on a later row.
         var flips = new Dictionary<string, int>(StringComparer.Ordinal);
         using var device = new VectorBlockDevice();
-        using var batch = new LaneBatchArena();
         var cell = 0;
         var ordinals = new int[matrix.Pairs.Length];
         for (var index = 0; index < ordinals.Length; index++)
@@ -293,61 +293,19 @@ public sealed class LaneWindowRouteTests
         }
 
         Timing.Reset();
-        for (var formIndex = 0; formIndex < matrix.Forms.Length; formIndex++)
+        for (var classIndex = 0; classIndex < classes.Length; classIndex++)
         {
-            for (var widthIndex = 0; widthIndex < matrix.Widths.Length; widthIndex++)
+            for (var fillIndex = 0; fillIndex < fills.Length; fillIndex++)
             {
-                if (!matrix.At(formIndex, widthIndex).Runs)
-                    continue;
-                var form = matrix.Forms[formIndex];
-                var width = matrix.Widths[widthIndex];
-                var ordinal = ordinals[(formIndex * matrix.Widths.Length) + widthIndex];
-                var call = Call(form, true);
-                var requestedCounts = new int[matrix.Lanes];
-                for (var lane = 0; lane < matrix.Lanes; lane++)
-                    requestedCounts[lane] = LongRows + ((lane * 11) % 101);
-                var used = FitLanes(requestedCounts, form, width, out var scratch, out var fullScratch);
-                if (used == 0)
+                for (var formIndex = 0; formIndex < matrix.Forms.Length; formIndex++)
                 {
-                    for (var fillIndex = 0; fillIndex < fills.Length; fillIndex++)
+                    for (var widthIndex = 0; widthIndex < matrix.Widths.Length; widthIndex++)
                     {
-                        for (var classIndex = 0; classIndex < classes.Length; classIndex++)
-                        {
-                            var label = string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width} class {classes[classIndex]} fill {fills[fillIndex]}");
-                            Say(string.Create(CultureInfo.InvariantCulture, $"cell {label}: lanes 0 scratch bytes {scratch}{ReductionNote(matrix.Lanes, 0, fullScratch)}"));
-                            failures.Add(label + ": one lane alone needs more than the host budget; the cell was not run");
-                        }
-                    }
-
-                    continue;
-                }
-
-                var counts = requestedCounts[..used];
-                var scratchOverride = ScratchOverride(form, width, 2);
-                for (var fillIndex = 0; fillIndex < fills.Length; fillIndex++)
-                {
-                    var fill = fills[fillIndex];
-                    try
-                    {
-                        var inputsByLane = new MathBlockValue[used][][];
-                        var prototypesByLane = new MathBlockValue[used][][];
-                        for (var lane = 0; lane < used; lane++)
-                        {
-                            var prototype = TypicalPrototype(counts[lane]);
-                            inputsByLane[lane] = Inputs(form, prototype, width, fill);
-                            prototypesByLane[lane] = Inputs(form, prototype, width, VectorBlockCalls.Fill);
-                        }
-
-                        batch.Configure(call, inputsByLane, prototypesByLane, scratchOverride);
-                        for (var classIndex = 0; classIndex < classes.Length; classIndex++)
-                        {
-                            var seed = CausalSeed(classes[classIndex], ordinal) + (fillIndex * 3_000_000);
-                            CheckCausal(batch, counts, form, width, classes[classIndex], fill, seed, scratch, fullScratch, matrix.Lanes, failures, flips);
-                        }
-                    }
-                    catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or NotSupportedException)
-                    {
-                        failures.Add(string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width} fill {fill}: the harness threw {exception.GetType().Name}: {exception.Message}"));
+                        if (!matrix.At(formIndex, widthIndex).Runs)
+                            continue;
+                        var ordinal = ordinals[(formIndex * matrix.Widths.Length) + widthIndex];
+                        var seed = CausalSeed(classes[classIndex], ordinal) + (fillIndex * 3_000_000);
+                        CheckCausal(device, matrix.Lanes, matrix.Forms[formIndex], matrix.Widths[widthIndex], classes[classIndex], fills[fillIndex], seed, failures, flips);
                     }
                 }
             }
@@ -579,7 +537,7 @@ public sealed class LaneWindowRouteTests
     // ---- parity ----
 
     // One cell: every lane has its own column and row count; both dispatches (the form, then its validity sibling) are compared with CoreCLR, lane by lane.
-    private static void CompareCell(LaneBatchArena batch, int requested, Form form, int width, string className, float fill, int seed, List<string> failures)
+    private static void CompareCell(VectorBlockDevice device, int requested, Form form, int width, string className, float fill, int seed, List<string> failures)
     {
         var raw = string.Equals(className, "Raw", StringComparison.Ordinal);
         var label = string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width} class {className} fill {fill}");
@@ -595,44 +553,37 @@ public sealed class LaneWindowRouteTests
             return;
         }
 
-        var columns = new MathBlockValue[lanes];
+        var runs = new VectorBlockRun[lanes];
         var expected = new MathBlockValue[lanes][];
         var counts = requestedCounts[..lanes];
         var clock = System.Diagnostics.Stopwatch.StartNew();
         try
         {
-            var inputsByLane = new MathBlockValue[lanes][][];
-            var prototypesByLane = new MathBlockValue[lanes][][];
-            var injectRows = raw ? new int[lanes] : null;
-            var injectValues = raw ? new float[lanes] : null;
-            _ = Parallel.For(
-                0,
-                lanes,
-                new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) },
-                lane =>
-                {
-                    var column = Column(raw ? ProductRouteBlocks.Typical : className, counts[lane], lane, seed);
-                    var injected = raw ? MathBlockValue.Invalid(column.Type, "A row is not finite.") : column;
-                    columns[lane] = column;
-                    var inputs = Inputs(form, column, width, fill);
-                    inputsByLane[lane] = inputs;
-                    prototypesByLane[lane] = Inputs(form, TypicalPrototype(counts[lane]), width, VectorBlockCalls.Fill);
-                    expected[lane] = Evaluate(call, Inputs(form, injected, width, fill));
-                    if (raw)
-                    {
-                        injectRows![lane] = new[] { 0, counts[lane] / 2, counts[lane] - 1 }[(lane + seed) % 3];
-                        injectValues![lane] = BadValues[((lane + seed) / 3) % BadValues.Length];
-                    }
-                });
-
-            var scratchOverride = ScratchOverride(form, width, 2);
-            batch.Configure(call, inputsByLane, prototypesByLane, scratchOverride, injectRows, injectValues);
-            var prepare = clock.Elapsed.TotalMilliseconds;
-            clock.Restart();
-            batch.ExecuteAndDownload(BlockSize);
             for (var lane = 0; lane < lanes; lane++)
             {
-                var actual = batch.ReadOutputs(lane);
+                var column = Column(raw ? ProductRouteBlocks.Typical : className, counts[lane], lane, seed);
+                var prototype = Column(ProductRouteBlocks.Typical, counts[lane], 0, 0);
+                var injected = column;
+                if (raw)
+                    injected = MathBlockValue.Invalid(column.Type, "A row is not finite.");
+                expected[lane] = Evaluate(call, Inputs(form, injected, width, fill));
+                runs[lane] = new VectorBlockRun(device, call, Inputs(form, column, width, fill), Inputs(form, prototype, width, VectorBlockCalls.Fill), ScratchOverride(form, width, 2));
+                if (raw)
+                {
+                    var row = new[] { 0, counts[lane] / 2, counts[lane] - 1 }[(lane + seed) % 3];
+                    var value = BadValues[((lane + seed) / 3) % BadValues.Length];
+                    runs[lane].SetInputRow(0, 0, row, value);
+                    runs[lane].SetInputRow(1, 0, row, value);
+                }
+            }
+
+            using var grid = new LaneGrid(device, runs, call.Contracts.Length, BlockSize);
+            var prepare = clock.Elapsed.TotalMilliseconds;
+            clock.Restart();
+            grid.Execute();
+            for (var lane = 0; lane < lanes; lane++)
+            {
+                var actual = runs[lane].Download();
                 for (var step = 0; step < actual.Length; step++)
                 {
                     var difference = LogicBlocks.Difference(expected[lane][step], actual[step]);
@@ -648,14 +599,17 @@ public sealed class LaneWindowRouteTests
         {
             failures.Add(label + ": the harness threw " + exception.GetType().Name + ": " + exception.Message);
         }
+        finally
+        {
+            Release(runs);
+        }
     }
 
     // ---- host memory sizing ----
 
-    // One block's scratch of a window form at a real width, read from the library: ONE MathBlocksCUDAProgram with a single node of the form over a column of max(w + 1, 4,096) rows (a real multi-block
-    // launch) is compiled and its MathBlockCudaLaunch (MathBlocksCUDAProgram.Launches) gives ScratchBytesPerBlock and Blocks. The library figure is what the lanes are given; the block formula only checks it, and
-    // a difference throws with both numbers. Cached per form and width; the program is disposed at once.
-    private static (long PerBlock, long Blocks, double Milliseconds, int Rows) LibraryBlock(Form form, int width)
+    // One block's scratch of a window form at a real width, as PlanCUDA plans it for one node of the form over a column of max(w + 1, 4,096) rows.
+    // The library figure is what the lanes are given; the block formula only checks it, and a difference throws with both numbers. Cached per form and width.
+    private static long LibraryBlock(Form form, int width)
     {
         var key = string.Create(CultureInfo.InvariantCulture, $"{form.Label}|{width}");
         if (LibraryBlockCache.TryGetValue(key, out var cached))
@@ -664,32 +618,21 @@ public sealed class LaneWindowRouteTests
         var contract = MathBlockCudaDeviceModule.GetOperation(form.Identity);
         var series = Column(ProductRouteBlocks.Typical, rows, 0, 0);
         var fill = MathBlockValue.Scalar(VectorBlockCalls.Fill);
-        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["series"] = series, ["fill"] = fill };
-        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var nodes = new List<int> { builder.Input("series", series.Type) };
-        if (form.HasProbability)
-            nodes.Add(builder.Constant(MathBlockValue.Scalar(form.Probability)));
-        nodes.Add(builder.Constant(MathBlockValue.Scalar(width)));
-        nodes.Add(builder.Input("fill", fill.Type));
-        builder.Output("result", builder.Apply(contract.Identifier, contract.Version, nodes.ToArray()));
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-        using var program = new MathBlocksCUDAWorker().Compile(builder.Build(), inputs);
-        clock.Stop();
-        var launches = program.Launches.Where(launch => launch.Operation.Contains(contract.Identifier, StringComparison.Ordinal)).ToArray();
-        if (launches.Length != 1)
-            throw new InvalidOperationException(form.Label + " width " + width.ToString(CultureInfo.InvariantCulture) + ": expected one window launch, found " + string.Join(';', program.Launches.Select(launch => launch.Operation)));
-        var formula = BlockScratchBytes(form, width);
-        if (launches[0].ScratchBytesPerBlock != formula)
-            throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width} rows {rows}: the library gives {launches[0].ScratchBytesPerBlock} scratch bytes per block, the block formula {formula}"));
-        var result = (launches[0].ScratchBytesPerBlock, (long)launches[0].Blocks, clock.Elapsed.TotalMilliseconds, rows);
-        LibraryBlockCache[key] = result;
-        return result;
+        MathBlockValue[] inputs = form.HasProbability
+            ? [series, MathBlockValue.Scalar(form.Probability), MathBlockValue.Scalar(width), fill]
+            : [series, MathBlockValue.Scalar(width), fill];
+        long planned = contract.PlanCUDA(inputs, MathBlockDomainOptions.Default, BlockSize).ScratchBytes;
+        var formula = BlockScratchBytes(form, width, rows);
+        if (planned != formula)
+            throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width} rows {rows}: the library gives {planned} scratch bytes per block, the block formula {formula}"));
+        LibraryBlockCache[key] = planned;
+        return planned;
     }
 
     // The scratch each dispatch of a lane is given: one block's, the library figure (the validity sibling has the same source and the same scratch).
     private static long[] ScratchOverride(Form form, int width, int steps)
     {
-        var perBlock = LibraryBlock(form, width).PerBlock;
+        var perBlock = LibraryBlock(form, width);
         var sizes = new long[steps];
         Array.Fill(sizes, perBlock);
         return sizes;
@@ -703,7 +646,7 @@ public sealed class LaneWindowRouteTests
             return cached;
         var call = Call(form, withSibling);
         var inputs = Inputs(form, Column(ProductRouteBlocks.Typical, rows, 0, 0), width, VectorBlockCalls.Fill);
-        var perBlock = LibraryBlock(form, width).PerBlock;
+        var perBlock = LibraryBlock(form, width);
         long grid = 0;
         long block = 0;
         long total = 0;
@@ -844,45 +787,34 @@ public sealed class LaneWindowRouteTests
         return [.. fills];
     }
 
-    private static void CheckCausal(
-        LaneBatchArena batch,
-        int[] counts,
-        Form form,
-        int width,
-        string className,
-        float fill,
-        int cell,
-        long scratch,
-        long fullScratch,
-        int requestedLanes,
-        List<string> failures,
-        Dictionary<string, int> flips)
+    private static void CheckCausal(VectorBlockDevice device, int lanes, Form form, int width, string className, float fill, int cell, List<string> failures, Dictionary<string, int> flips)
     {
         var raw = string.Equals(className, "Raw", StringComparison.Ordinal);
         var label = string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width} class {className} fill {fill}");
-        var lanes = counts.Length;
-        Say(string.Create(CultureInfo.InvariantCulture, $"cell {label}: lanes {lanes} scratch bytes {scratch}{ReductionNote(requestedLanes, lanes, fullScratch)}"));
+        var call = Call(form, true);
+        var requestedCounts = new int[lanes];
+        for (var lane = 0; lane < lanes; lane++)
+            requestedCounts[lane] = LongRows + ((lane * 11) % 101);
+        var used = FitLanes(requestedCounts, form, width, out var scratch, out var fullScratch);
+        Say(string.Create(CultureInfo.InvariantCulture, $"cell {label}: lanes {used} scratch bytes {scratch}{ReductionNote(lanes, used, fullScratch)}"));
+        if (used == 0)
+        {
+            failures.Add(label + ": one lane alone needs more than the host budget; the cell was not run");
+            return;
+        }
+
+        lanes = used;
+        var counts = requestedCounts[..lanes];
         var columns = new MathBlockValue[lanes];
-        var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
-        _ = Parallel.For(
-            0,
-            lanes,
-            parallelOptions,
-            lane => columns[lane] = Column(raw ? ProductRouteBlocks.Typical : className, counts[lane], lane, cell));
+        for (var lane = 0; lane < lanes; lane++)
+            columns[lane] = Column(raw ? ProductRouteBlocks.Typical : className, counts[lane], lane, cell);
 
         // A perturbation that changes no row after the cut proves nothing: count the changed rows of every valid lane and cut.
         var changedRows = 0;
         var unchangedLaneCuts = 0;
-        var syncLock = new Lock();
         try
         {
-            if (!raw)
-            {
-                RunBatchStep(batch, columns, null, null);
-                batch.SnapshotHostSlab();
-            }
-
-            var cellKey = string.Create(CultureInfo.InvariantCulture, $"{form.Label}\t{width}\t{className}\t{fill}");
+            var plain = raw ? null : Run(device, call, form, width, columns, counts, fill, null, null);
             for (var cut = 0; cut < CutFractions.Length; cut++)
             {
                 var cuts = new int[lanes];
@@ -890,44 +822,27 @@ public sealed class LaneWindowRouteTests
                 var baseRows = new int[lanes];
                 var pertRows = new int[lanes];
                 var values = new float[lanes];
-                var cutIndex = cut;
-                _ = Parallel.For(
-                    0,
-                    lanes,
-                    parallelOptions,
-                    lane =>
-                    {
-                        cuts[lane] = Math.Clamp((int)((counts[lane] - 1) * (CutFractions[cutIndex] + (((lane % 5) - 2) * 0.01f))), 0, counts[lane] - 2);
-                        perturbed[lane] = Perturb(columns[lane], cuts[lane], (cell * 1009) + (cutIndex * 31) + lane);
-                        values[lane] = BadValues[(lane + cutIndex) % BadValues.Length];
-                        // Raw: an even cut has the bad row in the prefix of both runs; an odd cut has it in the suffix of the perturbed run only.
-                        baseRows[lane] = raw && cutIndex % 2 == 0 ? cuts[lane] / 2 : -1;
-                        pertRows[lane] = raw ? (cutIndex % 2 == 0 ? cuts[lane] / 2 : cuts[lane] + 1 + ((counts[lane] - 2 - cuts[lane]) / 2)) : -1;
-                        if (columns[lane].IsValid)
-                        {
-                            var changedHere = ChangedAfter(columns[lane], perturbed[lane], cuts[lane]);
-                            _ = Interlocked.Add(ref changedRows, changedHere);
-                            if (changedHere == 0)
-                                _ = Interlocked.Increment(ref unchangedLaneCuts);
-                        }
-                    });
-
-                if (raw)
+                for (var lane = 0; lane < lanes; lane++)
                 {
-                    RunBatchStep(batch, columns, baseRows, values);
-                    batch.SnapshotHostSlab();
+                    cuts[lane] = Math.Clamp((int)((counts[lane] - 1) * (CutFractions[cut] + (((lane % 5) - 2) * 0.01f))), 0, counts[lane] - 2);
+                    perturbed[lane] = Perturb(columns[lane], cuts[lane], (cell * 1009) + (cut * 31) + lane);
+                    values[lane] = BadValues[(lane + cut) % BadValues.Length];
+                    // Raw: an even cut has the bad row in the prefix of both runs; an odd cut has it in the suffix of the perturbed run only.
+                    baseRows[lane] = raw && cut % 2 == 0 ? cuts[lane] / 2 : -1;
+                    pertRows[lane] = raw ? (cut % 2 == 0 ? cuts[lane] / 2 : cuts[lane] + 1 + ((counts[lane] - 2 - cuts[lane]) / 2)) : -1;
+                    if (columns[lane].IsValid)
+                    {
+                        var changedHere = ChangedAfter(columns[lane], perturbed[lane], cuts[lane]);
+                        changedRows += changedHere;
+                        if (changedHere == 0)
+                            unchangedLaneCuts++;
+                    }
                 }
 
-                RunBatchStep(batch, perturbed, raw ? pertRows : null, raw ? values : null);
-                _ = Parallel.For(
-                    0,
-                    lanes,
-                    parallelOptions,
-                    lane =>
-                    {
-                        var laneLabel = string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} rows={counts[lane]} cut {cuts[lane]}{(raw ? (cutIndex % 2 == 0 ? " bad row in the prefix" : " bad row in the suffix") : string.Empty)}");
-                        batch.CompareSnapshotWithCurrentUpTo(lane, cuts[lane], laneLabel, failures, flips, cellKey, syncLock);
-                    });
+                var baseline = raw ? Run(device, call, form, width, columns, counts, fill, baseRows, values) : plain!;
+                var changed = Run(device, call, form, width, perturbed, counts, fill, raw ? pertRows : null, raw ? values : null);
+                for (var lane = 0; lane < lanes; lane++)
+                    CompareUpTo(baseline[lane], changed[lane], cuts[lane], string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} rows={counts[lane]} cut {cuts[lane]}{(raw ? (cut % 2 == 0 ? " bad row in the prefix" : " bad row in the suffix") : string.Empty)}"), failures, flips, string.Create(CultureInfo.InvariantCulture, $"{form.Label}\t{width}\t{className}\t{fill}"));
             }
 
             Say(string.Create(CultureInfo.InvariantCulture, $"perturbation {label}: rows changed after the cut {changedRows}, valid lane-cuts with no changed row {unchangedLaneCuts}"));
@@ -940,23 +855,79 @@ public sealed class LaneWindowRouteTests
         }
     }
 
-    private static void RunBatchStep(LaneBatchArena batch, MathBlockValue[] columns, int[]? injectRows, float[]? injectValues)
+    // Runs one grid of lanes (the form, then the validity sibling) on the given columns and returns each lane's two outputs; a lane with an injection row at least 0 gets the raw value written there (both dispatches).
+    private static MathBlockValue[][] Run(VectorBlockDevice device, VectorBlockCall call, Form form, int width, MathBlockValue[] columns, int[] counts, float fill, int[]? injectRows, float[]? injectValues)
     {
+        var runs = new VectorBlockRun[columns.Length];
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        batch.ReplaceFirstVectorInputsAndUpload(columns, injectRows, injectValues);
-        var prepare = clock.Elapsed.TotalMilliseconds;
-        clock.Restart();
-        batch.ExecuteAndDownload(BlockSize);
-        Timing.Add(prepare, clock.Elapsed.TotalMilliseconds);
+        try
+        {
+            for (var lane = 0; lane < runs.Length; lane++)
+            {
+                var prototype = Column(ProductRouteBlocks.Typical, counts[lane], 0, 0);
+                runs[lane] = new VectorBlockRun(device, call, Inputs(form, columns[lane], width, fill), Inputs(form, prototype, width, VectorBlockCalls.Fill), ScratchOverride(form, width, 2));
+                if (injectRows is not null && injectValues is not null && injectRows[lane] >= 0)
+                {
+                    runs[lane].SetInputRow(0, 0, injectRows[lane], injectValues[lane]);
+                    runs[lane].SetInputRow(1, 0, injectRows[lane], injectValues[lane]);
+                }
+            }
+
+            using var grid = new LaneGrid(device, runs, call.Contracts.Length, BlockSize);
+            var prepare = clock.Elapsed.TotalMilliseconds;
+            clock.Restart();
+            grid.Execute();
+            var outputs = new MathBlockValue[runs.Length][];
+            for (var lane = 0; lane < runs.Length; lane++)
+                outputs[lane] = runs[lane].Download();
+            Timing.Add(prepare, clock.Elapsed.TotalMilliseconds);
+            return outputs;
+        }
+        finally
+        {
+            Release(runs);
+        }
+    }
+
+    // Rows up to the cut must be bit-identical, with their validity flags. When the whole result's validity differs between the runs, that is the named finding "whole-vector validity depends on future rows"
+    // (no row is compared); when both are invalid there is nothing to read.
+    private static void CompareUpTo(MathBlockValue[] before, MathBlockValue[] after, int cut, string label, List<string> failures, Dictionary<string, int> flips, string cellKey)
+    {
+        if (before[0].IsValid != after[0].IsValid || before[1].IsValid != after[1].IsValid)
+        {
+            flips[cellKey] = flips.GetValueOrDefault(cellKey) + 1;
+            return;
+        }
+
+        if (!before[0].IsValid || !before[1].IsValid)
+            return;
+        var values = before[0].AsVector().ToArray();
+        var valuesAfter = after[0].AsVector().ToArray();
+        var flags = before[1].AsBooleanVector().ToArray();
+        var flagsAfter = after[1].AsBooleanVector().ToArray();
+        if (values.Length != valuesAfter.Length || flags.Length != flagsAfter.Length || values.Length <= cut || flags.Length <= cut)
+        {
+            failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: the output lengths changed or are shorter than the cut ({values.Length}, {valuesAfter.Length}, {flags.Length}, {flagsAfter.Length})"));
+            return;
+        }
+
+        for (var row = 0; row <= cut; row++)
+        {
+            if (BitConverter.SingleToInt32Bits(values[row]) != BitConverter.SingleToInt32Bits(valuesAfter[row]) || flags[row] != flagsAfter[row])
+            {
+                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: row {row} changed from {values[row]:R} (valid {flags[row]}) to {valuesAfter[row]:R} (valid {flagsAfter[row]})"));
+                return;
+            }
+        }
     }
 
     // Counts the rows after the cut whose bits differ between the column and its perturbation.
     private static int ChangedAfter(MathBlockValue column, MathBlockValue perturbed, int cut)
     {
-        var before = column.AsVector();
-        var after = perturbed.AsVector();
+        var before = column.AsVector().ToArray();
+        var after = perturbed.AsVector().ToArray();
         var changed = 0;
-        for (var row = cut + 1; row < before.Count; row++)
+        for (var row = cut + 1; row < before.Length; row++)
         {
             if (BitConverter.SingleToInt32Bits(before[row]) != BitConverter.SingleToInt32Bits(after[row]))
                 changed++;
@@ -1080,15 +1051,13 @@ public sealed class LaneWindowRouteTests
             runs[lane]?.Dispose();
     }
 
-    // The scratch of one 128-thread block of the form: the planner's per-thread elements (WindowCudaBlockCatalog.ScratchDoubles at
-    // source = opcode / 2; the catalog is internal) times 4 bytes times the block size, as ResolveWindowLaunch computes
-    // blockBytes. The result is 0 for a source without scratch.
-    private static long BlockScratchBytes(Form form, int width)
+    // The scratch of one block of 128 threads of the form, for a series of this many rows: the rule of the planner and the device.
+    private static long BlockScratchBytes(Form form, int width, int rows)
     {
-        var catalog = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
-        var scratch = catalog.GetMethod("ScratchDoubles", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        var rule = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.MathBlockWindowScratchSize", throwOnError: true)!;
+        var values = rule.GetMethod("Values", BindingFlags.Static | BindingFlags.NonPublic)!;
         var source = MathBlockCudaDeviceModule.GetOperation(form.Identity).Opcode / 2;
-        return (long)scratch.Invoke(null, [source, (long)width])! * sizeof(float) * BlockSize;
+        return (long)values.Invoke(null, [source, (long)width, (long)rows, (int)BlockSize])! * sizeof(float) * BlockSize;
     }
 
     private static string Sibling(string identity) => "window-valid." + identity["window.".Length..];
@@ -1125,27 +1094,17 @@ public sealed class LaneWindowRouteTests
         return count == LongRows ? LongRows + ((index * 13) % 257) : count;
     }
 
-    // One cached Typical prototype column per row count for device arena sizing.
-    private static MathBlockValue TypicalPrototype(int rows) =>
-        TypicalPrototypeCache.GetOrAdd(rows, static count => Column(ProductRouteBlocks.Typical, count, 0, 0));
-
     // One column of an input class (the first operand of vector.add on that class, so the classes are the ones of the vector lane proof), made lane-specific by a rotation and a seeded
     // small scale of the Typical and Spoof rows. An invalid class stays invalid.
     private static MathBlockValue Column(string className, int rows, int lane, int seed)
     {
-        var baseEntry = BaseColumnCache.GetOrAdd((className, rows), static key =>
-        {
-            var proof = Array.FindIndex(ProofColumns, column => string.Equals(column.Name, key.ClassName, StringComparison.Ordinal));
-            var source = proof >= 0
-                ? MathBlockValue.Vector(VectorBlockCalls.Clean(ProofData.Series(ProofColumns[proof].Kind, key.Rows, ProofColumns[proof].Seed, 0, true)), MathBlockUnit.Dimensionless)
-                : ProductRouteBlocks.Required(ColumnSource, key.ClassName, key.Rows)[0];
-            if (!source.IsValid || key.Rows == 0 || string.Equals(key.ClassName, ProductRouteBlocks.NonFinite, StringComparison.Ordinal))
-                return (false, source, null);
-            return (true, source, source.AsVector().ToArray());
-        });
-        if (!baseEntry.NeedsShift)
-            return baseEntry.DirectValue;
-        var values = baseEntry.SourceValues!;
+        var proof = Array.FindIndex(ProofColumns, column => string.Equals(column.Name, className, StringComparison.Ordinal));
+        var source = proof >= 0
+            ? MathBlockValue.Vector(VectorBlockCalls.Clean(ProofData.Series(ProofColumns[proof].Kind, rows, ProofColumns[proof].Seed, 0, true)), MathBlockUnit.Dimensionless)
+            : ProductRouteBlocks.Required(ColumnSource, className, rows)[0];
+        if (!source.IsValid || rows == 0 || string.Equals(className, ProductRouteBlocks.NonFinite, StringComparison.Ordinal))
+            return source;
+        var values = source.AsVector().ToArray();
         var shifted = new float[rows];
         var offset = (int)((((long)lane * 37) + ((long)seed * 101)) % rows);
         var random = new Random((seed * 7919) + lane);
@@ -1193,7 +1152,7 @@ public sealed class LaneWindowRouteTests
             for (var index = 0; index < Pairs.Length; index++)
             {
                 var pair = Pairs[index];
-                Say(string.Create(CultureInfo.InvariantCulture, $"PR fit {pair.Form.Label} width {pair.Width} rows {Rows[0]}: block_scratch_bytes {pair.BlockScratch} grid_scratch_bytes {pair.GridScratch} pr38_block_bytes {pair.Pr38Block} pr38_grid_bytes {pair.Pr38Grid} pr38_fits_block {pair.FitsBlock} pr38_fits_grid {pair.FitsGrid} runs {pair.Runs}; library per_block {LibraryBlock(pair.Form, pair.Width).PerBlock} blocks {LibraryBlock(pair.Form, pair.Width).Blocks} at {LibraryBlock(pair.Form, pair.Width).Rows} rows, compile {LibraryBlock(pair.Form, pair.Width).Milliseconds:F0} ms"));
+                Say(string.Create(CultureInfo.InvariantCulture, $"PR fit {pair.Form.Label} width {pair.Width} rows {Rows[0]}: block_scratch_bytes {pair.BlockScratch} grid_scratch_bytes {pair.GridScratch} pr38_block_bytes {pair.Pr38Block} pr38_grid_bytes {pair.Pr38Grid} pr38_fits_block {pair.FitsBlock} pr38_fits_grid {pair.FitsGrid} runs {pair.Runs}; library per_block {LibraryBlock(pair.Form, pair.Width)}"));
             }
 
             var byBlock = Pairs.Where(pair => !pair.FitsBlock).ToArray();

@@ -19,6 +19,8 @@ internal static unsafe class DeviceDispatchModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int needed_scratch_units;
     }
 
     [CudaExternal]
@@ -55,31 +57,16 @@ internal static unsafe class DeviceDispatchModule
     private static void mathblocks_vector_dispatch(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_vector_phase(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int phase, int row_start, int row_stride) => throw new NotSupportedException();
-
-    [CudaExternal]
-    private static void mathblocks_window_dispatch(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output) => throw new NotSupportedException();
-
-    [CudaExternal]
-    private static void mathblocks_elementwise_dispatch(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output) => throw new NotSupportedException();
-
-    [CudaExternal]
-    private static void mathblocks_elementwise_run(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int thread, int threads) => throw new NotSupportedException();
-
-    [CudaExternal]
     private static void mathblocks_window_rolling_dispatch(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_window_run(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int thread, int threads, int scratch_capacity, int phase) => throw new NotSupportedException();
+    private static void mathblocks_window_run(int opcode, [CudaReadOnly] MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int block, int blocks, int phase) => throw new NotSupportedException();
 
-    // The 4 bytes after the boolean value are reserved: every dispatch writes 0 there in its output, so a host that still keeps its valid flag there
-    // (a slot of an earlier version) reads an invalid result, and one that keeps a stale flag there does not read it as valid.
-    [CudaDevice]
-    private static void mathblocks_clear_reserved(MathBlockSlot* output)
-    {
-        if (Cuda.ThreadIdx.X == 0)
-            output->reserved = 0;
-    }
+    [CudaExternal]
+    private static int mathblocks_carried_amount([CudaReadOnly] MathBlockSlot** inputs, int input_count) => throw new NotSupportedException();
+
+    [CudaExternal]
+    private static void mathblocks_elementwise_dispatch(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output) => throw new NotSupportedException();
 
     [CudaDevice]
     private static MathBlockSlot** mathblocks_dispatch_inputs(
@@ -89,6 +76,19 @@ internal static unsafe class DeviceDispatchModule
         // temporaries. Only the dispatcher casts the pointer array; operation
         // implementations still wrap each input slot with Cuda.ReadOnly.
         return (MathBlockSlot**)(ulong)inputs;
+    }
+
+    // The 4 bytes after the boolean value are reserved: every dispatch writes 0 there in its output, so a host that still keeps its valid flag there
+    // (a slot of an earlier version) reads an invalid result, and one that keeps a stale flag there does not read it as valid. The needed
+    // amount of an earlier refusal in the output is replaced by the one its inputs carry, or 0.
+    [CudaDevice]
+    private static void mathblocks_clear_reserved([CudaReadOnly] MathBlockSlot** inputs, int input_count, MathBlockSlot* output)
+    {
+        if (Cuda.ThreadIdx.X == 0)
+        {
+            output->reserved = 0;
+            output->needed_scratch_units = mathblocks_carried_amount(inputs, input_count);
+        }
     }
 
     // Boolean slots share the zero shape (columns == 0, count == 0) with scalar slots and carry their value in boolean_value; their
@@ -103,8 +103,6 @@ internal static unsafe class DeviceDispatchModule
             return (opcode >= 50 && opcode <= 52 && (index == 0 || index == 1)) || ((opcode == 53 || opcode == 54) && index == 0);
         if (family == 7)
             return opcode == 15 && index == 2;
-        if (family == 11)
-            return (opcode == 68 || opcode == 69) && index == 2;
         if (family == 12)
             return (opcode & 1) != 0 || index < input_count - 1;
         return false;
@@ -145,6 +143,48 @@ internal static unsafe class DeviceDispatchModule
         return finite;
     }
 
+    [CudaExternal(IsPure = true)]
+    private static int mathblocks_limit_explicit_subset_size() => throw new NotSupportedException();
+
+    // The one check of the working memory: what the operation needs for these shapes, by the formula the planner sizes it with, against the size
+    // the output slot holds. A slot without scratch holds 0, so a missing pointer fails here too. On false thread 0 writes an invalid result and
+    // no operation runs; the slot then holds the needed units, which the host reports. The formula counts units of eight bytes.
+    // Inputs that are invalid by their shapes and larger than planned in a length, in rows or in columns fail here too, because the slot really is
+    // too small for them.
+    [CudaDevice]
+    private static bool mathblocks_scratch_fits(
+        int family,
+        int opcode,
+        [CudaReadOnly] MathBlockSlot** inputs,
+        int input_count,
+        MathBlockSlot* output)
+    {
+        MathBlockSlot** slots = mathblocks_dispatch_inputs(inputs);
+        MathBlockSlot* first = input_count > 0 ? slots[0] : null;
+        MathBlockSlot* second = input_count > 1 ? slots[1] : null;
+        MathBlockSlot* third = input_count > 2 ? slots[2] : null;
+        long units = Supprocom.MathBlocks.MathBlockScratchRequirement.Units(
+            family,
+            opcode,
+            first == null ? 0 : first->count,
+            second == null ? 0 : second->count,
+            third == null ? 0 : third->count,
+            first == null ? 0 : first->rows,
+            first == null ? 0 : first->columns,
+            mathblocks_limit_explicit_subset_size());
+        bool fits = units <= output->scratch_bytes / 8;
+        if (!fits && Cuda.ThreadIdx.X == 0)
+        {
+            output->scalar_value = 0.0f;
+            output->boolean_value = 0;
+            output->rows = 0;
+            output->count = 0;
+            output->valid = 0;
+            output->needed_scratch_units = units > 2147483647L ? 2147483647 : (int)units;
+        }
+        return fits;
+    }
+
     [CudaDevice]
     private static void mathblocks_operation_dispatch(
         int family,
@@ -153,8 +193,16 @@ internal static unsafe class DeviceDispatchModule
         int input_count,
         MathBlockSlot* output)
     {
-        mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(family, opcode, inputs, input_count, output))
+        // A window operation checks its inputs and writes the whole header itself: here one block, which has all the rows.
+        if (family == 11)
+        {
+            mathblocks_window_run(opcode, inputs, input_count, output, 0, 1, 0);
+            Cuda.SyncThreads();
+            return;
+        }
+        mathblocks_clear_reserved(inputs, input_count, output);
+        if (!mathblocks_scalar_inputs_finite(family, opcode, inputs, input_count, output) ||
+            !mathblocks_scratch_fits(family, opcode, inputs, input_count, output))
         {
             Cuda.SyncThreads();
             return;
@@ -179,7 +227,6 @@ internal static unsafe class DeviceDispatchModule
             case 8: mathblocks_statistics_dispatch(opcode, dispatchInputs, input_count, output); break;
             case 9: mathblocks_transport_dispatch(opcode, dispatchInputs, input_count, output); break;
             case 10: mathblocks_vector_dispatch(opcode, dispatchInputs, input_count, output); break;
-            case 11: mathblocks_window_dispatch(opcode, dispatchInputs, input_count, output); break;
             case 12: mathblocks_elementwise_dispatch(opcode, dispatchInputs, input_count, output); break;
             default:
                 if (Cuda.ThreadIdx.X == 0)
@@ -190,241 +237,5 @@ internal static unsafe class DeviceDispatchModule
                 break;
         }
         Cuda.SyncThreads();
-    }
-
-    [CudaGlobal]
-    private static void mathblocks_scalar(
-        int opcode,
-        [CudaReadOnly] MathBlockSlot** inputs,
-        int input_count,
-        MathBlockSlot* output)
-    {
-        mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(6, opcode, inputs, input_count, output))
-            return;
-        mathblocks_scalar_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
-    }
-
-    [CudaGlobal]
-    private static void mathblocks_vector(
-        int opcode,
-        [CudaReadOnly] MathBlockSlot** inputs,
-        int input_count,
-        MathBlockSlot* output)
-    {
-        mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(10, opcode, inputs, input_count, output))
-            return;
-        mathblocks_vector_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
-    }
-
-    // A vector operation split into graph nodes: phase 1 (head, one block), phase 2 (rows, a grid sized from the rows,
-    // striping the rows over the whole grid) and phase 3 (tail, one block). See mathblocks_vector_phase for the ordering.
-    [CudaGlobal]
-    private static void mathblocks_vector_split(
-        int opcode,
-        [CudaReadOnly] MathBlockSlot** inputs,
-        int input_count,
-        MathBlockSlot* output,
-        int phase)
-    {
-        // The rows phase strides the whole grid; the head and tail run no row loop (a start past every count).
-        int row_start = phase == 2
-            ? (int)Cuda.BlockIdx.X * (int)Cuda.BlockDim.X + (int)Cuda.ThreadIdx.X
-            : 2147483647;
-        int row_stride = phase == 2
-            ? (int)Cuda.GridDim.X * (int)Cuda.BlockDim.X
-            : (int)Cuda.BlockDim.X;
-        mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(10, opcode, inputs, input_count, output))
-            return;
-        mathblocks_vector_phase(opcode, mathblocks_dispatch_inputs(inputs), input_count, output, phase, row_start, row_stride);
-    }
-
-    [CudaGlobal]
-    private static void mathblocks_complex(
-        int opcode,
-        [CudaReadOnly] MathBlockSlot** inputs,
-        int input_count,
-        MathBlockSlot* output)
-    {
-        mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(1, opcode, inputs, input_count, output))
-            return;
-        mathblocks_complex_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
-    }
-
-    [CudaGlobal]
-    private static void mathblocks_matrix(
-        int opcode,
-        [CudaReadOnly] MathBlockSlot** inputs,
-        int input_count,
-        MathBlockSlot* output)
-    {
-        mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(4, opcode, inputs, input_count, output))
-            return;
-        mathblocks_matrix_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
-    }
-
-    [CudaGlobal]
-    private static void mathblocks_probability(
-        int opcode,
-        [CudaReadOnly] MathBlockSlot** inputs,
-        int input_count,
-        MathBlockSlot* output)
-    {
-        mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(5, opcode, inputs, input_count, output))
-            return;
-        mathblocks_probability_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
-    }
-
-    [CudaGlobal]
-    private static void mathblocks_sequence_path(
-        int opcode,
-        [CudaReadOnly] MathBlockSlot** inputs,
-        int input_count,
-        MathBlockSlot* output)
-    {
-        mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(7, opcode, inputs, input_count, output))
-            return;
-        if (opcode == 5 || opcode == 7)
-            mathblocks_window_rolling_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
-        else
-            mathblocks_sequence_path_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
-    }
-
-    [CudaGlobal]
-    private static void mathblocks_statistics(
-        int opcode,
-        [CudaReadOnly] MathBlockSlot** inputs,
-        int input_count,
-        MathBlockSlot* output)
-    {
-        mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(8, opcode, inputs, input_count, output))
-            return;
-        mathblocks_statistics_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
-    }
-
-    [CudaGlobal]
-    private static void mathblocks_geometry(
-        int opcode,
-        [CudaReadOnly] MathBlockSlot** inputs,
-        int input_count,
-        MathBlockSlot* output)
-    {
-        mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(2, opcode, inputs, input_count, output))
-            return;
-        mathblocks_geometry_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
-    }
-
-    [CudaGlobal]
-    private static void mathblocks_graph(
-        int opcode,
-        [CudaReadOnly] MathBlockSlot** inputs,
-        int input_count,
-        MathBlockSlot* output)
-    {
-        mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(3, opcode, inputs, input_count, output))
-            return;
-        mathblocks_graph_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
-    }
-
-    [CudaGlobal]
-    private static void mathblocks_advanced(
-        int opcode,
-        [CudaReadOnly] MathBlockSlot** inputs,
-        int input_count,
-        MathBlockSlot* output)
-    {
-        mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(0, opcode, inputs, input_count, output))
-            return;
-        mathblocks_advanced_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
-    }
-
-    [CudaGlobal]
-    private static void mathblocks_transport(
-        int opcode,
-        [CudaReadOnly] MathBlockSlot** inputs,
-        int input_count,
-        MathBlockSlot* output)
-    {
-        mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(9, opcode, inputs, input_count, output))
-            return;
-        mathblocks_transport_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
-    }
-
-    // The rows of a window operation stripe across the whole grid; scratch_capacity is the planned scratch doubles
-    // per thread. This is phase 2 of mathblocks_window_run: the grid never writes the header and only clears validity,
-    // after the head node (mathblocks_window_head) has completed.
-    [CudaGlobal]
-    private static void mathblocks_window(
-        int opcode,
-        [CudaReadOnly] MathBlockSlot** inputs,
-        int input_count,
-        MathBlockSlot* output,
-        int scratch_capacity)
-    {
-        mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(11, opcode, inputs, input_count, output))
-            return;
-        mathblocks_window_run(
-            opcode,
-            mathblocks_dispatch_inputs(inputs),
-            input_count,
-            output,
-            (int)Cuda.BlockIdx.X * (int)Cuda.BlockDim.X + (int)Cuda.ThreadIdx.X,
-            (int)Cuda.GridDim.X * (int)Cuda.BlockDim.X,
-            scratch_capacity,
-            2);
-    }
-
-    // The head of a window operation, one block (phase 1 of mathblocks_window_run): the header, including valid, is
-    // written once, before the node of the rows starts.
-    [CudaGlobal]
-    private static void mathblocks_window_head(
-        int opcode,
-        [CudaReadOnly] MathBlockSlot** inputs,
-        int input_count,
-        MathBlockSlot* output,
-        int scratch_capacity)
-    {
-        mathblocks_clear_reserved(output);
-        mathblocks_window_run(
-            opcode,
-            mathblocks_dispatch_inputs(inputs),
-            input_count,
-            output,
-            (int)Cuda.ThreadIdx.X,
-            (int)Cuda.BlockDim.X,
-            scratch_capacity,
-            1);
-    }
-
-    // The elementwise kernel stripes rows across the whole grid.
-    [CudaGlobal]
-    private static void mathblocks_elementwise(
-        int opcode,
-        [CudaReadOnly] MathBlockSlot** inputs,
-        int input_count,
-        MathBlockSlot* output)
-    {
-        mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(12, opcode, inputs, input_count, output))
-            return;
-        mathblocks_elementwise_run(
-            opcode,
-            mathblocks_dispatch_inputs(inputs),
-            input_count,
-            output,
-            (int)Cuda.BlockIdx.X * (int)Cuda.BlockDim.X + (int)Cuda.ThreadIdx.X,
-            (int)Cuda.GridDim.X * (int)Cuda.BlockDim.X);
     }
 }

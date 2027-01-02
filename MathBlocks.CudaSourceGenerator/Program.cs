@@ -179,7 +179,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                     "Order/MathBlockRankSet.cs", "Order/MathBlockOrderStatistic.cs",
                     "Distance/MathBlockDistanceEstimate.cs", "Distance/MathBlockColumnDistance.cs", "MathBlockWarpWindow.cs", "Order/MathBlockPseudomedian.cs",
                     "Order/MathBlockTheilSen.cs",
-                    "SoftDouble/MathBlockSoftDouble.cs", "Accurate/MathBlockWindowAccurateSum.cs", "MathBlockWindowSource.cs", "MathBlockWindowTile.cs", "MathBlockWindowWidth.cs"]
+                    "SoftDouble/MathBlockSoftDouble.cs", "Accurate/MathBlockWindowAccurateSum.cs", "MathBlockWindowSource.cs", "MathBlockWindowTile.cs", "MathBlockWindowWidth.cs", "Scratch/MathBlockWindowScratchSize.cs"]
                 : string.Equals(unit.Name, "Scalar", StringComparison.Ordinal) ? ["Single/MathBlockSingleElementary.cs"]
                 : string.Equals(unit.Name, "Transport", StringComparison.Ordinal) ? ["Transport/MathBlockAssignment.cs"]
                 : string.Equals(unit.Name, "Statistics", StringComparison.Ordinal) ? ["../MathBlockSampleSizes.cs", "Bits/MathBlockBits32.cs",
@@ -215,8 +215,14 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
 
     private static string GenerateDispatch(GeneratorOptions options, CudaTranspilationOptions transpilationOptions)
     {
-        var result = CudaTranspiler.TranspileFile(
-            Path.Combine(options.TranslationRoot, "DeviceDispatchModule.cs"), options: transpilationOptions);
+        // The dispatcher checks a slot's scratch with the formula the planner sizes it with (MathBlockScratchRequirement.cs), a plain file of
+        // Supprocom.MathBlocks that is translated together with it.
+        var result = CudaTranspiler.TranspileFiles(
+            [
+                Path.Combine(options.TranslationRoot, "DeviceDispatchModule.cs"),
+                Path.Combine(options.TranslationRoot, "..", "..", "Supprocom.MathBlocks", "Core", "Scratch", "MathBlockScratchRequirement.cs")
+            ],
+            options: transpilationOptions);
         if (!result.Succeeded)
             throw new InvalidOperationException(
                 $"Device dispatch CUDA translation failed: {string.Join(Environment.NewLine, result.Diagnostics)}");

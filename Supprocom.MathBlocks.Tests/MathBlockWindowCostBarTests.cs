@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using Supprocom.MathBlocks.Cuda;
 using Supprocom.MathBlocks.Tests.Proof;
 using Xunit.Abstractions;
 
@@ -430,79 +429,56 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         return Process.GetCurrentProcess().TotalProcessorTime.Ticks * 100L;
     }
 
-    // Kernel time per row on the device. A program is compiled and run once, so that its inputs are on the device, and its
-    // own head and row kernels are then launched again between two events. The programs of the mean are kept, one per
-    // width, input class and row count; of the measured operation only the last one.
+    // Kernel time per row on the device via MathBlockCudaHarness. The released cost test takes one launch at a time
+    // between two events, of a program the harness keeps loaded and of one a released version compiled.
     internal sealed class DeviceTimer : IDisposable
     {
-        private readonly MathBlocksCUDAWorker worker = new();
-        private readonly Dictionary<(int, string, int), MathBlocksCUDAProgram> means = [];
-        private (string Identifier, int Width, int Rows) key;
-        private MathBlocksCUDAProgram? current;
         private readonly IntPtr started;
         private readonly IntPtr finished;
 
         internal DeviceTimer()
         {
+            VectorBlockDriver.Initialize();
             VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out started, 0), "cuEventCreate");
             VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out finished, 0), "cuEventCreate");
         }
 
         internal double Cost(MathBlockOperation operation, int width, string label, int rows)
         {
-            if (string.Equals(operation.Identifier, Mean, StringComparison.Ordinal))
-            {
-                if (!means.TryGetValue((width, label, rows), out var kept))
-                {
-                    var inputs = Named(operation, width, label, rows);
-                    var compiled = Compile(operation, inputs);
-                    _ = compiled.Execute(inputs);
-                    means[(width, label, rows)] = kept = compiled;
-                }
-
-                return Launch(operation, kept, rows);
-            }
-
             var named = Named(operation, width, label, rows);
-            if (current is null || key != (operation.Identifier, width, rows))
-            {
-                current?.Dispose();
-                current = Compile(operation, named);
-                key = (operation.Identifier, width, rows);
-            }
-
-            _ = current.Execute(named);
-            return Launch(operation, current, rows);
+            var program = Build(operation, named);
+            var warmUp = MathBlockCudaHarness.Run(program, named, launches: 1).KernelTime.TotalMilliseconds;
+            var launches = warmUp < 200.0 ? 5 : 1;
+            return MathBlockCudaHarness.Run(program, named, launches: launches).KernelTime.TotalNanoseconds / rows;
         }
 
-        private static Dictionary<string, MathBlockValue> Named(MathBlockOperation operation, int width, string label, int rows) =>
+        internal static Dictionary<string, MathBlockValue> Named(MathBlockOperation operation, int width, string label, int rows) =>
             Inputs(operation, width, rows + width - 1, label)
                 .Select((input, index) => (Name: $"input-{index}", Value: input))
                 .ToDictionary(item => item.Name, item => item.Value, StringComparer.Ordinal);
 
-        private MathBlocksCUDAProgram Compile(MathBlockOperation operation, Dictionary<string, MathBlockValue> inputs)
+        internal static MathBlockProgram Build(MathBlockOperation operation, Dictionary<string, MathBlockValue> inputs)
         {
             var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
             var nodes = Enumerable.Range(0, inputs.Count)
                 .Select(index => builder.Input($"input-{index}", inputs[$"input-{index}"].Type))
                 .ToArray();
-            var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-            return worker.Compile(program, inputs);
+            return builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
         }
 
-        private double Launch(MathBlockOperation operation, MathBlocksCUDAProgram compiled, int rows)
+        // The time of one launch between two events, in milliseconds.
+        internal Func<double> Timed(Action launch) => () =>
         {
-            var once = Launcher(typeof(MathBlockCatalog).Assembly, $"{operation.Identifier}@{operation.Version}", compiled);
-            var warmUp = once();
-            var times = new double[warmUp < 200.0 ? 5 : 1];
-            for (var run = 0; run < times.Length; run++)
-                times[run] = once();
-            Array.Sort(times);
-            return times[times.Length / 2] * 1e6 / rows;
-        }
+            VectorBlockDriver.Require(VectorBlockDriver.cuEventRecord(started, IntPtr.Zero), "cuEventRecord");
+            launch();
+            VectorBlockDriver.Require(VectorBlockDriver.cuEventRecord(finished, IntPtr.Zero), "cuEventRecord");
+            VectorBlockDriver.Require(VectorBlockDriver.cuEventSynchronize(finished), "cuEventSynchronize");
+            VectorBlockDriver.Require(VectorBlockDriver.cuEventElapsedTime(out var milliseconds, started, finished), "cuEventElapsedTime");
+            return milliseconds;
+        };
 
-        // One launch of a program's kernels between two events, in milliseconds. The kernels are those of the library
-        // that compiled the program, so a program of another version of it is timed the same way.
+        // One launch of the kernels of a program that a released version of the library compiled. That version has its own
+        // runner, so its kernels and their arguments are taken from it by reflection.
         internal Func<double> Launcher(Assembly library, string identity, object compiled)
         {
             var module = library.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaKernelModule", throwOnError: true)!;
@@ -519,9 +495,8 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
             var launch = Assert.Single(((IEnumerable)compiled.GetType().GetProperty("Launches")!.GetValue(compiled)!).Cast<object>());
             var blocks = (uint)(int)launch.GetType().GetProperty("Blocks")!.GetValue(launch)!;
             var threads = (uint)(int)launch.GetType().GetProperty("ThreadsPerBlock")!.GetValue(launch)!;
-            return () =>
+            return Timed(() =>
             {
-                VectorBlockDriver.Require(VectorBlockDriver.cuEventRecord(started, IntPtr.Zero), "cuEventRecord");
                 if (headFunction != IntPtr.Zero)
                 {
                     VectorBlockDriver.Require(
@@ -532,20 +507,13 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
                 VectorBlockDriver.Require(
                     VectorBlockDriver.cuLaunchKernel(rowFunction, blocks, 1, 1, threads, 1, 1, 0, IntPtr.Zero, arguments[^1], IntPtr.Zero),
                     "cuLaunchKernel");
-                VectorBlockDriver.Require(VectorBlockDriver.cuEventRecord(finished, IntPtr.Zero), "cuEventRecord");
-                VectorBlockDriver.Require(VectorBlockDriver.cuEventSynchronize(finished), "cuEventSynchronize");
-                VectorBlockDriver.Require(VectorBlockDriver.cuEventElapsedTime(out var milliseconds, started, finished), "cuEventElapsedTime");
-                return milliseconds;
-            };
+            });
         }
 
         public void Dispose()
         {
-            current?.Dispose();
-            foreach (var program in means.Values)
-                program.Dispose();
-            _ = VectorBlockDriver.cuEventDestroy(started);
-            _ = VectorBlockDriver.cuEventDestroy(finished);
+            VectorBlockDriver.Require(VectorBlockDriver.cuEventDestroy(started), "cuEventDestroy");
+            VectorBlockDriver.Require(VectorBlockDriver.cuEventDestroy(finished), "cuEventDestroy");
         }
     }
 

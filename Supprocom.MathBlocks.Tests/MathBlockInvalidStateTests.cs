@@ -329,7 +329,7 @@ public sealed class MathBlockInvalidStateTests
     // Each sample (the performance case and every regression case), the sample with every input in one unit, and
     // the sample with one input at a time in a unit; for each, every input replaced by each of its kind's variants,
     // then every input replaced by its variant of the same index.
-    private static IEnumerable<MathBlockValue[]> Variants(MathBlockOperation operation)
+    internal static IEnumerable<MathBlockValue[]> Variants(MathBlockOperation operation)
     {
         var samples = new List<MathBlockValue[]> { operation.PerformanceCase.Inputs.ToArray() };
         samples.AddRange(operation.RegressionCases.Select(item => item.Inputs.ToArray()));

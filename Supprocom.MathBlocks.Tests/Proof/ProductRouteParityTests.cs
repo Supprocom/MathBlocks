@@ -4,7 +4,7 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// Bit parity, in value bits and in validity, of every vector arithmetic, logic and shape block between CoreCLR and the device through the public MathBlocksCUDAProgram, at row counts that
+/// Bit parity, in value bits and in validity, of every vector arithmetic, logic and shape block between CoreCLR and the device through the harness, at row counts that
 /// span several device blocks (0, 1, 127, 128, 129, 4,095, 65,537 and 262,144), at one count above 65,535 times 128 rows, and for any, all and true-count above 2^24 rows. Each count is run
 /// on the classes of the cost matrix (the Invalid class holds every vector operand as an invalid value, which is the only way a non-finite row reaches this route from outside) and on the
 /// NonFinite class (finite operands whose exact result is not finite at the first, middle and last row), on the seeded classes Counts, Extreme, NearOverflow, Subnormal and DomainEdge, and once more in a chained program where a divide produces the operand: its zero
@@ -37,14 +37,14 @@ public sealed class ProductRouteParityTests
 
     private static int cells;
 
-    /// <summary>Verifies every block of the product-route proof is in MathBlocksCUDAWorker.SupportedBlockIdentities.</summary>
+    /// <summary>Verifies every block of the product-route proof is in MathBlockCudaDeviceModule.Operations.</summary>
     [Fact]
     [Trait("Category", "CudaSourceContract")]
     public void EveryBlockOfTheProductRouteProofIsSupportedByTheWorker()
     {
-        var supported = MathBlocksCUDAWorker.SupportedBlockIdentities.ToHashSet(StringComparer.Ordinal);
+        var supported = MathBlockCudaDeviceModule.Operations.Select(operation => operation.Identity).ToHashSet(StringComparer.Ordinal);
         var missing = ProductRouteBlocks.All.Where(identity => !supported.Contains(identity)).ToArray();
-        Assert.True(missing.Length == 0, "Not in SupportedBlockIdentities: " + string.Join(", ", missing));
+        Assert.True(missing.Length == 0, "Not in MathBlockCudaDeviceModule.Operations: " + string.Join(", ", missing));
     }
 
     /// <summary>Verifies the vector arithmetic blocks, those with a domain among them, at the row counts that span several device blocks.</summary>
@@ -79,7 +79,7 @@ public sealed class ProductRouteParityTests
         for (var identityIndex = 0; identityIndex < identities.Length; identityIndex++)
         {
             var identity = identities[identityIndex];
-            using var run = new ProductRouteRun(identity, ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, HugeRows), chained: false);
+            var run = new ProductRouteRun(identity, ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, HugeRows), chained: false);
             var allTrue = new bool[HugeRows];
             Array.Fill(allTrue, true);
             var alternating = new bool[HugeRows];
@@ -102,7 +102,7 @@ public sealed class ProductRouteParityTests
     private static void Compare(string[] identities, int[] counts)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var supported = MathBlocksCUDAWorker.SupportedBlockIdentities.ToHashSet(StringComparer.Ordinal);
+        var supported = MathBlockCudaDeviceModule.Operations.Select(operation => operation.Identity).ToHashSet(StringComparer.Ordinal);
         var failures = new List<string>();
         cells = 0;
         var divisorCache = new Dictionary<(int Rows, int ZeroRow), MathBlockValue>();
@@ -111,7 +111,7 @@ public sealed class ProductRouteParityTests
             var identity = identities[identityIndex];
             if (!supported.Contains(identity))
             {
-                failures.Add($"{identity}: not in MathBlocksCUDAWorker.SupportedBlockIdentities");
+                failures.Add($"{identity}: not in MathBlockCudaDeviceModule.Operations");
                 continue;
             }
 
@@ -152,7 +152,7 @@ public sealed class ProductRouteParityTests
     private static void CompareClasses(string identity, int rows, Dictionary<(int Rows, int ZeroRow), MathBlockValue> divisorCache, List<string> failures)
     {
         var count = rows.ToString(CultureInfo.InvariantCulture);
-        using var run = new ProductRouteRun(identity, ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, rows), chained: false);
+        var run = new ProductRouteRun(identity, ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, rows), chained: false);
         for (var classIndex = 0; classIndex < ProductRouteBlocks.ParityClasses.Length; classIndex++)
         {
             var className = ProductRouteBlocks.ParityClasses[classIndex];
@@ -165,7 +165,7 @@ public sealed class ProductRouteParityTests
 
         if (!ProductRouteBlocks.HasFloatVectorOperand(identity) || (SmallRun && rows != 129))
             return;
-        using var chained = new ProductRouteRun(identity, ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, rows), chained: true);
+        var chained = new ProductRouteRun(identity, ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, rows), chained: true);
         string[] dividends = [ProductRouteBlocks.Typical, ProductRouteBlocks.SignedZeros];
         for (var dividendIndex = 0; dividendIndex < dividends.Length; dividendIndex++)
         {

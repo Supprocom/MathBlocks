@@ -1,29 +1,23 @@
-using static Supprocom.MathBlocks.MathBlockWindowSource;
-
 namespace Supprocom.MathBlocks.Cuda;
 
 // The window.* forms and window-valid.* siblings run in one kernel that spreads rows across the grid. Opcode
 // 2 * source + sibling, with source the index in the window source list (WindowMathBlocks), or 53 .. 58 for
 // the window-accurate.* forms and window-accurate-valid.* siblings (sum, mean, population variance, sample variance,
 // population and sample standard deviation); the source index selects the per-thread function and the scratch
-// rule below, which mirrors mathblocks_window_scratch_count. The window-masked.* forms and window-masked-valid.* siblings
+// rule (MathBlockWindowScratchSize). The window-masked.* forms and window-masked-valid.* siblings
 // (WindowMaskedMathBlocks.Sources) take the opcodes 2 * (FirstMasked + source) + sibling, so their source number opcode / 2
 // is FirstMasked plus that of the source they evaluate; they are the only entries with a source number of FirstMasked or
-// more. Apart from the order statistics they run in tiles (IsTiled), as the term sources do.
+// more. Apart from the order statistics they run in tiles, as the term sources do.
 internal static class WindowCudaBlockCatalog
 {
-    // Each thread's scratch slice is planned so that every slice of the grid fits this budget.
-    internal const long ScratchBudgetBytes = 256L * 1024 * 1024;
-    internal const int MaximumGridX = 65_535;
-
-    // The number of a masked form in the generated device table is this plus its source.
+    // The source number of the first window-masked form (opcode 118); the masked index is the source number minus this.
+    // UGG override: UGG7001
+    // Why: the number of a masked form in the generated device table is this plus its source.
     internal const int FirstMaskedSource = MathBlockWindowSource.FirstMasked;
     // UGG override: UGG7001
     // Why: the opcodes of the masked forms in the generated device table start here.
     internal const int MaskedFirstOpcode = 2 * FirstMaskedSource;
 
-    public static string KernelEntryPoint => "mathblocks_window";
-    public static string HeadKernelEntryPoint => "mathblocks_window_head";
     public static uint BlockSize => 128;
 
     private static readonly MathBlockCudaFeature[] unmaskedFeatures =
@@ -32,8 +26,8 @@ internal static class WindowCudaBlockCatalog
         new("window-valid.statistics.autocorrelation@1", MathBlockCudaFamily.Window, 1),
         new("window.statistics.central-moment@1", MathBlockCudaFamily.Window, 2),
         new("window-valid.statistics.central-moment@1", MathBlockCudaFamily.Window, 3),
-        new("window.statistics.distance-correlation@2", MathBlockCudaFamily.Window, 4),
-        new("window-valid.statistics.distance-correlation@2", MathBlockCudaFamily.Window, 5),
+        new("window.statistics.distance-correlation@1", MathBlockCudaFamily.Window, 4),
+        new("window-valid.statistics.distance-correlation@1", MathBlockCudaFamily.Window, 5),
         new("window.statistics.interquartile-range@1", MathBlockCudaFamily.Window, 6),
         new("window-valid.statistics.interquartile-range@1", MathBlockCudaFamily.Window, 7),
         new("window.statistics.kendall-tau-b@1", MathBlockCudaFamily.Window, 8),
@@ -163,94 +157,9 @@ internal static class WindowCudaBlockCatalog
             ? feature
             : throw new NotSupportedException($"MathBlock '{identity}' has no CUDA implementation.");
 
-    // Scratch doubles one thread needs. The order-statistic sources (interquartile range, median absolute deviation,
-    // median, pseudomedian, quantile): a share of its block's sorted group (MathBlockOrderStatistic.ScratchValues). The tiled
-    // sources (IsTiled): a share of its block's tile (MathBlockWindowTile.ScratchValues).
-    // Otherwise for one window: the shared window of a warp (Spearman, two doubled ranks a member). Distance correlation and the
-    // window-accurate sources (53 .. 58) need none.
-    internal static long ScratchDoubles(int source, long width) => BlockScratchDoubles(source, width, (int)BlockSize);
-
-    // The same for blocks of blockSize threads and a series of at most rows values, which the order-statistic sources'
-    // shares depend on.
-    internal static long BlockScratchDoubles(int source, long width, int blockSize, long rows = long.MaxValue) => source switch
-    {
-        _ when IsOrderStatistic(UnmaskedSource(source)) => MathBlockOrderStatistic.ScratchValues(rows, width, blockSize),
-        _ when IsTiled(source) => TileScratch(source, width, blockSize, rows),
-        SpearmanCorrelation => 2L * MathBlockWarpWindow.Slots(width, blockSize),
-        _ => SourceScratch(source)
-    };
-
-    // The window source a masked form evaluates; an unmasked source itself.
-    private static int UnmaskedSource(int source) => source >= FirstMaskedSource ? source - FirstMaskedSource : source;
-
-    // The sources whose rows add stored per-value terms (mathblocks_window_has_terms).
-    private static bool HasTerms(int source) => source is RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or
-        TsallisEntropy or GiniImpurity or BinaryShannonEntropy or GeometricMean;
-
-    // The sources a block takes in tiles of rows (mathblocks_window_tile_rows): the term sources and the masked forms other
-    // than the order statistics.
-    internal static bool IsTiled(int source) => !IsOrderStatisticSource(source) && (source >= FirstMaskedSource || HasTerms(source));
-
-    // A term source writes one value a row; another masked form writes its present values of each series and their counts. A
-    // width below 1 is invalid on the device, which then reads no scratch.
-    private static long TileScratch(int source, long width, int blockSize, long rows)
-    {
-        if (width <= 0)
-            return 0;
-        var plain = UnmaskedSource(source);
-        var terms = HasTerms(plain);
-        return MathBlockWindowTile.ScratchValues(rows, width, terms ? 1 : SeriesCount(plain), !terms, blockSize);
-    }
-
-    // UGG override: UGG7001
-    // Why: the blocks a tiled launch has on each multiprocessor, as many as read memory at once; it changes speed and no result bit.
-    private const long TiledBlocksPerMultiprocessor = 16;
-
-    // A tiled launch runs the blocks the device holds at once, and no more than there are tiles; without a multiprocessor
-    // count, one block per tile.
-    internal static long TiledDeviceBlocks(long rows, int blockSize, int multiprocessorCount)
-    {
-        long tileRows = MathBlockWindowTile.Rows(blockSize);
-        long tiles = Math.Max(1L, (rows + tileRows - 1L) / tileRows);
-        return multiprocessorCount > 0 ? Math.Min(tiles, TiledBlocksPerMultiprocessor * multiprocessorCount) : tiles;
-    }
-
-    // The order-statistic sources sort a group of rows once per block and slide each thread's set of ranks over it.
-    private static bool IsOrderStatistic(int source) => source is InterquartileRange or MedianAbsoluteDeviation or Median or Pseudomedian or Quantile or Rank;
-
-    internal static bool IsOrderStatisticSource(int source) => IsOrderStatistic(UnmaskedSource(source));
-
-    // On a device with multiprocessorCount multiprocessors, an order-statistic launch runs two blocks per multiprocessor at
-    // short widths (up to 32) and one block per multiprocessor above that, bounded by the blocks that keep at least four widths
-    // and four rows per thread in each group (at least one block).
-    internal static long OrderStatisticDeviceBlocks(long rows, long? plannedWidth, long blockSize, int multiprocessorCount)
-    {
-        long blocksPerMultiprocessor = plannedWidth is > 0L and <= MathBlockOrderStatistic.ShortWidthLimit ? 2L : 1L;
-        long target = blocksPerMultiprocessor * multiprocessorCount;
-        long effectiveWidth = plannedWidth is > 0L ? plannedWidth.Value : 1L;
-        long ends = rows >= effectiveWidth ? rows - effectiveWidth + 1L : 1L;
-        long leastGroup = plannedWidth is { } groupWidth ? Math.Max(4L * groupWidth, 4L * blockSize) : 4L * blockSize;
-        long useful = leastGroup <= 0L ? 1L : Math.Max(1L, ends / leastGroup);
-        return target < useful ? target : useful;
-    }
-
-    // The scratch of the per-window function of a source, which the other masked forms run on their gathered values.
-    private static long SourceScratch(int source)
-    {
-        // UGG override: UGG7001
-        // Why: fixed per-thread scratch counts in 4-byte values required by the device kernels: KendallTauB uses 12 (two buffers of 64-bit scan sums: three counts and one) and RecurrenceRate uses 4.
-        return source switch
-        {
-            KendallTauB => 12,
-            RecurrenceRate => 4,
-            _ => 0
-        };
-    }
-
-    // The sources whose input is two series (the others read one).
-    internal static int SeriesCount(int source) => source is DistanceCorrelation or KendallTauB or LinearIntercept or LinearRSquared
-        or LinearSlope or PearsonCorrelation or PopulationCovariance or SampleCovariance or SpearmanCorrelation or TheilSenSlope
-        or WeightedMean or WeightedPopulationVariance ? 2 : 1;
+    // The values of scratch one thread of the planner's block needs (MathBlockWindowScratchSize).
+    internal static long ScratchDoubles(int source, long width) =>
+        MathBlockWindowScratchSize.Values(source, width, long.MaxValue, (int)BlockSize);
 
     private static MathBlockCudaFeature[] CreateMaskedFeatures()
     {
@@ -289,14 +198,14 @@ internal static class WindowCudaBlockCatalog
         long limit = int.MaxValue / (MathBlockElementLayout.For(precision).ElementBytes * (long)blockSize);
         // A source has no limit only when even the widest width fits: the scratch at width 1 can be 0 while it grows with the width
         // (a source's scratch can grow with the width from a value that fits at width 1), so that is not the test.
-        if (BlockScratchDoubles(source, int.MaxValue, blockSize) <= limit)
+        if (MathBlockWindowScratchSize.Values(source, int.MaxValue, long.MaxValue, blockSize) <= limit)
             return int.MaxValue;
         long low = 1;
         long high = int.MaxValue;
         while (low < high)
         {
             var middle = low + ((high - low + 1) / 2);
-            if (BlockScratchDoubles(source, middle, blockSize) <= limit)
+            if (MathBlockWindowScratchSize.Values(source, middle, long.MaxValue, blockSize) <= limit)
                 low = middle;
             else
                 high = middle - 1;
@@ -305,103 +214,6 @@ internal static class WindowCudaBlockCatalog
         return low;
     }
 
-    // Rows each thread evaluates. The order-statistic sources: a block's group over its threads. The window-accurate
-    // sources: a stretch of the width, at least ShortestStretch (256 without a plan-time width). Spearman correlation: the longest run of rows
-    // of one window, over the threads that share it. The Theil-Sen slope: a run of twice the width (at least 32 rows), which
-    // keeps building its first window below half of the work. The other sources evaluate one row per thread. The
-    // block size changes only the speed: every row's bits are those of the sequential pass.
-    internal static long RowsPerThread(int source, long? width, int blockSize)
-    {
-        if (IsOrderStatistic(UnmaskedSource(source)))
-        {
-            if (width is not { } orderWidth)
-                return MathBlockOrderStatistic.WideRowsPerLane;
-            return (MathBlockOrderStatistic.GroupRows(orderWidth, BlockSize) + BlockSize - 1L) / BlockSize;
-        }
-        if (source >= FirstMaskedSource)
-            return 1;
-        // The pair counts run in blocks of one run of rows each, which first goes over the width - 1 rows before it.
-        if (source is KendallTauB or RecurrenceRate)
-        {
-            // UGG override: UGG7001
-            // Why: the 128-row threshold only sets how many consecutive rows one thread takes for speed and changes no result bit.
-            return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
-        }
-        if (source is >= AccurateSum)
-        {
-            if (width is not { } accurateWidth)
-                return 256;
-            return Math.Max(ShortestStretch, accurateWidth);
-        }
-        if (source is TheilSenSlope)
-            return width is { } slopeWidth ? Math.Max(ShortestRun, 2 * slopeWidth) : UnplannedRun;
-        if (source is not SpearmanCorrelation)
-            return 1;
-        var run = width is { } planned ? LongestRunWidths * Math.Max(ShortestRun, planned) : UnplannedRun;
-        return RunRowsPerThread(run, blockSize);
-    }
-
-    // UGG override: UGG7001
-    // Why: the run of rows of one window of Spearman correlation or the Theil-Sen slope without a plan-time width; it changes speed and no result bit.
-    private const long UnplannedRun = 256;
-
-    // UGG override: UGG7001
-    // Why: a series is shared over this many runs, so that many windows work at once; it changes speed and no result bit.
-    private const long RunsPerSeries = 512;
-
-    // UGG override: UGG7001
-    // Why: a run shorter than this leaves most of a batch of 32 rows empty; it changes speed and no result bit.
-    private const long ShortestRun = 32;
-
-    // UGG override: UGG7001
-    // Why: the fewest rows of a stretch of a window-accurate source, so that a short width spends a small part of the work on
-    // the first window; it changes speed and no result bit.
-    private const long ShortestStretch = 32;
-
-    // UGG override: UGG7001
-    // Why: a run of at least width / 2 rows keeps building its first window from all pairs a bounded part of the work; it
-    // changes speed and no result bit.
-    private const long ShortestRunDivisor = 2;
-
-    // UGG override: UGG7001
-    // Why: beyond four widths the first window is a small part of the work and longer runs only leave fewer windows at work;
-    // it changes speed and no result bit.
-    private const long LongestRunWidths = 4;
-
-    // UGG override: UGG7001
-    // Why: 32 blocks of 128 threads, chosen from measured kernel times (RTX 3060 Ti, 23 Dec 2026, widths 89 and 256); it only sets how many consecutive rows one thread takes for speed and changes no result bit.
-    private const long SharedThreads = 4096;
-
-    // The series shared over SharedThreads, held between lower and upper rows per thread.
-    internal static long SharedRows(long rows, long lower, long upper) =>
-        Math.Max(lower, rows / SharedThreads < upper ? rows / SharedThreads : upper);
-
-    // A run rounded up to a multiple of 32, over the threads that share its window (MathBlockWarpWindow).
-    private static long RunRowsPerThread(long run, int blockSize) =>
-        (run + 31L) / 32L * 32L / MathBlockWarpWindow.Lanes(blockSize);
-
-    // The rows per thread of a launch over rows rows. A short series takes short runs, so that more windows work at once; a
-    // long one takes long runs, up to RowsPerThread, because a run of Spearman correlation or of the Theil-Sen slope first
-    // builds its window from all pairs. A stretch of a window-accurate source first adds the width - 1 values before it: it
-    // has from an eighth of the width, at least ShortestStretch, up to the width.
-    internal static long PlannedRowsPerThread(int source, long? width, long rows, int blockSize)
-    {
-        if (width is not { } planned || planned <= 0)
-            return RowsPerThread(source, width, blockSize);
-        if (source is >= AccurateSum and < FirstMaskedSource)
-        {
-            // An eighth of the width as the fewest rows bounds the work of the first window; it changes speed and no result bit.
-            var fewest = Math.Max(ShortestStretch, planned / 8);
-            return SharedRows(rows, fewest, Math.Max(fewest, planned));
-        }
-        if (source is TheilSenSlope)
-            return SharedRows(rows, Math.Min(planned, Math.Max(ShortestRun, planned / 4)), 2 * planned);
-        if (source is not SpearmanCorrelation)
-            return RowsPerThread(source, width, blockSize);
-        var shortest = Math.Max(ShortestRun, planned / ShortestRunDivisor);
-        var longest = LongestRunWidths * Math.Max(ShortestRun, planned);
-        return RunRowsPerThread(Math.Min(longest, Math.Max(shortest, rows / RunsPerSeries)), blockSize);
-    }
 
     private static Dictionary<string, MathBlockCudaFeature> CreateIndex()
     {

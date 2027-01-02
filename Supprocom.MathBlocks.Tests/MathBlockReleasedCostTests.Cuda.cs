@@ -1,11 +1,13 @@
 using System.Collections;
 using System.Globalization;
 using System.Reflection;
+using Supprocom.MathBlocks.Cuda;
 using Supprocom.MathBlocks.Tests.Proof;
 
 namespace Supprocom.MathBlocks.Tests;
 
 // The card half: the kernel time of every window operation against the released version of it, from the device's events.
+// The released version runs with its own runner, and the version built here through MathBlockCudaHarness, over as many blocks.
 public sealed partial class MathBlockReleasedCostTests
 {
     // The kernel time of the samples of one case: a slow kernel gets fewer rounds than asked, and at least
@@ -50,7 +52,7 @@ public sealed partial class MathBlockReleasedCostTests
 
         var slower = new List<(CardCase Case, double Ratio, string Text)>();
         var failed = new List<string>();
-        using (var card = new CardRun(released, new Library(typeof(MathBlockCatalog).Assembly), table, slower, failed))
+        using (var card = new CardRun(released, table, slower, failed))
         {
             // Written operation by operation, so that a run that is stopped keeps what it measured.
             foreach (var operation in operations)
@@ -79,7 +81,6 @@ public sealed partial class MathBlockReleasedCostTests
     // Disposing gives back the timer's events and the released library's module.
     private sealed class CardRun(
         Library released,
-        Library current,
         string table,
         List<(CardCase Case, double Ratio, string Text)> slower,
         List<string> failed) : IDisposable
@@ -104,9 +105,29 @@ public sealed partial class MathBlockReleasedCostTests
             var identifier = item.Operation.Identifier;
             var inputs = MathBlockWindowCostBarTests.Inputs(item.Operation, item.Width, item.Rows + item.Width - 1, item.Label);
             using var old = released.Resident(identifier, inputs);
-            using var built = current.Resident(identifier, inputs);
-            var oldLaunch = timer.Launcher(released.Assembly, old.Identity, old.Program);
-            var builtLaunch = timer.Launcher(current.Assembly, built.Identity, built.Program);
+            var named = MathBlockWindowCostBarTests.DeviceTimer.Named(item.Operation, item.Width, item.Label, item.Rows);
+            var program = MathBlockWindowCostBarTests.DeviceTimer.Build(item.Operation, named);
+            var line = string.Empty;
+            // One block is the kernel that calls the dispatcher. Several are the two window kernels, over no more blocks than the
+            // scratch size of a slot can say.
+            var scratch = MathBlockCudaDeviceModule.GetOperation(item.Operation.Identity)
+                .PlanCUDA([.. Enumerable.Range(0, named.Count).Select(index => named[$"input-{index}"])], MathBlockDomainOptions.Default)
+                .ScratchBytes;
+            var blocks = scratch == 0 ? old.Blocks : Math.Min(old.Blocks, int.MaxValue / 2 / scratch);
+            var window = blocks > 1 ? MathBlockCudaWindowBlocks.Of(blocks) : null;
+            _ = MathBlockCudaHarness.Run(program, named, window: window, whileLoaded: (built, launch) => line = Alternate(
+                item,
+                rounds,
+                pass,
+                timer.Launcher(released.Assembly, old.Identity, old.Program),
+                timer.Timed(launch),
+                old.IsValid && built.Outputs.Values.All(value => value.IsValid)));
+            return line;
+        }
+
+        private string Alternate(CardCase item, int rounds, string pass, Func<double> oldLaunch, Func<double> builtLaunch, bool valid)
+        {
+            var identifier = item.Operation.Identifier;
             _ = oldLaunch();
             _ = builtLaunch();
             var longest = Math.Max(oldLaunch(), builtLaunch());
@@ -120,7 +141,7 @@ public sealed partial class MathBlockReleasedCostTests
             var ratio = builtTime / oldTime;
             var shown = string.Create(CultureInfo.InvariantCulture, $"w={item.Width} {item.Label} rows={item.Rows}");
             // An invalid result may be found early, so its time says little: the table marks it.
-            var mark = old.IsValid && built.IsValid ? string.Empty : "\tinvalid result";
+            var mark = valid ? string.Empty : "\tinvalid result";
             if (builtTime > oldTime * (1.0 + spread))
             {
                 slower.Add((item, ratio, string.Create(CultureInfo.InvariantCulture,
@@ -146,8 +167,9 @@ public sealed partial class MathBlockReleasedCostTests
         }
     }
 
-    // A compiled program that has run once; Identity names the operation and the version that it runs.
-    private sealed record ResidentProgram(string Identity, IDisposable Program, bool IsValid) : IDisposable
+    // A program that a released version compiled and that has run once; Identity names the operation and the version that it runs,
+    // and Blocks is the number of blocks that version launches its rows over.
+    private sealed record ResidentProgram(string Identity, IDisposable Program, bool IsValid, int Blocks) : IDisposable
     {
         public void Dispose() => Program.Dispose();
     }
@@ -156,7 +178,7 @@ public sealed partial class MathBlockReleasedCostTests
     {
         internal Assembly Assembly => assembly;
 
-        // A program of the newest version, compiled and run once, so that its inputs are on the device. Running it loads
+        // A program of this released version's newest operation, compiled and run once, so that its inputs are on the device. Running it loads
         // this version's kernel module, which compiles the device source the first time.
         internal ResidentProgram Resident(string identifier, MathBlockValue[] inputs)
         {
@@ -170,7 +192,8 @@ public sealed partial class MathBlockReleasedCostTests
                 var results = (IEnumerable)Call(compiled, "Execute", named);
                 var valid = results.Cast<object>().All(pair => (bool)Property(Property(pair, "Value"), "IsValid"));
                 return new ResidentProgram(
-                    string.Create(CultureInfo.InvariantCulture, $"{identifier}@{version}"), compiled, valid);
+                    string.Create(CultureInfo.InvariantCulture, $"{identifier}@{version}"), compiled, valid,
+                    ((IEnumerable)Property(compiled, "Launches")).Cast<object>().Max(launch => (int)Property(launch, "Blocks")));
             }
             catch
             {

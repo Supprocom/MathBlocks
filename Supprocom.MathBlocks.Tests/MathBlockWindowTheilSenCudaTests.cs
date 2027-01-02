@@ -1,6 +1,4 @@
-using System.Diagnostics;
 using System.Globalization;
-using Supprocom.MathBlocks.Cuda;
 using Xunit.Abstractions;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 
@@ -22,7 +20,6 @@ public sealed class MathBlockWindowTheilSenCudaTests(ITestOutputHelper output)
     public void DeviceRowsHaveTheCoreClrBits()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var form = Form(Source);
         var validity = Validity(Source);
         var failures = new List<string>();
@@ -34,8 +31,8 @@ public sealed class MathBlockWindowTheilSenCudaTests(ITestOutputHelper output)
                 {
                     var (x, y) = Data(kind, count, 91 + width + kind);
                     MathBlockValue[] inputs = [MathBlockValue.Vector(x), MathBlockValue.Vector(y), MathBlockValue.Scalar(width)];
-                    Compare(worker, form, [.. inputs, MathBlockValue.Scalar(-7f)], $"w={width} n={count} data {kind}", failures);
-                    Compare(worker, validity, inputs, $"valid w={width} n={count} data {kind}", failures);
+                    Compare(form, [.. inputs, MathBlockValue.Scalar(-7f)], $"w={width} n={count} data {kind}", failures);
+                    Compare(validity, inputs, $"valid w={width} n={count} data {kind}", failures);
                 }
             }
         }
@@ -48,7 +45,6 @@ public sealed class MathBlockWindowTheilSenCudaTests(ITestOutputHelper output)
     public void DeviceRowsCostAtMostTenTimesTheMean()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         foreach (var kind in new[] { 0, 1, 2 })
         {
@@ -56,9 +52,9 @@ public sealed class MathBlockWindowTheilSenCudaTests(ITestOutputHelper output)
             foreach (var width in new[] { 12, 89, 256 })
             {
                 var mean = NanosecondsPerRow(
-                    worker, "vector.mean", [MathBlockValue.Vector(x), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)]);
+                    "vector.mean", [MathBlockValue.Vector(x), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)]);
                 var cost = NanosecondsPerRow(
-                    worker, Source, [MathBlockValue.Vector(x), MathBlockValue.Vector(y), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)]);
+                    Source, [MathBlockValue.Vector(x), MathBlockValue.Vector(y), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)]);
                 var line = string.Create(CultureInfo.InvariantCulture, $"data {kind} w={width}: {cost:F1} ns per row, {cost / mean:F2} times the mean ({mean:F1} ns)");
                 output.WriteLine(line);
                 if (cost > 10 * mean)
@@ -96,12 +92,11 @@ public sealed class MathBlockWindowTheilSenCudaTests(ITestOutputHelper output)
         return (x, y);
     }
 
-    private static MathBlocksCUDAProgram Compile(MathBlocksCUDAWorker worker, MathBlockOperation operation, Dictionary<string, MathBlockValue> named, MathBlockValue[] inputs)
+    private static MathBlockProgram Build(MathBlockOperation operation, MathBlockValue[] inputs)
     {
         var builder = new MathBlockProgramBuilder(Windowed);
         var nodes = inputs.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
-        var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        return worker.Compile(program, named);
+        return builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
     }
 
     private static Dictionary<string, MathBlockValue> Named(MathBlockValue[] inputs) =>
@@ -109,18 +104,14 @@ public sealed class MathBlockWindowTheilSenCudaTests(ITestOutputHelper output)
             .ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
 
     private static void Compare(
-        MathBlocksCUDAWorker worker, MathBlockOperation operation, MathBlockValue[] inputs, string name, List<string> failures)
+        MathBlockOperation operation, MathBlockValue[] inputs, string name, List<string> failures)
     {
         var named = Named(inputs);
         MathBlockValue expected = default;
         MathBlockValue actual = default;
         Parallel.Invoke(
             () => expected = operation.Evaluate(inputs),
-            () =>
-            {
-                using var compiled = Compile(worker, operation, named, inputs);
-                actual = compiled.Execute(named)["result"];
-            });
+            () => actual = MathBlockCudaHarness.Execute(Build(operation, inputs), named)["result"]);
         if (expected.IsValid != actual.IsValid)
         {
             failures.Add($"{name}: valid {actual.IsValid}, expected {expected.IsValid}");
@@ -162,21 +153,8 @@ public sealed class MathBlockWindowTheilSenCudaTests(ITestOutputHelper output)
         return true;
     }
 
-    // The median of seven runs of a compiled program, after two warm ones.
-    private static double NanosecondsPerRow(MathBlocksCUDAWorker worker, string source, MathBlockValue[] inputs)
-    {
-        var named = Named(inputs);
-        using var compiled = Compile(worker, Form(source), named, inputs);
-        var samples = new double[7];
-        for (var run = -2; run < samples.Length; run++)
-        {
-            var started = Stopwatch.GetTimestamp();
-            _ = compiled.Execute(named);
-            if (run >= 0)
-                samples[run] = Stopwatch.GetElapsedTime(started).TotalNanoseconds / inputs[0].AsVector().Count;
-        }
-
-        Array.Sort(samples);
-        return samples[samples.Length / 2];
-    }
+    // The fastest of seven launches of the program.
+    private static double NanosecondsPerRow(string source, MathBlockValue[] inputs) =>
+        MathBlockCudaHarness.Run(Build(Form(source), inputs), Named(inputs), launches: 7).KernelTime.TotalNanoseconds /
+        inputs[0].AsVector().Count;
 }

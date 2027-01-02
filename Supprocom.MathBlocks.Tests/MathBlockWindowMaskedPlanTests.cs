@@ -67,39 +67,23 @@ public sealed class MathBlockWindowMaskedPlanTests
         }
     }
 
-    /// <summary>
-    /// Verifies one row per thread for every masked form other than the order statistics, which run as their unmasked forms do, and the rows per
-    /// thread and scratch of the sources 0 to 58 other than the order statistics.
-    /// </summary>
+    /// <summary>Verifies the scratch rules of the sources 0 to 58 other than the order statistics are the earlier rules.</summary>
     [Fact]
-    public void LaunchRulesOfTheUnmaskedFormsAreUnchanged()
+    public void ScratchRulesOfTheUnmaskedFormsAreUnchanged()
     {
-        var rows = Catalog.GetMethod("RowsPerThread", BindingFlags.Static | BindingFlags.NonPublic)!;
         var scratch = Catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
         for (var source = 0; source < 59; source++)
         {
             // The order-statistic sources share a block's group of rows, and distance and Spearman correlation and the Theil-Sen
-            // slope give a thread a run of rows (MathBlockWindowOrderStatisticCudaTests, MathBlockWindowCudaPlanTests).
+            // slope have scratch rules of their own (MathBlockWindowOrderStatisticCudaTests, MathBlockWindowCudaPlanTests).
             if (source == 2 || source == 21 || source == 22 || IsOrderStatistic(source))
                 continue;
-            Assert.Equal(EarlierRowsPerThread(source, null), (long)rows.Invoke(null, [source, null, 128])!);
-            Assert.Equal(EarlierRowsPerThread(source, 13L), (long)rows.Invoke(null, [source, 13L, 128])!);
-            Assert.Equal(EarlierRowsPerThread(source, 40L), (long)rows.Invoke(null, [source, 40L, 128])!);
             foreach (var width in new long[] { 1, 5, 34, 89 })
                 Assert.Equal(EarlierScratch(source, width), (long)scratch.Invoke(null, [source, width])!);
         }
-
-        for (var index = 0; index < Sources.Length; index++)
-        {
-            foreach (var width in new long?[] { null, 13L, 10_000L })
-            {
-                var expected = IsOrderStatistic(FrozenSourceMap[index]) ? (long)rows.Invoke(null, [FrozenSourceMap[index], width, 128])! : 1L;
-                Assert.Equal(expected, (long)rows.Invoke(null, [59 + FrozenSourceMap[index], width, 128])!);
-            }
-        }
     }
 
-    /// <summary>Verifies the largest masked width follows the scratch rule: the plan (ResolveWindowLaunch) takes the same limit and throws the window scratch error above it, so the device never overruns its slice.</summary>
+    /// <summary>Verifies the largest masked width follows the scratch rule: the planner takes the same limit and throws the window scratch error above it, so the device never overruns its slice.</summary>
     [Fact]
     public void AMaskedWidthBeyondTheScratchLimitHasALimit()
     {
@@ -116,41 +100,13 @@ public sealed class MathBlockWindowMaskedPlanTests
         }
     }
 
-    /// <summary>
-    /// Verifies the blocks of a tiled launch: one for each tile of 128 rows, or of one row per thread in a larger block, and no more than
-    /// 16 for each multiprocessor where a count is given.
-    /// </summary>
-    [Theory]
-    [InlineData(1, 128, 0, 1)]
-    [InlineData(128, 128, 0, 1)]
-    [InlineData(129, 128, 0, 2)]
-    [InlineData(1_000_000, 128, 0, 7_813)]
-    [InlineData(1, 128, 38, 1)]
-    [InlineData(128, 128, 38, 1)]
-    [InlineData(129, 128, 38, 2)]
-    [InlineData(1_000_000, 128, 38, 608)]
-    [InlineData(1, 1_024, 0, 1)]
-    [InlineData(128, 1_024, 0, 1)]
-    [InlineData(129, 1_024, 0, 1)]
-    [InlineData(1_000_000, 1_024, 0, 977)]
-    [InlineData(1, 1_024, 38, 1)]
-    [InlineData(128, 1_024, 38, 1)]
-    [InlineData(129, 1_024, 38, 1)]
-    [InlineData(1_000_000, 1_024, 38, 608)]
-    public void ATiledLaunchRunsNoMoreBlocksThanItHasTiles(long rows, int blockSize, int multiprocessorCount, long blocks)
-    {
-        var tiled = Catalog.GetMethod("TiledDeviceBlocks", BindingFlags.Static | BindingFlags.NonPublic)!;
-
-        Assert.Equal(blocks, (long)tiled.Invoke(null, [rows, blockSize, multiprocessorCount])!);
-    }
-
     // The window sources of the interquartile range, the median absolute deviation, the median, the quantile, the pseudomedian and the rank.
     private static bool IsOrderStatistic(int source) => source is 3 or 8 or 15 or 47 or 48 or 51;
 
     // The sources whose rows add stored per-value terms.
     private static bool IsTermSource(int source) => source is 16 or 28 or 35 or 36 or 37 or 38 or 39 or 44;
 
-    // The scratch and rows per thread rules of the sources 0 to 58.
+    // The scratch rules of the sources 0 to 58.
     private static long EarlierScratch(int source, long width) => source switch
     {
         // A thread's share of the terms of a block of 128 threads' tile.
@@ -162,15 +118,4 @@ public sealed class MathBlockWindowMaskedPlanTests
         30 => 4,
         _ => 0
     };
-
-    private static long EarlierRowsPerThread(int source, long? width)
-    {
-        // The pair counts take one run of rows per block.
-        if (source is 4 or 30)
-            return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
-        // The accurate sources take a stretch of the width, at least 32 rows, per thread.
-        if (source >= 53)
-            return width is { } accurateWidth ? Math.Max(32, accurateWidth) : 256;
-        return 1;
-    }
 }

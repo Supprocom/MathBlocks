@@ -22,6 +22,8 @@ internal static unsafe class ComplexModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int needed_scratch_units;
     }
 
     [CudaExternal(IsPure = true)]
@@ -245,6 +247,7 @@ internal static unsafe class ComplexModule
         {
             output->scalar_value = 0.0f;
             output->boolean_value = 0;
+            output->count = 0;
             output->valid = 1;
             for (int index = 0; index < input_count; index++)
                 if (inputs[index] == null || !inputs[index]->valid) output->valid = 0;
@@ -328,12 +331,13 @@ internal static unsafe class ComplexModule
 
         if (opcode == 14)
         {
+            if (first->count != second->count)
+            {
+                if (thread == 0) output->valid = 0;
+                return;
+            }
             if (!mathblocks_complex_shape(output, first->count))
                 return;
-            if (thread == 0)
-            {
-                if (first->count != second->count) output->valid = 0;
-            }
             Cuda.SyncThreads();
             float* real = Cuda.ReadOnly((float*)first->data_pointer);
             float* imaginary = Cuda.ReadOnly((float*)second->data_pointer);
@@ -362,20 +366,22 @@ internal static unsafe class ComplexModule
         {
             int count = first->count;
             long cells = (long)count * count;
+            if (count <= 0 || count != second->count)
+            {
+                if (thread == 0) output->valid = 0;
+                return;
+            }
             if (thread == 0)
             {
                 output->rows = count;
                 output->columns = count;
-                output->count = cells > 2147483647L ? -1 : (int)cells;
-                if (count <= 0 || count != second->count)
-                    output->valid = 0;
+                output->count = cells > 2147483647L ? 2147483647 : (int)cells;
             }
             if (!mathblocks_result_fits(output, cells))
             {
                 if (thread == 0) output->valid = 0;
                 return;
             }
-            // The two vectors are read only while they have the same count; the result is already invalid otherwise.
             Cuda.SyncThreads();
             for (int index = thread; output->valid && index < count; index += Cuda.BlockDim.X)
             {
@@ -409,12 +415,13 @@ internal static unsafe class ComplexModule
 
         if (opcode == 19)
         {
+            if (first->count <= 0)
+            {
+                if (thread == 0) output->valid = 0;
+                return;
+            }
             if (!mathblocks_complex_shape(output, first->count))
                 return;
-            if (thread == 0)
-            {
-                if (first->count <= 0) output->valid = 0;
-            }
             Cuda.SyncThreads();
             float* source = Cuda.ReadOnly((float*)first->data_pointer);
             for (int frequency = thread; output->valid && frequency < first->count; frequency += Cuda.BlockDim.X)
@@ -438,12 +445,13 @@ internal static unsafe class ComplexModule
 
         if (opcode == 20)
         {
+            if (first->count <= 0)
+            {
+                if (thread == 0) output->valid = 0;
+                return;
+            }
             if (!mathblocks_complex_shape(output, first->count))
                 return;
-            if (thread == 0)
-            {
-                if (first->count <= 0) output->valid = 0;
-            }
             Cuda.SyncThreads();
             for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
             {

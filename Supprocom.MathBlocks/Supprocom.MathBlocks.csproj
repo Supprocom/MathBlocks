@@ -11,8 +11,8 @@
     <Authors>Supprocom</Authors>
     <Company>Supprocom</Company>
     <Copyright>Copyright (C) 2026 mkn8rn</Copyright>
-    <Description>Commercial or AGPL-3.0. Typed mathematical-operation contracts with exhaustive OpenMath and Content MathML formula interchange, deterministic CoreCLR execution, and CUDA composition. CUDA execution uses the installed NVIDIA driver and CUDA Toolkit 12.0 or later; the package ships no native binaries.</Description>
-    <PackageDescription>Commercial or AGPL-3.0. Typed mathematical-operation contracts with exhaustive OpenMath and Content MathML formula interchange, deterministic CoreCLR execution, and CUDA composition. CUDA execution uses the installed NVIDIA driver and CUDA Toolkit 12.0 or later; the package ships no native binaries.</PackageDescription>
+    <Description>Commercial or AGPL-3.0. Typed mathematical-operation contracts with exhaustive OpenMath and Content MathML formula interchange, deterministic CoreCLR execution, and CUDA composition. To run CUDA, your program compiles the device source with NVRTC of CUDA Toolkit 12.0 or later and launches it through the NVIDIA driver; the package ships no native binaries and makes no native calls.</Description>
+    <PackageDescription>Commercial or AGPL-3.0. Typed mathematical-operation contracts with exhaustive OpenMath and Content MathML formula interchange, deterministic CoreCLR execution, and CUDA composition. To run CUDA, your program compiles the device source with NVRTC of CUDA Toolkit 12.0 or later and launches it through the NVIDIA driver; the package ships no native binaries and makes no native calls.</PackageDescription>
     <PackageLicenseFile>PACKAGE-LICENSE.txt</PackageLicenseFile>
     <PackageProjectUrl>https://github.com/Supprocom/MathBlocks</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Supprocom/MathBlocks</RepositoryUrl>
@@ -46,6 +46,8 @@ Fixed: matrix.frobenius-norm accepts matrices that aren't square.
 Fixed: transform.walsh-hadamard gives an invalid result for a length that isn't a power of two.
 Fixed: TryRead from a TextReader threw an exception instead of failing when a short document was over MaximumDocumentCharacters.
 Fixed: a refused document throws a FormatException that names the element, its line and column, and what is accepted instead.
+New: the causality label Lagged says that output row t reads input rows t - k through t, k being a lag input. sequence.lag, sequence.lag-valid and sequence.difference have it instead of Expanding, so the catalog's causality fingerprint changes.
+Changed: MathBlockCudaValueCodec.ReadValue throws an InvalidOperationException for a result that is larger than its slot, where 0.7.6 gave an invalid value, and for an operation the dispatcher refuses because its slot holds too little working memory.
 Compile your kernels again and discard stored device state: the source, operation table, ABI and type rule fingerprints differ from 0.7.5.
 This version comes with version 4.1 of the Supprocom Commercial License.
 Dual-licensed: Commercial or AGPL-3.0. The Supprocom Commercial License 4.1 comes with a subscription (https://supprocom.mkn8rn.com/); see the COMMERCIAL-LICENSE file.

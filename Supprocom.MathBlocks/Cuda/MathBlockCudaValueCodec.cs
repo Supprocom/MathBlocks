@@ -10,7 +10,7 @@ public static class MathBlockCudaValueCodec
     /// <summary>Gets the schema definition of <see cref="MathBlockPrecision.Single"/>: every number is an IEEE binary32 (f32); the slot's scalar cell is 8 bytes of which a Single value uses the first 4.</summary>
     public const string SchemaDefinition = """
         byte-order=little-endian
-        slot=scalar:f32,valid:i32,data:u64,scratch:u64,boolean:i32,reserved:i32,rows:i32,columns:i32,count:i32,capacity:i32
+        slot=scalar:f32,valid:i32,data:u64,scratch:u64,boolean:i32,reserved:i32,rows:i32,columns:i32,count:i32,capacity:i32,scratch-bytes:i32,needed-scratch-units:i32
         invalid=valid:0,count:0,payload:none
         scalar=slot.scalar:f32,payload:none,count:0,rows:0,columns:0
         boolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0
@@ -31,7 +31,7 @@ public static class MathBlockCudaValueCodec
     /// <summary>Gets the schema definition of <see cref="MathBlockPrecision.Double"/>: every number is an IEEE binary64 (f64), the slot's scalar cell holds the whole double, and the kinds that exist in Single only are marked.</summary>
     internal const string SchemaDefinitionDouble = """
         byte-order=little-endian
-        slot=scalar:f64,data:u64,scratch:u64,boolean:i32,valid:i32,rows:i32,columns:i32,count:i32,capacity:i32
+        slot=scalar:f64,data:u64,scratch:u64,boolean:i32,valid:i32,rows:i32,columns:i32,count:i32,capacity:i32,scratch-bytes:i32,needed-scratch-units:i32
         invalid=valid:0,count:0,payload:none
         scalar=slot.scalar:f64,payload:none,count:0,rows:0,columns:0
         boolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0
@@ -143,23 +143,31 @@ public static class MathBlockCudaValueCodec
         };
     }
 
-    /// <summary>Writes a formula or typed MathBlocks program in the selected interchange format.</summary>
+    /// <summary>Writes the header of a Single slot.</summary>
+    /// <remarks>See the overload that takes a precision.</remarks>
     public static unsafe void WriteHeader(
         IntPtr arena,
         int slotOffset,
         ulong payloadPointer,
         ulong scratchPointer,
+        int scratchBytes,
         int capacity,
         MathBlockType type,
         bool valid) =>
-        WriteHeader(arena, slotOffset, payloadPointer, scratchPointer, capacity, type, valid, MathBlockPrecision.Single);
+        WriteHeader(arena, slotOffset, payloadPointer, scratchPointer, scratchBytes, capacity, type, valid, MathBlockPrecision.Single);
 
     /// <summary>Writes the header of a slot of a precision: the valid flag goes where that precision reads it.</summary>
+    /// <remarks>
+    /// <paramref name="scratchBytes"/> is the size of the memory at <paramref name="scratchPointer"/>, the
+    /// <see cref="MathBlockCudaOperationPlan.ScratchBytes"/> of the plan. An input larger than the planned one needs a new plan: the dispatcher
+    /// refuses the slot when the operation needs more than it holds, which ReadValue reports. A size above 0 needs a pointer.
+    /// </remarks>
     internal static unsafe void WriteHeader(
         IntPtr arena,
         int slotOffset,
         ulong payloadPointer,
         ulong scratchPointer,
+        int scratchBytes,
         int capacity,
         MathBlockType type,
         bool valid,
@@ -168,8 +176,12 @@ public static class MathBlockCudaValueCodec
         RequireArena(arena);
         RequireOffset(slotOffset, nameof(slotOffset));
         ArgumentOutOfRangeException.ThrowIfNegative(capacity);
+        ArgumentOutOfRangeException.ThrowIfNegative(scratchBytes);
+        if (scratchBytes > 0 && scratchPointer == 0)
+            throw new ArgumentException($"A scratch of {scratchBytes} bytes needs a scratch pointer.", nameof(scratchPointer));
         var slot = new MathBlockCudaSlotDescriptor
         {
+            ScratchBytes = scratchBytes,
             DataPointer = payloadPointer,
             ScratchPointer = scratchPointer,
             Valid = valid && precision == MathBlockPrecision.Single ? 1 : 0,
@@ -254,6 +266,7 @@ public static class MathBlockCudaValueCodec
     }
 
     /// <summary>Reads a formula or typed MathBlocks program from the supplied document.</summary>
+    /// <exception cref="InvalidOperationException">The result needs more elements, or the operation more working memory, than the slot was planned with.</exception>
     public static MathBlockValue ReadValue(
         IntPtr arena,
         int slotOffset,
@@ -263,6 +276,7 @@ public static class MathBlockCudaValueCodec
 
     /// <summary>Reads a value of a precision from the arena.</summary>
     /// <exception cref="NotSupportedException">The kind exists in Single only.</exception>
+    /// <exception cref="InvalidOperationException">The result needs more elements, or the operation more working memory, than the slot was planned with.</exception>
     internal static unsafe MathBlockValue ReadValue(
         IntPtr arena,
         int slotOffset,
@@ -275,6 +289,8 @@ public static class MathBlockCudaValueCodec
         var slot = *View<MathBlockCudaSlotDescriptor>(arena, slotOffset);
         if (precision == MathBlockPrecision.Double)
             return ReadDoubleValue(arena, slotOffset, payloadOffset, type, slot);
+        if (slot.Valid == 0 && DidNotFit(slot, type.Kind))
+            throw ResultDidNotFit(slot, null);
         if (slot.Valid == 0)
             return MathBlockValue.Invalid(type, "The CUDA result is invalid. If every result of a kernel is invalid, the kernel was compiled with another MathBlocks version: compile the kernel again with the MathBlocks version the application uses.");
         if (slot.Count < 0 || slot.Count > slot.Capacity)
@@ -329,7 +345,10 @@ public static class MathBlockCudaValueCodec
         MathBlockType type,
         MathBlockCudaSlotDescriptor slot)
     {
-        if (*View<int>(arena, slotOffset + MathBlockCudaSlotLayout.DoubleValidOffset) == 0)
+        var invalid = *View<int>(arena, slotOffset + MathBlockCudaSlotLayout.DoubleValidOffset) == 0;
+        if (invalid && DidNotFit(slot, type.Kind))
+            throw ResultDidNotFit(slot, null);
+        if (invalid)
             return MathBlockValue.InvalidDouble(type, "The CUDA result is invalid.");
         if (slot.Count < 0 || slot.Count > slot.Capacity)
             throw new InvalidOperationException("The CUDA result count exceeds its arena capacity.");
@@ -352,6 +371,37 @@ public static class MathBlockCudaValueCodec
             default:
                 throw new NotSupportedException($"The CUDA value ABI does not support '{type.Kind}' in Double precision.");
         }
+    }
+
+    // The device writes the size a result needs into count and clears valid when that size is above the capacity; a result refused for another reason
+    // holds no such count (a scalar operation never writes it), so an invalid slot with a count above its capacity did not fit. A complex result is one
+    // element, which every dispatched complex operation has room for, while the header of a complex slot says count 1 also where no element is
+    // planned (an operation that is always invalid), so the count of a complex slot says nothing. A slot of any kind that the dispatcher refused for
+    // too little working memory holds the needed units, and one that depends on a slot that did not fit holds the amount handed on to it, a
+    // negative number (DeviceDispatchModule).
+    internal static bool DidNotFit(in MathBlockCudaSlotDescriptor slot, MathBlockValueKind kind) =>
+        slot.NeededScratchUnits != 0 || (kind != MathBlockValueKind.Complex && slot.Count > slot.Capacity);
+
+    internal static InvalidOperationException ResultDidNotFit(in MathBlockCudaSlotDescriptor slot, string? operationIdentity)
+    {
+        var operation = operationIdentity is null ? string.Empty : $" of operation '{operationIdentity}'";
+        if (slot.NeededScratchUnits < 0)
+        {
+            var carried = -(long)slot.NeededScratchUnits;
+            var missing = (carried & 1L) != 0L
+                ? $"capacity: at least {carried >> 1} elements are needed"
+                : $"working memory: at least {(carried >> 1) * 8L} bytes of working memory are needed";
+            return new InvalidOperationException(
+                $"The CUDA result{operation} was not computed, because it depends on a result that did not fit its planned {missing}. " +
+                "An earlier operation may be the one that needs it. Plan with prototype inputs that cover the largest shapes you launch.");
+        }
+
+        var shortfall = slot.NeededScratchUnits > 0
+            ? $"does not fit its planned working memory: it needs at least {slot.NeededScratchUnits * 8L} bytes of working memory and {slot.ScratchBytes} were planned"
+            : $"does not fit its planned capacity: it needs at least {slot.Count} elements and {slot.Capacity} were planned";
+        return new InvalidOperationException(
+            $"The CUDA result{operation} {shortfall}. " +
+            $"Plan with prototype inputs that cover the largest shapes you launch, and give the slot the planned {(slot.NeededScratchUnits > 0 ? "ScratchBytes" : "capacity")}.");
     }
 
     private static unsafe double[] ReadDoublePayload(IntPtr arena, int payloadOffset, int count)

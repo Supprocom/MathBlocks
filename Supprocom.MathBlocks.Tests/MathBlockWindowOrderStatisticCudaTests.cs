@@ -1,4 +1,3 @@
-using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -23,7 +22,6 @@ public sealed class MathBlockWindowOrderStatisticCudaTests
     public void DeviceRowsHaveTheCoreClrBits()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         foreach (var width in new[] { 1, 2, 3, 12, 89, 256, 2500 })
         {
@@ -40,8 +38,8 @@ public sealed class MathBlockWindowOrderStatisticCudaTests
                                      : [0.5f])
                         {
                             var inputs = Inputs(source, series, probability, width);
-                            Compare(worker, Form(source), [.. inputs, MathBlockValue.Scalar(-7f)], $"{source} w={width} n={count} data {kind} p={probability}", failures);
-                            Compare(worker, Validity(source), inputs, $"valid {source} w={width} n={count} data {kind} p={probability}", failures);
+                            Compare(Form(source), [.. inputs, MathBlockValue.Scalar(-7f)], $"{source} w={width} n={count} data {kind} p={probability}", failures);
+                            Compare(Validity(source), inputs, $"valid {source} w={width} n={count} data {kind} p={probability}", failures);
                         }
                     }
                 }
@@ -56,7 +54,6 @@ public sealed class MathBlockWindowOrderStatisticCudaTests
     public void DeviceRollingRowsHaveTheCoreClrBits()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         var median = MathBlockCatalog.Standard.Get("sequence.rolling-median");
         var quantile = MathBlockCatalog.Standard.Get("sequence.rolling-quantile");
@@ -67,9 +64,9 @@ public sealed class MathBlockWindowOrderStatisticCudaTests
                 for (var kind = 0; kind < 6; kind++)
                 {
                     var series = MathBlockValue.Vector(Data(kind, count, 191 + width + kind));
-                    Compare(worker, median, [series, MathBlockValue.Scalar(width)], $"rolling-median w={width} n={count} data {kind}", failures);
+                    Compare(median, [series, MathBlockValue.Scalar(width)], $"rolling-median w={width} n={count} data {kind}", failures);
                     foreach (var probability in new[] { 0f, 0.3333f, 1f })
-                        Compare(worker, quantile, [series, MathBlockValue.Scalar(width), MathBlockValue.Scalar(probability)], $"rolling-quantile w={width} n={count} data {kind} p={probability}", failures);
+                        Compare(quantile, [series, MathBlockValue.Scalar(width), MathBlockValue.Scalar(probability)], $"rolling-quantile w={width} n={count} data {kind} p={probability}", failures);
                 }
             }
         }
@@ -103,12 +100,11 @@ public sealed class MathBlockWindowOrderStatisticCudaTests
         return result;
     }
 
-    private static MathBlocksCUDAProgram Compile(MathBlocksCUDAWorker worker, MathBlockOperation operation, Dictionary<string, MathBlockValue> named, MathBlockValue[] inputs)
+    private static MathBlockProgram Build(MathBlockOperation operation, MathBlockValue[] inputs)
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var nodes = inputs.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
-        var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        return worker.Compile(program, named);
+        return builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
     }
 
     private static Dictionary<string, MathBlockValue> Named(MathBlockValue[] inputs) =>
@@ -116,12 +112,10 @@ public sealed class MathBlockWindowOrderStatisticCudaTests
             .ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
 
     private static void Compare(
-        MathBlocksCUDAWorker worker, MathBlockOperation operation, MathBlockValue[] inputs, string name, List<string> failures)
+        MathBlockOperation operation, MathBlockValue[] inputs, string name, List<string> failures)
     {
         var expected = operation.Evaluate(inputs);
-        var named = Named(inputs);
-        using var compiled = Compile(worker, operation, named, inputs);
-        var actual = compiled.Execute(named)["result"];
+        var actual = MathBlockCudaHarness.Execute(Build(operation, inputs), Named(inputs))["result"];
         if (expected.IsValid != actual.IsValid)
         {
             failures.Add($"{name}: valid {actual.IsValid}, expected {expected.IsValid}");

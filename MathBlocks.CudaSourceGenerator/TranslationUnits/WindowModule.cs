@@ -5,9 +5,9 @@ using Supprocom.CSharp2CUDA;
 using Source = Supprocom.MathBlocks.MathBlockWindowSource;
 
 // Trailing-window forms. Opcode 2 * source + sibling, with source a number of MathBlockWindowSource: the window
-// sources, then the window-accurate ones. Every thread checks the inputs itself and then evaluates its rows: the
-// window kernel passes the grid-wide thread index and count, the device dispatch path the thread index in the
-// block. Most sources take the rows end = thread, thread + threads, ..., and row end >= width - 1 calls the
+// sources, then the window-accurate ones. Every thread checks the inputs itself and then evaluates its rows, over one
+// block or several (mathblocks_window_run). Most sources take the rows end = t, t + threads, ..., where t numbers the
+// threads of all blocks, and row end >= width - 1 calls the
 // source's per-thread function on rows end - width + 1 .. end of each series. The term sources and the masked forms take
 // the rows in tiles, a block at a time (mathblocks_window_tile_rows). The order-statistic sources share a
 // block's rows (mathblocks_window_order_rows). Spearman correlation gives each warp, and the Theil-Sen slope and the
@@ -18,6 +18,12 @@ internal static unsafe class WindowModule
 {
     [CudaExternal]
     private static bool mathblocks_result_fits(MathBlockSlot* output, long count) => throw new NotSupportedException();
+
+    [CudaExternal]
+    private static void mathblocks_publish_rows(MathBlockSlot* output, bool valid, int count, int thread) => throw new NotSupportedException();
+
+    [CudaExternal]
+    private static int mathblocks_carried_amount([CudaReadOnly] MathBlockSlot** inputs, int input_count) => throw new NotSupportedException();
 
     [CudaExternal]
     public struct MathBlockSlot
@@ -32,6 +38,8 @@ internal static unsafe class WindowModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int needed_scratch_units;
     }
 
     [CudaExternal(IsPure = true)]
@@ -158,48 +166,6 @@ internal static unsafe class WindowModule
                 return 2;
             default:
                 return 1;
-        }
-    }
-
-    [CudaDevice]
-    private static int mathblocks_window_series_count(int source)
-    {
-        switch (source)
-        {
-            case Source.DistanceCorrelation:
-            case Source.KendallTauB:
-            case Source.LinearIntercept:
-            case Source.LinearRSquared:
-            case Source.LinearSlope:
-            case Source.PearsonCorrelation:
-            case Source.PopulationCovariance:
-            case Source.SampleCovariance:
-            case Source.SpearmanCorrelation:
-            case Source.TheilSenSlope:
-            case Source.WeightedMean:
-            case Source.WeightedPopulationVariance:
-                return 2;
-            default:
-                return 1;
-        }
-    }
-
-    // Scratch doubles one thread needs for one window of the given width. The host plan sizes each thread's
-    // slice with the same table.
-    [CudaDevice]
-    private static long mathblocks_window_scratch_count(int source, int width)
-    {
-        long count = width;
-        switch (source)
-        {
-            case Source.SpearmanCorrelation:
-                return 2L * Supprocom.MathBlocks.MathBlockWarpWindow.Slots(count, (int)Cuda.BlockDim.X);
-            case Source.KendallTauB:
-                return 12;
-            case Source.RecurrenceRate:
-                return 4;
-            default:
-                return 0;
         }
     }
 
@@ -819,12 +785,6 @@ internal static unsafe class WindowModule
     // threads, and each thread slides the window over its run of the group's rows as a set of ranks (MathBlockRankSet,
     // MathBlockOrderStatistic, the core CoreCLR runs too). Their masked forms are the same rows: only present
     // values enter the set.
-    [CudaDevice]
-    private static bool mathblocks_window_is_order(int source)
-    {
-        return source == Source.InterquartileRange || source == Source.MedianAbsoluteDeviation || source == Source.Pseudomedian || source == Source.Median || source == Source.Quantile || source == Source.Rank;
-    }
-
     // Sorts the keys of one chunk in place (heap sort; the keys differ, so the order is defined).
     [CudaDevice]
     private static void mathblocks_window_key_sort(ulong* keys, int count)
@@ -1103,7 +1063,8 @@ internal static unsafe class WindowModule
     }
 
     // sequence.rolling-median (sequence opcode 5) and rolling-quantile (7) on one block: the rows of window.vector.quantile
-    // from the first whole window on. The scratch is planned for 128 threads (MathBlocksCUDAProgram), so no more take a share.
+    // from the first whole window on. The scratch is planned for 128 threads (MathBlockCudaPlanner), so no more take a share.
+    // A slot that holds less than these threads need for the width is left invalid with the needed units of eight bytes.
     [CudaDevice(Name = "mathblocks_window_rolling_dispatch")]
     private static void mathblocks_window_rolling(
         int opcode,
@@ -1133,10 +1094,21 @@ internal static unsafe class WindowModule
         int width = 0;
         float probability = opcode == 5 ? 0.5f : third->scalar_value;
         if (!mathblocks_sequence_positive_integer(second->scalar_value, &width) || width > first->count ||
-            !(probability >= 0.0f && probability <= 1.0f) || output->scratch_pointer == 0)
+            !(probability >= 0.0f && probability <= 1.0f))
         {
             if (thread == 0)
                 output->valid = 0;
+            return;
+        }
+        int lanes = (int)Cuda.BlockDim.X < 128 ? (int)Cuda.BlockDim.X : 128;
+        long units = (Supprocom.MathBlocks.MathBlockOrderStatistic.PoolBytes(first->count, width, lanes) + 7L) / 8L;
+        if (units > output->scratch_bytes / 8)
+        {
+            if (thread == 0)
+            {
+                output->valid = 0;
+                output->needed_scratch_units = units > 2147483647L ? 2147483647 : (int)units;
+            }
             return;
         }
         int rows = first->count - width + 1;
@@ -1151,7 +1123,6 @@ internal static unsafe class WindowModule
         if (!fits)
             return;
         Cuda.SyncThreads();
-        int lanes = (int)Cuda.BlockDim.X < 128 ? (int)Cuda.BlockDim.X : 128;
         mathblocks_window_order_rows(
             Source.Quantile,
             (float*)first->data_pointer,
@@ -1177,12 +1148,6 @@ internal static unsafe class WindowModule
     // variation (28), the Shannon (35), Renyi (36), Tsallis (37) and binary Shannon (39) entropies and the geometric
     // mean (44). The block computes each value's term once into its scratch and the rows add the stored terms in the
     // order of the source. A value outside the source's domain gets a NaN term, which makes its rows invalid.
-    [CudaDevice]
-    private static bool mathblocks_window_has_terms(int source)
-    {
-        return source == Source.RawMoment || source == Source.PowerVariation || (source >= Source.ShannonEntropy && source <= Source.BinaryShannonEntropy) || source == Source.GeometricMean;
-    }
-
     // An absent row's term is 0. The term of power variation is the change from the previous present row, looked for in
     // the width - 1 rows before: a row with none there is the first present row of every window that holds it.
     [CudaDevice]
@@ -1237,8 +1202,10 @@ internal static unsafe class WindowModule
         int missing,
         [CudaReadOnly] MathBlockSlot* first_parameter,
         [CudaReadOnly] MathBlockSlot* second_parameter,
-        int thread,
-        int threads,
+        int lane,
+        int lanes,
+        int block,
+        int blocks,
         float* block_scratch,
         long capacity,
         float fill,
@@ -1247,11 +1214,7 @@ internal static unsafe class WindowModule
         CudaInt32* boolean_result,
         MathBlockSlot* output)
     {
-        int lanes = (int)Cuda.BlockDim.X;
-        int lane = thread % lanes;
-        int block = thread / lanes;
-        int blocks = threads / lanes;
-        bool term_source = mathblocks_window_has_terms(source);
+        bool term_source = Supprocom.MathBlocks.MathBlockWindowSource.HasTerms(source);
         float* scratch = block_scratch + block * lanes * capacity;
         // The scratch holds the terms, or the packed values of each series and then the counts.
         float* terms = scratch;
@@ -1520,14 +1483,12 @@ internal static unsafe class WindowModule
         float* result,
         CudaInt32* boolean_result,
         float* shared_scratch,
-        int thread,
-        int threads,
+        int lane,
+        int lanes,
+        int block,
+        int blocks,
         MathBlockSlot* output)
     {
-        int lanes = (int)Cuda.BlockDim.X;
-        int lane = thread % lanes;
-        int block = thread / lanes;
-        int blocks = threads / lanes;
         long rows_per_block = ((long)count + blocks - 1) / blocks;
         long first_row = block * rows_per_block;
         if (first_row >= count)
@@ -1626,19 +1587,6 @@ internal static unsafe class WindowModule
         return Supprocom.MathBlocks.MathBlockPseudomedian.Value(samples, sample_count, count, sorted, null, 0, 0, count - 1);
     }
 
-    // Thread 0 writes the output header; the other threads only write rows.
-    [CudaDevice]
-    private static void mathblocks_window_publish(MathBlockSlot* output, bool valid, int count, int thread)
-    {
-        if (thread != 0)
-            return;
-        output->scalar_value = 0.0f;
-        output->boolean_value = 0;
-        output->rows = valid ? count : 0;
-        output->count = valid ? count : 0;
-        output->valid = valid;
-    }
-
     [CudaDevice]
     private static void mathblocks_window_clear_owned(
         [CudaReadOnly] float* a,
@@ -1656,58 +1604,73 @@ internal static unsafe class WindowModule
     // Evaluates both the plain and accurate window forms (opcode = 2 * source + sibling) and the masked forms
     // (opcode = 2 * (FirstMasked + source) + sibling) through one shared row loop so mathblocks_window_value has a single device call site and is not duplicated
     // during NVRTC inlining.
-    // thread is this thread's index among the threads that evaluate rows; scratch_capacity is the planned
-    // scratch floats per thread, and a negative capacity (the device dispatch path) takes the run-time
-    // requirement of the width.
-    // phase: 0 runs the header (thread 0 writes it, a barrier follows) and the rows in one block (the lane route);
-    // 1 is the head of a launch in two nodes, one block, which writes the header only; 2 is the rows of that launch,
-    // a grid that never writes the header and only clears validity. The graph runs the head before the rows (a
-    // dependency edge), so every clear follows the write of valid.
+    // The public window function of the module (MathBlockCudaDeviceModule.WindowRunSignature), which the dispatcher calls
+    // too. block is this block's number among the blocks that evaluate the rows. The slot's scratch_bytes are shared by
+    // the threads of all these blocks; a run that needs more computes nothing and leaves the needed units of eight bytes
+    // in the slot, which the host reports.
+    // phase: 0 writes the header (thread 0, then a barrier) and the rows, in one block; 1 writes the header only, in one
+    // block; 2 evaluates the rows in blocks blocks and never writes the header: what it refuses only clears valid. The
+    // caller starts phase 2 after phase 1 has ended, so every clear follows the write of valid.
+    // The grid-wide thread index is block * lanes + thread.
     [CudaDevice]
     private static void mathblocks_window_run(
         int opcode,
-        MathBlockSlot** inputs,
+        [CudaReadOnly] MathBlockSlot** inputs,
         int input_count,
         MathBlockSlot* output,
-        int thread,
-        int threads,
-        int scratch_capacity,
+        int block,
+        int blocks,
         int phase)
     {
+        int thread = (int)Cuda.ThreadIdx.X;
+        int lanes = (int)Cuda.BlockDim.X;
+        int grid_thread = block * lanes + thread;
+        int grid_threads = blocks * lanes;
+        // Only the cast gives the pointers to read the slots through; each input slot is still wrapped with Cuda.ReadOnly.
+        MathBlockSlot** slots = (MathBlockSlot**)(ulong)inputs;
+        // The reserved bytes are 0 after every call, and the needed amount of an earlier refusal in the output is replaced
+        // by the one its inputs hand on, or 0.
+        if (phase != 2 && thread == 0)
+        {
+            output->reserved = 0;
+            output->needed_scratch_units = mathblocks_carried_amount(inputs, input_count);
+        }
         bool masked = opcode >= 2 * Source.FirstMasked;
         bool sibling = opcode % 2 != 0;
         int source = masked ? opcode / 2 - Source.FirstMasked : opcode / 2;
         int arity = mathblocks_window_source_arity(source);
-        int series = mathblocks_window_series_count(source);
+        int series = Supprocom.MathBlocks.MathBlockWindowSource.SeriesCount(source);
         bool valid = masked
             ? (Supprocom.MathBlocks.MathBlockWindowSource.HasMaskedForm(source) && input_count == arity + (sibling ? 3 : 4))
             : (opcode >= 0 && source < Source.FirstMasked && input_count == arity + (sibling ? 1 : 2));
         for (int index = 0; valid && index < input_count; index++)
-            if (inputs[index] == null || !inputs[index]->valid)
+            if (slots[index] == null || !slots[index]->valid)
                 valid = false;
         // A valid scalar parameter or fill is finite on CoreCLR (MathBlockValue.Scalar), so a non-finite one makes the call
         // invalid; second_parameter of first-passage-index is a Boolean slot, and width and missing count are
         // checked as finite integers below.
-        if (valid && arity > series && !float.IsFinite(inputs[masked ? series + 1 : series]->scalar_value))
+        if (valid && arity > series && !float.IsFinite(slots[masked ? series + 1 : series]->scalar_value))
             valid = false;
-        if (valid && !sibling && !float.IsFinite(inputs[input_count - 1]->scalar_value))
+        if (valid && !sibling && !float.IsFinite(slots[input_count - 1]->scalar_value))
             valid = false;
         if (!valid)
         {
-            if (phase != 2)
-                mathblocks_window_publish(output, false, 0, thread);
+            if (phase == 2)
+                Cuda.AtomicExchange(ref output->valid, 0);
+            else
+                mathblocks_publish_rows(output, false, 0, thread);
             return;
         }
 
-        MathBlockSlot* first = Cuda.ReadOnly(input_count > 0 ? inputs[0] : null);
-        MathBlockSlot* second = Cuda.ReadOnly(series > 1 ? inputs[1] : null);
-        MathBlockSlot* presence = Cuda.ReadOnly(masked ? inputs[series] : null);
+        MathBlockSlot* first = Cuda.ReadOnly(input_count > 0 ? slots[0] : null);
+        MathBlockSlot* second = Cuda.ReadOnly(series > 1 ? slots[1] : null);
+        MathBlockSlot* presence = Cuda.ReadOnly(masked ? slots[series] : null);
         int parameter_base = masked ? series + 1 : series;
-        MathBlockSlot* first_parameter = Cuda.ReadOnly(arity > series ? inputs[parameter_base] : null);
-        MathBlockSlot* second_parameter = Cuda.ReadOnly(arity > series + 1 ? inputs[parameter_base + 1] : null);
-        MathBlockSlot* width_input = Cuda.ReadOnly(inputs[masked ? arity + 1 : arity]);
-        MathBlockSlot* missing_input = Cuda.ReadOnly(masked ? inputs[arity + 2] : null);
-        MathBlockSlot* fill_input = Cuda.ReadOnly(sibling ? null : inputs[masked ? arity + 3 : arity + 1]);
+        MathBlockSlot* first_parameter = Cuda.ReadOnly(arity > series ? slots[parameter_base] : null);
+        MathBlockSlot* second_parameter = Cuda.ReadOnly(arity > series + 1 ? slots[parameter_base + 1] : null);
+        MathBlockSlot* width_input = Cuda.ReadOnly(slots[masked ? arity + 1 : arity]);
+        MathBlockSlot* missing_input = Cuda.ReadOnly(masked ? slots[arity + 2] : null);
+        MathBlockSlot* fill_input = Cuda.ReadOnly(sibling ? null : slots[masked ? arity + 3 : arity + 1]);
         int count = first->count;
         int width = 0;
         if ((second != null && second->count != count) || (presence != null && presence->count != count))
@@ -1717,32 +1680,35 @@ internal static unsafe class WindowModule
         float missing_value = masked ? missing_input->scalar_value : 0.0f;
         if (masked && (!(missing_value >= 0.0f) || !(missing_value < (float)width) || missing_value != MathF.Truncate(missing_value)))
             valid = false;
-        if (!mathblocks_result_fits(output, count))
-            valid = false;
-        bool order = mathblocks_window_is_order(source);
-        bool terms = mathblocks_window_has_terms(source);
-        long required = 0;
-        if (valid)
-            required = order
-                ? Supprocom.MathBlocks.MathBlockOrderStatistic.ScratchValues(count, width, (int)Cuda.BlockDim.X)
-                : (terms || masked
-                    ? Supprocom.MathBlocks.MathBlockWindowTile.ScratchValues(
-                        count, width, terms ? 1 : series, !terms, (int)Cuda.BlockDim.X)
-                    : mathblocks_window_scratch_count(source, width));
-        long capacity = scratch_capacity < 0 ? required : scratch_capacity;
-        if (required > capacity || (required > 0 && output->scratch_pointer == 0))
+        bool order = Supprocom.MathBlocks.MathBlockWindowSource.IsOrderStatistic(source);
+        bool terms = Supprocom.MathBlocks.MathBlockWindowSource.HasTerms(source);
+        long required = valid ? Supprocom.MathBlocks.MathBlockWindowScratchSize.Values(opcode / 2, width, count, lanes) : 0;
+        // The 4-byte values the scratch holds for each thread.
+        bool held = required <= output->scratch_bytes / 4 / grid_threads;
+        if (!held)
             valid = false;
         if (phase != 2)
-            mathblocks_window_publish(output, valid, count, thread);
-        if (!valid)
+        {
+            mathblocks_publish_rows(output, valid, count, thread);
+            if (!held && thread == 0)
+            {
+                long units = (required * grid_threads + 1L) / 2L;
+                output->needed_scratch_units = units > 2147483647L ? 2147483647 : (int)units;
+            }
+        }
+        if (!valid || !mathblocks_result_fits(output, count))
+        {
+            if (phase == 2)
+                Cuda.AtomicExchange(ref output->valid, 0);
             return;
+        }
         float* a = (float*)first->data_pointer;
         float* b = second == null ? null : (float*)second->data_pointer;
         int* present = presence == null ? null : (int*)presence->data_pointer;
         if (phase == 1)
             return;
         // Every thread reaches this barrier (valid and phase are the same for all of them): the write of valid by
-        // thread 0 precedes every clear below. In phase 2 the head node has already completed.
+        // thread 0 precedes every clear below. In phase 2 the launch of phase 1 has already ended.
         if (phase == 0)
             Cuda.SyncThreads();
 
@@ -1751,11 +1717,11 @@ internal static unsafe class WindowModule
         CudaInt32* flags = (CudaInt32*)first->data_pointer;
         float* result = (float*)output->data_pointer;
         CudaInt32* boolean_result = (CudaInt32*)output->data_pointer;
-        float* scratch = (float*)output->scratch_pointer + thread * capacity;
+        // The offsets into the scratch follow what the width needs, whatever more the slot holds.
+        long capacity = required;
+        float* scratch = (float*)output->scratch_pointer + grid_thread * capacity;
         if (order)
         {
-            int lanes = (int)Cuda.BlockDim.X;
-            int block = thread / lanes;
             mathblocks_window_order_rows(
                 source,
                 a,
@@ -1767,10 +1733,10 @@ internal static unsafe class WindowModule
                 result,
                 boolean_result,
                 (byte*)output->scratch_pointer + (int)((long)block * lanes * capacity * 4),
-                thread % lanes,
+                thread,
                 lanes,
                 block,
-                threads / lanes,
+                blocks,
                 false,
                 present,
                 missing,
@@ -1790,7 +1756,9 @@ internal static unsafe class WindowModule
                 first_parameter,
                 second_parameter,
                 thread,
-                threads,
+                lanes,
+                block,
+                blocks,
                 (float*)output->scratch_pointer,
                 capacity,
                 fill,
@@ -1813,17 +1781,19 @@ internal static unsafe class WindowModule
                 sibling,
                 result,
                 boolean_result,
-                (float*)output->scratch_pointer + (thread - thread % (int)Cuda.BlockDim.X) * (int)capacity,
+                (float*)output->scratch_pointer + block * lanes * (int)capacity,
                 thread,
-                threads,
+                lanes,
+                block,
+                blocks,
                 output);
             return;
         }
         if (!masked && source == Source.TheilSenSlope)
         {
             // The Theil-Sen slope slides its bracket over consecutive rows: one block of rows per thread.
-            long share = ((long)count + threads - 1) / threads;
-            long begin = thread * share;
+            long share = ((long)count + grid_threads - 1) / grid_threads;
+            long begin = grid_thread * share;
             if (begin >= count)
                 return;
             long stop = count - begin < share ? count : begin + share;
@@ -1836,24 +1806,24 @@ internal static unsafe class WindowModule
         if (!masked && source == Source.DistanceCorrelation)
         {
             mathblocks_window_distance_rows(
-                a, b, count, width, fill, sibling, result, boolean_result, thread, threads, output);
+                a, b, count, width, fill, sibling, result, boolean_result, block * lanes + thread, blocks * lanes, output);
             return;
         }
         if (!masked && source == Source.SpearmanCorrelation)
         {
             // Spearman correlation slides a state over consecutive rows too: one block of rows per warp, whose threads share
             // the window, or per thread when the block size leaves a warp incomplete.
-            int lanes = Supprocom.MathBlocks.MathBlockWarpWindow.Lanes((int)Cuda.BlockDim.X);
-            int lane = thread % lanes;
-            int windows = threads / lanes;
+            int warp = Supprocom.MathBlocks.MathBlockWarpWindow.Lanes(lanes);
+            int lane = thread % warp;
+            int windows = blocks * (lanes / warp);
             long share = ((long)count + windows - 1) / windows;
-            long begin = (thread / lanes) * share;
+            long begin = (block * (lanes / warp) + thread / warp) * share;
             if (begin >= count)
                 return;
             long stop = count - begin < share ? count : begin + share;
             float* state = scratch - (long)lane * capacity;
             mathblocks_window_spearman_rows(
-                a, b, width, (int)begin, (int)stop, fill, sibling, result, boolean_result, (int*)state, lane, lanes);
+                a, b, width, (int)begin, (int)stop, fill, sibling, result, boolean_result, (int*)state, lane, warp);
             if (lane == 0)
             {
                 mathblocks_window_clear_owned(a, (int)begin, (int)stop, output);
@@ -1872,13 +1842,13 @@ internal static unsafe class WindowModule
                 sibling,
                 result,
                 boolean_result,
-                thread,
-                threads,
+                grid_thread,
+                grid_threads,
                 output);
             return;
         }
         bool finite = true;
-        for (int end = thread; end < count; end += threads)
+        for (int end = grid_thread; end < count; end += grid_threads)
         {
             bool row_valid = false;
             float value = 0.0f;
@@ -1906,23 +1876,5 @@ internal static unsafe class WindowModule
         }
         if (!finite)
             Cuda.AtomicExchange(ref output->valid, 0);
-    }
-
-    [CudaDevice(Name = "mathblocks_window_dispatch")]
-    private static void mathblocks_window(
-        int opcode,
-        MathBlockSlot** inputs,
-        int input_count,
-        MathBlockSlot* output)
-    {
-        mathblocks_window_run(
-            opcode,
-            inputs,
-            input_count,
-            output,
-            (int)Cuda.ThreadIdx.X,
-            (int)Cuda.BlockDim.X,
-            -1,
-            0);
     }
 }

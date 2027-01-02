@@ -16,7 +16,7 @@ public sealed class MathBlockTypeSignatureTests
     private const string StandardTableFingerprint = "1BB6319935002129F1142A7E52D0F8938F43F2E69D7BAC6885F240B12F6C1DC3";
     private const string TypeRuleSourceFingerprint = "862F77C6E1D39863B63F96127DDEAE2773765AABB9E4801F67E50E9FC3112A4F";
 
-    private static readonly MathBlockCausality[] RowCausal = [MathBlockCausality.Pointwise, MathBlockCausality.Trailing, MathBlockCausality.Expanding];
+    private static readonly MathBlockCausality[] RowCausal = [MathBlockCausality.Pointwise, MathBlockCausality.Trailing, MathBlockCausality.Expanding, MathBlockCausality.Lagged];
 
     // The resolver delegate the operation was created with. It is the reference the signature is tested against, and it
     // supplies the exception of a rejected input and the type of an operation without a signature.
@@ -243,11 +243,7 @@ public sealed class MathBlockTypeSignatureTests
             "    mathblocks_type_resolve(rows + offsets[operation], inputs, counts[operation], outputs);",
             "}",
             "");
-        var compile = typeof(MathBlockCatalog).Assembly
-            .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-            .GetMethod("CompilePtxWithoutDevice", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public, [typeof(string), typeof(string), typeof(string)])!;
-
-        var bytes = (byte[])compile.Invoke(null, [MathBlockCudaTypeRuleModule.Source + kernel, "mathblocks-type-rule.cu", "compute_86"])!;
+        var bytes = MathBlockCudaTestPtx.CompileSource(MathBlockCudaTypeRuleModule.Source + kernel, "mathblocks-type-rule.cu", "compute_86");
         var ptx = Encoding.UTF8.GetString(bytes).TrimEnd('\0');
 
         Assert.Contains(".entry mathblocks_type_resolve_probe", ptx, StringComparison.Ordinal);

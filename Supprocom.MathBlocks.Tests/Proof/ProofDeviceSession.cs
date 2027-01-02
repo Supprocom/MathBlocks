@@ -15,22 +15,13 @@ internal sealed class ProofDeviceSession : IDisposable
     private readonly List<ulong> buffers = [];
     private readonly List<IntPtr> host = [];
     private readonly IntPtr module;
-    private readonly bool ownsModule;
 
     /// <summary>Compiles the consumer source after the device module and loads the result.</summary>
     internal ProofDeviceSession(string source, string name)
     {
         Driver.Initialize();
-        if (string.Equals(source, RowFunctionKernels.Source(), StringComparison.Ordinal))
-        {
-            module = MathBlockCudaSharedTestModule.RowFunctionsModule;
-            ownsModule = false;
-            return;
-        }
-
-        var ptx = MathBlockCudaTestPtx.Compile(source, name);
+        var ptx = MathBlockCudaTestPtx.Compile(source, name, MathBlockDomainOptions.Default);
         Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
-        ownsModule = true;
     }
 
     /// <summary>Waits for every launched kernel.</summary>
@@ -153,7 +144,7 @@ internal sealed class ProofDeviceSession : IDisposable
             Marshal.FreeHGlobal(host[index]);
         for (var index = 0; index < buffers.Count; index++)
             _ = Driver.cuMemFree(buffers[index]);
-        if (ownsModule && module != IntPtr.Zero)
+        if (module != IntPtr.Zero)
             _ = Driver.cuModuleUnload(module);
     }
 }

@@ -56,7 +56,7 @@ Apache-2.0 expression.
 
 ## Native system dependencies
 
-MathBlocks calls the NVIDIA CUDA Driver API and NVRTC through native imports.
+The MathBlocks tests and the external consumer call the NVIDIA CUDA Driver API and NVRTC through native imports; the package does not.
 Both come from the user's system: the NVIDIA driver and an installed CUDA Toolkit 12.0 or later. Windows loads `nvcuda.dll` and `nvrtc64_130_0.dll` or `nvrtc64_120_0.dll`.
 
 Linux loads `libcuda.so.1` and `libnvrtc.so.13`, `libnvrtc.so.12` or `libnvrtc.so`. Neither the driver nor NVRTC is part of MathBlocks, and the package contains no NVIDIA file.

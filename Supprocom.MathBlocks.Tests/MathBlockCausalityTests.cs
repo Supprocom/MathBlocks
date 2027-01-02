@@ -9,7 +9,7 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockCausalityTests
 {
     private const string StandardCausalityFingerprint =
-        "88d429fe22547a17a26706cc550708afdd00c6ae8f9951c490b741f288a08fd6";
+        "6229bde4cae16adc86b7dc087cd2ae655bc9c1f46c8636546291fed4b614d640";
 
     /// <summary>
     /// Verifies every standard operation has an explicit causality label: in its block definition for the per-block operations, and from the lift for the table-generated forms (Trailing on the width for the window
@@ -33,7 +33,7 @@ public sealed class MathBlockCausalityTests
         Assert.All(operations, operation =>
         {
             var causality = operation.Causality;
-            if (causality.Kind == MathBlockCausality.Trailing)
+            if (causality.Kind is MathBlockCausality.Trailing or MathBlockCausality.Lagged)
             {
                 var widthInputIndex = Assert.NotNull(causality.WidthInputIndex);
                 Assert.InRange(widthInputIndex, 0, operation.Arity - 1);
@@ -91,7 +91,7 @@ public sealed class MathBlockCausalityTests
     }
 
     /// <summary>
-    /// Verifies every Pointwise, Trailing and Expanding label against seeded random perturbations, and by a sweep over
+    /// Verifies every Pointwise, Trailing, Expanding and Lagged label against seeded random perturbations, and by a sweep over
     /// the regression inputs in two value regimes at several lengths: every prefix must give the full run's rows, in
     /// value and in validity.
     /// </summary>
@@ -221,6 +221,96 @@ public sealed class MathBlockCausalityTests
             passThrough.Output("values", passThrough.Input("values", MathBlockType.Vector())).Build().Causality);
     }
 
+    /// <summary>Verifies a Lagged operation is weaker than a Pointwise one and stronger than a Trailing and an Expanding one.</summary>
+    [Fact]
+    [Trait("Category", "CausalityContract")]
+    public void ALagIsBetweenPointwiseAndTrailingInAProgram()
+    {
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var values = builder.Input("values", MathBlockType.Vector());
+        var lag = builder.Constant(MathBlockValue.Scalar(2f));
+        var doubled = builder.Apply("vector.add", 1, values, values);
+        var difference = builder.Apply("sequence.difference", 1, doubled, lag);
+        var again = builder.Apply("sequence.difference", 1, difference, lag);
+        Assert.Equal(MathBlockCausality.Lagged, builder.Output("lagged", again).Build().Causality);
+
+        var windowed = builder.Apply("window.vector.sum", 1, again, lag, builder.Constant(MathBlockValue.Scalar(0f)));
+        Assert.Equal(MathBlockCausality.Trailing, builder.Output("windowed", windowed).Build().Causality);
+
+        var cumulative = builder.Apply("vector.cumulative-sum", 1, windowed);
+        Assert.Equal(MathBlockCausality.Expanding, builder.Output("cumulative", cumulative).Build().Causality);
+    }
+
+    /// <summary>
+    /// Verifies the warm-up of a window over a lag is the sum of the warm-up rows of the two operations: with that many
+    /// rows before it a row has the bits it has over the whole series, and with one row fewer it has not.
+    /// </summary>
+    [Theory]
+    [Trait("Category", "CausalityContract")]
+    [MemberData(nameof(WindowsOverLags))]
+    public void AWindowOverALagNeedsTheSumOfTheirWarmUpRows(string identifier, int lag, int width)
+    {
+        const int Length = 200;
+        const int Row = 150;
+        var registry = MathBlockCatalog.Standard;
+        var warmUp = registry.Get(identifier).Causality.WarmUpRows(lag) +
+                     registry.Get("window.vector.sum").Causality.WarmUpRows(width);
+        Assert.Equal(lag + width - 1, warmUp);
+
+        var whole = RowOfWindowOverLag(identifier, lag, width, 0, Length, Row);
+
+        Assert.Equal(whole, RowOfWindowOverLag(identifier, lag, width, Row - warmUp, Length, Row));
+        Assert.NotEqual(whole, RowOfWindowOverLag(identifier, lag, width, Row - warmUp + 1, Length, Row));
+    }
+
+    /// <summary>Gets each lag operation with the lags 1, 3 and 20 under the window widths 2, 12 and 89.</summary>
+    public static TheoryData<string, int, int> WindowsOverLags
+    {
+        get
+        {
+            var data = new TheoryData<string, int, int>();
+            foreach (var identifier in new[] { "sequence.lag", "sequence.difference" })
+                foreach (var lag in new[] { 1, 3, 20 })
+                    foreach (var width in new[] { 2, 12, 89 })
+                        data.Add(identifier, lag, width);
+            return data;
+        }
+    }
+
+    // The bits of series row `row` of the window sum over the lagged series, evaluated on the rows from `start` on. The
+    // series rises faster at every row, so every value and every difference is positive, unlike the fills.
+    private static int RowOfWindowOverLag(string identifier, int lag, int width, int start, int length, int row)
+    {
+        var series = Enumerable.Range(start, length - start).ToArray();
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var values = builder.Input("values", MathBlockType.Vector());
+        var distance = builder.Constant(MathBlockValue.Scalar(lag));
+        var inputs = new Dictionary<string, MathBlockValue>
+        {
+            ["values"] = MathBlockValue.Vector([.. series.Select(index => 1f + index * index)])
+        };
+        var difference = string.Equals(identifier, "sequence.difference", StringComparison.Ordinal);
+        int lagged;
+        if (difference)
+        {
+            lagged = builder.Apply(identifier, 1, values, distance);
+        }
+        else
+        {
+            var available = builder.Input("available", MathBlockType.BooleanVector());
+            var counts = builder.Input("counts", MathBlockType.Vector());
+            lagged = builder.Apply(identifier, 1, values, available, counts, distance, builder.Constant(MathBlockValue.Scalar(0f)));
+            inputs["available"] = MathBlockValue.BooleanVector([.. series.Select(_ => true)]);
+            inputs["counts"] = MathBlockValue.Vector([.. series.Select(index => (float)(index - start))]);
+        }
+        var sum = builder.Apply("window.vector.sum", 1, lagged, builder.Constant(MathBlockValue.Scalar(width)), builder.Constant(MathBlockValue.Scalar(-1f)));
+        var output = builder.Output("sum", sum).Build().Evaluate(inputs)["sum"];
+        Assert.True(output.IsValid, output.InvalidReason);
+        // sequence.difference returns no row for the first lag rows of the series.
+        var outputRow = row - start - (difference ? lag : 0);
+        return BitConverter.SingleToInt32Bits(output.AsVector()[outputRow]);
+    }
+
     /// <summary>Verifies operations built without a label have no causality and labels are validated.</summary>
     [Fact]
     [Trait("Category", "CausalityContract")]
@@ -245,6 +335,7 @@ public sealed class MathBlockCausalityTests
         Assert.Throws<ArgumentException>(() => Relabel(source, MathBlockCausalityInfo.Trailing(2)));
         Assert.Throws<ArgumentNullException>(() => Relabel(source, null!));
         Assert.Throws<ArgumentOutOfRangeException>(() => MathBlockCausalityInfo.Trailing(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => MathBlockCausalityInfo.Lagged(-1));
     }
 
     /// <summary>Verifies warm-up rows and the label text.</summary>
@@ -261,6 +352,12 @@ public sealed class MathBlockCausalityTests
         Assert.Equal(0, MathBlockCausalityInfo.Expanding.WarmUpRows(5));
         Assert.Equal("Expanding", MathBlockCausalityInfo.Expanding.ToString());
         Assert.Throws<ArgumentOutOfRangeException>(() => trailing.WarmUpRows(0));
+        var lagged = MathBlockCausalityInfo.Lagged(1);
+        Assert.Equal(MathBlockCausality.Lagged, lagged.Kind);
+        Assert.Equal(1, lagged.WidthInputIndex);
+        Assert.Equal(5, lagged.WarmUpRows(5));
+        Assert.Equal("Lagged:1", lagged.ToString());
+        Assert.Throws<ArgumentOutOfRangeException>(() => lagged.WarmUpRows(0));
 
         var rolling = MathBlockCatalog.Standard.Get("sequence.rolling-maximum");
         var output = rolling.Evaluate(MathBlockValue.Vector([5f, 1f, 4f, 2f, 3f]), MathBlockValue.Scalar(3f));
@@ -274,7 +371,7 @@ public sealed class MathBlockCausalityTests
         {
             var kind = operation.Causality.Kind;
             return kind != MathBlockCausality.NotSeries &&
-                   causal == (kind is MathBlockCausality.Pointwise or MathBlockCausality.Trailing or MathBlockCausality.Expanding);
+                   causal == MathBlockCausalityChecks.IsCausal(kind);
         }).ToList();
         checkedCount = selected.Count;
         var results = new List<string>[selected.Count];

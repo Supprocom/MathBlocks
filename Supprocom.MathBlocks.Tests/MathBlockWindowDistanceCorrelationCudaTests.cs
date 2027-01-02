@@ -20,7 +20,6 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
     public void DeviceRowsHaveTheCoreClrBits()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         var formOp = Form(Source);
         var validOp = Validity(Source);
@@ -60,8 +59,8 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
                         }),
                     () =>
                     {
-                        actualForms = ExecuteGroup(worker, formOp, formInputsList);
-                        actualValids = ExecuteGroup(worker, validOp, validInputsList);
+                        actualForms = ExecuteGroup(formOp, formInputsList);
+                        actualValids = ExecuteGroup(validOp, validInputsList);
                     });
 
                 for (var kind = 0; kind < kinds; kind++)
@@ -86,8 +85,6 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
     public void DeviceRowsHaveTheCoreClrBitsAtEveryBlockSize(int blockSize)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
-        var options = new MathBlocksCudaOptions { BlockSize = blockSize };
         var failures = new List<string>();
         var formOp = Form(Source);
         var validOp = Validity(Source);
@@ -100,8 +97,8 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
                 var formInputs = FormInputs(series, width, MathBlockValue.Scalar(-7f));
                 var validInputs = ValidityInputs(series, width);
                 var name = $"block {blockSize} w={width} data {kind}";
-                CheckResult(formOp.Evaluate(formInputs), ExecuteGroup(worker, formOp, [formInputs], options)[0], name, failures);
-                CheckResult(validOp.Evaluate(validInputs), ExecuteGroup(worker, validOp, [validInputs], options)[0], $"valid {name}", failures);
+                CheckResult(formOp.Evaluate(formInputs), ExecuteGroup(formOp, [formInputs], blockSize)[0], name, failures);
+                CheckResult(validOp.Evaluate(validInputs), ExecuteGroup(validOp, [validInputs], blockSize)[0], $"valid {name}", failures);
             }
         }
 
@@ -139,21 +136,14 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
     }
 
     private static MathBlockValue[] ExecuteGroup(
-        MathBlocksCUDAWorker worker,
         MathBlockOperation operation,
         MathBlockValue[][] inputsList,
-        MathBlocksCudaOptions? options = null)
+        int blockSize = MathBlockCudaDeviceModule.DispatcherBlockSize)
     {
         var results = new MathBlockValue[inputsList.Length];
-        var firstNamed = Named(inputsList[0]);
-        using var compiled = Compile(worker, operation, firstNamed, inputsList[0], options ?? MathBlocksCudaOptions.Default);
+        var program = Build(operation, inputsList[0]);
         for (var kind = 0; kind < inputsList.Length; kind++)
-        {
-            if (kind > 0)
-                compiled.UploadInputs(Named(inputsList[kind]));
-            compiled.ExecuteResident();
-            results[kind] = compiled.ReadOutputs()["result"];
-        }
+            results[kind] = MathBlockCudaHarness.Run(program, Named(inputsList[kind]), blockSize: blockSize).Outputs["result"];
 
         return results;
     }
@@ -175,12 +165,11 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
             failures.Add($"{name}: different rows");
     }
 
-    private static MathBlocksCUDAProgram Compile(MathBlocksCUDAWorker worker, MathBlockOperation operation, Dictionary<string, MathBlockValue> named, MathBlockValue[] inputs, MathBlocksCudaOptions options)
+    private static MathBlockProgram Build(MathBlockOperation operation, MathBlockValue[] inputs)
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var nodes = inputs.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
-        var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        return worker.CompileWithOptions(program, options, named);
+        return builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
     }
 
     private static Dictionary<string, MathBlockValue> Named(MathBlockValue[] inputs) =>

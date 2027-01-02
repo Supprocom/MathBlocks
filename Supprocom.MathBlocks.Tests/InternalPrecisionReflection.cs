@@ -74,16 +74,14 @@ internal static class InternalPrecisionReflection
 
     private static readonly MethodInfo ExecutionResultPrecisionGetter =
         typeof(MathBlockExecutionResult).GetProperty("Precision", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
-    private static readonly MethodInfo ExecutionResultDoubleRouteGetter =
-        typeof(MathBlockExecutionResult).GetProperty("DoubleRoute", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
     private static readonly MethodInfo FusedResultPrecisionGetter =
         typeof(MathBlockFusedResult).GetProperty("Precision", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
-    private static readonly MethodInfo FusedResultDoubleRouteGetter =
-        typeof(MathBlockFusedResult).GetProperty("DoubleRoute", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
-    private static readonly MethodInfo CudaProgramPrecisionGetter =
-        typeof(MathBlocksCUDAProgram).GetProperty("Precision", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
-    private static readonly MethodInfo CudaProgramDoubleRouteGetter =
-        typeof(MathBlocksCUDAProgram).GetProperty("DoubleRoute", InstanceFlags)!.GetGetMethod(nonPublic: true)!;
+
+    private static readonly MethodInfo FusedResultPrecisionSetter =
+        typeof(MathBlockFusedResult).GetProperty("Precision", InstanceFlags)!.GetSetMethod(nonPublic: true)!;
+
+    private static readonly MethodInfo CodecDidNotFitMethod = CodecType.GetMethod("DidNotFit", StaticFlags)!;
+    private static readonly MethodInfo CodecResultDidNotFitMethod = CodecType.GetMethod("ResultDidNotFit", StaticFlags)!;
 
     private static readonly MethodInfo CodecSchemaForMethod =
         CodecType.GetMethod("SchemaFor", StaticFlags, null, [PrecisionType], null)!;
@@ -92,7 +90,7 @@ internal static class InternalPrecisionReflection
     private static readonly MethodInfo CodecReadValueMethod =
         CodecType.GetMethod("ReadValue", StaticFlags, null, [typeof(IntPtr), typeof(int), typeof(int), typeof(MathBlockType), PrecisionType], null)!;
     private static readonly MethodInfo CodecWriteHeaderMethod =
-        CodecType.GetMethod("WriteHeader", StaticFlags, null, [typeof(IntPtr), typeof(int), typeof(ulong), typeof(ulong), typeof(int), typeof(MathBlockType), typeof(bool), PrecisionType], null)!;
+        CodecType.GetMethod("WriteHeader", StaticFlags, null, [typeof(IntPtr), typeof(int), typeof(ulong), typeof(ulong), typeof(int), typeof(int), typeof(MathBlockType), typeof(bool), PrecisionType], null)!;
 
     private static readonly MethodInfo DeviceValueElementBytesMethod =
         DeviceModuleType.GetMethod("GetElementwiseValueElementBytes", StaticFlags, null, [PrecisionType], null)!;
@@ -165,20 +163,17 @@ internal static class InternalPrecisionReflection
     internal static object GetPrecision(MathBlockExecutionResult result) =>
         Invoke(ExecutionResultPrecisionGetter, result, null)!;
 
-    internal static object? GetDoubleRoute(MathBlockExecutionResult result) =>
-        Invoke(ExecutionResultDoubleRouteGetter, result, null);
-
     internal static object GetPrecision(MathBlockFusedResult result) =>
         Invoke(FusedResultPrecisionGetter, result, null)!;
 
-    internal static object? GetDoubleRoute(MathBlockFusedResult result) =>
-        Invoke(FusedResultDoubleRouteGetter, result, null);
+    internal static void SetPrecision(MathBlockFusedResult result, object precision) =>
+        _ = Invoke(FusedResultPrecisionSetter, result, [precision]);
 
-    internal static object GetPrecision(MathBlocksCUDAProgram program) =>
-        Invoke(CudaProgramPrecisionGetter, program, null)!;
+    internal static bool DidNotFit(MathBlockCudaSlotDescriptor slot, MathBlockValueKind kind) =>
+        (bool)Invoke(CodecDidNotFitMethod, null, [slot, kind])!;
 
-    internal static object? GetDoubleRoute(MathBlocksCUDAProgram program) =>
-        Invoke(CudaProgramDoubleRouteGetter, program, null);
+    internal static InvalidOperationException ResultDidNotFit(MathBlockCudaSlotDescriptor slot, string? operationIdentity) =>
+        (InvalidOperationException)Invoke(CodecResultDidNotFitMethod, null, [slot, operationIdentity])!;
 
     internal static MathBlockCudaValueCodecSchema SchemaFor(object precision) =>
         (MathBlockCudaValueCodecSchema)Invoke(CodecSchemaForMethod, null, [precision])!;
@@ -194,11 +189,12 @@ internal static class InternalPrecisionReflection
         int slotOffset,
         ulong payloadPointer,
         ulong scratchPointer,
+        int scratchBytes,
         int capacity,
         MathBlockType type,
         bool valid,
         object precision) =>
-        _ = Invoke(CodecWriteHeaderMethod, null, [arena, slotOffset, payloadPointer, scratchPointer, capacity, type, valid, precision]);
+        _ = Invoke(CodecWriteHeaderMethod, null, [arena, slotOffset, payloadPointer, scratchPointer, scratchBytes, capacity, type, valid, precision]);
 
     internal static int GetElementwiseValueElementBytes(object precision) =>
         (int)Invoke(DeviceValueElementBytesMethod, null, [precision])!;

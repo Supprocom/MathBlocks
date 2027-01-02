@@ -13,7 +13,7 @@ public sealed class MathBlockElementwiseDispatchSourceTests
         var start = source.IndexOf("mathblocks_elementwise_run(", StringComparison.Ordinal);
         Assert.True(start >= 0, "The elementwise run function is missing.");
         var body = source[start..];
-        var end = body.IndexOf("mathblocks_elementwise_publish(output, valid", StringComparison.Ordinal);
+        var end = body.IndexOf("mathblocks_publish_rows(output, valid", StringComparison.Ordinal);
         Assert.True(end > 0, "The publish call is missing.");
         body = body[..end];
 

@@ -1,4 +1,3 @@
-using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -143,7 +142,6 @@ public sealed class MathBlockTrigonometricDeviceTests
     {
         var (program, inputs) = MathBlockCudaDomainDeviceTests.Build(identity, values);
         var coreclr = MathBlocksCoreCLRWorker.Shared.Execute(program, inputs)["result"];
-        using var compiled = new MathBlocksCUDAWorker().CompileWithOptions(program, MathBlocksCudaOptions.Default, inputs);
-        return (coreclr, compiled.Execute(inputs)["result"]);
+        return (coreclr, MathBlockCudaHarness.Execute(program, inputs)["result"]);
     }
 }

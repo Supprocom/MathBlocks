@@ -5,18 +5,17 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// Calls the dispatch from a consumer-owned kernel for the two operations that work through scratch and have a result without it:
-/// matrix.is-positive-definite and vector.sort. A non-empty input with a scratch pointer of 0 gives an invalid result.
+/// matrix.is-positive-definite and vector.sort.
 /// </summary>
-[Collection("CudaCard")]
 public sealed class MathBlockScratchlessKernelTests
 {
-#pragma warning disable MA0136 // NVRTC reads either line ending
-    internal const string Kernel = """
+    private const string Kernel = """
         __device__ void scratch_probe_slot(MathBlockSlot* slot, const float* data, unsigned long long scratch, int rows, int columns)
         {
             slot->scalar_value = 0.0f;
             slot->data_pointer = (unsigned long long)data;
             slot->scratch_pointer = scratch;
+            slot->scratch_bytes = scratch == 0ull ? 0 : 256;
             slot->boolean_value = 0;
             slot->valid = 1;
             slot->rows = rows;
@@ -52,9 +51,7 @@ public sealed class MathBlockScratchlessKernelTests
             }
         }
         """;
-#pragma warning restore MA0136
 
-    /// <summary>Verifies that a kernel without its scratch buffer reports an invalid result for a non-empty input.</summary>
     [Theory]
     [InlineData(0, 0, 0, 0)]
     [InlineData(1, 1, 1, 1)]
@@ -63,7 +60,9 @@ public sealed class MathBlockScratchlessKernelTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         Driver.Initialize();
-        var function = MathBlockCudaSharedTestModule.GetFunction("scratchless_probe");
+        var ptx = MathBlockCudaTestPtx.Compile(Kernel, "scratchless.cu", MathBlockDomainOptions.Default);
+        Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
+        Driver.Require(Driver.cuModuleGetFunction(out var function, module, "scratchless_probe"), "cuModuleGetFunction");
         var host = new List<IntPtr>();
         var buffers = new List<ulong>();
         try
@@ -92,10 +91,11 @@ public sealed class MathBlockScratchlessKernelTests
         }
         finally
         {
-            foreach (ref var pointer in CollectionsMarshal.AsSpan(host))
+            foreach (var pointer in host)
                 Marshal.FreeHGlobal(pointer);
-            foreach (ref var buffer in CollectionsMarshal.AsSpan(buffers))
+            foreach (var buffer in buffers)
                 _ = Driver.cuMemFree(buffer);
+            _ = Driver.cuModuleUnload(module);
         }
     }
 

@@ -107,7 +107,7 @@ public sealed class MathBlockRowFunctionTests
     [Trait("Category", "NvrtcInteropContract")]
     public void TheDispatchComparisonKernelCompilesWithNVRTC()
     {
-        var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(MathBlockCudaDeviceModule.ComposeSource(MathBlockRowFunctionDeviceTests.Kernel()));
+        var composed = MathBlockCudaDeviceModule.ComposeSource(MathBlockRowFunctionDeviceTests.Kernel());
 
         var ptx = MathBlockCudaTestPtx.CompilePtxWithoutDevice(composed, "mathblocks-row-dispatch.cu");
 

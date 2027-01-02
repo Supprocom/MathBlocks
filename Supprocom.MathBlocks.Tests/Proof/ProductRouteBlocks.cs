@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// The blocks and input classes of the product-route proof, the public MathBlocksCUDAProgram. The vector arithmetic blocks are the per-row blocks of the catalog; the logic blocks are the
+/// The blocks and input classes of the product-route proof, the harness. The vector arithmetic blocks are the per-row blocks of the catalog; the logic blocks are the
 /// vector and Boolean-vector blocks (the Boolean-vector reducers and true-count read every row); the shape blocks change the length of their operand or build a vector from scalars.
 /// A vector never holds a value that is not finite (MathBlockValue.Vector throws), so a non-finite operand is an invalid value on this route: the Invalid class holds every vector operand
 /// as invalid. The NonFinite class holds finite operands whose exact result is not finite at the first, the middle and the last row (exp overflow, ln of zero, a zero divisor and so on), so the
@@ -280,7 +280,7 @@ internal static class ProductRouteBlocks
             case "vector.add-scalar@1" or "vector.scale@1" or "vector.append@1" or "vector.prepend@1":
                 return [vector, MathBlockValue.Scalar(scalar)];
             case "vector.concatenate@1":
-                // The planner needs a positive row count for the second operand (RequireInputShapeRows, MathBlocksCUDAProgram.cs:1781-1793 at 7775f2d), so it is never shorter than one row.
+                // The planner needs a positive row count for the second operand (RequireInputShapeRows, MathBlockCudaPlanner.cs), so it is never shorter than one row.
                 return [vector, MathBlockValue.Vector(second[..(rows / 2 > 0 ? rows / 2 : rows)], MathBlockUnit.Dimensionless)];
             case "vector.gather@1":
                 return [vector, MathBlockValue.Vector(Indices(rows), MathBlockUnit.Dimensionless)];

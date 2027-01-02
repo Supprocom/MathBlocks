@@ -149,7 +149,7 @@ public sealed class MathBlockCudaImplementationFingerprintTests
             try
             {
                 Marshal.Copy(new byte[MathBlockCudaSlotLayout.Size], 0, arena, MathBlockCudaSlotLayout.Size);
-                MathBlockCudaValueCodec.WriteHeader(arena, 0, dataPointer, scratchPointer, capacity, type, valid);
+                MathBlockCudaValueCodec.WriteHeader(arena, 0, dataPointer, scratchPointer, 0, capacity, type, valid);
                 var bytes = new byte[MathBlockCudaSlotLayout.Size];
                 Marshal.Copy(arena, bytes, 0, bytes.Length);
                 Assert.Equal(bytes, entries[name]);

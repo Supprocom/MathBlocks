@@ -110,7 +110,7 @@ public sealed class MathBlocksCoreCLRWorker
             }
         }
 
-        return new MathBlockExecutionResult(program.CreateOutputs(values), counts, domainOptions.Precision, null);
+        return new MathBlockExecutionResult(program.CreateOutputs(values), counts, domainOptions.Precision);
     }
 
     private void ExecuteNode(
@@ -248,7 +248,7 @@ public sealed class MathBlocksCoreCLRWorker
             state.Result = result;
         }
 
-        var failedSteps = rowProgram.Run(rows, MathBlocksCudaOptions.Default.FusedRowBlock, MaximumConcurrency);
+        var failedSteps = rowProgram.Run(rows, MathBlockFusedExpression.RowsPerTask, MaximumConcurrency);
         for (var step = 0; step < failedSteps.Length; step++)
             group[step].Failed = failedSteps[step];
     }

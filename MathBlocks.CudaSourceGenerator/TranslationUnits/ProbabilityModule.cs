@@ -25,6 +25,8 @@ internal static unsafe class ProbabilityModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int needed_scratch_units;
     }
 
     [CudaExternal]
@@ -395,6 +397,8 @@ internal static unsafe class ProbabilityModule
                 }
                 for (int index = 0; index < first->count; index++)
                     if (a[index] < 0.0f) output->valid = 0;
+                if (!output->valid)
+                    return;
                 if (!mathblocks_set_vector_shape(output, first->count, thread))
                     return;
                 if (opcode == 24)
@@ -475,7 +479,7 @@ internal static unsafe class ProbabilityModule
                     !mathblocks_probability_integer(third->scalar_value, &second_count) || second_count <= 0 ||
                     !mathblocks_probability_integer(fourth->scalar_value, &condition_count) || condition_count <= 0 ||
                     (long)first_count * second_count > first->count ||
-                    (long)first_count * second_count * condition_count != first->count || scratch == null)
+                    (long)first_count * second_count * condition_count != first->count)
                 {
                     output->valid = 0;
                     return;
@@ -538,11 +542,6 @@ internal static unsafe class ProbabilityModule
             }
             else if (opcode == 10)
             {
-                if (scratch == null)
-                {
-                    output->valid = 0;
-                    return;
-                }
                 for (int index = 0; index < first->count; index++)
                     scratch[index] = (a[index] + b[index]) / 2.0f;
                 value = 0.5f * (mathblocks_probability_kl(a, scratch, first->count) +
@@ -562,11 +561,6 @@ internal static unsafe class ProbabilityModule
             {
                 int rows = first->rows;
                 int columns = first->columns;
-                if (scratch == null)
-                {
-                    output->valid = 0;
-                    return;
-                }
                 float* row_totals = scratch;
                 float* column_totals = scratch + rows;
                 for (int index = 0; index < rows + columns; index++) scratch[index] = 0.0f;
@@ -640,18 +634,18 @@ internal static unsafe class ProbabilityModule
                 output->valid = 0;
                 return;
             }
-            if (!mathblocks_complex_shape(output, 3))
-                return;
-            MathBlockComplexValue* roots = (MathBlockComplexValue*)output->data_pointer;
-            float constant = a[0];
-            float linear = a[1];
-            float quadratic = a[2];
             float leading = a[3];
             if (leading == 0.0f)
             {
                 output->valid = 0;
                 return;
             }
+            if (!mathblocks_complex_shape(output, 3))
+                return;
+            MathBlockComplexValue* roots = (MathBlockComplexValue*)output->data_pointer;
+            float constant = a[0];
+            float linear = a[1];
+            float quadratic = a[2];
             float normalized_a = quadratic / leading;
             float normalized_b = linear / leading;
             float normalized_c = constant / leading;
@@ -693,7 +687,7 @@ internal static unsafe class ProbabilityModule
         {
             int order = 0;
             if (!mathblocks_probability_integer(second->scalar_value, &order) ||
-                order < 0 || order > first->count || scratch == null)
+                order < 0 || order > first->count)
             {
                 output->valid = 0;
                 return;
