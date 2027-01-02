@@ -62,8 +62,8 @@ internal sealed class MathBlockRowProgram
 
     // Runs the steps over the rows and returns, for each step, whether it failed: its kernel did not compute every row.
     // An elementwise form never fails, because it writes its fill. The heaviest step sets the chunk: the largest chunk,
-    // less where a function is called for each row, and one chunk for each processor, of IteratingChunkRows at least, where a
-    // function iterates. A null or non-positive maximum concurrency stands for no limit.
+    // less where a function is called for each row, and IteratingChunkRows (or one chunk per concurrency slot when bounded)
+    // where a function iterates. A null or non-positive maximum concurrency stands for no limit.
     internal bool[] Run(int rows, int largestChunk, int? maximumConcurrency)
     {
         var tuning = MathBlockCpuTuningOptions.Default;
@@ -74,8 +74,10 @@ internal sealed class MathBlockRowProgram
         }
         else if (heaviest == MathBlockRowWork.Iterating)
         {
-            var processors = maximumConcurrency is { } concurrency && concurrency > 0 ? concurrency : Environment.ProcessorCount;
-            chunkRows = Math.Min(chunkRows, Math.Max(tuning.IteratingChunkRows, (int)(((long)rows + processors - 1) / processors)));
+            var iteratingChunk = maximumConcurrency is { } concurrency && concurrency > 0
+                ? Math.Max(tuning.IteratingChunkRows, (int)(((long)rows + concurrency - 1) / concurrency))
+                : tuning.IteratingChunkRows;
+            chunkRows = Math.Min(chunkRows, iteratingChunk);
         }
 
         AssignRegisters();

@@ -259,7 +259,7 @@ internal static unsafe class MathBlockWindowAccurateSum
     // the other give the whole quotient of one division by the product.
     //
     // With root, the result is the 24-bit significand m with an even exponent, and *half is half of that exponent. Then the
-    // variance is within a factor 1 +- 2^-24 and its root within 2^-25, under half a unit in the last place; the correctly
+    // variance is within a multiplier 1 +- 2^-24 and its root within 2^-25, under half a unit in the last place; the correctly
     // rounded root adds at most half a unit, and a subnormal deviation has half that error before its last rounding.
     private static float Round(uint* parts, int first, int last, int unit, uint* divisors, uint* quotient, bool negative, bool root, int* half)
     {

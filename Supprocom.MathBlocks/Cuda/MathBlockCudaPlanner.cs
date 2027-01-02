@@ -823,7 +823,12 @@ internal static partial class MathBlockCudaPlanner
             return TryGetExactNonnegativeInteger(inputExactValues, 1, out _);
         if (HasRuntimeShape(identity) && !string.Equals(identity, "vector.concatenate@1", StringComparison.Ordinal))
             return false;
-        return inputTypes.Select((type, index) => !HasSize(type.Kind) || inputShapeRows[index] >= 0).All(known => known);
+        for (var index = 0; index < inputTypes.Count; index++)
+        {
+            if (HasSize(inputTypes[index].Kind) && inputShapeRows[index] < 0)
+                return false;
+        }
+        return true;
     }
 
     // The size of an input as the planner reads it: a size above 0 is used as it always was, wherever it comes from; a size of 0 is a size only
@@ -837,7 +842,13 @@ internal static partial class MathBlockCudaPlanner
     private static int ViewColumns(MathBlockValueKind kind, int columns, bool known) =>
         columns > 0 || (known && kind is MathBlockValueKind.Matrix or MathBlockValueKind.ComplexMatrix) ? columns : UnknownShape;
 
-    private static int[] KnownOrZero(int[] shape) => [.. shape.Select(size => Math.Max(size, 0))];
+    private static int[] KnownOrZero(int[] shape)
+    {
+        var result = new int[shape.Length];
+        for (var index = 0; index < shape.Length; index++)
+            result[index] = shape[index] > 0 ? shape[index] : 0;
+        return result;
+    }
 
     private static MathBlockCudaShapeAuthority ResolveOperationShapeAuthority(
         MathBlockProgramNode node,

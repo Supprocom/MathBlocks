@@ -52,7 +52,7 @@ internal static unsafe class MathBlockBeta
             - a * MathBlockStirling.LogGap(gapA, ratioA) - b * MathBlockStirling.LogGap(gapB, ratioB)
             - (liftA ? gapA : 0.0f) - (liftB ? gapB : 0.0f);
         float scale = MathBlockProbabilityCalls.SquareRoot(upperA / total * upperB / 6.2831855f);
-        // For a lifted a the factor a is left out: front is then F / a, which is the first term of the step below.
+        // For a lifted a the multiplier a is left out: front is then F / a, which is the first term of the step below.
         float factorA = liftA ? total / upperA / (a + b) : 1.0f;
         float factorB = liftB ? b / (liftA ? a + b + 1.0f : a + b) * (total / upperB) : 1.0f;
         float front = scale * factorA * factorB * MathBlockProbabilityCalls.Exponential(exponent);
@@ -108,7 +108,7 @@ internal static unsafe class MathBlockBeta
     // g(v) = a v + (a + b) ln(y + x e^-v), with rise = g'(0) = a y - b x. The two large terms cancel near 0, so:
     // for x <= y, with u = -v and m = e^u - 1: g = rise v + (a + b) (x (e^u - 1 - u) - LogGap(x m));
     // for x > y, as g(v) = -b v + (a + b) ln(1 + y m) with m = e^v - 1: g = rise v + (a + b) (y (e^v - 1 - v) - LogGap(y m)).
-    // Both lose at most one bit, as the factor in front is the smaller of x and y. Where y m is not small the second form
+    // Both lose at most one bit, as the multiplier in front is the smaller of x and y. Where y m is not small the second form
     // has no cancellation to avoid, and g is taken as it stands.
     private static float Exponent(float v, float x, float y, float a, float b, float rise)
     {

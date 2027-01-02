@@ -558,7 +558,8 @@ internal sealed class MathBlockFusedExpression
             if (valid[node] is { } reaching)
                 rowProgram.AddAnd(reaching, reaching, new MathBlockRowValue { FlagArray = target });
             else
-                Array.Fill(target, true);
+                for (var row = 0; row < target.Length; row++)
+                    target[row] = true;
         }
 
         var failed = rowProgram.Run(rows, RowsPerTask);
