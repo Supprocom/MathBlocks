@@ -81,9 +81,9 @@ internal static unsafe class MathBlockDistanceEstimate
             range = (largest * half) - (smallest * half);
         }
 
-        // The exponent of the range; a subnormal one is read after a multiplication by 2^64.
         // UGG override: UGG7001
         // Why: the smallest normal float, and 2^64.
+        // The exponent of the range; a subnormal one is read after a multiplication by 2^64.
         bool subnormal = range < 1.17549435e-38f;
         float normal = subnormal ? range * 18446744073709551616.0f : range;
         int exponent = ((System.BitConverter.SingleToInt32Bits(normal) >> 23) & 255) - 127;

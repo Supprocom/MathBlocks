@@ -30,7 +30,7 @@ namespace Supprocom.MathBlocks;
 internal sealed class MathBlockFusedExpression
 {
     // The most rows one CoreCLR task evaluates. Every row is independent and the invalid masks combine by bitwise or, so only speed depends on it.
-    internal const int RowsPerTask = 8192;
+    internal static int RowsPerTask => MathBlockCpuTuningOptions.Default.FusedRowsPerTask;
 
     private const int RowOperandCount = 3;
 

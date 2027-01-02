@@ -8,6 +8,8 @@ internal sealed class MathBlockCpuTuningOptions
 
     internal int FewestGroupRows { get; init; } = 4096;
 
+    internal int FusedRowsPerTask { get; init; } = 8192;
+
     internal int RowProgramBlockRows { get; init; } = 1024;
 
     internal int EachRowChunkRows { get; init; } = 1024;

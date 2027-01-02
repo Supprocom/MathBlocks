@@ -18,9 +18,9 @@ internal static unsafe class MathBlockBeta
             return 0.0f;
         if (x == 1.0f)
             return 1.0f;
-        // Outside the domain there is no value.
         // UGG override: UGG7001
         // Why: x is a probability and both shapes are positive.
+        // Outside the domain there is no value.
         if (!(x > 0.0f && x < 1.0f && a > 0.0f && b > 0.0f))
             return System.BitConverter.Int32BitsToSingle(0x7fc00000);
         // Above the mean the other tail is the small one: I_x(a, b) = 1 - I_(1-x)(b, a). The smaller of x and y stays exact.
@@ -32,9 +32,9 @@ internal static unsafe class MathBlockBeta
     // I_x(a, b) for x at or below the mean, with y = 1 - x.
     private static float Tail(float x, float y, float a, float b)
     {
-        // A shape below 1 is lifted by 1 for the Stirling form, through Gamma(a) = Gamma(a + 1) / a.
         // UGG override: UGG7001
         // Why: the Stirling correction of a real number is taken from 1 on.
+        // A shape below 1 is lifted by 1 for the Stirling form, through Gamma(a) = Gamma(a + 1) / a.
         bool liftA = a < 1.0f;
         // UGG override: UGG7001
         // Why: as for a.

@@ -99,8 +99,8 @@ internal static class MathBlockWindowSource
     // The sources whose rows add stored per-value terms: a logarithm or a power that depends only on the value.
     public static bool HasTerms(int source)
     {
-        return source == RawMoment || source == PowerVariation || (source >= ShannonEntropy && source <= BinaryShannonEntropy) ||
-            source == GeometricMean;
+        return source == RawMoment || source == PowerVariation || source == ShannonEntropy || source == RenyiEntropy ||
+            source == TsallisEntropy || source == GiniImpurity || source == BinaryShannonEntropy || source == GeometricMean;
     }
 
     // The number of series the source reads.

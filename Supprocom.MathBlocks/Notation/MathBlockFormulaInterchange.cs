@@ -36,19 +36,6 @@ public static partial class MathBlockFormulaInterchange
         "application/vnd.supprocom.mathblocks.openmath-profile";
     private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
     private static readonly Dictionary<string, MathBlockType> EmptyBindings = new(StringComparer.Ordinal);
-    private static readonly Dictionary<MathBlockOpenMathDiagnosticCode, Code> OpenMathCodeMap = new()
-    {
-        [MathBlockOpenMathDiagnosticCode.SourceNull] = Code.SourceNull,
-        [MathBlockOpenMathDiagnosticCode.SourceEmpty] = Code.SourceEmpty,
-        [MathBlockOpenMathDiagnosticCode.DocumentCharacterLimitExceeded] = Code.DocumentCharacterLimitExceeded,
-        [MathBlockOpenMathDiagnosticCode.DocumentByteLimitExceeded] = Code.DocumentByteLimitExceeded,
-        [MathBlockOpenMathDiagnosticCode.InvalidUtf8] = Code.InvalidUtf8,
-        [MathBlockOpenMathDiagnosticCode.InvalidXml] = Code.InvalidXml,
-        [MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent] = Code.UnsupportedDocumentContent,
-        [MathBlockOpenMathDiagnosticCode.NoncanonicalSourceRequired] = Code.NoncanonicalSource,
-        [MathBlockOpenMathDiagnosticCode.ProgramNull] = Code.ProgramNull,
-        [MathBlockOpenMathDiagnosticCode.OperationOutsideProfile] = Code.OperationOutsideProfile
-    };
 
     /// <summary>
     /// Exports a program or one selected output as canonical OpenMath or Content MathML in the oldest
@@ -904,10 +891,31 @@ public static partial class MathBlockFormulaInterchange
         var raw = exception.Data[MathBlockOpenMath.DiagnosticCodeKey];
         if (raw is Code formulaCode)
             return formulaCode;
-        if (raw is MathBlockOpenMathDiagnosticCode openMathCode &&
-            OpenMathCodeMap.TryGetValue(openMathCode, out var mapped))
+        if (raw is MathBlockOpenMathDiagnosticCode openMathCode)
         {
-            return mapped;
+            switch (openMathCode)
+            {
+                case MathBlockOpenMathDiagnosticCode.SourceNull:
+                    return Code.SourceNull;
+                case MathBlockOpenMathDiagnosticCode.SourceEmpty:
+                    return Code.SourceEmpty;
+                case MathBlockOpenMathDiagnosticCode.DocumentCharacterLimitExceeded:
+                    return Code.DocumentCharacterLimitExceeded;
+                case MathBlockOpenMathDiagnosticCode.DocumentByteLimitExceeded:
+                    return Code.DocumentByteLimitExceeded;
+                case MathBlockOpenMathDiagnosticCode.InvalidUtf8:
+                    return Code.InvalidUtf8;
+                case MathBlockOpenMathDiagnosticCode.InvalidXml:
+                    return Code.InvalidXml;
+                case MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent:
+                    return Code.UnsupportedDocumentContent;
+                case MathBlockOpenMathDiagnosticCode.NoncanonicalSourceRequired:
+                    return Code.NoncanonicalSource;
+                case MathBlockOpenMathDiagnosticCode.ProgramNull:
+                    return Code.ProgramNull;
+                case MathBlockOpenMathDiagnosticCode.OperationOutsideProfile:
+                    return Code.OperationOutsideProfile;
+            }
         }
         if (raw is null && MathBlockOpenMath.FindInnerException<XmlException>(exception) is not null)
             return Code.InvalidXml;

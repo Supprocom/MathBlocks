@@ -61,7 +61,7 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
     private static void Sort(Vector128<float>* values)
     {
         var network = Network;
-        for (var step = 0; step < network.Length; step += 2)
+        for (var step = 0; step < network.Length; step += MathBlockSampleSizes.Pair)
         {
             var a = values[network[step]];
             var b = values[network[step + 1]];
@@ -152,8 +152,6 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
 
     private static float Estimate(float* x, float* y, int width)
     {
-        const int Cuts = MathBlockDistanceEstimate.Cuts;
-        const int Sample = MathBlockDistanceEstimate.Sample;
         // UGG override: UGG7001
         // Why: the smallest and the largest value.
         var extremesX = stackalloc float[2];
@@ -164,8 +162,8 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
         Extremes(y, width, extremesY);
         if (!(extremesX[1] > extremesX[0]) || !(extremesY[1] > extremesY[0]))
             return float.NaN;
-        var sortedX = stackalloc float[Sample];
-        var sortedY = stackalloc float[Sample];
+        var sortedX = stackalloc float[MathBlockDistanceEstimate.Sample];
+        var sortedY = stackalloc float[MathBlockDistanceEstimate.Sample];
         // UGG override: UGG7001
         // Why: the four numbers of a frame (Scale).
         var frameX = stackalloc float[4];
@@ -182,12 +180,12 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
         MathBlockDistanceEstimate.Places(sortedY, extremesY, frameY, cutY);
         MathBlockDistanceEstimate.SortCuts(cutX);
         MathBlockDistanceEstimate.SortCuts(cutY);
-        var countX = stackalloc int[Cuts];
-        var countY = stackalloc int[Cuts];
-        var joint = stackalloc int[Cuts * Cuts];
-        ZeroInts(countX, Cuts);
-        ZeroInts(countY, Cuts);
-        ZeroInts(joint, Cuts * Cuts);
+        var countX = stackalloc int[MathBlockDistanceEstimate.Cuts];
+        var countY = stackalloc int[MathBlockDistanceEstimate.Cuts];
+        var joint = stackalloc int[MathBlockDistanceEstimate.Cuts * MathBlockDistanceEstimate.Cuts];
+        ZeroInts(countX, MathBlockDistanceEstimate.Cuts);
+        ZeroInts(countY, MathBlockDistanceEstimate.Cuts);
+        ZeroInts(joint, MathBlockDistanceEstimate.Cuts * MathBlockDistanceEstimate.Cuts);
         var belowX = stackalloc float[CutLanes];
         var belowY = stackalloc float[CutLanes];
         AccumulateEstimateBlocks(
@@ -213,7 +211,6 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
         out float totalX,
         out float totalY)
     {
-        const int Cuts = MathBlockDistanceEstimate.Cuts;
         var sumsX = Vector256<float>.Zero;
         var sumsY = Vector256<float>.Zero;
         var bitsX = stackalloc byte[WordRows];
@@ -243,13 +240,13 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
 
             Words(bitsX, wordX);
             Words(bitsY, wordY);
-            for (var first = 0; first < Cuts; first++)
+            for (var first = 0; first < MathBlockDistanceEstimate.Cuts; first++)
             {
                 var word = wordX[first];
                 countX[first] += MathBlockBitCount.Of(word);
                 countY[first] += MathBlockBitCount.Of(wordY[first]);
-                for (var second = 0; second < Cuts; second++)
-                    joint[(first * Cuts) + second] += MathBlockBitCount.Of(word & wordY[second]);
+                for (var second = 0; second < MathBlockDistanceEstimate.Cuts; second++)
+                    joint[(first * MathBlockDistanceEstimate.Cuts) + second] += MathBlockBitCount.Of(word & wordY[second]);
             }
         }
 
@@ -364,7 +361,8 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
             var aa = p * p;
             var bb = q * q;
             var index = Vector128.Create(row, row + 1, row + 2, row + 3);
-            var end = row + Vector128<float>.Count - 1 < width ? row + Vector128<float>.Count - 1 : width;
+            var lastLane = row + Vector128<float>.Count - MathBlockSampleSizes.Single;
+            var end = lastLane < width ? lastLane : width;
             for (var other = 0; other < end; other++)
             {
                 var before = Vector128.LessThan(Vector128.Create(other), index).AsSingle();
