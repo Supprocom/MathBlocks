@@ -15,7 +15,7 @@ namespace Supprocom.MathBlocks.Cuda;
 /// <param name="CapacityOffset">The capacity offset value.</param>
 /// <param name="ScratchBytesOffset">The offset of the scratch size.</param>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct MathBlockCudaSlotAbi(
+internal readonly record struct MathBlockCudaSlotAbi(
     int Size,
     int ScalarValueOffset,
     int DataPointerOffset,

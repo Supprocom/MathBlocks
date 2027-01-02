@@ -8,7 +8,7 @@ namespace Supprocom.MathBlocks.Cuda;
 /// <param name="ToOffset">The to offset value.</param>
 /// <param name="WeightOffset">The weight offset value.</param>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct MathBlockCudaGraphEdgeAbi(
+internal readonly record struct MathBlockCudaGraphEdgeAbi(
     int Size,
     int FromOffset,
     int ToOffset,
