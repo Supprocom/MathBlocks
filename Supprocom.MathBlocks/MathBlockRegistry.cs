@@ -16,7 +16,7 @@ public sealed class MathBlockRegistry
         this.operations = new Dictionary<string, MathBlockOperation>(StringComparer.Ordinal);
         foreach (var operation in operations)
         {
-            ArgumentNullException.ThrowIfNull(operation);
+            ArgumentNullException.ThrowIfNull(operation, nameof(operations));
             if (!this.operations.TryAdd(operation.Identity, operation))
                 throw new ArgumentException($"Duplicate MathBlock operation '{operation.Identity}'.", nameof(operations));
         }

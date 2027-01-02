@@ -23,4 +23,53 @@ public sealed record MathBlockLimit(
     string Unit,
     string? Option,
     IReadOnlyList<string> DrivenBy,
-    string Rule);
+    string Rule)
+{
+    /// <summary>Tests whether another limit has the same fields and driving limit names.</summary>
+    public bool Equals(MathBlockLimit? other) =>
+        other is not null &&
+        string.Equals(Name, other.Name, StringComparison.Ordinal) &&
+        string.Equals(Operation, other.Operation, StringComparison.Ordinal) &&
+        Kind == other.Kind &&
+        Device == other.Device &&
+        Minimum == other.Minimum &&
+        Maximum == other.Maximum &&
+        Value == other.Value &&
+        string.Equals(Unit, other.Unit, StringComparison.Ordinal) &&
+        string.Equals(Option, other.Option, StringComparison.Ordinal) &&
+        DrivenByEquals(DrivenBy, other.DrivenBy) &&
+        string.Equals(Rule, other.Rule, StringComparison.Ordinal);
+
+    /// <summary>Gets a hash code of the limit fields and driving limit names.</summary>
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Name, StringComparer.Ordinal);
+        hash.Add(Operation, StringComparer.Ordinal);
+        hash.Add(Kind);
+        hash.Add(Device);
+        hash.Add(Minimum);
+        hash.Add(Maximum);
+        hash.Add(Value);
+        hash.Add(Unit, StringComparer.Ordinal);
+        hash.Add(Option, StringComparer.Ordinal);
+        for (var index = 0; index < DrivenBy.Count; index++)
+            hash.Add(DrivenBy[index], StringComparer.Ordinal);
+        hash.Add(Rule, StringComparer.Ordinal);
+        return hash.ToHashCode();
+    }
+
+    private static bool DrivenByEquals(IReadOnlyList<string> left, IReadOnlyList<string> right)
+    {
+        if (ReferenceEquals(left, right))
+            return true;
+        if (left.Count != right.Count)
+            return false;
+        for (var index = 0; index < left.Count; index++)
+        {
+            if (!string.Equals(left[index], right[index], StringComparison.Ordinal))
+                return false;
+        }
+        return true;
+    }
+}

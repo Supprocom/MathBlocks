@@ -69,25 +69,25 @@ public sealed class MathBlockBatchFormula
 
     internal ReadOnlySpan<bool> NeedsMaterializedBuffer => needsMaterializedBuffer;
 
-    private void CompileAndValidate(ReadOnlySpan<MathBlockBatchStep> formulaSteps)
+    private void CompileAndValidate(ReadOnlySpan<MathBlockBatchStep> steps)
     {
         var maxColumn = MathBlockBatchStep.UnusedIndex;
         var hasWindow = false;
-        for (var index = 0; index < formulaSteps.Length; index++)
+        for (var index = 0; index < steps.Length; index++)
         {
-            var step = formulaSteps[index];
+            var step = steps[index];
             switch (step.Kind)
             {
                 case MathBlockBatchStepKind.Column:
-                    ValidateColumnStep(step, index, ref maxColumn);
+                    ValidateColumnStep(step, index, ref maxColumn, nameof(steps));
                     break;
                 case MathBlockBatchStepKind.Constant:
                     break;
                 case MathBlockBatchStepKind.Operation:
-                    ValidateOperationStep(step, index, ref hasWindow);
+                    ValidateOperationStep(step, index, ref hasWindow, nameof(steps));
                     break;
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(formulaSteps), $"Step {index} has an unknown step kind '{step.Kind}'.");
+                    throw new ArgumentOutOfRangeException(nameof(steps), $"Step {index} has an unknown step kind '{step.Kind}'.");
             }
         }
 
@@ -96,19 +96,19 @@ public sealed class MathBlockBatchFormula
         MarkMaterializedBuffers();
     }
 
-    private static void ValidateColumnStep(MathBlockBatchStep step, int index, ref int maxColumn)
+    private static void ValidateColumnStep(MathBlockBatchStep step, int index, ref int maxColumn, string stepsParameterName)
     {
         if (step.ColumnIndex < 0)
-            throw new ArgumentException($"Column step {index} requires a non-negative column index.", nameof(step));
+            throw new ArgumentException($"Column step {index} requires a non-negative column index.", stepsParameterName);
         if (step.Lag < 0)
-            throw new ArgumentException($"Column step {index} requires a non-negative lag.", nameof(step));
+            throw new ArgumentException($"Column step {index} requires a non-negative lag.", stepsParameterName);
         if (step.ColumnIndex > maxColumn)
             maxColumn = step.ColumnIndex;
     }
 
-    private void ValidateOperationStep(MathBlockBatchStep step, int index, ref bool hasWindow)
+    private void ValidateOperationStep(MathBlockBatchStep step, int index, ref bool hasWindow, string stepsParameterName)
     {
-        var opCode = ResolveOpCode(step.OperationIdentity, out var isWindow, out var requiredOperands, out var kernel);
+        var opCode = ResolveOpCode(step.OperationIdentity, stepsParameterName, out var isWindow, out var requiredOperands, out var kernel);
         opCodes[index] = opCode;
         catalogKernels[index] = kernel;
         catalogArities[index] = requiredOperands;
@@ -117,18 +117,18 @@ public sealed class MathBlockBatchFormula
         {
             hasWindow = true;
             if (step.WindowWidth <= 0)
-                throw new ArgumentException($"Window step {index} ('{step.OperationIdentity}') requires a positive window width.", nameof(step));
+                throw new ArgumentException($"Window step {index} ('{step.OperationIdentity}') requires a positive window width.", stepsParameterName);
         }
 
-        ValidateOperandIndex(step.FirstOperand, index, requiredOperands >= MathBlockSampleSizes.Single);
-        ValidateOperandIndex(step.SecondOperand, index, requiredOperands >= MathBlockSampleSizes.Pair);
-        ValidateOperandIndex(step.ThirdOperand, index, requiredOperands >= MathBlockSampleSizes.Triangle);
+        ValidateOperandIndex(step.FirstOperand, index, requiredOperands >= MathBlockSampleSizes.Single, stepsParameterName);
+        ValidateOperandIndex(step.SecondOperand, index, requiredOperands >= MathBlockSampleSizes.Pair, stepsParameterName);
+        ValidateOperandIndex(step.ThirdOperand, index, requiredOperands >= MathBlockSampleSizes.Triangle, stepsParameterName);
     }
 
-    private static void ValidateOperandIndex(int operand, int stepIndex, bool required)
+    private static void ValidateOperandIndex(int operand, int stepIndex, bool required, string stepsParameterName)
     {
         if (required && (operand < 0 || operand >= stepIndex))
-            throw new ArgumentException($"Step {stepIndex} references invalid operand index {operand}.", nameof(operand));
+            throw new ArgumentException($"Step {stepIndex} references invalid operand index {operand}.", stepsParameterName);
     }
 
     internal static bool IsZeroLagColumn(MathBlockBatchStep step) =>
@@ -182,6 +182,7 @@ public sealed class MathBlockBatchFormula
 
     private static MathBlockBatchOpCode ResolveOpCode(
         string identity,
+        string stepsParameterName,
         out bool isWindow,
         out int operandCount,
         out MathBlockRowKernel? catalogKernel)
@@ -200,7 +201,7 @@ public sealed class MathBlockBatchFormula
             return MathBlockBatchOpCode.RowCatalogElementwise;
         }
 
-        throw new ArgumentException($"Unsupported batch formula operation '{identity}'.", nameof(identity));
+        throw new ArgumentException($"Unsupported batch formula operation '{identity}'.", stepsParameterName);
     }
 
     private static bool TryResolveCatalogElementwise(
