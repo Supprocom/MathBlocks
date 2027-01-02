@@ -147,7 +147,7 @@ Security support until January 2032</PackageReleaseNotes>
   <Target Name="GenerateMathBlocksCudaSource" BeforeTargets="CoreCompile">
     <MakeDir Directories="$(IntermediateOutputPath)" />
     <Exec WorkingDirectory="$(MSBuildProjectDirectory)"
-          Command="dotnet run --project &quot;$(MSBuildProjectDirectory)/../MathBlocks.CudaSourceGenerator/MathBlocks.CudaSourceGenerator.csproj&quot; --configuration $(Configuration) --no-launch-profile -- --translation-root &quot;$(MSBuildProjectDirectory)/../MathBlocks.CudaSourceGenerator/TranslationUnits&quot; --golden-root &quot;$(MSBuildProjectDirectory)/../Supprocom.MathBlocks.Tests/Golden&quot; --generated-source &quot;$(IntermediateOutputPath)MathBlockCudaGeneratedSource.g.cs&quot; --generated-cuda &quot;$(IntermediateOutputPath)MathBlockCudaGeneratedSource.cu&quot; --generated-type-rule-source &quot;$(IntermediateOutputPath)MathBlockCudaTypeRuleGeneratedSource.g.cs&quot;" />
+          Command="dotnet run --project &quot;$(MSBuildProjectDirectory)/../MathBlocks.CudaSourceGenerator/MathBlocks.CudaSourceGenerator.csproj&quot; --configuration $(Configuration) --no-launch-profile -- --translation-root &quot;$(MSBuildProjectDirectory)/../MathBlocks.CudaSourceGenerator/TranslationUnits&quot; --generated-source &quot;$(IntermediateOutputPath)MathBlockCudaGeneratedSource.g.cs&quot; --generated-cuda &quot;$(IntermediateOutputPath)MathBlockCudaGeneratedSource.cu&quot; --generated-type-rule-source &quot;$(IntermediateOutputPath)MathBlockCudaTypeRuleGeneratedSource.g.cs&quot;" />
   </Target>
 
   <!-- The package license file is generated from the repository's COMMERCIAL-LICENSE and LICENSE files. -->
