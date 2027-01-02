@@ -19,30 +19,27 @@
 // loops have fixed counts, and what is left of data-dependent control flow is selects over a bounded number of steps.
 internal static class MathBlockSoftDouble
 {
-    // UGG override: UGG7001
-    // Why: the layout of the 64-bit words and of the single format: the word width, its top bit, the one (1) place below the top bit where the leading bit of a significand
-    // goes, and the single exponent field with every bit set.
-    private const int WordBits = 64, TopBit = 63, LeadingShift = 1, SingleExponentFieldMax = 0xFF;
+    private enum RoundMode
+    {
+        Floor,
+        Ceiling,
+        Truncate,
+        HalfEven,
+        HalfAway
+    }
 
-    // UGG override: UGG7001
-    // Why: half of the last kept place before rounding to double and to single, the leading bit of an aligned significand and the bits of 1/2.
-    private const ulong HalfPlace = 0x200UL, HalfPlaceSingle = 0x4000000000UL, LeadingBit = 0x4000000000000000UL, HalfBits = 0x3FE0000000000000UL;
+    // The layout of the 64-bit words and of the single format: the word width, its top bit, and the single exponent field with every bit set.
+    private const int WordBits = 64, TopBit = 63, SingleExponentFieldMax = 0xFF;
 
-    // UGG override: UGG7001
-    // Why: the rounding rules that RoundIntegral takes, and a scale that no finite value survives in either direction.
-    private const int FloorMode = 0, CeilingMode = 1, TruncateMode = 2, HalfEvenMode = 3, HalfAwayMode = 4, ScaleLimit = 4200;
+    // Half of the last kept place before rounding to double and to single, and the leading bit of an aligned significand.
+    private const ulong HalfPlace = 0x200UL, HalfPlaceSingle = 0x4000000000UL, LeadingBit = 0x4000000000000000UL;
 
-    // UGG override: UGG7001
-    // Why: a Newton step about doubles the correct bits. 3: the reciprocal's linear seed is within 1/17 (4 bits), so the 32-bit steps give 8, 16 and
-    // 32. 4: the root's linear seed is within about 9 percent (3.5 bits) and needs one step more for the same. 3 corrections each way cover a
-    // quotient or root that is a few units off. Nobody has tried fewer.
-    private const int ReciprocalSteps = 3, RootSteps = 4, CorrectionSteps = 3;
+    // A scale that no finite value survives in either direction.
+    private const int ScaleLimit = 4200;
 
-    // UGG override: UGG7001
-    // Why: the IEEE 754 binary64 positive quiet NaN bit pattern returned by every invalid operation.
+    // The IEEE 754 binary64 positive quiet NaN bit pattern returned by every invalid operation.
     public const ulong CanonicalNaN = 0x7FF8000000000000UL;
-    // UGG override: UGG7001
-    // Why: the IEEE double bits of +infinity; BitConverter gives them at run time only, not as a constant.
+    // The IEEE double bits of +infinity.
     public const ulong PositiveInfinity = 0x7FF0000000000000UL;
     public const ulong SignMask = 0x8000000000000000UL;
     public const uint CanonicalNaNSingle = 0x7FC00000U;
@@ -52,12 +49,10 @@ internal static class MathBlockSoftDouble
         DoubleRoundingBits = 0x3FFUL,
         SingleRoundingBits = 0x7FFFFFFFFFUL,
         SingleFractionBits = 0x7FFFFFUL;
-    // UGG override: UGG7001
-    // Why: the fraction width of IEEE double (ExponentFieldMax below is the all-ones exponent field for infinity or NaN).
+    // The fraction width of IEEE double.
     public const int FractionBits = 52;
     public const ulong FractionMask = 0x000FFFFFFFFFFFFFUL;
-    // UGG override: UGG7001
-    // Why: the exponent bias and the all-ones exponent field of IEEE double.
+    // The exponent bias and the all-ones exponent field of IEEE double.
     public const int
         ExponentBias = 1023,
         ExponentFieldMax = 0x7FF;
@@ -82,7 +77,11 @@ internal static class MathBlockSoftDouble
     public static ulong ShiftRightJam(ulong x, int d)
     {
         if (d <= 0) return x;
-        if (d >= TopBit) return x != 0UL ? 1UL : 0UL;
+        if (d >= TopBit)
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(229);
+            return x != 0UL ? 1UL : 0UL;
+        }
         ulong lost = x & ((1UL << d) - 1UL);
         return (x >> d) | (lost != 0UL ? 1UL : 0UL);
     }
@@ -91,9 +90,16 @@ internal static class MathBlockSoftDouble
     private static void ShiftRightJam128(ulong hi, ulong lo, int d, out ulong rhi, out ulong rlo)
     {
         if (d <= 0) { rhi = hi; rlo = lo; return; }
-        if (d >= WordBits + WordBits) { rhi = 0UL; rlo = (hi | lo) != 0UL ? 1UL : 0UL; return; }
+        if (d >= WordBits + WordBits)
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(229);
+            rhi = 0UL;
+            rlo = (hi | lo) != 0UL ? 1UL : 0UL;
+            return;
+        }
         if (d >= WordBits)
         {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(229);
             int k = d - WordBits;
             ulong lost = lo | (hi & ((1UL << k) - 1UL));
             rhi = 0UL;
@@ -132,12 +138,16 @@ internal static class MathBlockSoftDouble
         return p11 + (p01 >> 32) + (p10 >> 32) + (mid >> 32);
     }
 
-    public static bool IsNaN(ulong x) => (x & DoubleMagnitudeMask) > PositiveInfinity;
+    public static bool IsNaN(ulong x) => (x & PositiveInfinity) == PositiveInfinity && (x & FractionMask) != 0UL;
 
     // value = sig * 2^(ex - 1023 - 62) with bit 62 of sig set; rounds to nearest even and packs, including gradual underflow and overflow.
     public static ulong RoundPack(ulong sign, int ex, ulong sig)
     {
-        if (ex >= ExponentFieldMax) return sign | PositiveInfinity;
+        if (ex >= ExponentFieldMax)
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(231);
+            return sign | PositiveInfinity;
+        }
         bool sub = ex <= 0;
         if (sub) { sig = ShiftRightJam(sig, 1 - ex); }
         ulong rb = sig & DoubleRoundingBits;
@@ -150,7 +160,11 @@ internal static class MathBlockSoftDouble
     // The single-precision twin: value = sig * 2^(ex - 127 - 62), bit 62 of sig set.
     private static uint RoundPackSingle(uint sign, int ex, ulong sig)
     {
-        if (ex >= SingleExponentFieldMax) return sign | 0x7F800000U;
+        if (ex >= SingleExponentFieldMax)
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(231);
+            return sign | 0x7F800000U;
+        }
         bool sub = ex <= 0;
         if (sub) { sig = ShiftRightJam(sig, 1 - ex); }
         ulong rb = sig & SingleRoundingBits;
@@ -164,12 +178,35 @@ internal static class MathBlockSoftDouble
     // Bit-level operations
     // ---------------------------------------------------------------------------------------------------------------------
 
-    public static ulong Neg(ulong a) => IsNaN(a) ? CanonicalNaN : a ^ SignMask;
+    public static ulong Neg(ulong a)
+    {
+        if (IsNaN(a))
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+            return CanonicalNaN;
+        }
+        return a ^ SignMask;
+    }
 
-    public static ulong Abs(ulong a) => IsNaN(a) ? CanonicalNaN : a & DoubleMagnitudeMask;
+    public static ulong Abs(ulong a)
+    {
+        if (IsNaN(a))
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+            return CanonicalNaN;
+        }
+        return a & DoubleMagnitudeMask;
+    }
 
-    public static ulong CopySign(ulong magnitude, ulong sign) =>
-        IsNaN(magnitude) ? CanonicalNaN : (magnitude & DoubleMagnitudeMask) | (sign & SignMask);
+    public static ulong CopySign(ulong magnitude, ulong sign)
+    {
+        if (IsNaN(magnitude))
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+            return CanonicalNaN;
+        }
+        return (magnitude & DoubleMagnitudeMask) | (sign & SignMask);
+    }
 
     public static bool IsInfinity(ulong a) => (a & DoubleMagnitudeMask) == PositiveInfinity;
     public static bool IsFinite(ulong a) => (a & 0x7FF0000000000000UL) != PositiveInfinity;
@@ -216,7 +253,12 @@ internal static class MathBlockSoftDouble
         ulong sign = (ulong)(f & 0x80000000U) << 32;
         int e = (int)((f >> 23) & 0xFFU);
         ulong m = f & SingleFractionBits;
-        if (e == SingleExponentFieldMax) return m == 0UL ? sign | PositiveInfinity : CanonicalNaN;
+        if (e == SingleExponentFieldMax)
+        {
+            if (m == 0UL) return sign | PositiveInfinity;
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+            return CanonicalNaN;
+        }
         if (e == 0)
         {
             if (m == 0UL) return sign;
@@ -245,7 +287,7 @@ internal static class MathBlockSoftDouble
         ulong sign = v < 0L ? SignMask : 0UL;
         ulong m = v < 0L ? 0UL - (ulong)v : (ulong)v;   // magnitude, up to 2^63
         int lz = Clz64(m);
-        ulong sig = lz >= LeadingShift ? m << (lz - LeadingShift) : (m >> 1) | (m & 1UL);
+        ulong sig = lz != 0 ? m << (lz - 1) : (m >> 1) | (m & 1UL);
         return RoundPack(sign, ExponentBias + 63 - lz, sig);
     }
 
@@ -254,13 +296,34 @@ internal static class MathBlockSoftDouble
     // double -> int64, truncating toward zero; NaN gives 0, and an out-of-range value saturates (.NET 9+ on x64).
     public static long ToInt64(ulong a)
     {
-        if (IsNaN(a)) return 0L;
+        if (IsNaN(a))
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+            return 0L;
+        }
         bool neg = (a & SignMask) != 0UL;
         int e = (int)((a >> FractionBits) & (ulong)ExponentFieldMax) - ExponentBias;
-        if (e < 0) return 0L;
-        if (e >= TopBit) return neg ? long.MinValue : long.MaxValue;
+        if (e < 0)
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(229);
+            return 0L;
+        }
+        if (e >= TopBit)
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordSaturation(229);
+            return neg ? long.MinValue : long.MaxValue;
+        }
         ulong m = (a & FractionMask) | 0x10000000000000UL;
-        ulong mag = e >= FractionBits ? m << (e - FractionBits) : m >> (FractionBits - e);
+        ulong mag;
+        if (e >= FractionBits)
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(229);
+            mag = m << (e - FractionBits);
+        }
+        else
+        {
+            mag = m >> (FractionBits - e);
+        }
         return neg ? -(long)mag : (long)mag;
     }
 
@@ -282,18 +345,33 @@ internal static class MathBlockSoftDouble
 
     // ---- rounding to an integral value (all keep the sign of a zero result; NaN gives the canonical NaN) ----
 
-    // mode: 0 floor, 1 ceiling, 2 truncate, 3 halfUnit to even, 4 halfUnit away from zero.
-    private static ulong RoundIntegral(ulong a, int mode)
+    private static ulong RoundIntegral(ulong a, RoundMode mode)
     {
         ulong mag = a & DoubleMagnitudeMask;
         ulong sign = a & SignMask;
-        if (mag > PositiveInfinity) return CanonicalNaN;
+        if (IsNaN(a))
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+            return CanonicalNaN;
+        }
         int e = (int)(mag >> FractionBits) - ExponentBias;
-        if (e >= FractionBits) return a;
+        if (e >= FractionBits)
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(230);
+            return a;
+        }
         if (e < 0)
         {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(230);
             if (mag == 0UL) return a;
-            bool upSmall = mode == FloorMode ? sign != 0UL : (mode == CeilingMode ? sign == 0UL : (mode == HalfEvenMode ? mag > HalfBits : (mode == HalfAwayMode && mag >= HalfBits)));
+            bool upSmall = mode switch
+            {
+                RoundMode.Floor => sign != 0UL,
+                RoundMode.Ceiling => sign == 0UL,
+                RoundMode.HalfEven => e == -1 && (a & FractionMask) != 0UL,
+                RoundMode.HalfAway => e == -1,
+                _ => false
+            };
             return upSmall ? sign | 0x3FF0000000000000UL : sign;
         }
         int fb = FractionBits - e;
@@ -303,27 +381,48 @@ internal static class MathBlockSoftDouble
         ulong whole = a & ~mask;
         ulong ulp = 1UL << fb;
         ulong halfUnit = ulp >> 1;
-        bool up = mode == FloorMode ? sign != 0UL : (mode == CeilingMode ? sign == 0UL : (mode == HalfEvenMode ? (frac > halfUnit || (frac == halfUnit && (whole & ulp) != 0UL)) : (mode == HalfAwayMode && frac >= halfUnit)));
+        bool up = mode switch
+        {
+            RoundMode.Floor => sign != 0UL,
+            RoundMode.Ceiling => sign == 0UL,
+            RoundMode.HalfEven => frac > halfUnit || (frac == halfUnit && (whole & ulp) != 0UL),
+            RoundMode.HalfAway => frac >= halfUnit,
+            _ => false
+        };
         return up ? whole + ulp : whole;
     }
 
-    public static ulong Floor(ulong a) => RoundIntegral(a, FloorMode);
-    public static ulong Ceiling(ulong a) => RoundIntegral(a, CeilingMode);
-    public static ulong Truncate(ulong a) => RoundIntegral(a, TruncateMode);
-    public static ulong RoundHalfEven(ulong a) => RoundIntegral(a, HalfEvenMode);
-    public static ulong RoundHalfAway(ulong a) => RoundIntegral(a, HalfAwayMode);
+    public static ulong Floor(ulong a) => RoundIntegral(a, RoundMode.Floor);
+    public static ulong Ceiling(ulong a) => RoundIntegral(a, RoundMode.Ceiling);
+    public static ulong Truncate(ulong a) => RoundIntegral(a, RoundMode.Truncate);
+    public static ulong RoundHalfEven(ulong a) => RoundIntegral(a, RoundMode.HalfEven);
+    public static ulong RoundHalfAway(ulong a) => RoundIntegral(a, RoundMode.HalfAway);
 
     // ---- scaling and exponent extraction ----
 
     // a * 2^n rounded once (nearest even), including into the subnormals and out to infinity; zero and infinity are kept, NaN is canonical.
     public static ulong ScaleB(ulong a, int n)
     {
-        if (IsNaN(a)) return CanonicalNaN;
+        if (IsNaN(a))
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+            return CanonicalNaN;
+        }
         int ea = (int)((a >> FractionBits) & (ulong)ExponentFieldMax);
         ulong fa = a & FractionMask;
         if (ea == ExponentFieldMax || (ea == 0 && fa == 0UL)) return a;
         if (ea == 0) { int lz = Clz64(fa) - 11; fa <<= lz; ea = 1 - lz; } else fa |= 0x10000000000000UL;
-        int k = n > ScaleLimit ? ScaleLimit : (n < -ScaleLimit ? -ScaleLimit : n);
+        int k = n;
+        if (k > ScaleLimit)
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordLimit(228, n, ScaleLimit);
+            k = ScaleLimit;
+        }
+        else if (k < -ScaleLimit)
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordLimit(228, n, -ScaleLimit);
+            k = -ScaleLimit;
+        }
         return RoundPack(a & SignMask, ea + k, fa << 10);
     }
 
@@ -331,7 +430,11 @@ internal static class MathBlockSoftDouble
     public static ulong FrExp(ulong a, out int e)
     {
         e = 0;
-        if (IsNaN(a)) return CanonicalNaN;
+        if (IsNaN(a))
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+            return CanonicalNaN;
+        }
         int ea = (int)((a >> FractionBits) & (ulong)ExponentFieldMax);
         ulong fa = a & FractionMask;
         if (ea == ExponentFieldMax || (ea == 0 && fa == 0UL)) return a;
@@ -365,8 +468,17 @@ internal static class MathBlockSoftDouble
         ulong fa = a & FractionMask, fb = b & FractionMask;
         if (ea == ExponentFieldMax || eb == ExponentFieldMax)
         {
-            if (IsNaN(a) || IsNaN(b)) return CanonicalNaN;
-            if (ea == ExponentFieldMax && eb == ExponentFieldMax) return sa == sb ? a : CanonicalNaN;
+            if (IsNaN(a) || IsNaN(b))
+            {
+                Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+                return CanonicalNaN;
+            }
+            if (ea == ExponentFieldMax && eb == ExponentFieldMax)
+            {
+                if (sa == sb) return a;
+                Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+                return CanonicalNaN;
+            }
             return ea == ExponentFieldMax ? a : b;
         }
         if (ea == 0 && fa == 0UL && eb == 0 && fb == 0UL) return sa == sb ? sa : 0UL;
@@ -387,7 +499,7 @@ internal static class MathBlockSoftDouble
             m = ma - mb;
             if (m == 0UL) return 0UL;
         }
-        if (m < LeadingBit) { int lz = Clz64(m) - 1; m <<= lz; xe -= lz; }
+        if ((m & LeadingBit) == 0UL) { int lz = Clz64(m) - 1; m <<= lz; xe -= lz; }
         return RoundPack(sa, xe, m);
     }
 
@@ -401,9 +513,17 @@ internal static class MathBlockSoftDouble
         ulong fa = a & FractionMask, fb = b & FractionMask;
         if (ea == ExponentFieldMax || eb == ExponentFieldMax)
         {
-            if (IsNaN(a) || IsNaN(b)) return CanonicalNaN;
+            if (IsNaN(a) || IsNaN(b))
+            {
+                Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+                return CanonicalNaN;
+            }
             bool za = ea == 0 && fa == 0UL, zb = eb == 0 && fb == 0UL;
-            if (za || zb) return CanonicalNaN;
+            if (za || zb)
+            {
+                Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+                return CanonicalNaN;
+            }
             return s | PositiveInfinity;
         }
         if ((ea == 0 && fa == 0UL) || (eb == 0 && fb == 0UL)) return s;
@@ -428,12 +548,28 @@ internal static class MathBlockSoftDouble
         bool za = ea == 0 && fa == 0UL, zb = eb == 0 && fb == 0UL;
         if (ea == ExponentFieldMax || eb == ExponentFieldMax)
         {
-            if (IsNaN(a) || IsNaN(b)) return CanonicalNaN;
-            if (ea == ExponentFieldMax && eb == ExponentFieldMax) return CanonicalNaN;
+            if (IsNaN(a) || IsNaN(b))
+            {
+                Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+                return CanonicalNaN;
+            }
+            if (ea == ExponentFieldMax && eb == ExponentFieldMax)
+            {
+                Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+                return CanonicalNaN;
+            }
             if (ea == ExponentFieldMax) return s | PositiveInfinity;
             return s;
         }
-        if (zb) { if (za) return CanonicalNaN; return s | PositiveInfinity; }
+        if (zb)
+        {
+            if (za)
+            {
+                Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+                return CanonicalNaN;
+            }
+            return s | PositiveInfinity;
+        }
         if (za) return s;
         if (ea == 0) { int lz = Clz64(fa) - 11; fa <<= lz; ea = 1 - lz; } else fa |= 0x10000000000000UL;
         if (eb == 0) { int lz = Clz64(fb) - 11; fb <<= lz; eb = 1 - lz; } else fb |= 0x10000000000000UL;
@@ -444,16 +580,34 @@ internal static class MathBlockSoftDouble
         return RoundPack(s, xe, sig);
     }
 
+    private static ulong ReciprocalStep(uint d, ulong x)
+    {
+        long e = (1L << 31) - (long)(((ulong)d * x) >> 32);           // 1 - d x, scale 2^31
+        return (ulong)((long)x + (((long)x * e) >> 31));
+    }
+
+    private static void CorrectQuotientLow(ref ulong q, ref long rem, long bs)
+    {
+        bool low = rem < 0L;
+        q -= low ? 1UL : 0UL;
+        rem += low ? bs : 0L;
+    }
+
+    private static void CorrectQuotientHigh(ref ulong q, ref long rem, long bs)
+    {
+        bool high = rem >= bs;
+        q += high ? 1UL : 0UL;
+        rem -= high ? bs : 0L;
+    }
+
     // sig of qa / b for 53-bit significands with b <= qa < 2b: the quotient to 56 bits, shifted to bit 62, with the sticky bit in bit 0.
     private static ulong QuotientNewton(ulong qa, ulong b)
     {
         uint d = (uint)(b >> 21);                                         // b / 2^53 in [0.5, 1) as 32-bit fraction
         ulong x = 6063483241UL - (((ulong)0xF0F0F0F1UL * d) >> 32);       // 48/17 - 32/17 d, scale 2^31
-        for (int i = 0; i < ReciprocalSteps; i++)
-        {
-            long e = (1L << 31) - (long)(((ulong)d * x) >> 32);           // 1 - d x, scale 2^31
-            x = (ulong)((long)x + (((long)x * e) >> 31));
-        }
+        x = ReciprocalStep(d, x);
+        x = ReciprocalStep(d, x);
+        x = ReciprocalStep(d, x);
         ulong xw = x << 31;                                               // 1/d with scale 2^62
         ulong y = b << 11;
         long ew = (1L << 62) - (long)MulHiOnly(y, xw);                    // 1 - d x, scale 2^62
@@ -462,18 +616,12 @@ internal static class MathBlockSoftDouble
         ulong q = MulHiOnly(qa << 10, xw) >> 6;                           // floor(qa 2^55 / b), within a few units
         long rem = (long)((qa << 55) - (q * b));                          // qa 2^55 - q b, exact in the low 64 bits
         long bs = (long)b;
-        for (int i = 0; i < CorrectionSteps; i++)
-        {
-            bool low = rem < 0L;
-            q -= low ? 1UL : 0UL;
-            rem += low ? bs : 0L;
-        }
-        for (int i = 0; i < CorrectionSteps; i++)
-        {
-            bool high = rem >= bs;
-            q += high ? 1UL : 0UL;
-            rem -= high ? bs : 0L;
-        }
+        CorrectQuotientLow(ref q, ref rem, bs);
+        CorrectQuotientLow(ref q, ref rem, bs);
+        CorrectQuotientLow(ref q, ref rem, bs);
+        CorrectQuotientHigh(ref q, ref rem, bs);
+        CorrectQuotientHigh(ref q, ref rem, bs);
+        CorrectQuotientHigh(ref q, ref rem, bs);
         return (q << 7) | (rem != 0L ? 1UL : 0UL);
     }
 
@@ -486,11 +634,19 @@ internal static class MathBlockSoftDouble
         ulong fa = a & FractionMask;
         if (ea == ExponentFieldMax)
         {
-            if (fa != 0UL) return CanonicalNaN;
-            return s != 0UL ? CanonicalNaN : a;
+            if (fa != 0UL || s != 0UL)
+            {
+                Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+                return CanonicalNaN;
+            }
+            return a;
         }
         if (ea == 0 && fa == 0UL) return a;
-        if (s != 0UL) return CanonicalNaN;
+        if (s != 0UL)
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+            return CanonicalNaN;
+        }
         if (ea == 0) { int lz = Clz64(fa) - 11; fa <<= lz; ea = 1 - lz; } else fa |= 0x10000000000000UL;
         int e = ea - ExponentBias;
         if ((e & 1) != 0) { fa <<= 1; e -= 1; }
@@ -498,17 +654,36 @@ internal static class MathBlockSoftDouble
         return RoundPack(0UL, (e >> 1) + ExponentBias, sig);
     }
 
+    private static ulong RootStep(uint m, ulong y)
+    {
+        ulong sq = (y * y) >> 31;
+        ulong t = ((ulong)m * sq) >> 30;                                  // m y^2, scale 2^31
+        return (y * ((3UL << 31) - t)) >> 32;                             // y (3 - m y^2) / 2
+    }
+
+    private static void CorrectRootLow(ref ulong root, ref long rem)
+    {
+        bool low = rem < 0L;
+        rem += low ? (long)((root << 1) - 1UL) : 0L;
+        root -= low ? 1UL : 0UL;
+    }
+
+    private static void CorrectRootHigh(ref ulong root, ref long rem)
+    {
+        bool high = rem > (long)(root << 1);
+        rem -= high ? (long)((root << 1) + 1UL) : 0L;
+        root += high ? 1UL : 0UL;
+    }
+
     // sig of sqrt(mp 2^56) for mp in [2^52, 2^54): the root to 55 bits, shifted to bit 62, with the sticky bit in bit 0.
     private static ulong RootNewton(ulong mp)
     {
         uint m = (uint)(mp >> 22);                                        // m in [1, 4) with scale 2^30
         ulong y = 2276332667UL - (((ulong)323196289UL * m) >> 30);        // 1.06 - 0.1505 m, about 1/sqrt(m), scale 2^31
-        for (int i = 0; i < RootSteps; i++)
-        {
-            ulong sq = (y * y) >> 31;
-            ulong t = ((ulong)m * sq) >> 30;                              // m y^2, scale 2^31
-            y = (y * ((3UL << 31) - t)) >> 32;                            // y (3 - m y^2) / 2
-        }
+        y = RootStep(m, y);
+        y = RootStep(m, y);
+        y = RootStep(m, y);
+        y = RootStep(m, y);
         ulong yw = y << 32;                                               // scale 2^63
         ulong mw = mp << 10;                                              // scale 2^62
         long ew = (1L << 60) - (long)MulHiOnly(mw, MulHiOnly(yw, yw));    // 1 - m y^2, scale 2^60
@@ -516,18 +691,12 @@ internal static class MathBlockSoftDouble
         yw += MulHiOnly(yw, (ulong)ew3) - (ew3 < 0L ? yw : 0UL);          // y + y (1 - m y^2) / 2
         ulong root = MulHiOnly(mw, yw) >> 7;                              // sqrt(mp 2^56), within a few units
         long rem = (long)((mp << 56) - (root * root));
-        for (int i = 0; i < CorrectionSteps; i++)
-        {
-            bool low = rem < 0L;
-            rem += low ? (long)((root << 1) - 1UL) : 0L;
-            root -= low ? 1UL : 0UL;
-        }
-        for (int i = 0; i < CorrectionSteps; i++)
-        {
-            bool high = rem > (long)(root << 1);
-            rem -= high ? (long)((root << 1) + 1UL) : 0L;
-            root += high ? 1UL : 0UL;
-        }
+        CorrectRootLow(ref root, ref rem);
+        CorrectRootLow(ref root, ref rem);
+        CorrectRootLow(ref root, ref rem);
+        CorrectRootHigh(ref root, ref rem);
+        CorrectRootHigh(ref root, ref rem);
+        CorrectRootHigh(ref root, ref rem);
         return (root << 8) | (rem != 0L ? 1UL : 0UL);
     }
 
@@ -539,15 +708,22 @@ internal static class MathBlockSoftDouble
 
     private static ulong FmaCore(ulong a, ulong b, ulong c, bool words)
     {
-        if (IsNaN(a) || IsNaN(b) || IsNaN(c)) return CanonicalNaN;
+        if (IsNaN(a) || IsNaN(b) || IsNaN(c))
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+            return CanonicalNaN;
+        }
         ulong sp = (a ^ b) & SignMask, sc = c & SignMask;
         int ea = (int)((a >> FractionBits) & (ulong)ExponentFieldMax), eb = (int)((b >> FractionBits) & (ulong)ExponentFieldMax), ec = (int)((c >> FractionBits) & (ulong)ExponentFieldMax);
         ulong fa = a & FractionMask, fb = b & FractionMask, fc = c & FractionMask;
         bool zeroA = ea == 0 && fa == 0UL, zeroB = eb == 0 && fb == 0UL, zeroC = ec == 0 && fc == 0UL;
         if (ea == ExponentFieldMax || eb == ExponentFieldMax)
         {
-            if (zeroA || zeroB) return CanonicalNaN;
-            if (ec == ExponentFieldMax && sc != sp) return CanonicalNaN;
+            if (zeroA || zeroB || (ec == ExponentFieldMax && sc != sp))
+            {
+                Supprocom.MathBlocks.MathBlockTrace.RecordBranch(232);
+                return CanonicalNaN;
+            }
             return sp | PositiveInfinity;
         }
         if (ec == ExponentFieldMax) return c;
@@ -610,7 +786,12 @@ internal static class MathBlockSoftDouble
             if ((rh | rl) == 0UL) return 0UL;
         }
         int lzr = rh != 0UL ? Clz64(rh) : 64 + Clz64(rl);
-        if (lzr >= WordBits) { rh = rl << (lzr - WordBits); rl = 0UL; }
+        if (lzr >= WordBits)
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordBranch(229);
+            rh = rl << (lzr - WordBits);
+            rl = 0UL;
+        }
         else if (lzr > 0) { rh = (rh << lzr) | (rl >> (64 - lzr)); rl <<= lzr; }
         ulong sig = (rh >> 1) | ((rh & 1UL) != 0UL || rl != 0UL ? 1UL : 0UL);
         return RoundPack(sx, e - lzr + 1150, sig);

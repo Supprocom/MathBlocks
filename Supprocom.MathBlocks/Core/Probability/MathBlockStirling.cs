@@ -14,9 +14,7 @@ internal static unsafe class MathBlockStirling
             0.01041126531f, 0.009255462326f, 0.008330563083f, 0.007573675364f, 0.006942840293f, 0.006408994086f, 0.005951370113f,
             0.005554733332f
         };
-        // UGG override: UGG7001
-        // Why: 16 is the length of the table; from there on two terms of the series are exact to a float.
-        return count < 16L ? table[(int)count] : Series((float)count);
+        return count < table.Length ? table[(int)count] : Series((float)count);
     }
 
     // S(a) for a real a >= 1: S(a) = S(a + 1) + (a + 1/2) ln(1 + 1/a) - 1, eight times, then the series at a + 8. Every term
@@ -32,10 +30,9 @@ internal static unsafe class MathBlockStirling
     // x - ln(1 + x) for x >= -1; onePlus is 1 + x, which the caller may know better than the sum gives it.
     public static float LogGap(float x, float onePlus)
     {
-        // UGG override: UGG7001
-        // Why: below 0.3 in magnitude the series of atanh to the eleventh power is exact to a float; above it the difference is.
         if (Abs(x) < 0.3f)
         {
+            MathBlockTrace.RecordBranch(208);
             // ln(1 + x) = 2 atanh(r) with r = x / (2 + x), and x - 2 r = r x.
             float r = x / (2.0f + x);
             float square = r * r;
@@ -49,10 +46,9 @@ internal static unsafe class MathBlockStirling
     // e^u - 1 - u.
     public static float ExponentialGap(float u)
     {
-        // UGG override: UGG7001
-        // Why: below 1 in magnitude the Taylor series to the tenth power is exact to a float; above it the difference is.
         if (Abs(u) < 1.0f)
         {
+            MathBlockTrace.RecordBranch(209);
             return u * u * (0.5f + u * (0.16666667f + u * (0.041666668f + u * (0.0083333338f + u * (0.0013888889f +
                 u * (0.00019841270f + u * (0.000024801588f + u * (0.0000027557319f + u * 0.00000027557319f))))))));
         }

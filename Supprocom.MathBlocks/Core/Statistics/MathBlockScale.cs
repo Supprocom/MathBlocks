@@ -4,18 +4,15 @@ namespace Supprocom.MathBlocks;
 // an exact power of two, the unchanged formula runs, and the power is taken out of the result.
 internal static unsafe class MathBlockScale
 {
-    // UGG override: UGG7001
-    // Why: fewer than 2^31 deviations below 2^(HighExponent + 1) have fourth powers below 2^99, and with a largest magnitude of at least
+    // Fewer than 2^31 deviations below 2^(HighExponent + 1) have fourth powers below 2^99, and with a largest magnitude of at least
     // 2^LowExponent the smallest nonzero deviation (~2^-31) has a normal fourth power (~2^-124) in IEEE single.
     public const int HighExponent = 16, LowExponent = -7;
 
-    // UGG override: UGG7001
-    // Why: the weighted variance multiplies three numbers: a weight below 2^31 and twice a deviation below 2^32, so fewer than 2^31
+    // The weighted variance multiplies three numbers: a weight below 2^31 and twice a deviation below 2^32, so fewer than 2^31
     // products add up to less than 2^126.
     public const int WeightedHighExponent = 31;
 
-    // UGG override: UGG7001
-    // Why: exact single power-of-two scaling steps within [-126, 126].
+    // Exact single power-of-two scaling steps within [-126, 126].
     private const int PowerStep = 100;
 
     // The scale for a largest magnitude: 1 for ordinary data, which keeps its bits, and for a NaN or infinite one. Zero and
@@ -24,9 +21,22 @@ internal static unsafe class MathBlockScale
     public static float Of(float largest, int highExponent)
     {
         int exponent = (System.BitConverter.SingleToInt32Bits(largest) >> 23) - 127;
-        // UGG override: UGG7001
-        // Why: 127 is the largest exponent of a finite IEEE 754 single.
-        int power = exponent > 127 ? 0 : exponent >= highExponent ? highExponent - 1 - exponent : exponent < LowExponent ? -exponent : 0;
+        int power = 0;
+        if (exponent > 127)
+        {
+            MathBlockTrace.RecordBranch(210);
+        }
+        else if (exponent >= highExponent)
+        {
+            MathBlockTrace.RecordLimit(211, exponent, highExponent);
+            power = highExponent - 1 - exponent;
+        }
+        else if (exponent < LowExponent)
+        {
+            MathBlockTrace.RecordLimit(212, exponent, LowExponent);
+            power = -exponent;
+        }
+
         return System.BitConverter.Int32BitsToSingle((127 + power) << 23);
     }
 
@@ -49,6 +59,7 @@ internal static unsafe class MathBlockScale
         int remaining = power;
         while (remaining > PowerStep || remaining < -PowerStep)
         {
+            MathBlockTrace.RecordLimit(213, remaining, step);
             value *= stepScale;
             if (value == 0.0f || !float.IsFinite(value))
                 return value;

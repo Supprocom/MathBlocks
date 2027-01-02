@@ -33,24 +33,20 @@ internal static unsafe class MathBlockPairMoments
         public bool Holds;
     }
 
-    // UGG override: UGG7001
-    // Why: the upper limit of regression slope x (enters squared only): at exponent e spacing is 2^(e - 23), so |slope| < 2^(151 - e) and
+    // The upper limit of regression slope x (enters squared only): at exponent e spacing is 2^(e - 23), so |slope| < 2^(151 - e) and
     // slope * 2^(e - 46) stays below 2^105 for e >= 47; below 47 the scale is 1 and fewer than 2^31 squared deviations below 2^48 fit.
     public const int SlopeHighExponent = 47;
 
-    // UGG override: UGG7001
-    // Why: thresholds for scaling means (fewer than 2^31 terms below 2^96 fit below 2^127), pair products (fewer than 2^31 products below 2^95
+    // Thresholds for scaling means (fewer than 2^31 terms below 2^96 fit below 2^127), pair products (fewer than 2^31 products below 2^95
     // fit below 2^126; products from 2^-14 up keep their ordinary bits), and exact single power-of-two scaling steps within [-126, 126].
     private const int MeanHighExponent = 96, MeanLowExponent = -100, PairHighExponent = 93, PairLowExponent = -14, MaximumSinglePower = 126,
         ColumnPower = 100;
 
-    // UGG override: UGG7001
-    // Why: from 2^-125 up a rounded number was rounded as a normal one (2^-126 itself may be a smaller number rounded up), the largest
+    // From 2^-125 up a rounded number was rounded as a normal one (2^-126 itself may be a smaller number rounded up), the largest
     // exponent of IEEE single, and the exponent below which a magnitude rounds to zero.
     private const int SafeExponent = -125, LargestExponent = 127, RoundsToZeroExponent = -152;
 
-    // UGG override: UGG7001
-    // Why: 2^-54 and 2^-126, the smallest normal number. Products of magnitudes of at least 2^-54 are at least 2^-108, and those of
+    // 2^-54 and 2^-126, the smallest normal number. Products of magnitudes of at least 2^-54 are at least 2^-108, and those of
     // the scaled definition are at least 2^-18 times as large: its pair shift leaves the largest exponent sum at -14 or above,
     // which is at most 4 above -xPower - yPower.
     private const float SmallestFactor = 5.5511151e-17f, SmallestNormal = 1.17549435e-38f;
@@ -84,10 +80,14 @@ internal static unsafe class MathBlockPairMoments
     public static float Mean([CudaReadOnly] float* values, int count, float largest, float sum)
     {
         int exponent = (System.BitConverter.SingleToInt32Bits(largest) >> 23) - 127;
-        if (exponent > LargestExponent || exponent < MeanHighExponent)
-            return sum / count;
-        float scale = System.BitConverter.Int32BitsToSingle((127 + MeanHighExponent - 1 - exponent) << 23);
-        return MathBlockScale.ScaledSum(values, count, scale) / count / scale;
+        if (exponent >= MeanHighExponent && exponent <= LargestExponent)
+        {
+            MathBlockTrace.RecordLimit(214, exponent, MeanHighExponent);
+            float scale = System.BitConverter.Int32BitsToSingle((127 + MeanHighExponent - 1 - exponent) << 23);
+            return MathBlockScale.ScaledSum(values, count, scale) / count / scale;
+        }
+
+        return sum / count;
     }
 
     public static float Mean([CudaReadOnly] float* values, int count)
@@ -110,19 +110,20 @@ internal static unsafe class MathBlockPairMoments
             largest = magnitude > largest ? magnitude : largest;
         }
 
-        if ((System.BitConverter.SingleToInt32Bits(largest) >> 23) - 127 >= MeanLowExponent)
+        if ((System.BitConverter.SingleToInt32Bits(largest) >> 23) - 127 < MeanLowExponent)
         {
-            float sum = 0.0f;
+            MathBlockTrace.RecordBranch(215);
+            float scale = System.BitConverter.Int32BitsToSingle((127 + ColumnPower) << 23);
+            float scaled = 0.0f;
             for (int row = 0; row < rows; row++)
-                sum += values[row * columns + column] / rows;
-            return sum;
+                scaled += values[row * columns + column] * scale;
+            return scaled / rows / scale;
         }
 
-        float scale = System.BitConverter.Int32BitsToSingle((127 + ColumnPower) << 23);
-        float scaled = 0.0f;
+        float sum = 0.0f;
         for (int row = 0; row < rows; row++)
-            scaled += values[row * columns + column] * scale;
-        return scaled / rows / scale;
+            sum += values[row * columns + column] / rows;
+        return sum;
     }
 
     // Both passes over count pairs, as every statistic begins.
@@ -204,7 +205,19 @@ internal static unsafe class MathBlockPairMoments
     public static int FramePower(float largest)
     {
         int power = 127 - (System.BitConverter.SingleToInt32Bits(largest) >> 23);
-        return power > MaximumSinglePower ? MaximumSinglePower : power < -MaximumSinglePower ? -MaximumSinglePower : power;
+        if (power > MaximumSinglePower)
+        {
+            MathBlockTrace.RecordLimit(216, power, MaximumSinglePower);
+            return MaximumSinglePower;
+        }
+
+        if (power < -MaximumSinglePower)
+        {
+            MathBlockTrace.RecordLimit(216, power, -MaximumSinglePower);
+            return -MaximumSinglePower;
+        }
+
+        return power;
     }
 
     // 2^power, for a power that gives a normal number.
@@ -252,7 +265,18 @@ internal static unsafe class MathBlockPairMoments
 
     // A mean is that of the scaled definition when the sum is 0 or the mean is above 2^-126: a mean that underflows to 0
     // is not a mean of 0, and one of 2^-126 may be a subnormal mean rounded up.
-    public static bool MeanHolds(float sum, float mean) => sum == 0.0f || MathBlockBits32.Abs(mean) > SmallestNormal;
+    public static bool MeanHolds(float sum, float mean)
+    {
+        if (sum == 0.0f)
+            return true;
+        if (!(MathBlockBits32.Abs(mean) > SmallestNormal))
+        {
+            MathBlockTrace.RecordBranch(217);
+            return false;
+        }
+
+        return true;
+    }
 
     // A result with its powers taken out is 0, or at least 2^-125, or below 2^-152, which is 0 on both ways.
     public static bool ResultHolds(float value, int power)
@@ -262,7 +286,13 @@ internal static unsafe class MathBlockPairMoments
         if (!Normal(value, 0))
             return false;
         int exponent = MathBlockBits32.ILogB(value) + power;
-        return exponent >= SafeExponent || exponent < RoundsToZeroExponent;
+        if (exponent < SafeExponent && exponent >= RoundsToZeroExponent)
+        {
+            MathBlockTrace.RecordBranch(218);
+            return false;
+        }
+
+        return true;
     }
 
     // The quotient c / vx holds when vx, the quotient, and the covariance, variance and quotient that the scaled definition
@@ -409,19 +439,22 @@ internal static unsafe class MathBlockPairMoments
         // The largest rounded product has the largest exponent sum or one more, so from 2^(PairLowExponent + 1) to below
         // 2^PairHighExponent that sum needs no shift. A NaN product never becomes the largest, and a deviation that is not
         // finite has a shift of 0 as well.
-        bool settled = largest >= System.BitConverter.Int32BitsToSingle((127 + PairLowExponent + 1) << 23)
-            && largest < System.BitConverter.Int32BitsToSingle((127 + PairHighExponent) << 23);
         *shift = 0;
         *xSquares = squares;
-        if (settled)
-            return sum / count;
-        int selected = ExactPairShift(x, y, count, stride, xMean, yMean);
-        if (selected == 0)
-            return sum / count;
-        *shift = selected;
-        sum = 0.0f;
-        for (int index = 0; index < count; index++)
-            sum += ScalePairProduct(x[index * stride] - xMean, y[index * stride] - yMean, selected);
+        if (!(largest >= System.BitConverter.Int32BitsToSingle((127 + PairLowExponent + 1) << 23)
+            && largest < System.BitConverter.Int32BitsToSingle((127 + PairHighExponent) << 23)))
+        {
+            MathBlockTrace.RecordBranch(219);
+            int selected = ExactPairShift(x, y, count, stride, xMean, yMean);
+            if (selected != 0)
+            {
+                *shift = selected;
+                sum = 0.0f;
+                for (int index = 0; index < count; index++)
+                    sum += ScalePairProduct(x[index * stride] - xMean, y[index * stride] - yMean, selected);
+            }
+        }
+
         return sum / count;
     }
 
@@ -452,8 +485,22 @@ internal static unsafe class MathBlockPairMoments
     }
 
     // The shift for the largest exponent sum of the pairs: it never grows when the sum does.
-    private static int PairShift(int exponent) =>
-        exponent >= PairHighExponent ? PairHighExponent - exponent : exponent < PairLowExponent ? -exponent : 0;
+    private static int PairShift(int exponent)
+    {
+        if (exponent >= PairHighExponent)
+        {
+            MathBlockTrace.RecordLimit(220, exponent, PairHighExponent);
+            return PairHighExponent - exponent;
+        }
+
+        if (exponent < PairLowExponent)
+        {
+            MathBlockTrace.RecordLimit(220, exponent, PairLowExponent);
+            return -exponent;
+        }
+
+        return 0;
+    }
 
     // The product of first and second with 2^shift applied onto the larger operand first (clamped to keep it finite), and any
     // remainder onto the smaller operand.
@@ -471,17 +518,39 @@ internal static unsafe class MathBlockPairMoments
         if (shift > 0)
         {
             int headroom = MaximumSinglePower - MathBlockBits32.ILogB(first);
-            int firstShift = shift < headroom ? shift : headroom;
-            firstShift = firstShift < 0 ? 0 : firstShift;
+            int firstShift = shift;
+            if (firstShift > headroom)
+            {
+                MathBlockTrace.RecordLimit(221, shift, headroom);
+                firstShift = headroom;
+            }
+
+            if (firstShift < 0)
+                firstShift = 0;
             return MathBlockScale.ScaleByPowerOfTwo(first, firstShift) * MathBlockScale.ScaleByPowerOfTwo(second, shift - firstShift);
         }
 
-        int downFirst = shift > -MaximumSinglePower ? shift : -MaximumSinglePower;
+        int downFirst = shift;
+        if (downFirst < -MaximumSinglePower)
+        {
+            MathBlockTrace.RecordLimit(221, shift, -MaximumSinglePower);
+            downFirst = -MaximumSinglePower;
+        }
+
         return MathBlockScale.ScaleByPowerOfTwo(first, downFirst) * MathBlockScale.ScaleByPowerOfTwo(second, shift - downFirst);
     }
 
     // Whether a nonzero value is below 2^-54 after its scale.
-    private static bool Lost(float value, float scale) => value != 0.0f && MathBlockBits32.Abs(value * scale) < SmallestFactor;
+    private static bool Lost(float value, float scale)
+    {
+        if (value != 0.0f && MathBlockBits32.Abs(value * scale) < SmallestFactor)
+        {
+            MathBlockTrace.RecordBranch(222);
+            return true;
+        }
+
+        return false;
+    }
 
     // Whether value is 0, or it and value * 2^power are normal numbers of at least 2^-125.
     private static bool Normal(float value, int power)
@@ -491,7 +560,13 @@ internal static unsafe class MathBlockPairMoments
         if (!float.IsFinite(value))
             return false;
         int exponent = MathBlockBits32.ILogB(value);
-        return exponent >= SafeExponent && exponent + power >= SafeExponent && exponent + power <= LargestExponent;
+        if (exponent < SafeExponent || exponent + power < SafeExponent || exponent + power > LargestExponent)
+        {
+            MathBlockTrace.RecordBranch(223);
+            return false;
+        }
+
+        return true;
     }
 
     // Whether the number that the scaled definition computes, value * 2^(power + shift), is normal for every pair shift it can
@@ -504,6 +579,12 @@ internal static unsafe class MathBlockPairMoments
         int lowest = PairShift(4 - xPower - yPower);
         int highest = PairShift(MathBlockBits32.ILogB(covariance) - xPower - yPower - 2);
         int exponent = MathBlockBits32.ILogB(value) + power;
-        return exponent + lowest >= SafeExponent && exponent + highest < LargestExponent;
+        if (exponent + lowest < SafeExponent || exponent + highest >= LargestExponent)
+        {
+            MathBlockTrace.RecordBranch(224);
+            return false;
+        }
+
+        return true;
     }
 }
