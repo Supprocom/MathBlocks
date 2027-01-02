@@ -53,7 +53,7 @@ internal sealed class MathBlockWindowGiniImpurityKernel : MathBlockWindowPresent
             squareSum = nextSquare;
         }
 
-        return Math.Abs(sum + correction - 1f) <= MathBlockPrimitives.DistributionSumTolerance
+        return MathBlockPrimitives.IsDistributionSum(sum + correction)
             ? 1f - (squareSum + squareCorrection)
             : float.NaN;
     }

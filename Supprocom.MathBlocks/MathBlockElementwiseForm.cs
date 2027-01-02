@@ -266,14 +266,12 @@ internal sealed class MathBlockElementwiseForm
             return;
         }
 
-        // UGG override: UGG7001
-        // Why: this is the elementwise form, which writes its fill.
         Kernel(new MathBlockRowBlock
         {
             First = Argument(v0, c0),
             Second = Argument(v1, c1),
             Third = Argument(v2, c2),
-            IsForm = true,
+            Mode = MathBlockRowBlock.EvaluationMode.ElementwiseForm,
             Fill = fill,
             Numbers = values,
             Flags = valid,

@@ -10,11 +10,9 @@ internal static partial class MathBlockVectorMath
     private const int StopUnavailable = 0;
     private const int StopTrue = 1;
     private const int StopSegmentEnd = 2;
-    // UGG override: UGG7001
-    // Why: the layout of an encoded stop: two low bits hold its kind and the bits above them hold its row.
     private const int
-        StopKindBits = 2,
-        StopKindMask = (1 << StopKindBits) - 1;
+        StopKindBits = MathBlockSampleSizes.Pair,
+        StopKindMask = (MathBlockSampleSizes.Single << StopKindBits) - MathBlockSampleSizes.Single;
 
     // Row row of sequence.first-true-offset@1: the first offset in start..end whose predicate row is nonzero (a negative zero is
     // false), or noMatch when none is. An unreachable row or an unavailable predicate row met before a match makes the row

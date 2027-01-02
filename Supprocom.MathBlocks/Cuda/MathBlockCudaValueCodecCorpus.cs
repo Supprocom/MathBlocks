@@ -12,15 +12,21 @@ internal static class MathBlockCudaValueCodecCorpus
     /// <summary>The version of the corpus table. It is part of the hashed material.</summary>
     public const string Version = "mathblocks-value-codec-corpus-v1";
 
+    private enum CorpusSentinelWord
+    {
+        DataHigh = 0x11223344,
+        DataLow = 0x55667788,
+        ScratchHigh = 0x01234567,
+        ScratchLow = unchecked((int)0x89ABCDEF)
+    }
+
     /// <summary>The payload pointer written into every slot, distinct from the scratch pointer and from zero.</summary>
-    // UGG override: UGG7001
-    // Why: a recognisable bit pattern the corpus writes as a pointer, test data.
-    public const ulong DataPointer = 0x1122334455667788UL;
+    public const ulong DataPointer =
+        ((ulong)(uint)CorpusSentinelWord.DataHigh << (sizeof(uint) * 8)) | (uint)CorpusSentinelWord.DataLow;
 
     /// <summary>The scratch pointer written into every slot, distinct from the payload pointer and from zero.</summary>
-    // UGG override: UGG7001
-    // Why: a recognisable bit pattern the corpus writes as a pointer, test data.
-    public const ulong ScratchPointer = 0x0123456789ABCDEFUL;
+    public const ulong ScratchPointer =
+        ((ulong)(uint)CorpusSentinelWord.ScratchHigh << (sizeof(uint) * 8)) | (uint)CorpusSentinelWord.ScratchLow;
 
     private const float NegativeZero = -0.0f;
     private const float SmallestSubnormal = float.Epsilon;

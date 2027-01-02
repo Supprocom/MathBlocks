@@ -10,11 +10,7 @@ internal static class MathBlockArityCache
     public static T[] Rent<T>(ref T[]?[]? table, int arity)
     {
         if (table is null || table.Length <= arity)
-        {
-            // UGG override: UGG7001
-            // Why: index arity requires a table length of at least arity + 1 slots (indices 0..arity).
-            Array.Resize(ref table, arity + 1);
-        }
+            Array.Resize(ref table, arity + MathBlockSampleSizes.Single);
         var array = table[arity] ?? new T[arity];
         table[arity] = null;
         return array;

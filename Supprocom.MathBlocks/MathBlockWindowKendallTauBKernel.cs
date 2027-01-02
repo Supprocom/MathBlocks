@@ -27,7 +27,8 @@ internal sealed class MathBlockWindowKendallTauBKernel : MathBlockWindowPairCoun
         Span<int> differences = stackalloc int[Vector256<float>.Count];
         Span<int> left = stackalloc int[Vector256<float>.Count];
         Span<int> right = stackalloc int[Vector256<float>.Count];
-        MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+        var firstFullRow = width - MathBlockSampleSizes.Single;
+        MathBlockWindowSliceKernel.FillPrefix(firstFullRow, fill, values, valid);
         for (var first = 0; first < count; first += Vector256<float>.Count)
         {
             var entering = width + first;
@@ -72,9 +73,7 @@ internal sealed class MathBlockWindowKendallTauBKernel : MathBlockWindowPairCoun
                 leftTies += left[lane];
                 rightTies += right[lane];
                 var row = first + lane;
-                // UGG override: UGG7001
-                // Why: rows before width - 1 do not yet have a full window of width elements.
-                if (row < width - 1)
+                if (row < firstFullRow)
                     continue;
                 var value = difference / Math.Sqrt((float)(pairs - rightTies) * (pairs - leftTies));
                 MathBlockWindowSliceKernel.StoreRow(row, value, fill, values, valid);

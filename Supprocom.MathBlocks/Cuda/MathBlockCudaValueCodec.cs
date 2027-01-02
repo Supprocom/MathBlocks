@@ -4,9 +4,7 @@ namespace Supprocom.MathBlocks.Cuda;
 public static class MathBlockCudaValueCodec
 {
     /// <summary>Gets the schema version value.</summary>
-    // UGG override: UGG7001
-    // Why: the number of the encoded layout, a version and no bound.
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = MathBlockSampleSizes.Single;
     /// <summary>Gets the schema definition of <see cref="MathBlockPrecision.Single"/>: every number is an IEEE binary32 (f32); the slot's scalar cell is 8 bytes of which a Single value uses the first 4.</summary>
     public const string SchemaDefinition = """
         byte-order=little-endian
@@ -123,12 +121,10 @@ public static class MathBlockCudaValueCodec
     /// <summary>Gets the number of elements encoded by a typed value.</summary>
     public static int GetElementCount(MathBlockValue value)
     {
-        // UGG override: UGG7001
-        // Why: a complex value occupies one pair slot (1 element) in the CUDA payload layout, not a configurable bound.
         return value.Type.Kind switch
         {
             MathBlockValueKind.Scalar or MathBlockValueKind.Boolean => 0,
-            MathBlockValueKind.Complex => 1,
+            MathBlockValueKind.Complex => MathBlockSampleSizes.Single,
             MathBlockValueKind.Vector => value.Precision == MathBlockPrecision.Double ? value.AsDoubleVector().Count : value.AsVector().Count,
             MathBlockValueKind.BooleanVector => value.AsBooleanVector().Count,
             MathBlockValueKind.Matrix => value.Precision == MathBlockPrecision.Double

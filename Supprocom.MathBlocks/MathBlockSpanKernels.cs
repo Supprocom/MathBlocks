@@ -309,14 +309,12 @@ internal static partial class MathBlockSpanKernels
             var third = arity > MathBlockSampleSizes.Pair ? MathBlockRowArgument.Of(inputs[MathBlockSampleSizes.Pair]) : default;
             if (!validity)
             {
-                // UGG override: UGG7001
-                // Why: this is the elementwise form, which writes its fill.
                 kernel(new MathBlockRowBlock
                 {
                     First = first,
                     Second = second,
                     Third = third,
-                    IsForm = true,
+                    Mode = MathBlockRowBlock.EvaluationMode.ElementwiseForm,
                     Fill = inputs[arity].AsScalar(),
                     Numbers = output[..count],
                     Flags = flags,
@@ -329,14 +327,12 @@ internal static partial class MathBlockSpanKernels
             for (var start = 0; start < count; start += FlagRun)
             {
                 var length = Math.Min(FlagRun, count - start);
-                // UGG override: UGG7001
-                // Why: this is the elementwise form, which writes its fill.
                 kernel(new MathBlockRowBlock
                 {
                     First = first.Slice(start, length),
                     Second = arity > MathBlockSampleSizes.Single ? second.Slice(start, length) : default,
                     Third = arity > MathBlockSampleSizes.Pair ? third.Slice(start, length) : default,
-                    IsForm = true,
+                    Mode = MathBlockRowBlock.EvaluationMode.ElementwiseForm,
                     Flags = run[..length],
                     Domain = context
                 });

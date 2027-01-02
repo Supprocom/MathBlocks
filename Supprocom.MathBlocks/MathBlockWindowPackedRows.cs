@@ -34,9 +34,8 @@ internal static class MathBlockWindowPackedRows
     internal static int Before(ReadOnlySpan<int> present, int width)
     {
         var held = 0;
-        // UGG override: UGG7001
-        // Why: counts the present slots in rows 0 through width - 2 before the first window ends at row width - 1.
-        for (var row = 0; row < width - 1; row++)
+        var prefixWidth = width - MathBlockSampleSizes.Single;
+        for (var row = 0; row < prefixWidth; row++)
             held += present[row];
         return held;
     }

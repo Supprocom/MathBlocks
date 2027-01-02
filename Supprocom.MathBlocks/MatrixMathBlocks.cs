@@ -3,10 +3,15 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class MathBlockLinearAlgebra
 {
-    // UGG override: UGG7001
-    // Why: a chosen margin for the symmetric eigenvalue iteration; a Gram matrix holds squares of entries, so its entries take half the
-    // exponent.
-    internal const int SymmetricScaleLimit = 60, GramScaleLimit = SymmetricScaleLimit / 2;
+    private enum EigenvalueScaleLimit
+    {
+        Symmetric = 60,
+        Gram = Symmetric / MathBlockSampleSizes.Pair
+    }
+
+    internal const int
+        SymmetricScaleLimit = (int)EigenvalueScaleLimit.Symmetric,
+        GramScaleLimit = (int)EigenvalueScaleLimit.Gram;
 
     /// <summary>Multiplies two matrices. A right matrix with fewer rows than the left one has columns is refused with an exception.</summary>
     public static MathBlockMatrix Multiply(MathBlockMatrix left, MathBlockMatrix right)
@@ -77,7 +82,10 @@ internal static partial class MathBlockLinearAlgebra
         if (!float.IsFinite(largest))
             return float.NaN;
         var exponent = (BitConverter.SingleToInt32Bits(largest) >> MathBlockBits32.ExponentShift) - MathBlockBits32.Bias;
-        return exponent < limit ? 1f : BitConverter.Int32BitsToSingle((MathBlockBits32.Bias + limit - 1 - exponent) << MathBlockBits32.ExponentShift);
+        if (exponent < limit)
+            return 1f;
+        MathBlockTrace.RecordLimit(312, exponent, limit);
+        return BitConverter.Int32BitsToSingle((MathBlockBits32.Bias + limit - 1 - exponent) << MathBlockBits32.ExponentShift);
     }
 
     // PowerOfTwoScale of the largest magnitude of all values; a NaN stays the largest once it is taken.

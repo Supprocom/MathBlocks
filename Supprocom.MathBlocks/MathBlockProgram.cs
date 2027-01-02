@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -8,10 +9,6 @@ namespace Supprocom.MathBlocks;
 /// <summary>Defines the Math Block Program contract.</summary>
 public sealed class MathBlockProgram
 {
-    // UGG override: UGG7001
-    // Why: a hexadecimal digit below ten is a decimal digit, above it a letter.
-    private const int DecimalDigits = 10;
-
     private readonly Node[] nodes;
     private readonly Depth[] depths;
     private readonly MathBlockFusedOperation?[] rowOperations;
@@ -194,9 +191,7 @@ public sealed class MathBlockProgram
 
         foreach (var output in outputs)
             whole[output.NodeIndex] = true;
-        // UGG override: UGG7001
-        // Why: one entry for each depth, from 0 to the largest.
-        var result = new Depth[maximumDepth + 1];
+        var result = new Depth[maximumDepth + MathBlockSampleSizes.Single];
         for (var depth = 0; depth <= maximumDepth; depth++)
             result[depth] = new Depth(
                 others[depth] is { } other ? MathBlockCollectionPrimitives.Copy(other) : [],
@@ -324,20 +319,8 @@ public sealed class MathBlockProgram
         }
     }
 
-    // UGG override: UGG7001
-    // Why: the eight hexadecimal digits of 32 bits: four bits each, the first at bit 28.
-    private const int HighNibbleShift = 28, NibbleBits = 4;
-
-    private static void AppendDouble(StringBuilder builder, float value)
-    {
-        var bits = Math.ToBits(value);
-        for (var shift = HighNibbleShift; shift >= 0; shift -= NibbleBits)
-            builder.Append(HexDigit((int)((bits >> shift) & 0x0fu)));
-        builder.Append(',');
-    }
-
-    private static char HexDigit(int value) =>
-        value < DecimalDigits ? (char)('0' + value) : (char)('a' + value - DecimalDigits);
+    private static void AppendDouble(StringBuilder builder, float value) =>
+        builder.Append(CultureInfo.InvariantCulture, $"{Math.ToBits(value):x8},");
 
     internal class Node
     {

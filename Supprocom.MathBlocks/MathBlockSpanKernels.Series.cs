@@ -289,12 +289,10 @@ internal static partial class MathBlockSpanKernels
     private static SpanEvaluator VectorPair() =>
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
-            // UGG override: UGG7001
-            // Why: vector.pair always emits exactly two scalars.
-            var slice = context.Output(output, 2);
+            var slice = context.Output(output, MathBlockSampleSizes.Pair);
             slice[0] = inputs[0].AsScalar();
             slice[1] = inputs[1].AsScalar();
-            return Result(true, 2, context);
+            return Result(true, MathBlockSampleSizes.Pair, context);
         };
 
     private static SpanEvaluator VectorSlice() =>
@@ -521,10 +519,11 @@ internal static partial class MathBlockSpanKernels
             var values = inputs[0].AsVector().Span;
             if (width > values.Length)
                 return Invalid(context);
-            // UGG override: UGG7001
-            // Why: a quantile probability is defined on the closed unit interval [0, 1].
-            if (!median && !(probability is >= 0f and <= 1f))
+            if (!median && !(probability is >= 0f and <= MathBlockBounds.UnitMaximum))
+            {
+                MathBlockTrace.RecordBranch(308);
                 return Invalid(context);
+            }
             var rows = values.Length - width + 1;
             RequireLength(output, rows);
             var slice = output[..rows];
@@ -1122,7 +1121,7 @@ internal static partial class MathBlockSpanKernels
                 sum += value;
             }
 
-            if (Math.Abs(sum - 1f) > MathBlockPrimitives.DistributionSumTolerance)
+            if (!MathBlockPrimitives.IsDistributionSum(sum))
                 return false;
         }
 

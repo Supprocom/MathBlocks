@@ -4,13 +4,9 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class MathBlockScalar
 {
-    // UGG override: UGG7001
-    // Why: the range splits of the arctangent, exponential and logarithm reductions and the largest exponent field of a normal single.
     private const float TangentThreeEighthsPi = 2.4142135623730950488f, TangentEighthPi = 0.4142135623730950488f, ExponentialOverflow = 88.72283905206835f, ExponentialUnderflow = -103.97208065307015f, SquareRootHalf = 0.70710678118654752440f;
 
-    // UGG override: UGG7001
-    // Why: 254 is the exponent field of the largest finite single; a result beyond it is scaled by the general path.
-    private const uint LargestNormalExponentField = 254u;
+    private const uint LargestNormalExponentField = (uint)(MathBlockBits32.ExponentFieldMax - MathBlockSampleSizes.Single);
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static float DeterministicArcTangent(float value)
@@ -23,11 +19,13 @@ internal static partial class MathBlockScalar
         var offset = 0f;
         if (x > TangentThreeEighthsPi)
         {
+            MathBlockTrace.RecordBranch(313);
             offset = Math.PI / 2f;
             x = -1f / x;
         }
         else if (x > TangentEighthPi)
         {
+            MathBlockTrace.RecordBranch(314);
             offset = Math.PI / 4f;
             x = (x - 1f) / (x + 1f);
         }
@@ -49,9 +47,15 @@ internal static partial class MathBlockScalar
     {
         // Above the logarithm of the largest single the result is infinite; below the logarithm of half the smallest subnormal it is zero.
         if (value > ExponentialOverflow)
+        {
+            MathBlockTrace.RecordSaturation(315);
             return Math.PositiveInfinity;
+        }
         if (value < ExponentialUnderflow)
+        {
+            MathBlockTrace.RecordSaturation(316);
             return 0f;
+        }
 
         var result = ReduceExponential(value, out var exponent);
         // The result is e^r for |r| of at most 0.35, so it is NaN or a normal number between 0.7 and 1.42. When its exponent field plus the count stays in 1..254 the product is the same sign and significand with the field moved: one
@@ -59,6 +63,7 @@ internal static partial class MathBlockScalar
         var bits = MathBlockBits32.ToBits(result);
         if ((uint)((int)((bits >> MathBlockBits32.ExponentShift) & 0xffu) + exponent - 1) < LargestNormalExponentField)
             return MathBlockBits32.FromBits(bits + ((uint)exponent << MathBlockBits32.ExponentShift));
+        MathBlockTrace.RecordBranch(318);
         return Math.ScaleB(result, exponent);
     }
 
@@ -115,6 +120,7 @@ internal static partial class MathBlockScalar
         var reduced = MathBlockBits32.Frexp(value, out var exponent);
         if (reduced < SquareRootHalf)
         {
+            MathBlockTrace.RecordBranch(317);
             exponent--;
             reduced = 2f * reduced - 1f;
         }

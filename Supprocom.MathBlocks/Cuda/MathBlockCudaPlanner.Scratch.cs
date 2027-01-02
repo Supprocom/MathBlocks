@@ -235,7 +235,10 @@ internal static partial class MathBlockCudaPlanner
         var opcode = WindowCudaBlockCatalog.Resolve(node.RequiredOperationIdentity).Opcode;
         var sibling = opcode % 2 != 0;
         if (opcode >= WindowCudaBlockCatalog.MaskedFirstOpcode)
+        {
+            MathBlockTrace.RecordBranch(307);
             return node.Inputs.Count - (sibling ? 2 : 3);
+        }
         return node.Inputs.Count - (sibling ? 1 : 2);
     }
 

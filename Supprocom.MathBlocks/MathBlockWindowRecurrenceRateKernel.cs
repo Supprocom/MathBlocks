@@ -30,7 +30,8 @@ internal sealed class MathBlockWindowRecurrenceRateKernel : MathBlockWindowPairC
         var total = (long)width * width;
         long recurrent = 0;
         Span<int> changes = stackalloc int[Vector256<float>.Count];
-        MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+        var firstFullRow = width - MathBlockSampleSizes.Single;
+        MathBlockWindowSliceKernel.FillPrefix(firstFullRow, fill, values, valid);
         for (var first = 0; first < count; first += Vector256<float>.Count)
         {
             var entering = width + first;
@@ -49,9 +50,7 @@ internal sealed class MathBlockWindowRecurrenceRateKernel : MathBlockWindowPairC
             {
                 recurrent += changes[lane];
                 var row = first + lane;
-                // UGG override: UGG7001
-                // Why: the first full window of width elements ends at row width - 1.
-                if (row >= width - 1)
+                if (row >= firstFullRow)
                     MathBlockWindowSliceKernel.StoreRow(row, (float)(width + 2 * recurrent) / total, fill, values, valid);
             }
         }

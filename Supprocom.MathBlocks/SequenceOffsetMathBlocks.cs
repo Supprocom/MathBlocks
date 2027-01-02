@@ -6,15 +6,9 @@ namespace Supprocom.MathBlocks;
 // arrive as a vector plus a Boolean vector of validity; counts[t] is the number of contiguous rows before row t.
 internal static partial class VectorMathBlocks
 {
-    // UGG override: UGG7001
-    // Why: the positions of the two size arguments of the offset operations.
-    private const int FirstSizeArgument = 3, LastSizeArgument = 4;
-
     private const string OffsetCountsInvalid = "The contiguity counts must be non-negative integers.";
     private const string OffsetRangeInvalid = "The offsets must be integers with start not above end.";
-    // UGG override: UGG7001
-    // Why: the fill value of the operation's own sample case, test data and no bound.
-    private const float OffsetSampleFill = -1f;
+    private const float OffsetSampleFill = -MathBlockSampleSizes.Single;
 
     private static readonly MathBlockValue offsetSampleValidity = MathBlockValue.BooleanVector([true, true, true, true, true]);
     private static readonly MathBlockValue offsetSampleCounts = MathBlockValue.Vector([0f, 1f, 2f, 3f, 4f]);
@@ -91,8 +85,8 @@ internal static partial class VectorMathBlocks
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.BooleanVector);
         MathBlockTypeRules.RequireKind(types[2], MathBlockValueKind.Vector);
         MathBlockTypeRules.RequireDimensionless(types[2]);
-        for (var index = FirstSizeArgument; index <= LastSizeArgument; index++)
-            MathBlockGuard.RequireDimensionlessScalar(types[index]);
+        MathBlockGuard.RequireDimensionlessScalar(types[3]);
+        MathBlockGuard.RequireDimensionlessScalar(types[4]);
         if (!validity && kind == OffsetKind.FirstTrue)
         {
             MathBlockGuard.RequireDimensionlessScalar(types[5]);

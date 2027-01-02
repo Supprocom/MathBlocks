@@ -1,22 +1,5 @@
 namespace Supprocom.MathBlocks;
 
-internal static partial class MathBlockProbability
-{
-    // UGG override: UGG7001
-    // Why: the coefficients of the Lanczos approximation of the gamma function; another value changes the result.
-    private static readonly float[] lanczosCoefficients =
-    [
-        676.5203681218851f,
-        -1259.1392167224028f,
-        771.32342877765313f,
-        -176.61502916214059f,
-        12.507343278686905f,
-        -0.13857109526572012f,
-        9.9843695780195716e-6f,
-        1.5056327351493116e-7f
-    ];
-}
-
 internal static partial class ProbabilityMathBlocks
 {
     private static readonly MathBlockValue fair = MathBlockValue.Vector([0.5f, 0.5f]);
@@ -140,7 +123,7 @@ internal static partial class ProbabilityMathBlocks
         for (var index = 0; index < values.Length; index++)
             if (!(values[index] >= 0f))
                 return false;
-        return Math.Abs(MathBlockVectorMath.SumSpan(values) - 1f) <= MathBlockPrimitives.DistributionSumTolerance;
+        return MathBlockPrimitives.IsDistributionSum(MathBlockVectorMath.SumSpan(values));
     }
 
     private static bool TryInteger(float value, out int result)

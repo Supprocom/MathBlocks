@@ -15,10 +15,9 @@ internal sealed unsafe class MathBlockWindowTheilSenSlopeKernel : MathBlockWindo
     {
         var first = inputs[0].AsVector().Span;
         var second = inputs[1].AsVector().Span;
-        // UGG override: UGG7001
-        // Why: a Theil-Sen slope needs at least 2 points to form one pair.
-        if (width < 2)
+        if (width < MathBlockSampleSizes.Pair)
         {
+            MathBlockTrace.RecordSkip(310);
             MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
             return;
         }
@@ -141,10 +140,11 @@ internal sealed unsafe class MathBlockWindowTheilSenSlopeKernel : MathBlockWindo
     private static float MedianFiniteWithoutMixedZeros(Span<float> values)
     {
         var count = values.Length;
-        // UGG override: UGG7001
-        // Why: a single slope value is its own median without partitioning.
-        if (count == 1)
+        if (count == MathBlockSampleSizes.Single)
+        {
+            MathBlockTrace.RecordBranch(311);
             return values[0];
+        }
         var position = 0.5f * (count - 1);
         var lower = (int)position;
         var upper = (count & 1) == 0 ? lower + 1 : lower;

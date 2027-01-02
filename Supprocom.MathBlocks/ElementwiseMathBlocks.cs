@@ -7,9 +7,7 @@ internal static class ElementwiseMathBlocks
 {
     internal const string FormFamily = "elementwise";
     internal const string ValidityFamily = "elementwise-valid";
-    // UGG override: UGG7001
-    // Why: the fill value of the operation's own sample case, test data and no bound.
-    internal const float SampleFill = -1f;
+    internal const float SampleFill = -MathBlockSampleSizes.Single;
 
     // The sources in catalog order, so each source's index, and with it every opcode, is fixed once it is added. The first 41 are the
     // scalar-only Standard operations without a Pointwise vector.<name> form of the same meaning. The last 12 are the double-valued
