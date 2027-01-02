@@ -11,19 +11,22 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockSoftDoubleExhaustiveTests(ITestOutputHelper output)
 {
     private const long Cases = 100_000_000;
-    private const int Threads = 4;
+    private static readonly int Threads = Math.Max(1, Environment.ProcessorCount);
 
     private static readonly Lazy<Dictionary<SoftDoubleProof.Op, SoftDoubleProof.Outcome>> CachedUnary =
         new(() => SoftDoubleProof.RunFusedUnary(Cases, 1, Threads), LazyThreadSafetyMode.ExecutionAndPublication);
 
-    private static readonly Lazy<(SoftDoubleProof.Outcome Add, SoftDoubleProof.Outcome Sub)> CachedAddSub =
-        new(() => SoftDoubleProof.RunFusedAddSub(Cases, 1, Threads), LazyThreadSafetyMode.ExecutionAndPublication);
+    private static readonly Lazy<(SoftDoubleProof.Outcome Add, SoftDoubleProof.Outcome Sub, SoftDoubleProof.Outcome CopySign)> CachedAddSubCopySign =
+        new(() => SoftDoubleProof.RunFusedAddSubCopySign(Cases, 1, Threads), LazyThreadSafetyMode.ExecutionAndPublication);
 
     private static readonly Lazy<(SoftDoubleProof.Outcome Fma, SoftDoubleProof.Outcome FmaWords)> CachedFma =
         new(() => SoftDoubleProof.RunFusedFma(Cases, 1, Threads), LazyThreadSafetyMode.ExecutionAndPublication);
 
     private static readonly Lazy<(SoftDoubleBitProof.Outcome Classification, SoftDoubleBitProof.Outcome Comparisons, SoftDoubleBitProof.Outcome ExponentExtraction)> CachedBitOps =
         new(() => SoftDoubleProof.RunFusedClassCmpExpFast(Cases, 15, Threads), LazyThreadSafetyMode.ExecutionAndPublication);
+
+    private static readonly Lazy<(SoftDoubleBitProof.Outcome Single, SoftDoubleBitProof.Outcome Int32)> CachedExhaustive32 =
+        new(() => SoftDoubleProof.RunFusedExhaustiveSingleAndInt32Fast(Threads), LazyThreadSafetyMode.ExecutionAndPublication);
 
     private void Record(string line)
     {
@@ -41,14 +44,14 @@ public sealed class MathBlockSoftDoubleExhaustiveTests(ITestOutputHelper output)
             SoftDoubleProof.Op.Floor or SoftDoubleProof.Op.Ceiling or SoftDoubleProof.Op.Truncate or
             SoftDoubleProof.Op.RoundHalfEven or SoftDoubleProof.Op.RoundHalfAway or SoftDoubleProof.Op.Neg or SoftDoubleProof.Op.Abs
                 => CachedUnary.Value[op],
-            SoftDoubleProof.Op.Add => CachedAddSub.Value.Add,
-            SoftDoubleProof.Op.Sub => CachedAddSub.Value.Sub,
+            SoftDoubleProof.Op.Add => CachedAddSubCopySign.Value.Add,
+            SoftDoubleProof.Op.Sub => CachedAddSubCopySign.Value.Sub,
             SoftDoubleProof.Op.Fma => CachedFma.Value.Fma,
             SoftDoubleProof.Op.FmaWords => CachedFma.Value.FmaWords,
             SoftDoubleProof.Op.Mul => SoftDoubleProof.RunMul(Cases, 1, Threads),
             SoftDoubleProof.Op.Div => SoftDoubleProof.RunDiv(Cases, 1, Threads),
             SoftDoubleProof.Op.Sqrt => SoftDoubleProof.RunSqrt(Cases, 1, Threads),
-            SoftDoubleProof.Op.CopySign => SoftDoubleProof.RunCopySign(Cases, 1, Threads),
+            SoftDoubleProof.Op.CopySign => CachedAddSubCopySign.Value.CopySign,
             _ => SoftDoubleProof.RunArithmetic(op, Cases, 1, Threads),
         };
         Record(string.Create(CultureInfo.InvariantCulture, $"{outcome} minutes={clock.Elapsed.TotalMinutes:F2}"));
@@ -136,12 +139,12 @@ public sealed class MathBlockSoftDoubleExhaustiveTests(ITestOutputHelper output)
     /// <summary>Verifies float to double and back over all 2^32 floats.</summary>
     [Fact]
     [Trait("Category", "Exhaustive")]
-    public void FloatToDoubleAndBackOverAllFloats() => Bits(() => SoftDoubleProof.RunSingleRoundTripExhaustiveFast(Threads));
+    public void FloatToDoubleAndBackOverAllFloats() => Bits(() => CachedExhaustive32.Value.Single);
 
     /// <summary>Verifies int32 to double over all 2^32 ints.</summary>
     [Fact]
     [Trait("Category", "Exhaustive")]
-    public void Int32ToDoubleOverAllInts() => Bits(() => SoftDoubleProof.RunFromInt32ExhaustiveFast(Threads));
+    public void Int32ToDoubleOverAllInts() => Bits(() => CachedExhaustive32.Value.Int32);
 
     /// <summary>Verifies double to float against the hardware cast over 10^8 doubles, many at the float rounding boundaries.</summary>
     [Fact]

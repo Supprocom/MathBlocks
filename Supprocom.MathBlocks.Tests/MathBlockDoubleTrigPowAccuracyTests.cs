@@ -19,7 +19,6 @@ public sealed class MathBlockDoubleTrigPowAccuracyTests(ITestOutputHelper output
     private const int NormalPoints = 20_000;
     private const int ExhaustivePoints = 2_000_000;
     private const int ChunkSize = 25_000;
-    private const int Threads = 4;
     private const ulong CanonicalNaNBits = 0x7ff8_0000_0000_0000ul;
     private const double LogGammaExceptionLow = -23.0001;
     private const double LogGammaExceptionHigh = -2.2637;
@@ -706,15 +705,28 @@ public sealed class MathBlockDoubleTrigPowAccuracyTests(ITestOutputHelper output
 
     private static Sweep Find(string name) => Sweeps.Single(sweep => string.Equals(sweep.Name, name, StringComparison.Ordinal));
 
+    private static void UpdateGlobalMax(ref long globalMaxBits, double candidate)
+    {
+        var candidateBits = BitConverter.DoubleToInt64Bits(candidate);
+        while (true)
+        {
+            var observedBits = Volatile.Read(ref globalMaxBits);
+            if (candidate <= BitConverter.Int64BitsToDouble(observedBits))
+                return;
+            if (Interlocked.CompareExchange(ref globalMaxBits, candidateBits, observedBits) == observedBits)
+                return;
+        }
+    }
+
     private static (double Max, double WorstX, double WorstY) Run(Sweep sweep, int points)
     {
         var chunks = (points + ChunkSize - 1) / ChunkSize;
         var maxima = new double[chunks];
         var worstX = new double[chunks];
         var worstY = new double[chunks];
-        var isSpecial = string.Equals(sweep.Name, "erf", StringComparison.Ordinal) || string.Equals(sweep.Name, "lgamma", StringComparison.Ordinal);
-        var isPow = string.Equals(sweep.Name, "pow", StringComparison.Ordinal);
-        Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = Threads }, chunk =>
+        var globalMaxBits = BitConverter.DoubleToInt64Bits(-1d);
+        var degree = Math.Max(1, Environment.ProcessorCount);
+        _ = Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = degree }, chunk =>
         {
             var random = new Random(unchecked((sweep.Seed * 1_000_003) + chunk));
             var count = Math.Min(ChunkSize, points - (chunk * ChunkSize));
@@ -725,13 +737,13 @@ public sealed class MathBlockDoubleTrigPowAccuracyTests(ITestOutputHelper output
             {
                 var (x, y) = sweep.Sample(random);
                 var actual = sweep.Function(x, y);
-                double fastError;
-                var fastOk = isSpecial
-                    ? ExtraDoubleDoubleFilter.TryFastErrorInUlps(sweep.Name, x, actual, out fastError)
-                    : DoubleDoubleReference.TryFastErrorInUlps(sweep.Name, x, y, actual, out fastError) ||
-                      (isPow && ExtraDoubleDoubleFilter.TryFastPowOverflow(x, y, actual, out fastError));
-                if (fastOk && fastError < sweep.Bound - 1e-4 && fastError < max - 1e-4)
+                var threshold = Math.Max(max, BitConverter.Int64BitsToDouble(Volatile.Read(ref globalMaxBits)));
+                if (ExtraDoubleDoubleFilter.TryFastErrorInUlps(sweep.Name, x, y, actual, out var fastError) &&
+                    fastError < sweep.Bound - 1e-4 &&
+                    fastError < threshold - 1e-4)
+                {
                     continue;
+                }
 
                 var error = UlpMeasure.ErrorInUlps(actual, sweep.Reference(x, y));
                 if (error > max)
@@ -739,6 +751,7 @@ public sealed class MathBlockDoubleTrigPowAccuracyTests(ITestOutputHelper output
                     max = error;
                     atX = x;
                     atY = y;
+                    UpdateGlobalMax(ref globalMaxBits, error);
                 }
             }
 
@@ -963,11 +976,30 @@ public sealed class MathBlockDoubleTrigPowAccuracyTests(ITestOutputHelper output
             return DD.QuickTwoSum(hi, lo);
         }
 
+        private static (double H0, double H1, double H2, double H3) BuildHalfPiQuad()
+        {
+            var rem = HighPrecisionReference.HalfPiValue;
+            var h0 = rem.Approximate();
+            rem = rem.Subtract(HighPrecisionValue.FromDouble(h0));
+            var h1 = rem.Approximate();
+            rem = rem.Subtract(HighPrecisionValue.FromDouble(h1));
+            var h2 = rem.Approximate();
+            rem = rem.Subtract(HighPrecisionValue.FromDouble(h2));
+            var h3 = rem.Approximate();
+            return (h0, h1, h2, h3);
+        }
+
         private static readonly DD Pi = FromHighPrecision(HighPrecisionReference.PiValue);
+        private static readonly DD HalfPi = FromHighPrecision(HighPrecisionReference.HalfPiValue);
+        private static readonly DD PiOver32 = DD.ScaleB(Pi, -5);
+        private static readonly (double H0, double H1, double H2, double H3) HalfPiQuad = BuildHalfPiQuad();
         private static readonly DD Ln2 = FromHighPrecision(HighPrecisionReference.Ln(2.0));
         private static readonly DD TwoOverSqrtPi = DD.FromDouble(2.0) / DD.Sqrt(Pi);
         private static readonly DD EulerGamma = new(0.5772156649015329, -4.942915152430645e-18);
+        private static readonly DD[] ExpTable = BuildExpTable();
         private static readonly DD[] LogTable = BuildLogTable();
+        private static readonly DD[] AtanTable = BuildAtanTable();
+        private static readonly DD[] InvFact = BuildInvFactTable();
         private static readonly DD[] InvOdd = BuildInvOdd();
         private static readonly DD[] InvCosFact = BuildInvFact(sine: false);
         private static readonly DD[] InvSinFact = BuildInvFact(sine: true);
@@ -979,11 +1011,36 @@ public sealed class MathBlockDoubleTrigPowAccuracyTests(ITestOutputHelper output
         private static readonly DD LogPi = LogPositive(Pi);
         private static readonly DD HalfLogTwoPi = DD.ScaleB(LogPositive(DD.ScaleB(Pi, 1)), -1);
 
+        private static DD[] BuildExpTable()
+        {
+            var table = new DD[65];
+            for (var m = 0; m <= 64; m++)
+                table[m] = FromHighPrecision(HighPrecisionReference.Exp((m - 32) / 64.0));
+            return table;
+        }
+
         private static DD[] BuildLogTable()
         {
             var table = new DD[129];
             for (var m = 0; m <= 128; m++)
                 table[m] = FromHighPrecision(HighPrecisionReference.Ln(1.0 + (m / 128.0)));
+            return table;
+        }
+
+        private static DD[] BuildAtanTable()
+        {
+            var table = new DD[65];
+            for (var m = 0; m <= 64; m++)
+                table[m] = FromHighPrecision(HighPrecisionReference.Atan(m / 64.0));
+            return table;
+        }
+
+        private static DD[] BuildInvFactTable()
+        {
+            var table = new DD[15];
+            table[0] = DD.One;
+            for (var k = 1; k < table.Length; k++)
+                table[k] = table[k - 1] / k;
             return table;
         }
 
@@ -1248,52 +1305,404 @@ public sealed class MathBlockDoubleTrigPowAccuracyTests(ITestOutputHelper output
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryFastPowOverflow(double x, double y, double actual, out double ulpError)
+        private static DD ExpSmall(DD x)
         {
-            ulpError = 0.0;
-            if (x is <= 1e-290 or >= 1e290 || x == 1.0 || !double.IsFinite(y))
-                return false;
-            var logProd = Math.Log(x) * y;
-            if (logProd > 800.0 && double.IsPositiveInfinity(actual))
-                return true;
-            return logProd < -800.0 && BitConverter.DoubleToUInt64Bits(actual) == 0UL;
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        public static bool TryFastErrorInUlps(string name, double x, double actual, out double ulpError)
-        {
-            ulpError = 0.0;
-            if (!double.IsFinite(actual))
-                return false;
-            if (string.Equals(name, "erf", StringComparison.Ordinal))
-            {
-                var ax = Math.Abs(x);
-                if (ax <= 1e-17)
-                {
-                    if (ax < 1e-307 || Math.Abs(actual) < 1e-307 || Math.Abs(actual) > 1e-16 || (x < 0.0) != (actual < 0.0))
-                        return false;
-                    return TryFinishUlp(Math.ScaleB(Math.Abs(actual), 64), TwoOverSqrtPi * Math.ScaleB(ax, 64), out ulpError);
-                }
-
-                return Math.Abs(actual) >= 1e-290 && Math.Abs(actual) <= 1e290 &&
-                       TryFinishUlp(actual, EvalErfFast(x), out ulpError);
-            }
-
-            return string.Equals(name, "lgamma", StringComparison.Ordinal) &&
-                   Math.Abs(actual) >= 1e-290 && Math.Abs(actual) <= 1e305 &&
-                   TryEvalLogGammaExtra(x, out var lgRef) && TryFinishUlp(actual, lgRef, out ulpError);
+            var m = Math.Clamp((int)Math.Round(x.Hi * 64.0, MidpointRounding.ToEven) + 32, 0, 64);
+            var s = x - ((m - 32) / 64.0);
+            var acc = InvFact[14];
+            for (var k = 13; k >= 0; k--)
+                acc = (acc * s) + InvFact[k];
+            return acc * ExpTable[m];
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static bool TryFinishUlp(double actual, DD reference, out double ulpError)
+        private static DD ExpScaled(DD x, out int scale)
+        {
+            var n = (int)Math.Round(x.Hi * 1.4426950408889634, MidpointRounding.ToEven);
+            scale = n;
+            return ExpSmall(x - (Ln2 * n));
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static DD ExpM1Small(double x)
+        {
+            var xd = DD.FromDouble(x);
+            if (Math.Abs(x) <= 0.0009765625)
+            {
+                var acc = InvFact[11];
+                for (var k = 10; k >= 1; k--)
+                    acc = (acc * xd) + InvFact[k];
+                return xd * acc;
+            }
+
+            return ExpSmall(xd) - 1.0;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static DD Log1pSmall(double u)
+        {
+            var ud = DD.FromDouble(u);
+            var z = ud / (ud + 2.0);
+            var z2 = z * z;
+            var acc = InvOdd[7];
+            for (var k = 6; k >= 0; k--)
+                acc = (acc * z2) + InvOdd[k];
+            return DD.ScaleB(z * acc, 1);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static DD LogPositiveDouble(double x)
+        {
+            if (x is >= 0.99 and <= 1.01)
+                return Log1pSmall(x - 1.0);
+            var e = Math.ILogB(x);
+            var f = Math.ScaleB(x, -e);
+            var m = Math.Clamp((int)Math.Round((f - 1.0) * 128.0, MidpointRounding.ToEven), 0, 128);
+            var cm = 1.0 + (m / 128.0);
+            var fd = DD.FromDouble(f);
+            var z = (fd - cm) / (fd + cm);
+            var z2 = z * z;
+            var acc = InvOdd[6];
+            for (var k = 5; k >= 0; k--)
+                acc = (acc * z2) + InvOdd[k];
+            var ln = DD.ScaleB(z * acc, 1) + LogTable[m];
+            return e == 0 ? ln : ln + (Ln2 * e);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static DD AtanUnit(DD z)
+        {
+            var m = Math.Clamp((int)Math.Round(z.Hi * 64.0, MidpointRounding.ToEven), 0, 64);
+            var cm = m / 64.0;
+            var w = (z - cm) / ((z * cm) + 1.0);
+            var w2 = w * w;
+            var acc = InvOdd[7];
+            for (var k = 6; k >= 0; k--)
+                acc = InvOdd[k] - (acc * w2);
+            return AtanTable[m] + (w * acc);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static DD AtanPositive(DD x) => x.Hi <= 1.0 ? AtanUnit(x) : HalfPi - AtanUnit(DD.One / x);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static (DD Sin, DD Cos) SinCosQuarterPi(DD r)
+        {
+            var k = Math.Clamp((int)Math.Round(r.Hi * (32.0 / Math.PI), MidpointRounding.ToEven), -8, 8);
+            if (k == 0)
+                return (SinReduced(r), CosReduced(r));
+            var t = r - (PiOver32 * k);
+            var st = SinReduced(t);
+            var ct = CosReduced(t);
+            var entry = SinCosPi32[Math.Abs(k)];
+            var s0 = k < 0 ? -entry.Sin : entry.Sin;
+            var c0 = entry.Cos;
+            return ((s0 * ct) + (c0 * st), (c0 * ct) - (s0 * st));
+        }
+
+        private static bool TryEvalTrig(string name, double x, double actual, out double ulpError)
         {
             ulpError = 0.0;
-            var mag = Math.Abs(reference.Hi);
-            if (!double.IsFinite(mag) || mag < 1e-290 || mag > 1e305)
+            if (!double.IsFinite(x) || !double.IsFinite(actual))
                 return false;
-            var ulp = Math.ScaleB(1.0, Math.ILogB(mag) - 52);
-            var diff = DD.FromDouble(actual) - reference;
-            ulpError = Math.Abs(diff.Hi + diff.Lo) / ulp;
+            var ax = Math.Abs(x);
+            if (ax <= 2.842170943040401e-14)
+            {
+                var expected = string.Equals(name, "cos", StringComparison.Ordinal) ? 1.0 : x;
+                return ToBits(actual) == ToBits(expected);
+            }
+
+            if (ax > 9007199254740992.0)
+                return false;
+            long q;
+            DD r;
+            if (ax <= 0.785)
+            {
+                q = 0L;
+                r = DD.FromDouble(x);
+            }
+            else
+            {
+                var qDouble = Math.Round(x * 0.6366197723675814, MidpointRounding.ToEven);
+                q = (long)qDouble;
+                var p0 = DD.TwoProd(qDouble, HalfPiQuad.H0);
+                var p1 = DD.TwoProd(qDouble, HalfPiQuad.H1);
+                var p2 = DD.TwoProd(qDouble, HalfPiQuad.H2);
+                var p3 = qDouble * HalfPiQuad.H3;
+                var s0 = DD.TwoSum(x, -p0.Hi);
+                var t0 = DD.TwoSum(s0.Hi, -p0.Lo);
+                var t1 = DD.TwoSum(t0.Hi, -p1.Hi);
+                var band1 = DD.TwoSum(t0.Lo, t1.Lo) + DD.TwoSum(s0.Lo, -p1.Lo) - p2.Hi;
+                r = (DD.FromDouble(t1.Hi) + band1) + (-p2.Lo - p3);
+            }
+
+            if (Math.Abs(r.Hi) > 0.79 || Math.Abs(r.Hi) < 1e-15)
+                return false;
+            var (s, c) = SinCosQuarterPi(r);
+            var (sinVal, cosVal) = (int)(q & 3L) switch
+            {
+                0 => (s, c),
+                1 => (c, -s),
+                2 => (-s, -c),
+                _ => (-c, s),
+            };
+
+            var target = name switch
+            {
+                "sin" => sinVal,
+                "cos" => cosVal,
+                _ => sinVal / cosVal,
+            };
+            return TryFinishScaledUlp(actual, target, 0, out ulpError);
+        }
+
+        private static bool TryEvalArc(bool isAsin, double x, double actual, out double ulpError)
+        {
+            ulpError = 0.0;
+            if (!double.IsFinite(x) || !double.IsFinite(actual))
+                return false;
+            var ax = Math.Abs(x);
+            if (ax >= 1.0)
+                return false;
+            if (ax <= 2.842170943040401e-14)
+            {
+                if (isAsin)
+                    return ToBits(actual) == ToBits(x);
+                return TryFinishScaledUlp(actual, HalfPi - DD.FromDouble(x), 0, out ulpError);
+            }
+
+            DD result;
+            if (ax <= 0.5)
+            {
+                var xd = DD.FromDouble(ax);
+                var a = AtanPositive(xd / DD.Sqrt(DD.One - (xd * xd)));
+                result = isAsin ? (x < 0.0 ? -a : a) : (x >= 0.0 ? HalfPi - a : HalfPi + a);
+            }
+            else
+            {
+                var s = DD.Sqrt(DD.FromDouble(1.0 - ax) * (DD.FromDouble(ax) + 1.0));
+                var a = AtanPositive(s / ax);
+                result = isAsin ? (x < 0.0 ? -(HalfPi - a) : HalfPi - a) : (x >= 0.0 ? a : Pi - a);
+            }
+
+            return TryFinishScaledUlp(actual, result, 0, out ulpError);
+        }
+
+        private static bool TryEvalAtan(double x, double actual, out double ulpError)
+        {
+            ulpError = 0.0;
+            if (!double.IsFinite(x) || !double.IsFinite(actual))
+                return false;
+            var ax = Math.Abs(x);
+            if (ax <= 2.842170943040401e-14)
+                return ToBits(actual) == ToBits(x);
+            if (ax >= 1.2379400392853803e27)
+                return TryFinishScaledUlp(actual, x < 0.0 ? -HalfPi : HalfPi, 0, out ulpError);
+            var a = AtanPositive(DD.FromDouble(ax));
+            return TryFinishScaledUlp(actual, x < 0.0 ? -a : a, 0, out ulpError);
+        }
+
+        private static bool TryEvalAtan2(double y, double x, double actual, out double ulpError)
+        {
+            ulpError = 0.0;
+            if (!double.IsFinite(x) || !double.IsFinite(y) || !double.IsFinite(actual) || x == 0.0 || y == 0.0)
+                return false;
+            var ax = Math.Abs(x);
+            var ay = Math.Abs(y);
+            var ex = Math.ILogB(ax);
+            var ey = Math.ILogB(ay);
+            var ediff = ey - ex;
+            if (ediff > 90)
+                return TryFinishScaledUlp(actual, y < 0.0 ? -HalfPi : HalfPi, 0, out ulpError);
+            if (ediff < -90)
+            {
+                if (x < 0.0)
+                    return TryFinishScaledUlp(actual, y < 0.0 ? -Pi : Pi, 0, out ulpError);
+                if (ediff < -1095)
+                    return ToBits(actual) == (y < 0.0 ? 0x8000_0000_0000_0000ul : 0ul);
+                var q = DD.FromDouble(Math.ScaleB(ay, -ey)) / DD.FromDouble(Math.ScaleB(ax, -ex));
+                return TryFinishScaledUlp(actual, y < 0.0 ? -q : q, ediff, out ulpError);
+            }
+
+            var shift = -Math.Max(ex, ey);
+            var r = AtanPositive(DD.FromDouble(Math.ScaleB(ay, shift)) / DD.FromDouble(Math.ScaleB(ax, shift)));
+            if (x < 0.0)
+                r = Pi - r;
+            return TryFinishScaledUlp(actual, y < 0.0 ? -r : r, 0, out ulpError);
+        }
+
+        private static bool TryEvalHyperbolic(string name, double x, double actual, out double ulpError)
+        {
+            ulpError = 0.0;
+            if (!double.IsFinite(x) || !double.IsFinite(actual))
+                return false;
+            var ax = Math.Abs(x);
+            if (ax <= 2.842170943040401e-14)
+            {
+                var expected = string.Equals(name, "cosh", StringComparison.Ordinal) ? 1.0 : x;
+                return ToBits(actual) == ToBits(expected);
+            }
+
+            if (string.Equals(name, "tanh", StringComparison.Ordinal))
+            {
+                DD th;
+                if (ax >= 40.0)
+                {
+                    th = DD.One;
+                }
+                else if (ax <= 0.17)
+                {
+                    var em1 = ExpM1Small(2.0 * ax);
+                    th = em1 / (em1 + 2.0);
+                }
+                else
+                {
+                    var m = ExpScaled(DD.FromDouble(2.0 * ax), out var sc);
+                    var e2 = DD.ScaleB(m, sc);
+                    th = (e2 - 1.0) / (e2 + 1.0);
+                }
+
+                return TryFinishScaledUlp(actual, x < 0.0 ? -th : th, 0, out ulpError);
+            }
+
+            if (ax > 710.4758600739439)
+                return false;
+            var isSinh = string.Equals(name, "sinh", StringComparison.Ordinal);
+            if (ax >= 40.0)
+            {
+                if (isSinh ? (actual < 0.0) != (x < 0.0) : actual <= 0.0)
+                    return false;
+                var m = ExpScaled(DD.FromDouble(ax), out var sc);
+                return TryFinishScaledUlp(Math.Abs(actual), m, sc - 1, out ulpError);
+            }
+
+            if (isSinh && ax <= 0.34)
+            {
+                var em1 = ExpM1Small(ax);
+                var sh = DD.ScaleB(em1 + (em1 / (em1 + 1.0)), -1);
+                return TryFinishScaledUlp(actual, x < 0.0 ? -sh : sh, 0, out ulpError);
+            }
+
+            var mh = ExpScaled(DD.FromDouble(ax), out var sch);
+            var eh = DD.ScaleB(mh, sch);
+            var hyp = isSinh ? DD.ScaleB(eh - (DD.One / eh), -1) : DD.ScaleB(eh + (DD.One / eh), -1);
+            return TryFinishScaledUlp(actual, isSinh && x < 0.0 ? -hyp : hyp, 0, out ulpError);
+        }
+
+        private static bool TryEvalCbrt(double x, double actual, out double ulpError)
+        {
+            ulpError = 0.0;
+            if (!double.IsFinite(x) || !double.IsFinite(actual) || x == 0.0 || (actual < 0.0) != (x < 0.0))
+                return false;
+            var ax = Math.Abs(x);
+            var q = (int)Math.Floor(Math.ILogB(ax) / 3.0);
+            var scaledAx = Math.ScaleB(ax, -3 * q);
+            var rd = DD.FromDouble(Math.Cbrt(scaledAx));
+            var r2 = rd * rd;
+            var c = rd - (((r2 * rd) - DD.FromDouble(scaledAx)) / (r2 * 3.0));
+            return TryFinishScaledUlp(Math.Abs(actual), c, q, out ulpError);
+        }
+
+        private static bool TryEvalPow(double x, double y, double actual, out double ulpError)
+        {
+            ulpError = 0.0;
+            if (!double.IsFinite(x) || !double.IsFinite(y) || x == 0.0 || y == 0.0 || x == 1.0)
+                return false;
+            var negResult = false;
+            var ax = x;
+            if (x < 0.0)
+            {
+                if (y != Math.Truncate(y) || Math.Abs(y) > 9007199254740992.0)
+                    return false;
+                ax = -x;
+                negResult = ((long)y & 1L) != 0L;
+            }
+
+            var prod = LogPositiveDouble(ax) * y;
+            if (!double.IsFinite(prod.Hi))
+                return false;
+            if (prod.Hi > 712.0)
+                return negResult ? double.IsNegativeInfinity(actual) : double.IsPositiveInfinity(actual);
+            if (prod.Hi < -760.0)
+                return ToBits(actual) == (negResult ? 0x8000_0000_0000_0000ul : 0ul);
+            if (prod.Hi is > 709.78 or < -745.13)
+                return false;
+            if (!double.IsFinite(actual) || actual == 0.0 || (actual < 0.0) != negResult)
+                return false;
+            var m = ExpScaled(prod, out var sc);
+            return TryFinishScaledUlp(Math.Abs(actual), m, sc, out ulpError);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        public static bool TryFastErrorInUlps(string name, double x, double y, double actual, out double ulpError)
+        {
+            ulpError = 0.0;
+            switch (name)
+            {
+                case "sin":
+                case "cos":
+                case "tan":
+                    return TryEvalTrig(name, x, actual, out ulpError);
+                case "asin":
+                    return TryEvalArc(isAsin: true, x, actual, out ulpError);
+                case "acos":
+                    return TryEvalArc(isAsin: false, x, actual, out ulpError);
+                case "atan":
+                    return TryEvalAtan(x, actual, out ulpError);
+                case "atan2":
+                    return TryEvalAtan2(x, y, actual, out ulpError);
+                case "sinh":
+                case "cosh":
+                case "tanh":
+                    return TryEvalHyperbolic(name, x, actual, out ulpError);
+                case "cbrt":
+                    return TryEvalCbrt(x, actual, out ulpError);
+                case "pow":
+                    return TryEvalPow(x, y, actual, out ulpError);
+                case "erf":
+                    if (!double.IsFinite(actual))
+                        return false;
+                    var ax = Math.Abs(x);
+                    if (ax <= 1e-17)
+                    {
+                        if (ax < 1e-307 || Math.Abs(actual) < 1e-307 || Math.Abs(actual) > 1e-16 || (x < 0.0) != (actual < 0.0))
+                            return false;
+                        return TryFinishScaledUlp(Math.ScaleB(Math.Abs(actual), 64), TwoOverSqrtPi * Math.ScaleB(ax, 64), 0, out ulpError);
+                    }
+
+                    return Math.Abs(actual) >= 1e-290 && Math.Abs(actual) <= 1e290 &&
+                           TryFinishScaledUlp(actual, EvalErfFast(x), 0, out ulpError);
+                case "lgamma":
+                    return double.IsFinite(actual) &&
+                           Math.Abs(actual) >= 1e-290 && Math.Abs(actual) <= 1e305 &&
+                           TryEvalLogGammaExtra(x, out var lgRef) && TryFinishScaledUlp(actual, lgRef, 0, out ulpError);
+                default:
+                    return false;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static bool TryFinishScaledUlp(double actual, DD mantissa, int scale, out double ulpError)
+        {
+            ulpError = 0.0;
+            if (!double.IsFinite(actual) || actual == 0.0)
+                return false;
+            var mag = Math.Abs(mantissa.Hi);
+            if (!double.IsFinite(mag) || mag == 0.0)
+                return false;
+            var expM = Math.ILogB(mag);
+            if (mag == Math.ScaleB(1.0, expM) && ((mantissa.Hi > 0.0 && mantissa.Lo < 0.0) || (mantissa.Hi < 0.0 && mantissa.Lo > 0.0)))
+                expM--;
+            var leading = scale + expM;
+            if (leading is >= 1024 or < -1075)
+                return false;
+            if (Math.Abs(Math.ILogB(actual) - leading) > 4)
+                return false;
+            var spacing = Math.Max(leading - 52, -1074);
+            var scaledActual = Math.ScaleB(actual, -scale);
+            var scaledUlp = Math.ScaleB(1.0, spacing - scale);
+            var diff = DD.FromDouble(scaledActual) - mantissa;
+            ulpError = Math.Abs(diff.Hi + diff.Lo) / scaledUlp;
             return double.IsFinite(ulpError);
         }
     }

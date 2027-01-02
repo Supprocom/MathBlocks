@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Xunit.Abstractions;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowMaskedTestSupport;
 using static Supprocom.MathBlocks.Tests.ValueBits;
@@ -85,6 +86,7 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
         ArgumentNullException.ThrowIfNull(source);
         var random = new Random(0x6d6f + source.Length);
         var stopwatch = Stopwatch.StartNew();
+        var seriesCases = new List<(float[] Values, bool[] Presence, int Width, int Missing)>();
         long rows = 0;
         var round = 0;
         while (rows < 1_000_000)
@@ -94,10 +96,20 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
             var length = width + random.Next(2000);
             var presence = Presence(PatternNames[random.Next(PatternNames.Length)], length, missing, random);
             var values = Series(round % 4, length, width, random);
-            AssertEqual(source, values, presence, width, missing);
+            seriesCases.Add((values, presence, width, missing));
             rows += length;
             round++;
         }
+
+        var maskedForm = MaskedForm(source);
+        var maskedValid = MaskedValidity(source);
+        var fillScalar = MathBlockValue.Scalar(Fill, FillUnit(source));
+        var degree = Math.Max(1, Environment.ProcessorCount);
+        _ = Parallel.For(0, seriesCases.Count, new ParallelOptions { MaxDegreeOfParallelism = degree }, index =>
+        {
+            var (values, presence, width, missing) = seriesCases[index];
+            AssertEqualFast(source, maskedForm, maskedValid, fillScalar, values, presence, width, missing);
+        });
         output.WriteLine(string.Create(
             CultureInfo.InvariantCulture, $"{source}: {rows} rows in {round} series bit-identical in {stopwatch.Elapsed.TotalSeconds:F1} s"));
     }
@@ -136,24 +148,66 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
-    // The reference: the source's own operation on the present values of each window, one window at a time. An index is
-    // mapped back to its window offset.
-    private static (float[] Values, bool[] Valid) Reference(string source, float[] values, bool[] presence, int width, int missing)
+    // Naive O(N * W) per-window reference with zero per-row allocations: scans each window's present slots directly
+    // using the exact tie-breaking and signed-zero rules of vector.minimum/maximum/arg-minimum/arg-maximum.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static (float[] Values, bool[] Valid) ReferenceExtreme(string source, float[] values, bool[] presence, int width, int missing)
     {
-        var operation = MathBlockCatalog.Standard.Get(source);
+        var isMax = string.Equals(source, "vector.maximum", StringComparison.Ordinal) ||
+            string.Equals(source, "vector.arg-maximum", StringComparison.Ordinal);
         var mapsIndex = source.Contains(".arg-", StringComparison.Ordinal);
         var result = new float[values.Length];
         Array.Fill(result, Fill);
         var valid = new bool[values.Length];
         for (var end = width - 1; end < values.Length; end++)
         {
-            var offsets = Enumerable.Range(0, width).Where(offset => presence[end - width + 1 + offset]).ToArray();
-            if (!presence[end] || width - offsets.Length > missing)
+            if (!presence[end])
                 continue;
-            var value = operation.Evaluate([MathBlockValue.Vector(offsets.Select(offset => values[end - width + 1 + offset]).ToArray())]);
-            if (!value.IsValid)
+            var start = end - width + 1;
+            var presentCount = 0;
+            var bestValue = 0f;
+            var bestOffset = 0;
+            for (var offset = 0; offset < width; offset++)
+            {
+                if (!presence[start + offset])
+                    continue;
+                var current = values[start + offset];
+                if (presentCount == 0)
+                {
+                    bestValue = current;
+                    bestOffset = offset;
+                }
+                else if (isMax)
+                {
+                    if (current > bestValue)
+                    {
+                        bestValue = current;
+                        bestOffset = offset;
+                    }
+                    else if (!mapsIndex && !(current < bestValue) && MathBlockBits32.IsNegative(bestValue))
+                    {
+                        bestValue = current;
+                    }
+                }
+                else
+                {
+                    if (current < bestValue)
+                    {
+                        bestValue = current;
+                        bestOffset = offset;
+                    }
+                    else if (!mapsIndex && !(current > bestValue) && MathBlockBits32.IsNegative(current))
+                    {
+                        bestValue = current;
+                    }
+                }
+
+                presentCount++;
+            }
+
+            if (width - presentCount > missing)
                 continue;
-            result[end] = mapsIndex ? offsets[(int)value.AsScalar()] : value.AsScalar();
+            result[end] = mapsIndex ? bestOffset : bestValue;
             valid[end] = true;
         }
 
@@ -164,21 +218,58 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
 
     private static void AssertEqual(string source, float[] values, bool[] presence, int width, int missing)
     {
-        var form = MaskedInputs(source, [MathBlockValue.Vector(values)], presence, width, missing, Fill, true);
-        var sibling = MaskedInputs(source, [MathBlockValue.Vector(values)], presence, width, missing, Fill, false);
-        var label = string.Create(CultureInfo.InvariantCulture, $"{source} w{width} k{missing} n{values.Length}");
+        var seriesValue = MathBlockValue.Vector(values);
+        var form = MaskedInputs(source, [seriesValue], presence, width, missing, Fill, true);
+        var sibling = MaskedInputs(source, [seriesValue], presence, width, missing, Fill, false);
         var actual = MaskedForm(source).Evaluate(form);
         var actualValid = MaskedValidity(source).Evaluate(sibling);
         Assert.Equal(width <= values.Length, actual.IsValid);
         Assert.Equal(width <= values.Length, actualValid.IsValid);
         if (width > values.Length)
             return;
-        var expected = Reference(source, values, presence, width, missing);
-        var rows = actual.AsVector();
-        Assert.Equal(expected.Values.Length, rows.Count);
+        var (expectedValid, expectedValues) = MathBlockWindowMaskedTestSupport.Reference(source, [seriesValue], presence, width, missing, Fill);
+        VerifyRows(source, width, missing, values.Length, actual.AsVector(), actualValid.AsBooleanVector(), expectedValues, expectedValid);
+    }
+
+    private static void AssertEqualFast(
+        string source,
+        MathBlockOperation maskedForm,
+        MathBlockOperation maskedValid,
+        MathBlockValue fillScalar,
+        float[] values,
+        bool[] presence,
+        int width,
+        int missing)
+    {
+        var seriesValue = MathBlockValue.Vector(values);
+        var presenceValue = MathBlockValue.BooleanVector(presence);
+        var widthScalar = MathBlockValue.Scalar(width);
+        var missingScalar = MathBlockValue.Scalar(missing);
+        var actual = maskedForm.Evaluate([seriesValue, presenceValue, widthScalar, missingScalar, fillScalar]);
+        var actualValid = maskedValid.Evaluate([seriesValue, presenceValue, widthScalar, missingScalar]);
+        Assert.True(actual.IsValid && actualValid.IsValid);
+        var (expectedValues, expectedValid) = ReferenceExtreme(source, values, presence, width, missing);
+        VerifyRows(source, width, missing, values.Length, actual.AsVector(), actualValid.AsBooleanVector(), expectedValues, expectedValid);
+    }
+
+    private static void VerifyRows(
+        string source,
+        int width,
+        int missing,
+        int length,
+        MathBlockVector rows,
+        MathBlockBooleanVector flags,
+        float[] expectedValues,
+        bool[] expectedValid)
+    {
+        Assert.Equal(expectedValues.Length, rows.Count);
         for (var row = 0; row < rows.Count; row++)
-            Assert.True(BitsEqual(expected.Values[row], rows[row]), $"{label} row {row}: expected {expected.Values[row]}, got {rows[row]}");
-        Assert.True(actualValid.AsBooleanVector().SequenceEqual(expected.Valid), $"{label}: validity differs");
+        {
+            if (!BitsEqual(expectedValues[row], rows[row]))
+                Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"{source} w{width} k{missing} n{length} row {row}: expected {expectedValues[row]}, got {rows[row]}"));
+            if (flags[row] != expectedValid[row])
+                Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"{source} w{width} k{missing} n{length} row {row}: validity {flags[row]} != {expectedValid[row]}"));
+        }
     }
 
     private static bool[] Presence(string pattern, int length, int missing, Random random)

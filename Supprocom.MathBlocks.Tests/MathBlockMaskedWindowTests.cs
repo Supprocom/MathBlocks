@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -155,7 +156,7 @@ public sealed class MathBlockMaskedWindowTests
         var counts = new int[currentBatchSize];
         var widths = new int[currentBatchSize];
         var inputFinite = new bool[currentBatchSize];
-        var degree = series >= batchSize ? Math.Clamp(Environment.ProcessorCount, 1, 4) : 1;
+        var degree = series >= batchSize ? Math.Max(1, Environment.ProcessorCount) : 1;
         var chunkRows = new long[degree];
         long totalRows = 0;
 
@@ -189,6 +190,7 @@ public sealed class MathBlockMaskedWindowTests
         return totalRows;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static unsafe long VerifyRoundBatch(
         float[] data,
         int[] counts,
@@ -204,6 +206,9 @@ public sealed class MathBlockMaskedWindowTests
         var valid = new int[maxCount];
         var table = new float[2];
         var inputBuffers = new float[]?[maxCount + 1];
+        var kindParams = new (float First, float Second)[Kinds.Length];
+        for (var i = 0; i < Kinds.Length; i++)
+            kindParams[i] = Parameters(Kinds[i]);
         long rows = 0;
 
         fixed (int* flagsPointer = flags)
@@ -220,10 +225,11 @@ public sealed class MathBlockMaskedWindowTests
                 var isFiniteInput = inputFinite[round];
                 fixed (float* seriesPointer = x)
                 {
-                    foreach (var kind in Kinds)
+                    for (var kindIndex = 0; kindIndex < Kinds.Length; kindIndex++)
                     {
+                        var kind = Kinds[kindIndex];
                         var today = Today(kind, x);
-                        var (first, second) = Parameters(kind);
+                        var (first, second) = kindParams[kindIndex];
                         var finite = CoreCall(kind, 0, seriesPointer, flagsPointer, count, first, second, width, 0, Fill, tablePointer, valuesPointer, validPointer);
                         var again = CoreCall(kind, 1, seriesPointer, flagsPointer, count, first, second, width, 0, Fill, tablePointer, valuesPointer, validPointer);
                         if (finite != again)

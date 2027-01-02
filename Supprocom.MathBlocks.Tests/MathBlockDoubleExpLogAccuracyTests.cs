@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -15,7 +17,6 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
     private const int NormalPoints = 20_000;
     private const int ExhaustivePoints = 2_000_000;
     private const int ChunkSize = 25_000;
-    private const int Threads = 4;
     private const ulong CanonicalNaNBits = 0x7ff8_0000_0000_0000ul;
 
     private static class Api
@@ -284,12 +285,27 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
 
     private static Sweep Find(string name) => Sweeps.Single(sweep => string.Equals(sweep.Name, name, StringComparison.Ordinal));
 
+    private static void UpdateGlobalMax(ref long globalMaxBits, double candidate)
+    {
+        var candidateBits = BitConverter.DoubleToInt64Bits(candidate);
+        while (true)
+        {
+            var observedBits = Volatile.Read(ref globalMaxBits);
+            if (candidate <= BitConverter.Int64BitsToDouble(observedBits))
+                return;
+            if (Interlocked.CompareExchange(ref globalMaxBits, candidateBits, observedBits) == observedBits)
+                return;
+        }
+    }
+
     private static (double Max, double Worst) Run(Sweep sweep, int points)
     {
         var chunks = (points + ChunkSize - 1) / ChunkSize;
         var maxima = new double[chunks];
         var worst = new double[chunks];
-        Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = Threads }, chunk =>
+        var globalMaxBits = BitConverter.DoubleToInt64Bits(-1d);
+        var degree = Math.Max(1, Environment.ProcessorCount);
+        _ = Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = degree }, chunk =>
         {
             var random = new Random(unchecked((sweep.Seed * 1_000_003) + chunk));
             var count = Math.Min(ChunkSize, points - (chunk * ChunkSize));
@@ -299,9 +315,10 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
             {
                 var x = sweep.Sample(random);
                 var actual = sweep.Function(x);
-                if (DoubleDoubleReference.TryFastErrorInUlps(sweep.Name, x, 0.0, actual, out var fastError) &&
+                var threshold = Math.Max(max, BitConverter.Int64BitsToDouble(Volatile.Read(ref globalMaxBits)));
+                if (FastExpLogFilter.TryFastErrorInUlps(sweep.Name, x, actual, out var fastError) &&
                     fastError < CitedBoundUlps - 1e-4 &&
-                    fastError < max - 1e-4)
+                    fastError < threshold - 1e-4)
                 {
                     continue;
                 }
@@ -311,6 +328,7 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
                 {
                     max = error;
                     at = x;
+                    UpdateGlobalMax(ref globalMaxBits, error);
                 }
             }
 
@@ -376,4 +394,326 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
     [InlineData("log10")]
     [InlineData("log1p")]
     public void WithinOneUlpOverTwoMillionPoints(string name) => Prove(name, ExhaustivePoints);
+
+    // Division-free 106-bit double-double filter covering all finite normal, subnormal, near-1, near--1,
+    // and near-overflow domains of exp/exp2/expm1/log/log2/log10/log1p. Candidate maxima, near-bound points,
+    // and boundary cases fall through to the 384-bit HighPrecisionReference.
+    private static class FastExpLogFilter
+    {
+        [StructLayout(LayoutKind.Auto)]
+        private readonly struct DD(double hi, double lo)
+        {
+            public readonly double Hi = hi;
+            public readonly double Lo = lo;
+
+            public static readonly DD One = new(1.0, 0.0);
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public static DD FromDouble(double x) => new(x, 0.0);
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public static DD QuickTwoSum(double a, double b)
+            {
+                var s = a + b;
+                return new DD(s, b - (s - a));
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public static DD TwoSum(double a, double b)
+            {
+                var s = a + b;
+                var v = s - a;
+                return new DD(s, (a - (s - v)) + (b - v));
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public static DD TwoProd(double a, double b)
+            {
+                var p = a * b;
+                return new DD(p, Math.FusedMultiplyAdd(a, b, -p));
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public static DD operator -(DD a) => new(-a.Hi, -a.Lo);
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public static DD operator +(DD a, DD b)
+            {
+                var s = TwoSum(a.Hi, b.Hi);
+                var t = TwoSum(a.Lo, b.Lo);
+                var v = QuickTwoSum(s.Hi, s.Lo + t.Hi);
+                return QuickTwoSum(v.Hi, v.Lo + t.Lo);
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public static DD operator +(DD a, double b)
+            {
+                var s = TwoSum(a.Hi, b);
+                return QuickTwoSum(s.Hi, s.Lo + a.Lo);
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public static DD operator -(DD a, DD b) => a + (-b);
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public static DD operator -(DD a, double b) => a + (-b);
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public static DD operator *(DD a, DD b)
+            {
+                var p = TwoProd(a.Hi, b.Hi);
+                return QuickTwoSum(p.Hi, Math.FusedMultiplyAdd(a.Hi, b.Lo, Math.FusedMultiplyAdd(a.Lo, b.Hi, p.Lo)));
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public static DD operator *(DD a, double b)
+            {
+                var p = TwoProd(a.Hi, b);
+                return QuickTwoSum(p.Hi, Math.FusedMultiplyAdd(a.Lo, b, p.Lo));
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public static DD operator /(DD a, DD b)
+            {
+                var q1 = a.Hi / b.Hi;
+                var r = a - (b * q1);
+                var q2 = r.Hi / b.Hi;
+                r -= b * q2;
+                var q3 = r.Hi / b.Hi;
+                return QuickTwoSum(q1, q2) + q3;
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public static DD operator /(DD a, double b)
+            {
+                var q1 = a.Hi / b;
+                var p = TwoProd(q1, b);
+                var s = TwoSum(a.Hi, -p.Hi);
+                return QuickTwoSum(q1, (s.Hi + (s.Lo + a.Lo - p.Lo)) / b);
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public static DD ScaleB(DD a, int n) => new(Math.ScaleB(a.Hi, n), Math.ScaleB(a.Lo, n));
+        }
+
+        private static DD FromHighPrecision(HighPrecisionValue value)
+        {
+            var hi = value.Approximate();
+            var lo = value.Subtract(HighPrecisionValue.FromDouble(hi)).Approximate();
+            return DD.QuickTwoSum(hi, lo);
+        }
+
+        private static readonly DD Ln2 = FromHighPrecision(HighPrecisionReference.Ln(2.0));
+        private static readonly DD InvLn2 = DD.One / Ln2;
+        private static readonly DD InvLn10 = DD.One / FromHighPrecision(HighPrecisionReference.Ln(10.0));
+        private static readonly DD[] ExpTable = BuildExpTable();
+        private static readonly DD[] LogTable = BuildLogTable();
+        private static readonly DD[] InvFact = BuildInvFact();
+        private static readonly DD[] InvOdd = BuildInvOdd();
+
+        private static DD[] BuildExpTable()
+        {
+            var table = new DD[65];
+            for (var m = 0; m <= 64; m++)
+                table[m] = FromHighPrecision(HighPrecisionReference.Exp((m - 32) / 64.0));
+            return table;
+        }
+
+        private static DD[] BuildLogTable()
+        {
+            var table = new DD[129];
+            for (var m = 0; m <= 128; m++)
+                table[m] = FromHighPrecision(HighPrecisionReference.Ln(1.0 + (m / 128.0)));
+            return table;
+        }
+
+        private static DD[] BuildInvFact()
+        {
+            var table = new DD[15];
+            table[0] = DD.One;
+            for (var k = 1; k < table.Length; k++)
+                table[k] = table[k - 1] / k;
+            return table;
+        }
+
+        private static DD[] BuildInvOdd()
+        {
+            var table = new DD[8];
+            for (var k = 0; k < table.Length; k++)
+                table[k] = DD.One / ((2 * k) + 1);
+            return table;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static DD ExpSmall(DD x)
+        {
+            var m = Math.Clamp((int)Math.Round(x.Hi * 64.0, MidpointRounding.ToEven) + 32, 0, 64);
+            var s = x - ((m - 32) / 64.0);
+            var acc = InvFact[14];
+            for (var k = 13; k >= 0; k--)
+                acc = (acc * s) + InvFact[k];
+            return acc * ExpTable[m];
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static DD ExpScaled(double x, out int scale)
+        {
+            var n = (int)Math.Round(x * 1.4426950408889634, MidpointRounding.ToEven);
+            scale = n;
+            return ExpSmall(DD.FromDouble(x) - (Ln2 * n));
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static DD ExpM1Tiny(double x)
+        {
+            var xd = DD.FromDouble(x);
+            var acc = InvFact[11];
+            for (var k = 10; k >= 1; k--)
+                acc = (acc * xd) + InvFact[k];
+            return xd * acc;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static DD Log1pSmall(double u)
+        {
+            var ud = DD.FromDouble(u);
+            var z = ud / (ud + 2.0);
+            var z2 = z * z;
+            var acc = InvOdd[7];
+            for (var k = 6; k >= 0; k--)
+                acc = (acc * z2) + InvOdd[k];
+            return DD.ScaleB(z * acc, 1);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static DD LogPositiveDouble(double x)
+        {
+            if (x is >= 0.99 and <= 1.01)
+                return Log1pSmall(x - 1.0);
+            var e = Math.ILogB(x);
+            var f = Math.ScaleB(x, -e);
+            var m = Math.Clamp((int)Math.Round((f - 1.0) * 128.0, MidpointRounding.ToEven), 0, 128);
+            var cm = 1.0 + (m / 128.0);
+            var fd = DD.FromDouble(f);
+            var z = (fd - cm) / (fd + cm);
+            var z2 = z * z;
+            var acc = InvOdd[6];
+            for (var k = 5; k >= 0; k--)
+                acc = (acc * z2) + InvOdd[k];
+            var ln = DD.ScaleB(z * acc, 1) + LogTable[m];
+            return e == 0 ? ln : ln + (Ln2 * e);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static DD LogPositiveDD(DD x)
+        {
+            var e = Math.ILogB(x.Hi);
+            var f = DD.ScaleB(x, -e);
+            var m = Math.Clamp((int)Math.Round((f.Hi - 1.0) * 128.0, MidpointRounding.ToEven), 0, 128);
+            var cm = 1.0 + (m / 128.0);
+            var z = (f - cm) / (f + cm);
+            var z2 = z * z;
+            var acc = InvOdd[6];
+            for (var k = 5; k >= 0; k--)
+                acc = (acc * z2) + InvOdd[k];
+            var ln = DD.ScaleB(z * acc, 1) + LogTable[m];
+            return e == 0 ? ln : ln + (Ln2 * e);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static bool TryFinishScaledUlp(double actual, DD mantissa, int scale, out double ulpError)
+        {
+            ulpError = 0.0;
+            if (!double.IsFinite(actual) || actual == 0.0)
+                return false;
+            var mag = Math.Abs(mantissa.Hi);
+            if (!double.IsFinite(mag) || mag == 0.0)
+                return false;
+            var expM = Math.ILogB(mag);
+            if (mag == Math.ScaleB(1.0, expM) && ((mantissa.Hi > 0.0 && mantissa.Lo < 0.0) || (mantissa.Hi < 0.0 && mantissa.Lo > 0.0)))
+                expM--;
+            var leading = scale + expM;
+            if (leading is >= 1024 or < -1075)
+                return false;
+            if (Math.Abs(Math.ILogB(actual) - leading) > 4)
+                return false;
+            var spacing = Math.Max(leading - 52, -1074);
+            var scaledActual = Math.ScaleB(actual, -scale);
+            var scaledUlp = Math.ScaleB(1.0, spacing - scale);
+            var diff = DD.FromDouble(scaledActual) - mantissa;
+            ulpError = Math.Abs(diff.Hi + diff.Lo) / scaledUlp;
+            return double.IsFinite(ulpError);
+        }
+
+        private static bool TryEvalExpM1(double x, double actual, out double ulpError)
+        {
+            ulpError = 0.0;
+            if (x is > 709.7827128933839 or < -745.0)
+                return false;
+            var ax = Math.Abs(x);
+            if (ax <= 0.0009765625)
+                return ax >= 1e-290 && TryFinishScaledUlp(actual, ExpM1Tiny(x), 0, out ulpError);
+            if (ax <= 0.35)
+                return TryFinishScaledUlp(actual, ExpSmall(DD.FromDouble(x)) - 1.0, 0, out ulpError);
+            if (x > 60.0)
+            {
+                var m = ExpScaled(x, out var sc);
+                return TryFinishScaledUlp(actual, m, sc, out ulpError);
+            }
+
+            if (x < -60.0)
+                return TryFinishScaledUlp(actual, -DD.One, 0, out ulpError);
+            var mMid = ExpScaled(x, out var scMid);
+            return TryFinishScaledUlp(actual, DD.ScaleB(mMid, scMid) - 1.0, 0, out ulpError);
+        }
+
+        private static bool TryEvalLog1p(double x, double actual, out double ulpError)
+        {
+            ulpError = 0.0;
+            if (!double.IsFinite(x) || x <= -1.0 || x == 0.0)
+                return false;
+            if (Math.Abs(x) <= 0.015)
+                return Math.Abs(x) >= 1e-290 && TryFinishScaledUlp(actual, Log1pSmall(x), 0, out ulpError);
+            if (x <= -0.5)
+                return TryFinishScaledUlp(actual, LogPositiveDouble(1.0 + x), 0, out ulpError);
+            if (x >= 1e300)
+                return TryFinishScaledUlp(actual, LogPositiveDouble(x), 0, out ulpError);
+            return TryFinishScaledUlp(actual, LogPositiveDD(DD.FromDouble(x) + 1.0), 0, out ulpError);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        public static bool TryFastErrorInUlps(string name, double x, double actual, out double ulpError)
+        {
+            ulpError = 0.0;
+            if (!double.IsFinite(actual) || !double.IsFinite(x))
+                return false;
+            switch (name)
+            {
+                case "exp":
+                    if (x is > 709.7827128933839 or < -745.1332191019412)
+                        return false;
+                    var expM = ExpScaled(x, out var expSc);
+                    return TryFinishScaledUlp(actual, expM, expSc, out ulpError);
+                case "exp2":
+                    if (x is > 1023.9999999999999 or < -1074.9999999999998)
+                        return false;
+                    var n = (int)Math.Round(x, MidpointRounding.ToEven);
+                    var f = x - n;
+                    var exp2M = f == 0.0 ? DD.One : ExpSmall(Ln2 * f);
+                    return TryFinishScaledUlp(actual, exp2M, n, out ulpError);
+                case "expm1":
+                    return TryEvalExpM1(x, actual, out ulpError);
+                case "log":
+                    return x > 0.0 && x != 1.0 && TryFinishScaledUlp(actual, LogPositiveDouble(x), 0, out ulpError);
+                case "log2":
+                    return x > 0.0 && x != 1.0 && TryFinishScaledUlp(actual, LogPositiveDouble(x) * InvLn2, 0, out ulpError);
+                case "log10":
+                    return x > 0.0 && x != 1.0 && TryFinishScaledUlp(actual, LogPositiveDouble(x) * InvLn10, 0, out ulpError);
+                case "log1p":
+                    return TryEvalLog1p(x, actual, out ulpError);
+                default:
+                    return false;
+            }
+        }
+    }
 }

@@ -538,10 +538,11 @@ internal static class SoftDoubleProof
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    internal static (Outcome Add, Outcome Sub) RunFusedAddSub(long count, int seed, int parallelism)
+    internal static (Outcome Add, Outcome Sub, Outcome CopySign) RunFusedAddSubCopySign(long count, int seed, int parallelism)
     {
         var addSlot = new GroupSlot();
         var subSlot = new GroupSlot();
+        var copySlot = new GroupSlot();
         var gate = new Lock();
         long edgeCount = (long)Edge.Length * Edge.Length;
         for (var i = 0; i < Edge.Length; i++)
@@ -552,22 +553,24 @@ internal static class SoftDoubleProof
             {
                 var b = Edge[j];
                 var y = Dbl(b);
-                long ba = 0, na = 0, bs = 0, ns = 0;
-                string? fa = null, fs = null;
+                long ba = 0, na = 0, bs = 0, ns = 0, bc = 0, nc = 0;
+                string? fa = null, fs = null, fc = null;
                 CheckVal(Bits(x + y), Soft.Add(a, b), a, b, 0, ref ba, ref na, ref fa);
                 CheckVal(Bits(x - y), Soft.Sub(a, b), a, b, 0, ref bs, ref ns, ref fs);
+                CheckVal(Bits(Math.CopySign(x, y)), Soft.CopySign(a, b), a, b, 0, ref bc, ref nc, ref fc);
                 addSlot.Merge(ba, na, fa);
                 subSlot.Merge(bs, ns, fs);
+                copySlot.Merge(bc, nc, fc);
             }
         }
 
         var chunks = (int)((count + ChunkSize - 1) / ChunkSize);
-        Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = parallelism }, chunk =>
+        _ = Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = parallelism }, chunk =>
         {
             var r = new SplitMix64(unchecked(((ulong)(uint)seed * 0x9E37_79B9_7F4A_7C15UL) ^ ((ulong)(uint)chunk * 0xBF58_476D_1CE4_E5B9UL) ^ 0x1357_9BDF_2468_ACE0UL));
             var n = Math.Min(ChunkSize, count - ((long)chunk * ChunkSize));
-            long ba = 0, na = 0, bs = 0, ns = 0;
-            string? fa = null, fs = null;
+            long ba = 0, na = 0, bs = 0, ns = 0, bc = 0, nc = 0;
+            string? fa = null, fs = null, fc = null;
             for (long i = 0; i < n; i++)
             {
                 var mWord = r.NextU64();
@@ -577,7 +580,10 @@ internal static class SoftDoubleProof
                 var mode = (int)((((mWord >> 32) & 0xFFFFUL) * 10UL) >> 16);
                 var ex = (mWord >> 48) & 0xFFFFUL;
                 var a = PatternFast(ref r, ca);
-                var b = PatternFast(ref r, cb);
+                var bRaw = PatternFast(ref r, cb);
+                var x = Dbl(a);
+                CheckVal(Bits(Math.CopySign(x, Dbl(bRaw))), Soft.CopySign(a, bRaw), a, bRaw, 0, ref bc, ref nc, ref fc);
+                var b = bRaw;
                 if (mode == 0)
                     b = (a & 0x800FFFFFFFFFFFFFUL) | ((ulong)Math.Clamp((int)((a >> 52) & 0x7FF) - 3 + (int)(((ex & 0x7FFFUL) * 7UL) >> 15), 0, 0x7FE) << 52) ^ ((ex >> 15) << 63);
                 else if (mode == 1)
@@ -586,7 +592,6 @@ internal static class SoftDoubleProof
                     b = (b & 0x800FFFFFFFFFFFFFUL) | ((ulong)Math.Clamp((int)((a >> 52) & 0x7FF) - 56 + (int)((ex * 6UL) >> 16), 0, 0x7FE) << 52);
                 else if (mode == 3)
                     b = (b & 0x8000000000000000UL) | ((ulong)Math.Clamp((int)((a >> 52) & 0x7FF) - 54 + (int)((ex * 4UL) >> 16), 0, 0x7FE) << 52);
-                var x = Dbl(a);
                 var y = Dbl(b);
                 CheckVal(Bits(x + y), Soft.Add(a, b), a, b, 0, ref ba, ref na, ref fa);
                 CheckVal(Bits(x - y), Soft.Sub(a, b), a, b, 0, ref bs, ref ns, ref fs);
@@ -596,11 +601,12 @@ internal static class SoftDoubleProof
             {
                 addSlot.Merge(ba, na, fa);
                 subSlot.Merge(bs, ns, fs);
+                copySlot.Merge(bc, nc, fc);
             }
         });
 
         var total = edgeCount + count;
-        return (addSlot.Done(nameof(Op.Add), total), subSlot.Done(nameof(Op.Sub), total));
+        return (addSlot.Done(nameof(Op.Add), total), subSlot.Done(nameof(Op.Sub), total), copySlot.Done(nameof(Op.CopySign), total));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -1098,6 +1104,80 @@ internal static class SoftDoubleProof
             if (want != got && localBad++ == 0)
                 localFirst = $"v={v} want=0x{want:X16} got=0x{got:X16}";
         }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void CheckSingleAndInt32HiByte(
+        int hiByte,
+        out long singleBad,
+        out string? singleFirst,
+        out long intBad,
+        out string? intFirst)
+    {
+        if (hiByte is 0x7F or 0xFF || !Avx.IsSupported)
+        {
+            CheckSingleHiByte(hiByte, out singleBad, out singleFirst);
+            CheckInt32HiByte(hiByte, out intBad, out intFirst);
+            return;
+        }
+
+        singleBad = 0;
+        singleFirst = null;
+        intBad = 0;
+        intFirst = null;
+        var start = (uint)hiByte << 24;
+        var uVec = Vector128.Create(start, start + 1U, start + 2U, start + 3U);
+        var stepVec = Vector128.Create(4U);
+        var singleDiffVec = Vector256<ulong>.Zero;
+        var intDiffVec = Vector256<ulong>.Zero;
+        var backDiff = 0U;
+        for (uint low = 0U; low < (1U << 24); low += 4U)
+        {
+            var u0 = start + low;
+            var wantSingleVec = Avx.ConvertToVector256Double(uVec.AsSingle()).AsUInt64();
+            var wantIntVec = Avx.ConvertToVector256Double(uVec.AsInt32()).AsUInt64();
+            var g0 = Soft.FromSingle(u0);
+            var g1 = Soft.FromSingle(u0 + 1U);
+            var g2 = Soft.FromSingle(u0 + 2U);
+            var g3 = Soft.FromSingle(u0 + 3U);
+            var b0 = Soft.ToSingle(g0);
+            var b1 = Soft.ToSingle(g1);
+            var b2 = Soft.ToSingle(g2);
+            var b3 = Soft.ToSingle(g3);
+            var v0 = unchecked((int)u0);
+            var i0 = Soft.FromInt32(v0);
+            var i1 = Soft.FromInt32(v0 + 1);
+            var i2 = Soft.FromInt32(v0 + 2);
+            var i3 = Soft.FromInt32(v0 + 3);
+            singleDiffVec |= wantSingleVec ^ Vector256.Create(g0, g1, g2, g3);
+            backDiff |= (b0 ^ u0) | (b1 ^ (u0 + 1U)) | (b2 ^ (u0 + 2U)) | (b3 ^ (u0 + 3U));
+            intDiffVec |= wantIntVec ^ Vector256.Create(i0, i1, i2, i3);
+            uVec += stepVec;
+        }
+
+        if ((singleDiffVec.GetElement(0) | singleDiffVec.GetElement(1) | singleDiffVec.GetElement(2) | singleDiffVec.GetElement(3) | backDiff) != 0UL)
+            CheckSingleHiByte(hiByte, out singleBad, out singleFirst);
+        if ((intDiffVec.GetElement(0) | intDiffVec.GetElement(1) | intDiffVec.GetElement(2) | intDiffVec.GetElement(3)) != 0UL)
+            CheckInt32HiByte(hiByte, out intBad, out intFirst);
+    }
+
+    internal static (SoftDoubleBitProof.Outcome Single, SoftDoubleBitProof.Outcome Int32) RunFusedExhaustiveSingleAndInt32Fast(int parallelism)
+    {
+        var singleSlot = new BitSlot();
+        var intSlot = new BitSlot();
+        var gate = new Lock();
+        _ = Parallel.For(0, 256, new ParallelOptions { MaxDegreeOfParallelism = parallelism }, hiByte =>
+        {
+            CheckSingleAndInt32HiByte(hiByte, out var singleBad, out var singleFirst, out var intBad, out var intFirst);
+            lock (gate)
+            {
+                singleSlot.Merge(singleBad, singleFirst);
+                intSlot.Merge(intBad, intFirst);
+            }
+        });
+        return (
+            singleSlot.Done("FromSingle+round trip, all 2^32 floats", 1L << 32),
+            intSlot.Done("FromInt32, all 2^32 ints", 1L << 32));
     }
 
     internal static SoftDoubleBitProof.Outcome RunFromInt32ExhaustiveFast(int parallelism)
