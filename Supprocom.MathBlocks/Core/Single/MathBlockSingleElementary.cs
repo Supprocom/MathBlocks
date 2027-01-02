@@ -441,34 +441,21 @@ internal static class MathBlockSingleElementary
         return value < Infinity() ? sum + (sumError + tailLow) : value;
     }
 
-    private static ulong TwoOverPiWord(int index)
-    {
-        if (index == 0)
-            return TwoOverPiWord0;
-        if (index == 1)
-            return TwoOverPiWord1;
-        if (index == 2)
-            return TwoOverPiWord2;
-        if (index == 3)
-            return TwoOverPiWord3;
-        if (index == 4)
-            return TwoOverPiWord4;
-        if (index == 5)
-            return TwoOverPiWord5;
-        return TwoOverPiWord6;
-    }
-
     // significand * 2^exponent * 2/pi in quarter turns, bit 62 one quarter turn and whole turns dropped, for exponent in [1, 104] (Payne and Hanek).
     // The bits of 2/pi above position exponent - 1 give whole turns only; the 96 bits from there on give the product to about 2^-62 of a quarter turn.
     private static ulong LargeTurns(ulong significand, int exponent)
     {
+        System.ReadOnlySpan<ulong> words = stackalloc ulong[7]
+        {
+            TwoOverPiWord0, TwoOverPiWord1, TwoOverPiWord2, TwoOverPiWord3, TwoOverPiWord4, TwoOverPiWord5, TwoOverPiWord6
+        };
         var position = exponent - 1;
         var index = position >> WordShift;
         var down = WordBits - (position & WordMask);
-        var first = TwoOverPiWord(index);
-        var second = TwoOverPiWord(index + 1);
-        var third = TwoOverPiWord(index + 2);
-        var fourth = TwoOverPiWord(index + 3);
+        var first = words[index];
+        var second = words[index + 1];
+        var third = words[index + 2];
+        var fourth = words[index + 3];
         var high = (ulong)(uint)(((first << WordBits) | second) >> down);
         var middle = (ulong)(uint)(((second << WordBits) | third) >> down);
         var low = (ulong)(uint)(((third << WordBits) | fourth) >> down);

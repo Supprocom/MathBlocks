@@ -71,15 +71,24 @@ public sealed class MathBlockCausalityInfo
             ? string.Create(CultureInfo.InvariantCulture, $"{Kind}:{index}")
             : Kind.ToString();
 
-    // The higher the number, the less a program with an operation of this kind promises about the rows it reads. The public
-    // values of the kinds are not in this order. NotSeries has no rows and no place in it.
-    internal static int Weakness(MathBlockCausality kind) => kind switch
+    // Combines two causality kinds, returning the weaker of the two. From strongest to weakest:
+    // Pointwise, Lagged, Trailing, Expanding, WholeSeries, Forward. NotSeries has no row semantics.
+    internal static MathBlockCausality Combine(MathBlockCausality current, MathBlockCausality next)
     {
-        MathBlockCausality.Pointwise => 0,
-        MathBlockCausality.Lagged => 1,
-        MathBlockCausality.Trailing => 2,
-        MathBlockCausality.Expanding => 3,
-        MathBlockCausality.WholeSeries => 4,
-        _ => 5
-    };
+        if (next == MathBlockCausality.NotSeries)
+            return current;
+        if (current == MathBlockCausality.NotSeries)
+            return next;
+        if (current == MathBlockCausality.Forward || next == MathBlockCausality.Forward)
+            return MathBlockCausality.Forward;
+        if (current == MathBlockCausality.WholeSeries || next == MathBlockCausality.WholeSeries)
+            return MathBlockCausality.WholeSeries;
+        if (current == MathBlockCausality.Expanding || next == MathBlockCausality.Expanding)
+            return MathBlockCausality.Expanding;
+        if (current == MathBlockCausality.Trailing || next == MathBlockCausality.Trailing)
+            return MathBlockCausality.Trailing;
+        if (current == MathBlockCausality.Lagged || next == MathBlockCausality.Lagged)
+            return MathBlockCausality.Lagged;
+        return MathBlockCausality.Pointwise;
+    }
 }

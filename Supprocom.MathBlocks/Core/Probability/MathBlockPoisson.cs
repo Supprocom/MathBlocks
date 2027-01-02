@@ -9,9 +9,9 @@ internal static unsafe class MathBlockPoisson
     {
         if (rate == 0.0f)
             return count == 0 ? 1.0f : 0.0f;
-        // A negative or non-finite rate and a negative count have no value.
         // UGG override: UGG7001
         // Why: 3.40282347e38 is the largest finite float.
+        // A negative or non-finite rate and a negative count have no value.
         if (!(rate > 0.0f && rate <= 3.40282347e38f) || count < 0)
             return System.BitConverter.Int32BitsToSingle(0x7fc00000);
         // Count 0 runs the same steps with 1 in place of the count, and the choice below leaves them out.

@@ -80,12 +80,8 @@ public sealed class MathBlockProgram
             for (var index = 0; index < nodes.Length; index++)
             {
                 // An input or constant node has no operation and so no causality to add.
-                if (nodes[index].Operation is { Causality.Kind: var kind } && kind != MathBlockCausality.NotSeries &&
-                    (result == MathBlockCausality.NotSeries ||
-                     MathBlockCausalityInfo.Weakness(kind) > MathBlockCausalityInfo.Weakness(result)))
-                {
-                    result = kind;
-                }
+                if (nodes[index].Operation is { Causality.Kind: var kind })
+                    result = MathBlockCausalityInfo.Combine(result, kind);
             }
             return result;
         }

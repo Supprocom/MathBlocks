@@ -17,9 +17,9 @@ internal static unsafe class MathBlockOrderRows
     // UGG override: UGG7001
     // Why: bucket count derived directly from DigitBits for one radix-sort pass.
     private const int Digits = 1 << DigitBits;
-    // The counters Sort takes: one array of buckets for each of its three passes.
     // UGG override: UGG7001
     // Why: three 11-bit radix passes cover the 32-bit float order key.
+    // The counters Sort takes: one array of buckets for each of its three passes.
     internal const int HistogramLength = 3 * Digits;
 
     [ThreadStatic] private static ulong[]? keys;

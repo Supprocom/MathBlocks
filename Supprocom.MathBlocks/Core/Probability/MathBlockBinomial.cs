@@ -96,10 +96,10 @@ internal static unsafe class MathBlockBinomial
         float high = sum + low;
         low -= high - sum;
 
-        // Every exponent above 130 is +Infinity; above 64 a factor 2^64 is taken out, so that the exponential stays finite
-        // where the square root brings the product back into range.
         // UGG override: UGG7001
         // Why: e^130 times the smallest factor of the square root, above 1e-5, is above every float.
+        // Every exponent above 130 is +Infinity; above 64 a factor 2^64 is taken out, so that the exponential stays finite
+        // where the square root brings the product back into range.
         bool beyond = high > 130.0f;
         high = beyond ? 130.0f : high;
         low = beyond ? 0.0f : low;
