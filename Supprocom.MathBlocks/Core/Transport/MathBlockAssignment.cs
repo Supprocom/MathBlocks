@@ -14,8 +14,6 @@ internal static unsafe class MathBlockAssignment
     // Why: six arrays of four-byte values per row are three units of eight bytes.
     public const int ScratchUnitsPerRow = 3, ArraysPerRow = 6;
 
-    // UGG override: UGG7001
-    // Why: the bit pattern of positive infinity.
     private const int InfinityBits = 0x7f800000;
 
     // result[row] is the column of the row. The costs are the leading rows x rows values of a matrix with stride values in a row, taken times scale, a

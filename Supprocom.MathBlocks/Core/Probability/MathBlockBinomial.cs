@@ -33,8 +33,6 @@ internal static unsafe class MathBlockBinomial
     // The error of product = a * b.
     public static float ProductError(float a, float b, float product)
     {
-        // UGG override: UGG7001
-        // Why: -4096 keeps the upper half of a float's significand, whose products are exact.
         float aHigh = System.BitConverter.Int32BitsToSingle(System.BitConverter.SingleToInt32Bits(a) & -4096);
         float bHigh = System.BitConverter.Int32BitsToSingle(System.BitConverter.SingleToInt32Bits(b) & -4096);
         float aLow = a - aHigh;

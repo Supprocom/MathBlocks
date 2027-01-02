@@ -33,8 +33,6 @@ internal static unsafe class MathBlockDistanceEstimate
     // Why: the rows of a series that give its middle and quantiles; the sorting network takes this many values.
     public const int Sample = 16;
 
-    // UGG override: UGG7001
-    // Why: 16 offsets of 4 bits, the i-th in bits 4 i .. 4 i + 3: 5, 11, 2, 14, 8, 1, 12, 6, 15, 3, 9, 0, 13, 7, 4, 10.
     private const ulong Offsets = 0xA47D093F6C18E2B5UL;
 
     // The correlation of x[0 .. width - 1] and y; NaN for a constant series. The values are finite: the caller makes a
@@ -50,11 +48,7 @@ internal static unsafe class MathBlockDistanceEstimate
     // as a sixteenth of the window.
     public static int SampleRow(int sample, int width)
     {
-        // UGG override: UGG7001
-        // Why: 4 bits an offset.
         int offset = (int)((Offsets >> (4 * sample)) & 15UL);
-        // UGG override: UGG7001
-        // Why: the positions are 256ths of the width, Sample for each sample; the product is taken in 64 bits.
         return (int)(((long)((Sample * sample) + offset) * width) >> 8);
     }
 
@@ -93,8 +87,6 @@ internal static unsafe class MathBlockDistanceEstimate
         bool subnormal = range < 1.17549435e-38f;
         float normal = subnormal ? range * 18446744073709551616.0f : range;
         int exponent = ((System.BitConverter.SingleToInt32Bits(normal) >> 23) & 255) - 127;
-        // UGG override: UGG7001
-        // Why: the power 2^64 above is taken out again.
         exponent -= subnormal ? 64 : 0;
         int first = -exponent / 2;
         int second = -exponent - first;
@@ -299,11 +291,7 @@ internal static unsafe class MathBlockDistanceEstimate
             {
                 float d = u - cutX[cut];
                 float e = v - cutY[cut];
-                // UGG override: UGG7001
-                // Why: 0x80000000 masks the sign of a float.
                 wordX[cut] = (wordX[cut] >> 1) | ((uint)System.BitConverter.SingleToInt32Bits(d) & 0x80000000U);
-                // UGG override: UGG7001
-                // Why: as above.
                 wordY[cut] = (wordY[cut] >> 1) | ((uint)System.BitConverter.SingleToInt32Bits(e) & 0x80000000U);
                 belowX[cut] += d < 0.0f ? d : 0.0f;
                 belowY[cut] += e < 0.0f ? e : 0.0f;

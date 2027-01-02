@@ -2,8 +2,6 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class TransportMathBlocks
 {
-    // UGG override: UGG7001
-    // Why: the version is a part of the operation's identity.
     internal static readonly MathBlockFeature TransportMinimumAssignmentV2 = new(
         "transport.minimum-assignment@2", MathBlockCausalityInfo.NotSeries, MathBlockCudaFamily.Transport, 3,
         () => CreateMinimumAssignment());
