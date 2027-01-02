@@ -1,4 +1,6 @@
 using System.Buffers;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 
 namespace Supprocom.MathBlocks;
@@ -7,8 +9,8 @@ namespace Supprocom.MathBlocks;
 // before the next block, and chunks of blocks run in parallel.
 internal sealed class MathBlockRowProgram
 {
-    // The rows of one register: 1024 single-precision numbers (32 * 32 = 4 KB), so a chain stays in L1 cache.
-    private static readonly int BlockRows = Vector256<byte>.Count * Vector256<byte>.Count;
+    // The rows of one register: 2048 single-precision numbers (32 * 32 * 2 = 8 KB), so a chain stays in L1 cache with fewer block dispatches.
+    private static readonly int BlockRows = Vector256<byte>.Count * Vector256<byte>.Count * MathBlockSampleSizes.Pair;
 
     // The rows of a chunk of a program that calls a function for each row: enough work to be worth a task.
     private const int EachRowChunkRows = 1024;
@@ -125,15 +127,16 @@ internal sealed class MathBlockRowProgram
     // A register is given back once its last reader has run; a result that nobody reads keeps it for its own step.
     private void AssignRegisters()
     {
-        for (var index = 0; index < steps.Count; index++)
-            foreach (var argument in steps[index].Arguments)
+        var stepSpan = CollectionsMarshal.AsSpan(steps);
+        for (var index = 0; index < stepSpan.Length; index++)
+            foreach (var argument in stepSpan[index].Arguments)
                 argument.LastReader = index;
 
         var freeNumbers = new Stack<int>();
         var freeFlags = new Stack<int>();
-        for (var index = 0; index < steps.Count; index++)
+        for (var index = 0; index < stepSpan.Length; index++)
         {
-            var step = steps[index];
+            ref readonly var step = ref stepSpan[index];
             var numbers = step.Numbers is { NumberArray: null } ? step.Numbers : null;
             var flags = step.Flags is { FlagArray: null } ? step.Flags : null;
             if (numbers is not null)
@@ -155,8 +158,12 @@ internal sealed class MathBlockRowProgram
             if (flags is { LastReader: < 0 })
                 freeFlags.Push(flags.Register);
         }
+
+        for (var index = 0; index < stepSpan.Length; index++)
+            stepSpan[index] = stepSpan[index].Resolve();
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void RunChunk(int start, int end, bool[] failed)
     {
         var remaining = end - start;
@@ -167,43 +174,56 @@ internal sealed class MathBlockRowProgram
             registerRows = BlockRows;
         }
 
-        var numbers = ArrayPool<float>.Shared.Rent(numberRegisters * registerRows);
-        var flags = ArrayPool<bool>.Shared.Rent(flagRegisters * registerRows);
+        var rentNumbers = numberRegisters > 0 && registerRows > 0;
+        var rentFlags = flagRegisters > 0 && registerRows > 0;
+        var numbers = rentNumbers ? ArrayPool<float>.Shared.Rent(numberRegisters * registerRows) : [];
+        var flags = rentFlags ? ArrayPool<bool>.Shared.Rent(flagRegisters * registerRows) : [];
         try
         {
-            var failedInBlock = new bool[steps.Count];
+            var stepSpan = CollectionsMarshal.AsSpan(steps);
+            bool[]? failedInBlock = null;
+            var anyFailedInBlock = false;
             while (start < end)
             {
-                var length = Math.Min(registerRows, end - start);
-                for (var index = 0; index < steps.Count; index++)
+                if (anyFailedInBlock && failedInBlock is not null)
                 {
-                    var step = steps[index];
-                    var arguments = step.Arguments;
-                    var mayFail = false;
-                    foreach (var argument in arguments)
-                        mayFail |= argument.Step >= 0 && failedInBlock[argument.Step];
+                    Array.Clear(failedInBlock);
+                    anyFailedInBlock = false;
+                }
+
+                var length = Math.Min(registerRows, end - start);
+                for (var index = 0; index < stepSpan.Length; index++)
+                {
+                    ref readonly var step = ref stepSpan[index];
+                    var mayFail = anyFailedInBlock && failedInBlock is not null && AnyArgumentFailed(step.Arguments, failedInBlock);
                     var block = new MathBlockRowBlock
                     {
-                        First = Read(arguments[0], start, length, numbers, flags, registerRows),
-                        Second = arguments.Length > MathBlockSampleSizes.Single ? Read(arguments[1], start, length, numbers, flags, registerRows) : default,
-                        Third = arguments.Length > MathBlockSampleSizes.Pair
-                            ? Read(arguments[MathBlockSampleSizes.Pair], start, length, numbers, flags, registerRows)
-                            : default,
+                        First = Read(in step.First, start, length, numbers, flags, registerRows),
+                        Second = step.HasSecond ? Read(in step.Second, start, length, numbers, flags, registerRows) : default,
+                        Third = step.HasThird ? Read(in step.Third, start, length, numbers, flags, registerRows) : default,
                         IsForm = step.IsForm,
                         Fill = step.Fill,
                         ArgumentsMayFail = mayFail,
-                        Numbers = step.Numbers is not { } number ? default
-                            : number.NumberArray is { } numberArray ? numberArray.AsSpan(start, length)
-                            : numbers.AsSpan(number.Register * registerRows, length),
-                        Flags = step.Flags is not { } flag ? default
-                            : flag.FlagArray is { } flagArray ? flagArray.AsSpan(start, length)
-                            : flags.AsSpan(flag.Register * registerRows, length),
+                        Numbers = step.OutputNumberRegister >= 0
+                            ? numbers.AsSpan(step.OutputNumberRegister * registerRows, length)
+                            : step.OutputNumberArray is { } numberArray
+                                ? numberArray.AsSpan(start, length)
+                                : default,
+                        Flags = step.OutputFlagRegister >= 0
+                            ? flags.AsSpan(step.OutputFlagRegister * registerRows, length)
+                            : step.OutputFlagArray is { } flagArray
+                                ? flagArray.AsSpan(start, length)
+                                : default,
                         Domain = step.Domain
                     };
                     var computed = step.IsForm && mayFail ? RunTestedRows(step.Kernel, in block) : step.Kernel(in block);
-                    failedInBlock[index] = !computed && !step.IsForm;
-                    if (failedInBlock[index])
+                    if (!computed && !step.IsForm)
+                    {
+                        failedInBlock ??= new bool[stepSpan.Length];
+                        failedInBlock[index] = true;
+                        anyFailedInBlock = true;
                         failed[index] = true;
+                    }
                 }
 
                 start += length;
@@ -211,9 +231,20 @@ internal sealed class MathBlockRowProgram
         }
         finally
         {
-            ArrayPool<float>.Shared.Return(numbers);
-            ArrayPool<bool>.Shared.Return(flags);
+            if (rentNumbers)
+                ArrayPool<float>.Shared.Return(numbers);
+            if (rentFlags)
+                ArrayPool<bool>.Shared.Return(flags);
         }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool AnyArgumentFailed(MathBlockRowValue[] arguments, bool[] failedInBlock)
+    {
+        foreach (var argument in arguments)
+            if (argument.Step >= 0 && failedInBlock[argument.Step])
+                return true;
+        return false;
     }
 
     // A form behind a failed step: a row with an argument that is not finite is not computed, without a call.
@@ -243,32 +274,187 @@ internal sealed class MathBlockRowProgram
         return computed;
     }
 
-    private static MathBlockRowArgument Read(MathBlockRowValue value, int start, int length, float[] numbers, bool[] flags, int registerRows)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static MathBlockRowArgument Read(in ArgumentSource source, int start, int length, float[] numbers, bool[] flags, int registerRows)
+    {
+        return source.Kind switch
+        {
+            ArgumentKind.NumberRegister => new MathBlockRowArgument((ReadOnlySpan<float>)numbers.AsSpan(source.Offset * registerRows, length)),
+            ArgumentKind.NumberArray => source.NumberArray is { } numberArray
+                ? new MathBlockRowArgument((ReadOnlySpan<float>)numberArray.AsSpan(source.Offset + start, length))
+                : default,
+            ArgumentKind.Scalar => new MathBlockRowArgument(source.Number),
+            ArgumentKind.FlagRegister => new MathBlockRowArgument((ReadOnlySpan<bool>)flags.AsSpan(source.Offset * registerRows, length)),
+            ArgumentKind.FlagArray => source.FlagArray is { } flagArray
+                ? new MathBlockRowArgument((ReadOnlySpan<bool>)flagArray.AsSpan(source.Offset + start, length))
+                : default,
+            ArgumentKind.NumberColumn => source.Value is { } numberValue
+                ? new MathBlockRowArgument(numberValue.NumberColumn.Span.Slice(start, length))
+                : default,
+            ArgumentKind.FlagColumn => source.Value is { } flagValue
+                ? new MathBlockRowArgument(flagValue.FlagColumn.Span.Slice(start, length))
+                : default,
+            _ => default,
+        };
+    }
+
+    private static ArgumentSource ResolveArgument(MathBlockRowValue value)
     {
         if (value.IsFlag)
         {
-            return value.Register >= 0
-                ? new MathBlockRowArgument((ReadOnlySpan<bool>)flags.AsSpan(value.Register * registerRows, length))
-                : new MathBlockRowArgument(value.FlagArray is { } flagArray
-                    ? flagArray.AsSpan(start, length)
-                    : value.FlagColumn.Span.Slice(start, length));
+            if (value.Register >= 0)
+                return ArgumentSource.ForFlagRegister(value.Register);
+            if (value.FlagArray is { } flagArray)
+                return ArgumentSource.ForFlagArray(flagArray, 0);
+            if (MemoryMarshal.TryGetArray(value.FlagColumn, out var flagSegment) && flagSegment.Array is { } backingFlags)
+                return ArgumentSource.ForFlagArray(backingFlags, flagSegment.Offset);
+            return ArgumentSource.ForFlagColumn(value);
         }
 
         if (value.Register >= 0)
-            return new MathBlockRowArgument((ReadOnlySpan<float>)numbers.AsSpan(value.Register * registerRows, length));
+            return ArgumentSource.ForNumberRegister(value.Register);
         if (value.NumberArray is { } numberArray)
-            return new MathBlockRowArgument((ReadOnlySpan<float>)numberArray.AsSpan(start, length));
-        return value.NumberColumn.IsEmpty
-            ? new MathBlockRowArgument(value.Number)
-            : new MathBlockRowArgument(value.NumberColumn.Span.Slice(start, length));
+            return ArgumentSource.ForNumberArray(numberArray, 0);
+        if (value.NumberColumn.IsEmpty)
+            return ArgumentSource.ForScalar(value.Number);
+        if (MemoryMarshal.TryGetArray(value.NumberColumn, out var numberSegment) && numberSegment.Array is { } backingNumbers)
+            return ArgumentSource.ForNumberArray(backingNumbers, numberSegment.Offset);
+        return ArgumentSource.ForNumberColumn(value);
     }
 
-    private sealed record Step(
-        MathBlockRowKernel Kernel,
-        MathBlockRowValue[] Arguments,
-        MathBlockRowValue? Numbers,
-        MathBlockRowValue? Flags,
-        bool IsForm,
-        float Fill,
-        MathBlockDomainContext Domain);
+    private enum ArgumentKind : byte
+    {
+        None,
+        Scalar,
+        NumberRegister,
+        NumberArray,
+        NumberColumn,
+        FlagRegister,
+        FlagArray,
+        FlagColumn,
+    }
+
+    [StructLayout(LayoutKind.Auto)]
+    private readonly struct ArgumentSource
+    {
+        internal readonly ArgumentKind Kind;
+        internal readonly float Number;
+        internal readonly int Offset;
+        internal readonly float[]? NumberArray;
+        internal readonly bool[]? FlagArray;
+        internal readonly MathBlockRowValue? Value;
+
+        private ArgumentSource(
+            ArgumentKind kind,
+            float number,
+            int offset,
+            float[]? numberArray,
+            bool[]? flagArray,
+            MathBlockRowValue? value)
+        {
+            Kind = kind;
+            Number = number;
+            Offset = offset;
+            NumberArray = numberArray;
+            FlagArray = flagArray;
+            Value = value;
+        }
+
+        internal static ArgumentSource Empty => new(ArgumentKind.None, 0f, 0, null, null, null);
+        internal static ArgumentSource ForScalar(float number) => new(ArgumentKind.Scalar, number, 0, null, null, null);
+        internal static ArgumentSource ForNumberRegister(int register) => new(ArgumentKind.NumberRegister, 0f, register, null, null, null);
+        internal static ArgumentSource ForNumberArray(float[] array, int offset) => new(ArgumentKind.NumberArray, 0f, offset, array, null, null);
+        internal static ArgumentSource ForNumberColumn(MathBlockRowValue value) => new(ArgumentKind.NumberColumn, 0f, 0, null, null, value);
+        internal static ArgumentSource ForFlagRegister(int register) => new(ArgumentKind.FlagRegister, 0f, register, null, null, null);
+        internal static ArgumentSource ForFlagArray(bool[] array, int offset) => new(ArgumentKind.FlagArray, 0f, offset, null, array, null);
+        internal static ArgumentSource ForFlagColumn(MathBlockRowValue value) => new(ArgumentKind.FlagColumn, 0f, 0, null, null, value);
+    }
+
+    [StructLayout(LayoutKind.Auto)]
+    private readonly struct Step
+    {
+        internal readonly MathBlockRowKernel Kernel;
+        internal readonly MathBlockRowValue[] Arguments;
+        internal readonly MathBlockRowValue? Numbers;
+        internal readonly MathBlockRowValue? Flags;
+        internal readonly bool IsForm;
+        internal readonly float Fill;
+        internal readonly MathBlockDomainContext Domain;
+        internal readonly ArgumentSource First;
+        internal readonly ArgumentSource Second;
+        internal readonly ArgumentSource Third;
+        internal readonly bool HasSecond;
+        internal readonly bool HasThird;
+        internal readonly float[]? OutputNumberArray;
+        internal readonly int OutputNumberRegister;
+        internal readonly bool[]? OutputFlagArray;
+        internal readonly int OutputFlagRegister;
+
+        internal Step(
+            MathBlockRowKernel kernel,
+            MathBlockRowValue[] arguments,
+            MathBlockRowValue? numbers,
+            MathBlockRowValue? flags,
+            bool isForm,
+            float fill,
+            MathBlockDomainContext domain)
+        {
+            Kernel = kernel;
+            Arguments = arguments;
+            Numbers = numbers;
+            Flags = flags;
+            IsForm = isForm;
+            Fill = fill;
+            Domain = domain;
+            OutputNumberRegister = -1;
+            OutputFlagRegister = -1;
+        }
+
+        private Step(
+            in Step source,
+            ArgumentSource first,
+            ArgumentSource second,
+            ArgumentSource third,
+            bool hasSecond,
+            bool hasThird,
+            float[]? outputNumberArray,
+            int outputNumberRegister,
+            bool[]? outputFlagArray,
+            int outputFlagRegister)
+        {
+            Kernel = source.Kernel;
+            Arguments = source.Arguments;
+            Numbers = source.Numbers;
+            Flags = source.Flags;
+            IsForm = source.IsForm;
+            Fill = source.Fill;
+            Domain = source.Domain;
+            First = first;
+            Second = second;
+            Third = third;
+            HasSecond = hasSecond;
+            HasThird = hasThird;
+            OutputNumberArray = outputNumberArray;
+            OutputNumberRegister = outputNumberRegister;
+            OutputFlagArray = outputFlagArray;
+            OutputFlagRegister = outputFlagRegister;
+        }
+
+        internal Step Resolve()
+        {
+            var hasSecond = Arguments.Length > MathBlockSampleSizes.Single;
+            var hasThird = Arguments.Length > MathBlockSampleSizes.Pair;
+            return new Step(
+                in this,
+                Arguments.Length > 0 ? ResolveArgument(Arguments[0]) : ArgumentSource.Empty,
+                hasSecond ? ResolveArgument(Arguments[MathBlockSampleSizes.Single]) : ArgumentSource.Empty,
+                hasThird ? ResolveArgument(Arguments[MathBlockSampleSizes.Pair]) : ArgumentSource.Empty,
+                hasSecond,
+                hasThird,
+                Numbers?.NumberArray,
+                Numbers is { NumberArray: null } number ? number.Register : -1,
+                Flags?.FlagArray,
+                Flags is { FlagArray: null } flag ? flag.Register : -1);
+        }
+    }
 }
