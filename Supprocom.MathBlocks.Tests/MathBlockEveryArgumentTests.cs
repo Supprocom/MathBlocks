@@ -379,8 +379,7 @@ public sealed class MathBlockEveryArgumentTests
     {
         var (program, inputs) = MathBlockCudaDomainDeviceTests.Build(identity, values);
         var coreclr = MathBlocksCoreCLRWorker.Shared.Execute(program, inputs)["result"];
-        using var compiled = new MathBlocksCUDAWorker().CompileWithOptions(program, MathBlocksCudaOptions.Default, inputs);
-        return (coreclr, compiled.Execute(inputs)["result"]);
+        return (coreclr, MathBlockCudaHarness.Execute(program, inputs)["result"]);
     }
 
     private static MathBlockMatrix Tied() => new(3, 3, [1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 2f]);

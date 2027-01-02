@@ -3,19 +3,32 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Verifies the cases of <c>combinatorics.factorial@1</c> that go beyond the shared operation contract.</summary>
 public sealed class CombinatoricsFactorialV1BlockTests
 {
-    /// <summary>Checks that every value from -3 to 200 has the bits of the product of all the integers up to it.</summary>
+    private static readonly MathBlockOperation Operation = MathBlockCatalog.Standard.Get("combinatorics.factorial", 1);
+
+    /// <summary>Checks that every supported value from 0 to 34 has the bits of the product of all the integers up to it, and values outside that range are invalid.</summary>
     [Fact]
     [Trait("Category", "CostGuard")]
     public void ValuesMatchTheProductOverEveryFactor()
     {
         for (var value = -3; value <= 200; value++)
-            Assert.Equal(
-                BitConverter.SingleToInt32Bits(ProductOverEveryFactor(value)),
-                BitConverter.SingleToInt32Bits(MathBlockProbability.Factorial(value)));
+        {
+            var actual = Operation.Evaluate(MathBlockValue.Scalar(value));
+            if (value is >= 0 and <= 34)
+            {
+                Assert.True(actual.IsValid);
+                Assert.Equal(
+                    BitConverter.SingleToInt32Bits(ProductOverEveryFactor(value)),
+                    BitConverter.SingleToInt32Bits(actual.AsScalar()));
+            }
+            else
+            {
+                Assert.False(actual.IsValid);
+            }
+        }
     }
 
     /// <summary>
-    /// Checks that the largest values return +infinity. The call runs on a background thread so that the test ends if the call does not.
+    /// Checks that the largest values return invalid quickly. The call runs on a background thread so that the test ends if the call does not.
     /// </summary>
     [Theory]
     [InlineData(int.MaxValue)]
@@ -23,11 +36,11 @@ public sealed class CombinatoricsFactorialV1BlockTests
     [Trait("Category", "CostGuard")]
     public void TheLargestValuesReturnInfinity(int value)
     {
-        var actual = float.NaN;
-        var thread = new Thread(() => actual = MathBlockProbability.Factorial(value)) { IsBackground = true };
+        var actual = MathBlockValue.Scalar(0f);
+        var thread = new Thread(() => actual = Operation.Evaluate(MathBlockValue.Scalar(value))) { IsBackground = true };
         thread.Start();
         Assert.True(thread.Join(TimeSpan.FromSeconds(10)), $"Factorial({value}) did not return.");
-        Assert.True(float.IsPositiveInfinity(actual));
+        Assert.False(actual.IsValid);
     }
 
     // The product of every integer from 2 to the value, as Factorial computed it. Used only for small values.

@@ -9,6 +9,7 @@ public sealed class StatisticsKendallTauBV1BlockTests
     {
         var state = 0x2026_1209_CAFE_BEEFUL;
         int[] sizes = [0, 1, 2, 3, 4, 7, 12, 33, 89, 256, 300];
+        var operation = MathBlockCatalog.Standard.Get("statistics.kendall-tau-b", 1);
         var windowOp = MathBlockCatalog.Standard.Get("window.statistics.kendall-tau-b", 1);
         for (var sizeIndex = 0; sizeIndex < sizes.Length; sizeIndex++)
         {
@@ -18,7 +19,8 @@ public sealed class StatisticsKendallTauBV1BlockTests
                 var left = BuildSeries(ref state, n, kind, salt: 0);
                 var right = BuildSeries(ref state, n, kind, salt: 1);
                 var expected = PairwiseReference(left, right);
-                var actual = MathBlockStatistics.KendallTauB(left, right);
+                var evaluated = operation.Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right));
+                var actual = evaluated.IsValid ? evaluated.AsScalar() : float.NaN;
                 AssertSameBits(expected, actual);
 
                 if (n >= 12)

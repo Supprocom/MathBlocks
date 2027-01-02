@@ -1,3 +1,4 @@
+using System.Reflection;
 using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 

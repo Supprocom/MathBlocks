@@ -111,7 +111,10 @@ public sealed partial class MathBlockReleasedCostTests
             // One block is the kernel that calls the dispatcher. Several are the two window kernels, over no more blocks than the
             // scratch size of a slot can say.
             var scratch = MathBlockCudaDeviceModule.GetOperation(item.Operation.Identity)
-                .PlanCUDA([.. Enumerable.Range(0, named.Count).Select(index => named[$"input-{index}"])], MathBlockDomainOptions.Default)
+                .PlanCUDA(
+                    [.. Enumerable.Range(0, named.Count).Select(index => named[$"input-{index}"])],
+                    MathBlockDomainOptions.Default,
+                    MathBlockCudaDeviceModule.DispatcherBlockSize)
                 .ScratchBytes;
             var blocks = scratch == 0 ? old.Blocks : Math.Min(old.Blocks, int.MaxValue / 2 / scratch);
             var window = blocks > 1 ? MathBlockCudaWindowBlocks.Of(blocks) : null;
