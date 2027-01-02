@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Runtime.ExceptionServices;
 using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -89,19 +91,48 @@ public sealed class MathBlockDoubleRejectionTests
         Assert.Contains("Double", evaluate.Message, StringComparison.Ordinal);
     }
 
+    private static readonly Type FusedExpressionType =
+        typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.MathBlockFusedExpression", throwOnError: true)!;
+
+    private static readonly MethodInfo FusedCreateMethod =
+        FusedExpressionType.GetMethod("Create", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, [typeof(MathBlockProgram)])!;
+
+    private static readonly MethodInfo FusedEvaluateMethod =
+        FusedExpressionType.GetMethod(
+            "EvaluateCoreCLR",
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+            [typeof(IReadOnlyDictionary<string, MathBlockValue>), typeof(IReadOnlyDictionary<string, MathBlockValue>), typeof(MathBlockDomainOptions)])!;
+
+    private static object InvokeFusedEvaluate(
+        object expression,
+        Dictionary<string, MathBlockValue> inputs,
+        MathBlockDomainOptions? options = null)
+    {
+        try
+        {
+            return FusedEvaluateMethod.Invoke(expression, [inputs, null, options])!;
+        }
+        catch (TargetInvocationException exception) when (exception.InnerException is not null)
+        {
+            ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
+            throw;
+        }
+    }
+
     /// <summary>Verifies the fused expression rejects Double, and records Single on its CoreCLR result.</summary>
     [Fact]
     public void TheFusedExpressionRejectsDoubleAndRecordsSingle()
     {
-        var expression = MathBlockFusedExpression.Create(AddProgram());
+        var expression = FusedCreateMethod.Invoke(null, [AddProgram()])!;
 
-        var error = Assert.Throws<NotSupportedException>(() => expression.EvaluateCoreCLR(DoubleInputs(), null, DoubleOptions));
-        var result = expression.EvaluateCoreCLR(SingleInputs());
+        var error = Assert.Throws<NotSupportedException>(() => InvokeFusedEvaluate(expression, DoubleInputs(), DoubleOptions));
+        var result = InvokeFusedEvaluate(expression, SingleInputs());
+        var resultPrecision = result.GetType().GetProperty("Precision", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.GetValue(result)!;
 
         Assert.Contains("vector.add@1", error.Message, StringComparison.Ordinal);
         Assert.Contains("Double", error.Message, StringComparison.Ordinal);
-        Assert.Throws<ArgumentException>(() => expression.EvaluateCoreCLR(DoubleInputs()));
-        Assert.Equal(InternalPrecisionReflection.SinglePrecision, InternalPrecisionReflection.GetPrecision(result));
+        Assert.Throws<ArgumentException>(() => InvokeFusedEvaluate(expression, DoubleInputs()));
+        Assert.Equal(InternalPrecisionReflection.SinglePrecision, resultPrecision);
     }
 
     /// <summary>Verifies no operation supports Double yet, so the support table rejects every identity of the catalog.</summary>
@@ -109,7 +140,7 @@ public sealed class MathBlockDoubleRejectionTests
     public void NoOperationSupportsDoubleYet()
     {
         var support = typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.MathBlockPrecisionSupport", throwOnError: true)!;
-        var supports = support.GetMethod("Supports", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        var supports = support.GetMethod("Supports", BindingFlags.Static | BindingFlags.NonPublic)!;
 
         foreach (var operation in MathBlockCatalog.Standard.Operations)
         {

@@ -162,6 +162,14 @@ public sealed class MathBlockEveryArgumentTests
         (0xe8c84829u, 0x3f7fa785u, 0x3d54c54bu, 0x4199cc5bu),
     ];
 
+    private static readonly MathBlockOperation SineOperation = MathBlockCatalog.Standard.Get("scalar.sine");
+    private static readonly MathBlockOperation CosineOperation = MathBlockCatalog.Standard.Get("scalar.cosine");
+    private static readonly MathBlockOperation TangentOperation = MathBlockCatalog.Standard.Get("scalar.tangent");
+    private static readonly MathBlockOperation MinimumAssignmentOperation = MathBlockCatalog.Standard.Get("transport.minimum-assignment", 2);
+
+    private static float[] MinimumAssignment(MathBlockMatrix costs) =>
+        MinimumAssignmentOperation.Evaluate(MathBlockValue.Matrix(costs)).AsVector().ToArray();
+
     /// <summary>Verifies every reference argument is within one unit in the last place of the exact value.</summary>
     [Fact]
     public void SineCosineAndTangentHaveTheValueOfEveryFiniteArgument()
@@ -170,9 +178,10 @@ public sealed class MathBlockEveryArgumentTests
         foreach (var (argument, sine, cosine, tangent) in References)
         {
             var value = BitConverter.UInt32BitsToSingle(argument);
-            Check("sine", MathBlockScalar.Sine(value), sine);
-            Check("cosine", MathBlockScalar.Cosine(value), cosine);
-            Check("tangent", MathBlockScalar.Tangent(value), tangent);
+            var scalar = MathBlockValue.Scalar(value);
+            Check("sine", SineOperation.Evaluate(scalar).AsScalar(), sine);
+            Check("cosine", CosineOperation.Evaluate(scalar).AsScalar(), cosine);
+            Check("tangent", TangentOperation.Evaluate(scalar).AsScalar(), tangent);
 
             void Check(string name, float actual, uint expected)
             {
@@ -186,9 +195,10 @@ public sealed class MathBlockEveryArgumentTests
         Assert.Empty(failures);
         foreach (var value in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
         {
-            Assert.True(float.IsNaN(MathBlockScalar.Sine(value)));
-            Assert.True(float.IsNaN(MathBlockScalar.Cosine(value)));
-            Assert.True(float.IsNaN(MathBlockScalar.Tangent(value)));
+            var scalar = MathBlockValue.Scalar(value);
+            Assert.False(SineOperation.Evaluate(scalar).IsValid);
+            Assert.False(CosineOperation.Evaluate(scalar).IsValid);
+            Assert.False(TangentOperation.Evaluate(scalar).IsValid);
         }
     }
 
@@ -198,10 +208,11 @@ public sealed class MathBlockEveryArgumentTests
     {
         foreach (var value in new[] { 0.5f, 1f, -2.5f, 3.14159274f, 100f, -12_345.678f, 8_388_609f, 16_777_215f, -16_777_216f })
         {
+            var scalar = MathBlockValue.Scalar(value);
             Assert.Equal(
-                BitConverter.SingleToInt32Bits(OldSineOrCosine(value, 0)), BitConverter.SingleToInt32Bits(MathBlockScalar.Sine(value)));
+                BitConverter.SingleToInt32Bits(OldSineOrCosine(value, 0)), BitConverter.SingleToInt32Bits(SineOperation.Evaluate(scalar).AsScalar()));
             Assert.Equal(
-                BitConverter.SingleToInt32Bits(OldSineOrCosine(value, 1)), BitConverter.SingleToInt32Bits(MathBlockScalar.Cosine(value)));
+                BitConverter.SingleToInt32Bits(OldSineOrCosine(value, 1)), BitConverter.SingleToInt32Bits(CosineOperation.Evaluate(scalar).AsScalar()));
         }
     }
 
@@ -228,7 +239,7 @@ public sealed class MathBlockEveryArgumentTests
     {
         foreach (var costs in SmallCosts())
         {
-            var columns = MathBlockTransport.MinimumAssignment(costs);
+            var columns = MinimumAssignment(costs);
             Assert.Equal(Cheapest(costs, 0, new bool[costs.Rows]), Cost(costs, columns));
         }
     }
@@ -243,7 +254,7 @@ public sealed class MathBlockEveryArgumentTests
             var size = random.Next(1, 9);
             var costs = new MathBlockMatrix(size, size, Enumerable.Range(0, size * size).Select(_ => (float)((random.NextDouble() * 20) - 10)));
 
-            Assert.Equal(OverSubsets(costs), MathBlockTransport.MinimumAssignment(costs));
+            Assert.Equal(OverSubsets(costs), MinimumAssignment(costs));
         }
     }
 
@@ -256,7 +267,7 @@ public sealed class MathBlockEveryArgumentTests
         {
             var costs = Square(2 + (round % 7), (_, _) => random.Next(1, 11));
 
-            Assert.Equal(Cheapest(costs, 0, new bool[costs.Rows]), Cost(costs, MathBlockTransport.MinimumAssignment(costs)));
+            Assert.Equal(Cheapest(costs, 0, new bool[costs.Rows]), Cost(costs, MinimumAssignment(costs)));
         }
     }
 
@@ -266,7 +277,7 @@ public sealed class MathBlockEveryArgumentTests
     {
         var costs = Tied();
 
-        Assert.Equal(3d, Cost(costs, MathBlockTransport.MinimumAssignment(costs)));
+        Assert.Equal(3d, Cost(costs, MinimumAssignment(costs)));
     }
 
     /// <summary>Verifies the card takes the same one of several cheapest assignments as CoreCLR.</summary>
@@ -291,11 +302,11 @@ public sealed class MathBlockEveryArgumentTests
         var products = Square(size, (row, column) => (row + 1f) * (column + 1f));
         var differences = Square(size, (row, column) => (float)(row - column) * (row - column));
 
-        Assert.Equal(Enumerable.Range(0, size).Select(row => (float)(size - 1 - row)), MathBlockTransport.MinimumAssignment(products));
-        Assert.Equal(Enumerable.Range(0, size).Select(row => (float)row), MathBlockTransport.MinimumAssignment(differences));
+        Assert.Equal(Enumerable.Range(0, size).Select(row => (float)(size - 1 - row)), MinimumAssignment(products));
+        Assert.Equal(Enumerable.Range(0, size).Select(row => (float)row), MinimumAssignment(differences));
         var value = MathBlockCudaDeviceModule.GetOperation("transport.minimum-assignment@2").EvaluateCoreCLR(MathBlockValue.Matrix(products));
         Assert.True(value.IsValid);
-        Assert.Equal(MathBlockTransport.MinimumAssignment(products), value.AsVector().ToArray());
+        Assert.Equal(MinimumAssignment(products), value.AsVector().ToArray());
     }
 
     /// <summary>Verifies the card gives the CoreCLR columns on small, large and huge costs.</summary>

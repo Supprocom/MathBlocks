@@ -13,7 +13,8 @@ public sealed class MathBlockCudaEmptyMatrixCodecTests
     [InlineData(3, 0)]
     public void AnEmptyMatrixIsReadBack(int rows, int columns)
     {
-        var value = MathBlockValue.Matrix(MathBlockLinearAlgebra.OuterProduct(new float[rows], new float[columns]));
+        var value = MathBlockCatalog.Standard.Get("matrix.outer-product")
+            .Evaluate(MathBlockValue.Vector(new float[rows]), MathBlockValue.Vector(new float[columns]));
         var arena = Marshal.AllocHGlobal(256);
         try
         {

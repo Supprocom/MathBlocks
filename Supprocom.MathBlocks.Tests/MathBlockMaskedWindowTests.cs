@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -67,14 +68,44 @@ public sealed class MathBlockMaskedWindowTests
         _ => (0f, 0f),
     };
 
-    private static float[] Today(int kind, float[] x) => kind switch
+    private static readonly MathBlockCudaOperationContract[] TodayContracts =
+    [
+        MathBlockCudaDeviceModule.GetOperation("sequence.exponential-moving-average@1"),
+        MathBlockCudaDeviceModule.GetOperation("vector.cumulative-sum@1"),
+        MathBlockCudaDeviceModule.GetOperation("path.cumulative-deviation@1"),
+        MathBlockCudaDeviceModule.GetOperation("path.hysteresis@1"),
+        MathBlockCudaDeviceModule.GetOperation("path.reflected-cumulative-sum@1"),
+    ];
+
+    private static int FillTodayInputs(int kind, MathBlockValue series, MathBlockValue[] buffer)
     {
-        ExponentialMovingAverageKind => MathBlockVectorMath.ExponentialMovingAverage(x, Alpha),
-        CumulativeSumKind => MathBlockVectorMath.CumulativeSum(x),
-        CumulativeDeviationKind => MathBlockPath.CumulativeDeviation(x, Reference),
-        HysteresisKind => MathBlockPath.Hysteresis(x, Lower, Upper),
-        _ => MathBlockPath.ReflectedCumulativeSum(x),
-    };
+        buffer[0] = series;
+        switch (kind)
+        {
+            case ExponentialMovingAverageKind:
+                buffer[1] = MathBlockValue.Scalar(Alpha);
+                return 2;
+            case CumulativeDeviationKind:
+                buffer[1] = MathBlockValue.Scalar(Reference);
+                return 2;
+            case HysteresisKind:
+                buffer[1] = MathBlockValue.Scalar(Lower);
+                buffer[2] = MathBlockValue.Scalar(Upper);
+                return 3;
+            default:
+                return 1;
+        }
+    }
+
+    private static float[] Today(int kind, float[] x)
+    {
+        var result = new float[x.Length];
+        var inputs = new MathBlockValue[3];
+        var arity = FillTodayInputs(kind, MathBlockValue.Vector(x), inputs);
+        var evaluation = TodayContracts[kind].EvaluateCoreCLR(inputs.AsSpan(0, arity), result, MathBlockDomainOptions.Default);
+        Assert.True(evaluation.IsValid);
+        return result;
+    }
 
     private unsafe delegate int CoreDelegate(
         int kind,
@@ -204,6 +235,8 @@ public sealed class MathBlockMaskedWindowTests
         Array.Fill(flags, 1);
         var values = new float[maxCount];
         var valid = new int[maxCount];
+        var today = new float[maxCount];
+        var todayInputs = new MathBlockValue[3];
         var table = new float[2];
         var inputBuffers = new float[]?[maxCount + 1];
         var kindParams = new (float First, float Second)[Kinds.Length];
@@ -223,19 +256,27 @@ public sealed class MathBlockMaskedWindowTests
                 var x = inputBuffers[count] ??= new float[count];
                 Array.Copy(data, round * maxCount, x, 0, count);
                 var isFiniteInput = inputFinite[round];
+                var seriesValue = isFiniteInput ? MathBlockValue.VectorOwned(x, default) : default;
                 fixed (float* seriesPointer = x)
                 {
                     for (var kindIndex = 0; kindIndex < Kinds.Length; kindIndex++)
                     {
                         var kind = Kinds[kindIndex];
-                        var today = Today(kind, x);
                         var (first, second) = kindParams[kindIndex];
                         var finite = CoreCall(kind, 0, seriesPointer, flagsPointer, count, first, second, width, 0, Fill, tablePointer, valuesPointer, validPointer);
                         var again = CoreCall(kind, 1, seriesPointer, flagsPointer, count, first, second, width, 0, Fill, tablePointer, valuesPointer, validPointer);
                         if (finite != again)
                             Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"kind {kind} finite mismatch: {again} != {finite}"));
 
-                        var allFinite = isFiniteInput && AllFinite(today);
+                        var allFinite = false;
+                        if (isFiniteInput)
+                        {
+                            var arity = FillTodayInputs(kind, seriesValue, todayInputs);
+                            allFinite = TodayContracts[kindIndex]
+                                .EvaluateCoreCLR(todayInputs.AsSpan(0, arity), today.AsSpan(0, count), MathBlockDomainOptions.Default)
+                                .IsValid;
+                        }
+
                         var expectedFinite = allFinite ? 1 : 0;
                         // The whole output is invalid exactly when today's input or result holds a non-finite value.
                         if (finite != expectedFinite)
@@ -248,7 +289,7 @@ public sealed class MathBlockMaskedWindowTests
                                 Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"kind {kind} row {row} valid {actualValid} != {expectedValid}"));
                             if (!actualValid)
                                 continue;
-                            if (!SameBits(today[row], values[row]))
+                            if (allFinite && !SameBits(today[row], values[row]))
                                 Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"kind {kind} row {row}: {values[row]:R} != {today[row]:R}"));
                             rows++;
                         }
@@ -258,17 +299,6 @@ public sealed class MathBlockMaskedWindowTests
         }
 
         return rows;
-    }
-
-    private static bool AllFinite(float[] values)
-    {
-        for (var index = 0; index < values.Length; index++)
-        {
-            if (!float.IsFinite(values[index]))
-                return false;
-        }
-
-        return true;
     }
 
     /// <summary>Verifies an all-present mask with K = 0 gives today's bits from row W-1 on 10^4 random series per operation.</summary>

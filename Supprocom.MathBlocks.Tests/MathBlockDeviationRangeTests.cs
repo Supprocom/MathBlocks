@@ -17,6 +17,18 @@ public sealed class MathBlockDeviationRangeTests
     private static readonly float[] Ordinary = [3f, -1.25f, 0.3f, 7f, -5.5f, 0.7f, 2f, -0.25f];
     private static readonly int[] Widths = [2, 3, 6];
 
+    private static float PopulationStandardDeviation(float[] values) =>
+        MathBlockCatalog.Standard.Get("statistics.population-standard-deviation").Evaluate(MathBlockValue.Vector(values)).AsScalar();
+
+    private static float SampleStandardDeviation(float[] values) =>
+        MathBlockCatalog.Standard.Get("statistics.sample-standard-deviation").Evaluate(MathBlockValue.Vector(values)).AsScalar();
+
+    private static MathBlockVector Standardize(float[] values) =>
+        MathBlockCatalog.Standard.Get("vector.standardize").Evaluate(MathBlockValue.Vector(values)).AsVector();
+
+    private static MathBlockVector RollingStandardDeviation(float[] values, int width) =>
+        MathBlockCatalog.Standard.Get("sequence.rolling-standard-deviation").Evaluate(MathBlockValue.Vector(values), MathBlockValue.Scalar(width)).AsVector();
+
     /// <summary>Verifies the deviations of values whose squares underflow or overflow.</summary>
     [Fact]
     public void ValuesWhoseSquaresLeaveTheRangeGiveTheirDeviation()
@@ -25,15 +37,15 @@ public sealed class MathBlockDeviationRangeTests
         {
             var one = MathF.ScaleB(1f, k);
             float[] values = [one, -one];
-            AssertBits(one, MathBlockStatistics.PopulationStandardDeviation(values));
+            AssertBits(one, PopulationStandardDeviation(values));
             AssertBits(one, Evaluate(Population, MathBlockValue.Vector(values)).AsScalar());
-            AssertBits(MathF.ScaleB(MathF.Sqrt(2f), k), MathBlockStatistics.SampleStandardDeviation(values));
+            AssertBits(MathF.ScaleB(MathF.Sqrt(2f), k), SampleStandardDeviation(values));
             AssertBits(MathF.ScaleB(MathF.Sqrt(2f), k), Evaluate(Sample, MathBlockValue.Vector(values)).AsScalar());
             float[] standardized = [1f, -1f];
             float[] rolling = [one];
-            AssertBits(standardized, MathBlockVectorMath.Standardize(values));
+            AssertBits(standardized, Standardize(values));
             AssertBits(standardized, Evaluate("vector.standardize@1", MathBlockValue.Vector(values)).AsVector());
-            AssertBits(rolling, MathBlockVectorMath.RollingStandardDeviation(values, 2));
+            AssertBits(rolling, RollingStandardDeviation(values, 2));
             AssertBits(rolling, Evaluate(Rolling, MathBlockValue.Vector(values), MathBlockValue.Scalar(2f)).AsVector());
         }
     }
@@ -42,8 +54,8 @@ public sealed class MathBlockDeviationRangeTests
     [Fact]
     public void ZerosAndOneValueKeepTheirResults()
     {
-        AssertBits(0f, MathBlockStatistics.PopulationStandardDeviation([-0f, -0f]));
-        AssertBits(0f, MathBlockStatistics.PopulationStandardDeviation([MathF.ScaleB(1f, 100)]));
+        AssertBits(0f, PopulationStandardDeviation([-0f, -0f]));
+        AssertBits(0f, PopulationStandardDeviation([MathF.ScaleB(1f, 100)]));
         Assert.False(Evaluate(Sample, MathBlockValue.Vector([MathF.ScaleB(1f, 100)])).IsValid);
     }
 
@@ -69,10 +81,10 @@ public sealed class MathBlockDeviationRangeTests
             foreach (var value in values)
                 rollingSum += (value - rollingMean) * (value - rollingMean);
             var variance = sum / values.Length;
-            AssertBits(MathF.Sqrt(variance), MathBlockStatistics.PopulationStandardDeviation(values));
-            AssertBits(MathF.Sqrt(variance * values.Length / (values.Length - 1f)), MathBlockStatistics.SampleStandardDeviation(values));
-            AssertBits((values[0] - mean) / MathF.Sqrt(variance), MathBlockVectorMath.Standardize(values)[0]);
-            AssertBits(MathF.Sqrt(rollingSum / values.Length), MathBlockVectorMath.RollingStandardDeviation(values, values.Length)[0]);
+            AssertBits(MathF.Sqrt(variance), PopulationStandardDeviation(values));
+            AssertBits(MathF.Sqrt(variance * values.Length / (values.Length - 1f)), SampleStandardDeviation(values));
+            AssertBits((values[0] - mean) / MathF.Sqrt(variance), Standardize(values)[0]);
+            AssertBits(MathF.Sqrt(rollingSum / values.Length), RollingStandardDeviation(values, values.Length)[0]);
         }
     }
 
@@ -84,10 +96,10 @@ public sealed class MathBlockDeviationRangeTests
         {
             var scaled = Scale(Ordinary, k);
             AssertBits(
-                MathF.ScaleB(MathBlockStatistics.PopulationStandardDeviation(Ordinary), k), MathBlockStatistics.PopulationStandardDeviation(scaled));
-            AssertBits(MathF.ScaleB(MathBlockStatistics.SampleStandardDeviation(Ordinary), k), MathBlockStatistics.SampleStandardDeviation(scaled));
-            AssertBits(MathBlockVectorMath.Standardize(Ordinary), MathBlockVectorMath.Standardize(scaled));
-            AssertBits(Scale(MathBlockVectorMath.RollingStandardDeviation(Ordinary, 3), k), MathBlockVectorMath.RollingStandardDeviation(scaled, 3));
+                MathF.ScaleB(PopulationStandardDeviation(Ordinary), k), PopulationStandardDeviation(scaled));
+            AssertBits(MathF.ScaleB(SampleStandardDeviation(Ordinary), k), SampleStandardDeviation(scaled));
+            AssertBits(Standardize(Ordinary), Standardize(scaled));
+            AssertBits(Scale(RollingStandardDeviation(Ordinary, 3).ToArray(), k), RollingStandardDeviation(scaled, 3));
         }
     }
 
@@ -121,10 +133,10 @@ public sealed class MathBlockDeviationRangeTests
         foreach (var width in Widths)
         {
             var result = Evaluate(Rolling, MathBlockValue.Vector(series), MathBlockValue.Scalar(width)).AsVector();
-            var block = MathBlockVectorMath.RollingStandardDeviation(series, width);
-            for (var start = 0; start < block.Length; start++)
+            var block = RollingStandardDeviation(series, width);
+            for (var start = 0; start < block.Count; start++)
             {
-                var window = MathBlockVectorMath.RollingStandardDeviation(series[start..(start + width)], width)[0];
+                var window = RollingStandardDeviation(series[start..(start + width)], width)[0];
                 AssertBits(window, block[start]);
                 AssertBits(window, result[start]);
                 Assert.True(window > 0f);

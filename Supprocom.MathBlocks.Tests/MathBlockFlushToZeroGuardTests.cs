@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Cuda;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
@@ -7,7 +8,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>
 /// No CUDA source a consumer can compile compiles with flush-to-zero on (--ftz=true, or --use_fast_math, which turns it on) unless the consumer says so with
 /// MATHBLOCKS_ALLOW_FLUSH_TO_ZERO. Three customers: the dispatcher (<see cref="MathBlockCudaDeviceModule.ComposeSource(string)"/>), the row functions alone
-/// (<see cref="MathBlockCudaDeviceModule.ConsumerRowFunctionSource"/>), and a fused formula (<see cref="MathBlockFusedExpression.CudaSource"/>).
+/// (<c>MathBlockCudaDeviceModule.ConsumerRowFunctionSource</c>), and a fused formula (<c>MathBlockFusedExpression.CudaSource</c>).
 /// </summary>
 public sealed class MathBlockFlushToZeroGuardTests
 {
@@ -63,9 +64,9 @@ public sealed class MathBlockFlushToZeroGuardTests
         Assert.StartsWith(opening, MathBlockCudaDeviceModule.GetSource(MathBlockDomainOptions.Default), StringComparison.Ordinal);
         Assert.StartsWith(opening, MathBlockCudaDeviceModule.ComposeSource("// kernel"), StringComparison.Ordinal);
         Assert.StartsWith(opening, MathBlockCudaDeviceModule.ComposeSource("// kernel", MathBlockDomainOptions.Default), StringComparison.Ordinal);
-        Assert.StartsWith(opening, MathBlockCudaDeviceModule.ConsumerRowFunctionSource, StringComparison.Ordinal);
-        Assert.StartsWith(opening, FusedExpression().CudaSource, StringComparison.Ordinal);
-        foreach (var text in new[] { MathBlockCudaDeviceModule.Source, MathBlockCudaDeviceModule.ConsumerRowFunctionSource, FusedExpression().CudaSource })
+        Assert.StartsWith(opening, ConsumerRowFunctionSource, StringComparison.Ordinal);
+        Assert.StartsWith(opening, FusedExpressionCudaSource(), StringComparison.Ordinal);
+        foreach (var text in new[] { MathBlockCudaDeviceModule.Source, ConsumerRowFunctionSource, FusedExpressionCudaSource() })
         {
             Assert.Contains(Message, text, StringComparison.Ordinal);
             Assert.Contains(Cure, text, StringComparison.Ordinal);
@@ -130,7 +131,7 @@ public sealed class MathBlockFlushToZeroGuardTests
     [Trait("Category", "NvrtcInteropContract")]
     public void TwoOfOurTextsInOneFileStillCompile()
     {
-        var rowsAndFused = MathBlockCudaDeviceModule.ConsumerRowFunctionSource + "\n" + FusedExpression().CudaSource;
+        var rowsAndFused = ConsumerRowFunctionSource + "\n" + FusedExpressionCudaSource();
         var first = MathBlockNvrtcWithOptions.Compile(rowsAndFused, Architecture, "--fmad=false", "--prec-div=true", "--prec-sqrt=true");
         Assert.True(first.Code == 0, first.Log);
         var refused = MathBlockNvrtcWithOptions.Compile(rowsAndFused, Architecture, "--ftz=true");
@@ -170,17 +171,26 @@ public sealed class MathBlockFlushToZeroGuardTests
         "dispatcher" => MathBlockCudaDeviceModule.ComposeSource(DispatcherKernel
             .Replace("DISPATCH_FAMILY", ((int)MathBlockCudaDeviceModule.GetOperation("scalar.multiply@1").Family).ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
             .Replace("DISPATCH_OPCODE", MathBlockCudaDeviceModule.GetOperation("scalar.multiply@1").Opcode.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)),
-        "rows" => MathBlockCudaDeviceModule.ConsumerRowFunctionSource + "\n" + RowsKernel,
-        _ => MathBlockCudaDeviceModule.ConsumerRowFunctionSource + "\n" + FusedExpression().CudaSource
+        "rows" => ConsumerRowFunctionSource + "\n" + RowsKernel,
+        _ => ConsumerRowFunctionSource + "\n" + FusedExpressionCudaSource()
     };
 
+    private static string ConsumerRowFunctionSource { get; } =
+        (string)typeof(MathBlockCudaDeviceModule)
+            .GetProperty("ConsumerRowFunctionSource", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!
+            .GetValue(null)!;
+
     // The fused formula x * y + x over two vector inputs, with the text a customer compiles.
-    private static MathBlockFusedExpression FusedExpression()
+    private static string FusedExpressionCudaSource()
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var x = builder.Input("x", MathBlockType.Vector());
         var y = builder.Input("y", MathBlockType.Vector());
-        return MathBlockFusedExpression.Create(builder.Output("a", builder.Apply("vector.add", 1, builder.Apply("vector.multiply", 1, x, y), x)).Build());
+        var program = builder.Output("a", builder.Apply("vector.add", 1, builder.Apply("vector.multiply", 1, x, y), x)).Build();
+        var fusedType = typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.MathBlockFusedExpression", throwOnError: true)!;
+        var create = fusedType.GetMethod("Create", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, [typeof(MathBlockProgram)])!;
+        var expression = create.Invoke(null, [program])!;
+        return (string)fusedType.GetProperty("CudaSource", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.GetValue(expression)!;
     }
 
     private static (float Value, int Valid) Run(byte[] ptx)

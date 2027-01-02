@@ -3,26 +3,31 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Verifies the graph operations whose working size is the square of the vertex count.</summary>
 public sealed class MathBlockGraphSizeTests
 {
-    /// <summary>Verifies that a vertex count whose square leaves the int32 range is refused, not wrapped to an empty matrix.</summary>
+    private static readonly MathBlockOperation TriangleCountOperation = MathBlockCatalog.Standard.Get("graph.triangle-count");
+
+    private static float TriangleCount(MathBlockGraph graph) =>
+        TriangleCountOperation.Evaluate(MathBlockValue.Graph(graph)).AsScalar();
+
+    /// <summary>Verifies that a vertex count whose square leaves the int32 range is refused as invalid, not wrapped to an empty matrix.</summary>
     [Fact]
     public void SquareOfTheVertexCountThatLeavesInt32IsAnOverflow()
     {
         // 65,536 squared is 0 in int32 arithmetic.
-        var graph = new MathBlockGraph(65_536, []);
+        var graph = MathBlockValue.Graph(new MathBlockGraph(65_536, []));
 
-        Assert.Throws<OverflowException>(() => MathBlockGraphMath.UndirectedAdjacencyMatrix(graph));
-        Assert.Throws<OverflowException>(() => MathBlockGraphMath.UndirectedLaplacian(graph));
-        Assert.Throws<OverflowException>(() => MathBlockStructure.DirectedAdjacencyFromGraph(graph));
+        Assert.False(MathBlockCatalog.Standard.Get("graph.undirected-adjacency-matrix").Evaluate(graph).IsValid);
+        Assert.False(MathBlockCatalog.Standard.Get("graph.undirected-laplacian").Evaluate(graph).IsValid);
+        Assert.False(MathBlockCatalog.Standard.Get("graph.to-directed-adjacency").Evaluate(graph).IsValid);
     }
 
     /// <summary>Verifies that the triangle count costs what the edges cost: vertices without an edge cost nothing.</summary>
     [Fact]
     public void TriangleCountDoesNotDependOnTheVertexCount()
     {
-        Assert.Equal(0, MathBlockGraphMath.TriangleCount(new MathBlockGraph(65_536, [])));
+        Assert.Equal(0f, TriangleCount(new MathBlockGraph(65_536, [])));
         var last = int.MaxValue - 1;
         var graph = new MathBlockGraph(int.MaxValue, [new(0, last, 1f), new(last, last - 1, 1f), new(last - 1, 0, 1f)]);
-        Assert.Equal(1, MathBlockGraphMath.TriangleCount(graph));
+        Assert.Equal(1f, TriangleCount(graph));
     }
 
     /// <summary>Verifies the count over the edges against the count over all triples, on random graphs with repeats, loops and both directions.</summary>
@@ -38,7 +43,7 @@ public sealed class MathBlockGraphSizeTests
                 edges[index] = new MathBlockGraphEdge(random.Next(vertexCount), random.Next(vertexCount), random.Next(-1, 2));
             var graph = new MathBlockGraph(vertexCount, edges);
 
-            Assert.Equal(CountOverAllTriples(graph), MathBlockGraphMath.TriangleCount(graph));
+            Assert.Equal((float)CountOverAllTriples(graph), TriangleCount(graph));
         }
     }
 

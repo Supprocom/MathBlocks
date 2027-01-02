@@ -70,10 +70,10 @@ public sealed class MathBlockDomainTests
             new(0, 2, 3f)
         ]);
 
-        Assert.Equal(0, MathBlockGraphMath.ConnectedComponentCount(empty));
-        Assert.True(MathBlockGraphMath.IsConnected(loop));
+        Assert.Equal(0f, MathBlockCatalog.Standard.Get("graph.connected-component-count").Evaluate(MathBlockValue.Graph(empty)).AsScalar());
+        Assert.True(MathBlockCatalog.Standard.Get("graph.is-connected").Evaluate(MathBlockValue.Graph(loop)).AsBoolean());
         Assert.Equal([-2f, 1f],
-            MathBlockGraphMath.MinimumSpanningForest(signed).Select(edge => edge.Weight));
+            MathBlockCatalog.Standard.Get("graph.minimum-spanning-forest").Evaluate(MathBlockValue.Graph(signed)).AsGraph().Select(edge => edge.Weight));
     }
 
     /// <summary>Verifies complex operation families complete scale probes.</summary>
@@ -84,31 +84,37 @@ public sealed class MathBlockDomainTests
         var watch = Stopwatch.StartNew();
 
         var dftInput = Enumerable.Range(0, 1_024).Select(index => MathF.Sin(index * 0.03f)).ToArray();
-        Assert.Equal(1_024, MathBlockPath.DiscreteFourierTransform(dftInput).Length);
+        Assert.Equal(1_024, MathBlockCatalog.Standard.Get("transform.discrete-fourier").Evaluate(MathBlockValue.Vector(dftInput)).AsComplexVector().Count);
 
         var costValues = new float[64 * 64];
         for (var row = 0; row < 64; row++)
             for (var column = 0; column < 64; column++)
                 costValues[row * 64 + column] = Math.Abs(row - column) / 64f;
         var mass = Enumerable.Repeat(1f / 64f, 64).ToArray();
-        Assert.Equal(64, MathBlockTransport.SinkhornCoupling(
-            new MathBlockMatrix(64, 64, costValues), mass, mass, 0.2f, 200).Rows);
+        Assert.Equal(64, MathBlockCatalog.Standard.Get("transport.sinkhorn-coupling").Evaluate(
+            MathBlockValue.Matrix(new MathBlockMatrix(64, 64, costValues)),
+            MathBlockValue.Vector(mass),
+            MathBlockValue.Vector(mass),
+            MathBlockValue.Scalar(0.2f),
+            MathBlockValue.Scalar(200f)).AsMatrix().Rows);
 
         var points = Enumerable.Range(0, 50)
             .Select(index => new MathBlockPoint(MathF.Cos(index), MathF.Sin(index) + index * 0.001f))
             .ToArray();
-        Assert.Equal(50, MathBlockGeometry.DelaunayGraph(points).VertexCount);
+        Assert.Equal(50, MathBlockCatalog.Standard.Get("geometry.delaunay-graph").Evaluate(
+            MathBlockValue.PointSet(new MathBlockPointSet(points))).AsGraph().VertexCount);
 
         var coalitionValues = Enumerable.Range(0, 1 << 15)
             .Select(mask => (float)System.Numerics.BitOperations.PopCount((uint)mask))
             .ToArray();
-        Assert.Equal(15, MathBlockAdvanced.ShapleyValues(coalitionValues).Length);
+        Assert.Equal(15, MathBlockCatalog.Standard.Get("cooperative.shapley-values").Evaluate(
+            MathBlockValue.Vector(coalitionValues)).AsVector().Count);
 
         var pathValues = new float[1_000 * 4];
         for (var index = 0; index < pathValues.Length; index++)
             pathValues[index] = MathF.Sin(index * 0.01f);
-        Assert.Equal(64, MathBlockAdvanced.SignatureLevelThree(
-            new MathBlockMatrix(1_000, 4, pathValues)).Length);
+        Assert.Equal(64, MathBlockCatalog.Standard.Get("path.signature-level-three").Evaluate(
+            MathBlockValue.Matrix(new MathBlockMatrix(1_000, 4, pathValues))).AsVector().Count);
 
         watch.Stop();
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), $"Scale probes took {watch.Elapsed}.");
