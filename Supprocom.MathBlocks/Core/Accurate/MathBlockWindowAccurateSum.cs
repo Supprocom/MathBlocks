@@ -19,9 +19,67 @@ namespace Supprocom.MathBlocks;
 // single, ties to even. N is 0 exactly when all values of the window compare equal.
 internal static unsafe class MathBlockWindowAccurateSum
 {
-    // UGG override: UGG7001
-    // Why: the quotient of a read is two words of 64 bits.
-    private const int WordBits = 64, QuotientBits = 128;
+    private enum Statistic
+    {
+        Sum = 0,
+        Mean = 1,
+        PopulationVariance = 2,
+        SampleVariance = 3,
+        PopulationStandardDeviation = 4,
+        SampleStandardDeviation = 5
+    }
+
+    private static int FirstDivisor(int statistic, int width)
+    {
+        switch ((Statistic)statistic)
+        {
+            case Statistic.Sum:
+                return 1;
+            default:
+                return width;
+        }
+    }
+
+    private static int SecondDivisor(int statistic, int width)
+    {
+        switch ((Statistic)statistic)
+        {
+            case Statistic.Sum:
+            case Statistic.Mean:
+                return 1;
+            case Statistic.SampleVariance:
+            case Statistic.SampleStandardDeviation:
+                return width - 1;
+            default:
+                return width;
+        }
+    }
+
+    private static bool UsesSquares(int statistic)
+    {
+        switch ((Statistic)statistic)
+        {
+            case Statistic.PopulationVariance:
+            case Statistic.SampleVariance:
+            case Statistic.PopulationStandardDeviation:
+            case Statistic.SampleStandardDeviation:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static bool IsStandardDeviation(int statistic)
+    {
+        switch ((Statistic)statistic)
+        {
+            case Statistic.PopulationStandardDeviation:
+            case Statistic.SampleStandardDeviation:
+                return true;
+            default:
+                return false;
+        }
+    }
 
     // The statistic of the windows of width values ending at rows begin to end - 1 of x, first to last. statistic: 0 sum,
     // 1 mean, 2 population variance, 3 sample variance, 4 population standard deviation, 5 sample standard deviation.
@@ -30,46 +88,33 @@ internal static unsafe class MathBlockWindowAccurateSum
     // sample statistic of one value or a result beyond the singles. A row's bits don't depend on begin or end.
     internal static void Run(float* x, int begin, int end, int width, int statistic, float* rows, byte* computed)
     {
-        // UGG override: UGG7001
-        // Why: the 29 chunks of the state, ten of S1 and nineteen of S2, kept as literals for CUDA translation.
+        // The 29 chunks of the state (ten of S1 and nineteen of S2) and the three tally ints.
         long* state = stackalloc long[29];
-        // UGG override: UGG7001
-        // Why: the three ints of the state.
         int* tally = stackalloc int[3];
-        // UGG override: UGG7001
-        // Why: as above.
-        for (var index = 0; index < 29; index++)
+        for (var index = 28; index >= 0; index--)
             state[index] = 0L;
         tally[0] = 0;
         // Above every chunk a value can touch first, so the first value sets the lowest chunk.
         tally[1] = 8;
         tally[2] = -1;
 
-        // UGG override: UGG7001
-        // Why: the sum of the sizes above, kept as literals for CUDA translation.
         // What a read works in: 10 parts for S1, 19 for S2, 21 for N and 4 for the quotient, and the 21 chunks of N. It is made
         // once for the run, because CoreCLR clears it.
         uint* parts = stackalloc uint[54];
-        // UGG override: UGG7001
-        // Why: as above.
         long* chunks = stackalloc long[21];
 
         // The two divisors of the statistic and their reciprocals, once for the run: the second is 0 for a sample statistic
         // of one value.
-        var first = statistic == 0 ? 1 : width;
-        // UGG override: UGG7001
-        // Why: the statistics are numbered 0 to 5: the sum, the mean, two variances and two deviations.
-        var second = statistic < 2 ? 1 : ((statistic & 1) != 0 ? width - 1 : width);
-        // UGG override: UGG7001
-        // Why: two divisors of four words each.
+        var first = FirstDivisor(statistic, width);
+        var second = SecondDivisor(statistic, width);
+        // Two divisors of four words each.
         uint* divisors = stackalloc uint[8];
         Reciprocal((uint)first, divisors);
         Reciprocal(second > 0 ? (uint)second : 1U, divisors + 4);
 
-        // UGG override: UGG7001
-        // Why: the statistics are numbered 0 to 5: the sum, the mean, two variances and two deviations.
         // The sum and the mean read S1 only.
-        var squares = statistic >= 2;
+        var squares = UsesSquares(statistic);
+        var standardDeviation = IsStandardDeviation(statistic);
         for (var index = begin - width + 1 > 0 ? begin - width + 1 : 0; index < begin; index++)
             Add(state, tally, x[index], 1, squares);
         for (var row = begin; row < end; row++)
@@ -82,10 +127,7 @@ internal static unsafe class MathBlockWindowAccurateSum
                 {
                     var half = 0;
                     value = Read(state, tally, width, statistic, divisors, parts, chunks, &half);
-                    // UGG override: UGG7001
-                    // Why: the statistics are numbered 0 to 5: the sum, the mean, two variances and two deviations.
-                    // Statistics 4 and 5 are the standard deviations.
-                    if (statistic >= 4)
+                    if (standardDeviation)
                         value = Scale(MathBlockWindowRoot.Of(value), half);
                 }
 
@@ -106,17 +148,18 @@ internal static unsafe class MathBlockWindowAccurateSum
     {
         var bits = System.BitConverter.SingleToInt32Bits(value);
         var biased = (bits >> 23) & 255;
-        // UGG override: UGG7001
-        // Why: biased exponent 255 (0xFF) is the IEEE 754 single encoding for infinity and NaN.
+        // Biased exponent 255 (0xFF) is the IEEE 754 single encoding for infinity and NaN.
         if (biased == 255)
         {
+            MathBlockTrace.RecordBranch(176);
             tally[0] += sign;
             return;
         }
 
-        // UGG override: UGG7001
-        // Why: 8388607 (0x7FFFFF) is the 23-bit IEEE 754 single fraction mask and 8388608 the implicit bit above it.
-        var significand = (uint)(bits & 8388607) | (biased != 0 ? 8388608U : 0U);
+        // Low 23-bit fraction plus the implicit leading bit for normal singles.
+        var significand = ((uint)bits << 9) >> 9;
+        if (biased != 0)
+            significand |= 0x00800000U;
         if (significand == 0U)
             return;
         var shift = biased == 0 ? 0 : biased - 1;
@@ -175,10 +218,7 @@ internal static unsafe class MathBlockWindowAccurateSum
         // The quotient follows the 50 parts of S1, S2 and N.
         uint* quotient = parts + 50;
         var negative = Load(state, low, high + 1, sum);
-        // UGG override: UGG7001
-        // Why: the statistics are numbered 0 to 5: the sum, the mean, two variances and two deviations.
-        // Statistics 0 and 1 are the sum and the mean.
-        if (statistic < 2)
+        if (!UsesSquares(statistic))
             return Round(sum, low, high + 2, -149, divisors, quotient, negative, false, half);
 
         // The parts of S2 follow the ten parts of S1.
@@ -201,15 +241,13 @@ internal static unsafe class MathBlockWindowAccurateSum
             chunks[index + 1] += (long)(product >> 32);
         }
 
-        // UGG override: UGG7001
-        // Why: a value of chunk high reaches the two parts above it.
-        for (var left = low; left <= high + 2; left++)
+        // A value of chunk high reaches the two parts above it.
+        var sumLast = high + 2;
+        for (var left = low; left <= sumLast; left++)
         {
             // Each product of two different parts counts twice.
             var times = 1L;
-            // UGG override: UGG7001
-            // Why: as above.
-            for (var right = left; right <= high + 2; right++)
+            for (var right = left; right <= sumLast; right++)
             {
                 var product = (ulong)sum[left] * sum[right];
                 chunks[left + right] -= times * (long)(uint)product;
@@ -219,10 +257,8 @@ internal static unsafe class MathBlockWindowAccurateSum
         }
 
         Load(chunks, first, last, numerator);
-        // UGG override: UGG7001
-        // Why: the carry goes one part further; the unit of a product is 2^-298; statistics 4 and 5 are deviations.
-        // Statistics 4 and 5 are the standard deviations.
-        return Round(numerator, first, last + 1, -298, divisors, quotient, false, statistic >= 4, half);
+        // The carry goes one part further; the unit of a product is 2^-298.
+        return Round(numerator, first, last + 1, -298, divisors, quotient, false, IsStandardDeviation(statistic), half);
     }
 
     // Carries chunks first .. last into parts first .. last + 1, the magnitude of the number they make; true when it is
@@ -241,9 +277,9 @@ internal static unsafe class MathBlockWindowAccurateSum
         if (carry >= 0L)
             return false;
         var borrow = 1UL;
-        // UGG override: UGG7001
-        // Why: the carry goes one part further.
-        for (var index = first; index <= last + 1; index++)
+        // The carry goes one part further.
+        var carryLast = last + 1;
+        for (var index = first; index <= carryLast; index++)
         {
             var current = (ulong)~parts[index] + borrow;
             parts[index] = (uint)current;
@@ -251,6 +287,44 @@ internal static unsafe class MathBlockWindowAccurateSum
         }
 
         return true;
+    }
+
+    private static ulong ExtractRoundedSignificand(ulong upper, ulong lower, int drop, bool sticky)
+    {
+        var kept = 0UL;
+        var position = drop - 1;
+        var roundBit = false;
+        if (drop < 64)
+        {
+            MathBlockTrace.RecordBranch(178);
+            kept = (lower >> drop) | (upper << (64 - drop));
+            roundBit = ((lower >> position) & 1UL) != 0UL;
+            sticky = sticky || (lower & ((1UL << position) - 1UL)) != 0UL;
+        }
+        else if (drop == 64)
+        {
+            MathBlockTrace.RecordBranch(179);
+            kept = upper;
+            roundBit = ((lower >> 63) & 1UL) != 0UL;
+            sticky = sticky || (lower & ((1UL << 63) - 1UL)) != 0UL;
+        }
+        else if (drop < 128)
+        {
+            MathBlockTrace.RecordBranch(180);
+            kept = upper >> (drop - 64);
+            roundBit = ((upper >> (position - 64)) & 1UL) != 0UL;
+            sticky = sticky || lower != 0UL || (upper & ((1UL << (position - 64)) - 1UL)) != 0UL;
+        }
+        else if (drop == 128)
+        {
+            MathBlockTrace.RecordBranch(181);
+            roundBit = ((upper >> 63) & 1UL) != 0UL;
+            sticky = sticky || lower != 0UL || (upper & ((1UL << 63) - 1UL)) != 0UL;
+        }
+
+        if (roundBit && (sticky || (kept & 1UL) != 0UL))
+            kept += 1UL;
+        return kept;
     }
 
     // The number in parts first .. last, in units of 2^unit, divided by both divisors and rounded once to the nearest
@@ -270,10 +344,12 @@ internal static unsafe class MathBlockWindowAccurateSum
             return 0.0f;
         // The four leading 32-bit parts.
         var start = top - 3;
-        // UGG override: UGG7001
-        // Why: as above.
-        for (var index = 0; index < 4; index++)
-            quotient[index] = start + index >= first ? parts[start + index] : 0U;
+        for (var index = 3; index >= 0; index--)
+        {
+            var source = start + index;
+            quotient[index] = source >= first ? parts[source] : 0U;
+        }
+
         var sticky = false;
         for (var index = first; index < start; index++)
             sticky = sticky || parts[index] != 0U;
@@ -290,30 +366,14 @@ internal static unsafe class MathBlockWindowAccurateSum
         var bottom = 32 * start + unit;
         // The significand of a single has 24 bits. The quotient has at least 35, so at least 11 are dropped.
         var drop = length - 24;
-        // UGG override: UGG7001
-        // Why: 2^-149 is the smallest subnormal single; the significand of a smaller value keeps fewer bits.
+        // 2^-149 is the smallest subnormal single; the significand of a smaller value keeps fewer bits.
         if (!root && bottom + drop < -149)
+        {
+            MathBlockTrace.RecordBranch(177);
             drop = -149 - bottom;
-        var kept = 0UL;
-        if (drop < WordBits)
-            kept = (lower >> drop) | (upper << (64 - drop));
-        else if (drop < QuotientBits)
-            kept = upper >> (drop - 64);
-        var position = drop - 1;
-        var roundBit = false;
-        if (position < WordBits)
-        {
-            roundBit = ((lower >> position) & 1UL) != 0UL;
-            sticky = sticky || (lower & ((1UL << position) - 1UL)) != 0UL;
-        }
-        else if (position < QuotientBits)
-        {
-            roundBit = ((upper >> (position - 64)) & 1UL) != 0UL;
-            sticky = sticky || lower != 0UL || (upper & ((1UL << (position - 64)) - 1UL)) != 0UL;
         }
 
-        if (roundBit && (sticky || (kept & 1UL) != 0UL))
-            kept += 1UL;
+        var kept = ExtractRoundedSignificand(upper, lower, drop, sticky);
         var exponent = bottom + drop;
         if (root)
         {
@@ -330,10 +390,13 @@ internal static unsafe class MathBlockWindowAccurateSum
         // 149 is the exponent of the smallest subnormal single and 23 the width of its fraction.
         // The implicit bit of the significand raises the exponent field by one, a rounding carry by one more.
         var result = ((uint)(exponent + 149) << 23) + (uint)kept;
-        // UGG override: UGG7001
-        // Why: 2139095040 (0x7F800000) is the IEEE 754 single bit pattern of +Infinity, which a result beyond the singles is.
+        // 2139095040 (0x7F800000) is the IEEE 754 single bit pattern of +Infinity, which a result beyond the singles saturates to.
         if (result >= 2139095040U)
+        {
+            MathBlockTrace.RecordBranch(182);
             result = 2139095040U;
+        }
+
         if (negative)
             result |= 2147483648U;
         return System.BitConverter.Int32BitsToSingle((int)result);
@@ -358,10 +421,12 @@ internal static unsafe class MathBlockWindowAccurateSum
     // "Improved division by invariant integers", 2011), so the device divides no 64-bit numbers here.
     private static bool Divide(uint* quotient, uint* words)
     {
-        // UGG override: UGG7001
-        // Why: a division by 1 changes nothing.
+        // A division by 1 changes nothing.
         if (words[0] == 1U)
+        {
+            MathBlockTrace.RecordSkip(183);
             return false;
+        }
         var shift = (int)words[1];
         var divisor = words[2];
         // The fourth word of a divisor.
