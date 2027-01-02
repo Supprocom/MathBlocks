@@ -61,7 +61,7 @@ public sealed class MathBlockCudaCapacityDeviceTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var prototype = RowInputs(identifier, 1_000, valid: true);
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var nodes = prototype.Select(input => builder.Input(input.Key, input.Value.Type)).ToArray();
+        var nodes = prototype.Select(input => builder.Input(input.Key, OpenShape(input.Value.Type))).ToArray();
         var program = builder.Output("result", builder.Apply(identifier, 1, nodes)).Build();
 
         AssertThrowsThenInvalid(
@@ -79,23 +79,34 @@ public sealed class MathBlockCudaCapacityDeviceTests
     public void CUDAEveryVectorResultThatDoesNotFitThrows()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var supported = MathBlockCudaDeviceModule.Operations.Select(contract => contract.Identity).ToHashSet(StringComparer.Ordinal);
+        var contracts = MathBlockCudaDeviceModule.Operations.ToDictionary(contract => contract.Identity, StringComparer.Ordinal);
         var failures = new List<string>();
         var checkedRowOperations = 0;
-        foreach (var operation in MathBlockCatalog.Standard.Operations.Where(operation => supported.Contains(operation.Identity)))
+        foreach (var operation in MathBlockCatalog.Standard.Operations)
         {
+            if (!contracts.TryGetValue(operation.Identity, out var contract))
+                continue;
             var sample = operation.PerformanceCase.Inputs.ToArray();
+            var samplePlan = contract.PlanCUDA(sample);
+            if (samplePlan.OutputType.Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector or MathBlockValueKind.ComplexVector))
+                continue;
+
             var doubled = sample.Select(Doubled).ToArray();
-            var result = operation.Evaluate(doubled);
-            if (!result.IsValid || !operation.Evaluate(sample).IsValid ||
-                result.Type.Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector or MathBlockValueKind.ComplexVector) ||
-                MathBlockCudaValueCodec.GetElementCount(result) <= MathBlockCudaDeviceModule.GetOperation(operation.Identity).PlanCUDA(sample).OutputCapacity)
+            if (PlanIfAccepted(contract, doubled) is not { } doubledPlan ||
+                doubledPlan.OutputCapacity <= samplePlan.OutputCapacity)
             {
                 continue;
             }
 
-            var family = MathBlockCudaDeviceModule.GetOperation(operation.Identity).Family;
-            if (family is MathBlockCudaOperationFamily.Window or MathBlockCudaOperationFamily.Elementwise)
+            var result = operation.Evaluate(doubled);
+            if (!result.IsValid ||
+                !operation.Evaluate(sample).IsValid ||
+                MathBlockCudaValueCodec.GetElementCount(result) <= samplePlan.OutputCapacity)
+            {
+                continue;
+            }
+
+            if (contract.Family is MathBlockCudaOperationFamily.Window or MathBlockCudaOperationFamily.Elementwise)
                 checkedRowOperations++;
             var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
             var nodes = sample.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
@@ -134,7 +145,7 @@ public sealed class MathBlockCudaCapacityDeviceTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var values = builder.Input("values", MathBlockValue.Vector(Series).Type);
+        var values = builder.Input("values", MathBlockType.Vector());
         var doubled = builder.Apply("vector.add", 1, values, values);
         var sorted = builder.Apply("vector.sort", 1, doubled);
         var program = builder.Output("result", builder.Apply("vector.absolute", 1, sorted)).Build();
@@ -322,14 +333,14 @@ public sealed class MathBlockCudaCapacityDeviceTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var values = builder.Input("values", MathBlockValue.Matrix(new MathBlockMatrix(2, 3, Series[..6])).Type);
+        var values = builder.Input("values", MathBlockValue.Vector(Series[..6]).Type);
         var rows = builder.Input("rows", MathBlockType.Scalar());
         var columns = builder.Input("columns", MathBlockType.Scalar());
         var program = builder.Output("result", builder.Apply("matrix.reshape", 1, values, rows, columns)).Build();
 
         static Dictionary<string, MathBlockValue> Inputs(float height, float width) => new(StringComparer.Ordinal)
         {
-            ["values"] = MathBlockValue.Matrix(new MathBlockMatrix(2, 3, Series[..6])),
+            ["values"] = MathBlockValue.Vector(Series[..6]),
             ["rows"] = MathBlockValue.Scalar(height),
             ["columns"] = MathBlockValue.Scalar(width)
         };
@@ -362,8 +373,8 @@ public sealed class MathBlockCudaCapacityDeviceTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var left = builder.Input("left", MathBlockValue.Matrix(new MathBlockMatrix(2, 3, Series[..6])).Type);
-        var right = builder.Input("right", MathBlockValue.Matrix(new MathBlockMatrix(3, 2, Series[..6])).Type);
+        var left = builder.Input("left", MathBlockType.Matrix());
+        var right = builder.Input("right", MathBlockType.Matrix());
         var program = builder.Output("result", builder.Apply("matrix.multiply", 1, left, right)).Build();
 
         static Dictionary<string, MathBlockValue> Inputs(int leftRows, int rightRows) => new(StringComparer.Ordinal)
@@ -373,7 +384,27 @@ public sealed class MathBlockCudaCapacityDeviceTests
         };
 
         // 6 x 1 times 2 x 3: the columns and rows differ, and 6 x 3 is larger than the planned 2 x 2.
-        AssertInvalidWithoutThrow(program, Inputs(2, 3), Inputs(6, 2));
+        var prototype = Inputs(2, 3);
+        var mismatched = Inputs(6, 2);
+        var refusal = Assert.Throws<InvalidOperationException>(() => program.Evaluate(mismatched));
+        Assert.Contains("inner matrix dimensions", refusal.Message, StringComparison.Ordinal);
+
+        Assert.False(MathBlockCudaHarness.Run(program, mismatched, planInputs: prototype).Outputs["result"].IsValid);
+        Assert.True(MathBlockDomainWiringTests.Same(program.Evaluate(prototype)["result"], MathBlockCudaHarness.Run(program, prototype, planInputs: prototype).Outputs["result"]));
+    }
+
+    private static MathBlockType OpenShape(MathBlockType type) => new(type.Kind, type.Unit);
+
+    private static MathBlockCudaOperationPlan? PlanIfAccepted(MathBlockCudaOperationContract contract, MathBlockValue[] inputs)
+    {
+        try
+        {
+            return contract.PlanCUDA(inputs);
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     private static void AssertInvalidWithoutThrow(
