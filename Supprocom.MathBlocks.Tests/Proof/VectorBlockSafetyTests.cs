@@ -274,8 +274,8 @@ public sealed class VectorBlockSafetyTests
     private static (float[] Values, bool[] Valid) Window(float[] series, int width)
     {
         var vector = MathBlockValue.Vector(series, MathBlockUnit.Dimensionless);
-        var form = MathBlockCudaDeviceModule.GetOperation(VectorBlockCalls.Standardize).EvaluateCoreCLR(vector, MathBlockValue.Scalar(width), MathBlockValue.Scalar(VectorBlockCalls.Fill));
-        var validity = MathBlockCudaDeviceModule.GetOperation("window-valid.vector.standardize@1").EvaluateCoreCLR(vector, MathBlockValue.Scalar(width));
+        var form = MathBlockCudaDeviceModule.GetOperation(VectorBlockCalls.Standardize).EvaluateCoreCLR([vector, MathBlockValue.Scalar(width), MathBlockValue.Scalar(VectorBlockCalls.Fill)]);
+        var validity = MathBlockCudaDeviceModule.GetOperation("window-valid.vector.standardize@1").EvaluateCoreCLR([vector, MathBlockValue.Scalar(width)]);
         Assert.True(form.IsValid && validity.IsValid, "The window form was invalid as a whole.");
         return (form.AsVector().ToArray(), validity.AsBooleanVector().ToArray());
     }

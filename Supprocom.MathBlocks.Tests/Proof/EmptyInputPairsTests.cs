@@ -193,7 +193,7 @@ public sealed class EmptyInputPairsTests
     {
         foreach (var (identifier, length) in new[] { ("path.signature-level-one", 3), ("path.signature-level-two", 9), ("path.signature-level-three", 27) })
         {
-            var signature = MathBlockCatalog.Standard.Get(identifier).Evaluate(Matrix(0, 3));
+            var signature = MathBlockCatalog.Standard.Get(identifier).Evaluate([Matrix(0, 3)]);
             Assert.True(signature.IsValid);
             var values = identifier.EndsWith("two", StringComparison.Ordinal) ? signature.AsMatrix().ToArray() : signature.AsVector().ToArray();
             Assert.Equal(new float[length], values);
@@ -204,7 +204,7 @@ public sealed class EmptyInputPairsTests
     [Fact]
     public void RowsWithoutColumnsAreNoPointSet()
     {
-        var points = MathBlockCatalog.Standard.Get("point-set.from-matrix").Evaluate(Matrix(3, 0));
+        var points = MathBlockCatalog.Standard.Get("point-set.from-matrix").Evaluate([Matrix(3, 0)]);
         Assert.False(points.IsValid);
         Assert.Equal(3, points.Type.Rows);
     }
@@ -282,7 +282,7 @@ public sealed class EmptyInputPairsTests
     }
 
     private static MathBlockValue Matrix(int rows, int columns) =>
-        OuterProductOperation.Evaluate(MathBlockValue.Vector(Ones(rows)), MathBlockValue.Vector(Ones(columns)));
+        OuterProductOperation.Evaluate([MathBlockValue.Vector(Ones(rows)), MathBlockValue.Vector(Ones(columns))]);
 
     private static float[] Ones(int length) => [.. Enumerable.Repeat(1f, length)];
 

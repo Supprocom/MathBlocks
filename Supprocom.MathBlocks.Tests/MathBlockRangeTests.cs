@@ -4,28 +4,28 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockRangeTests
 {
     private static Complex ComplexDivide(Complex left, Complex right) =>
-        MathBlockCatalog.Standard.Get("complex.divide").Evaluate(MathBlockValue.Complex(left), MathBlockValue.Complex(right)).AsComplex();
+        MathBlockCatalog.Standard.Get("complex.divide").Evaluate([MathBlockValue.Complex(left), MathBlockValue.Complex(right)]).AsComplex();
 
     private static float PopulationCovariance(float[] left, float[] right) =>
-        MathBlockCatalog.Standard.Get("statistics.population-covariance").Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.population-covariance").Evaluate([MathBlockValue.Vector(left), MathBlockValue.Vector(right)]).AsScalar();
 
     private static float SampleCovariance(float[] left, float[] right) =>
-        MathBlockCatalog.Standard.Get("statistics.sample-covariance").Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.sample-covariance").Evaluate([MathBlockValue.Vector(left), MathBlockValue.Vector(right)]).AsScalar();
 
     private static float LinearSlope(float[] left, float[] right) =>
-        MathBlockCatalog.Standard.Get("statistics.linear-slope").Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.linear-slope").Evaluate([MathBlockValue.Vector(left), MathBlockValue.Vector(right)]).AsScalar();
 
     private static float LinearIntercept(float[] left, float[] right) =>
-        MathBlockCatalog.Standard.Get("statistics.linear-intercept").Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.linear-intercept").Evaluate([MathBlockValue.Vector(left), MathBlockValue.Vector(right)]).AsScalar();
 
     private static float WeightedMean(float[] values, float[] weights) =>
-        MathBlockCatalog.Standard.Get("statistics.weighted-mean").Evaluate(MathBlockValue.Vector(values), MathBlockValue.Vector(weights)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.weighted-mean").Evaluate([MathBlockValue.Vector(values), MathBlockValue.Vector(weights)]).AsScalar();
 
     private static float WeightedPopulationVariance(float[] values, float[] weights) =>
-        MathBlockCatalog.Standard.Get("statistics.weighted-population-variance").Evaluate(MathBlockValue.Vector(values), MathBlockValue.Vector(weights)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.weighted-population-variance").Evaluate([MathBlockValue.Vector(values), MathBlockValue.Vector(weights)]).AsScalar();
 
     private static float EnergyDistance(float[] left, float[] right) =>
-        MathBlockCatalog.Standard.Get("transport.energy-distance").Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+        MathBlockCatalog.Standard.Get("transport.energy-distance").Evaluate([MathBlockValue.Vector(left), MathBlockValue.Vector(right)]).AsScalar();
 
     /// <summary>The squared magnitude of 2^-80 is below the smallest single.</summary>
     [Fact]
@@ -46,7 +46,7 @@ public sealed class MathBlockRangeTests
     public void MatrixExponentialThatOverflowsIsNotFinite(float first, float corner, float last)
     {
         var result = MathBlockCatalog.Standard.Get("matrix.exponential")
-            .Evaluate(MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [first, corner, 0f, last])));
+            .Evaluate([MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [first, corner, 0f, last]))]);
 
         Assert.False(result.IsValid);
     }
@@ -79,20 +79,20 @@ public sealed class MathBlockRangeTests
         Assert.Equal(0f, LinearIntercept(y, x));
 
         var covarianceMatrix = MathBlockCatalog.Standard.Get("statistics.covariance-matrix");
-        var overflowingMatrix = covarianceMatrix.Evaluate(MathBlockValue.Matrix(new MathBlockMatrix(4, 2, [
+        var overflowingMatrix = covarianceMatrix.Evaluate([MathBlockValue.Matrix(new MathBlockMatrix(4, 2, [
             1e38f, 0f,
             -1e38f, 0f,
             1e-30f, 1f,
             -1e-30f, -1f
-        ])));
+        ]))]);
         Assert.False(overflowingMatrix.IsValid);
 
-        var finiteMatrix = covarianceMatrix.Evaluate(MathBlockValue.Matrix(new MathBlockMatrix(4, 2, [
+        var finiteMatrix = covarianceMatrix.Evaluate([MathBlockValue.Matrix(new MathBlockMatrix(4, 2, [
             1e18f, 0f,
             -1e18f, 0f,
             1e-30f, 1f,
             -1e-30f, -1f
-        ]))).AsMatrix();
+        ]))]).AsMatrix();
         Assert.Equal(5e-31f, finiteMatrix[0, 1]);
         Assert.Equal(5e-31f, finiteMatrix[1, 0]);
         Assert.Equal(0.5f, finiteMatrix[1, 1]);
@@ -200,7 +200,7 @@ public sealed class MathBlockRangeTests
     public void DelaunayGraphOfExtremeCoordinatesHasTheTriangle(float leg)
     {
         var graph = MathBlockCatalog.Standard.Get("geometry.delaunay-graph")
-            .Evaluate(MathBlockValue.PointSet(new MathBlockPointSet([new(0f, 0f), new(leg, 0f), new(0f, leg)])))
+            .Evaluate([MathBlockValue.PointSet(new MathBlockPointSet([new(0f, 0f), new(leg, 0f), new(0f, leg)]))])
             .AsGraph();
 
         Assert.Equal(3, graph.Count);

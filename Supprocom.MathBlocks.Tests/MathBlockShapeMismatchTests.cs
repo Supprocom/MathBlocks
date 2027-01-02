@@ -241,9 +241,9 @@ public sealed class MathBlockShapeMismatchTests
     }
 
     private static MathBlockValue Matrix(int rows, int columns) =>
-        MathBlockCatalog.Standard.Get("matrix.outer-product").Evaluate(
+        MathBlockCatalog.Standard.Get("matrix.outer-product").Evaluate([
             MathBlockValue.Vector(new float[rows]),
-            MathBlockValue.Vector(new float[columns]));
+            MathBlockValue.Vector(new float[columns])]);
 
     private static MathBlockValue Evaluate(string identity, params MathBlockValue[] values)
     {

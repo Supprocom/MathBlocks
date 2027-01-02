@@ -74,7 +74,7 @@ public sealed class MathBlockSingleElementaryTests
             _ => throw new ArgumentOutOfRangeException(nameof(function))
         };
 
-        var actual = MathBlockCatalog.Standard.Get(identifier).Evaluate(MathBlockValue.Scalar(BitConverter.UInt32BitsToSingle(argument))).AsScalar();
+        var actual = MathBlockCatalog.Standard.Get(identifier).Evaluate([MathBlockValue.Scalar(BitConverter.UInt32BitsToSingle(argument))]).AsScalar();
         Assert.Equal(expected, BitConverter.SingleToUInt32Bits(actual));
     }
 
@@ -88,9 +88,9 @@ public sealed class MathBlockSingleElementaryTests
     [InlineData(0x3f800001u, 0x4cbebc20u, 0x4812db49u)]
     public void PowerGivesTheRoundedValue(uint value, uint exponent, uint expected)
     {
-        var actual = MathBlockCatalog.Standard.Get("scalar.power").Evaluate(
+        var actual = MathBlockCatalog.Standard.Get("scalar.power").Evaluate([
             MathBlockValue.Scalar(BitConverter.UInt32BitsToSingle(value)),
-            MathBlockValue.Scalar(BitConverter.UInt32BitsToSingle(exponent))).AsScalar();
+            MathBlockValue.Scalar(BitConverter.UInt32BitsToSingle(exponent))]).AsScalar();
         Assert.Equal(expected, BitConverter.SingleToUInt32Bits(actual));
     }
 

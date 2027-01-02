@@ -100,7 +100,7 @@ public sealed class MathBlockWindowAccurateTests
         var x = MathBlockValue.Vector(values);
         foreach (var name in AccurateNames)
         {
-            var result = AccurateForm(name).Evaluate(x, MathBlockValue.Scalar(window.Length), MathBlockValue.Scalar(Sentinel)).AsVector().ToArray();
+            var result = AccurateForm(name).Evaluate([x, MathBlockValue.Scalar(window.Length), MathBlockValue.Scalar(Sentinel)]).AsVector().ToArray();
             foreach (var place in places)
                 Assert.Equal(
                     BitConverter.SingleToInt32Bits(result[window.Length - 1]),
@@ -184,7 +184,7 @@ public sealed class MathBlockWindowAccurateTests
         };
         foreach (var (values, name, expected) in cases)
         {
-            var rows = AccurateForm(name).Evaluate(MathBlockValue.Vector(values), w, fill).AsVector().ToArray();
+            var rows = AccurateForm(name).Evaluate([MathBlockValue.Vector(values), w, fill]).AsVector().ToArray();
             for (var row = width - 1; row < values.Length; row++)
                 Assert.Equal(BitConverter.SingleToInt32Bits((float)expected), BitConverter.SingleToInt32Bits(rows[row]));
         }
@@ -218,7 +218,7 @@ public sealed class MathBlockWindowAccurateTests
         {
             foreach (var width in new[] { 2, 7, 10, 50 })
             {
-                var result = AccurateForm(name).Evaluate(x, MathBlockValue.Scalar(width), MathBlockValue.Scalar(Sentinel)).AsVector();
+                var result = AccurateForm(name).Evaluate([x, MathBlockValue.Scalar(width), MathBlockValue.Scalar(Sentinel)]).AsVector();
                 for (var row = width - 1; row < values.Length; row++)
                 {
                     var equal = true;
@@ -249,8 +249,8 @@ public sealed class MathBlockWindowAccurateTests
             {
                 var form = AccurateForm(name);
                 var unit = form.ResolveOutputType([x.Type, MathBlockType.Scalar(), MathBlockType.Scalar()]).Unit;
-                var first = form.Evaluate(x, MathBlockValue.Scalar(width), MathBlockValue.Scalar(Sentinel, unit)).AsVector().ToArray();
-                var valid = AccurateValidity(name).Evaluate(x, MathBlockValue.Scalar(width)).AsBooleanVector().ToArray();
+                var first = form.Evaluate([x, MathBlockValue.Scalar(width), MathBlockValue.Scalar(Sentinel, unit)]).AsVector().ToArray();
+                var valid = AccurateValidity(name).Evaluate([x, MathBlockValue.Scalar(width)]).AsBooleanVector().ToArray();
                 var sampleWidthOne = width == 1 && name.StartsWith("sample-", StringComparison.Ordinal);
                 for (var row = 0; row < values.Length; row++)
                 {
@@ -262,7 +262,7 @@ public sealed class MathBlockWindowAccurateTests
                 if (computed < 0)
                     continue;
                 var realFill = first[computed];
-                var second = form.Evaluate(x, MathBlockValue.Scalar(width), MathBlockValue.Scalar(realFill, unit)).AsVector().ToArray();
+                var second = form.Evaluate([x, MathBlockValue.Scalar(width), MathBlockValue.Scalar(realFill, unit)]).AsVector().ToArray();
                 for (var row = 0; row < values.Length; row++)
                     Assert.Equal(valid[row] ? first[row] : realFill, second[row]);
             }
@@ -277,9 +277,9 @@ public sealed class MathBlockWindowAccurateTests
     public void OnlyWindowsWhoseResultOverflowsHoldTheFill()
     {
         var x = MathBlockValue.Vector([3.16e38f, 3.16e38f, -3.16e38f, 2f, 3f]);
-        var sum = AccurateForm("sum").Evaluate(x, MathBlockValue.Scalar(2f), MathBlockValue.Scalar(Sentinel)).AsVector().ToArray();
-        var valid = AccurateValidity("sum").Evaluate(x, MathBlockValue.Scalar(2f)).AsBooleanVector().ToArray();
-        var wide = AccurateForm("sum").Evaluate(x, MathBlockValue.Scalar(3f), MathBlockValue.Scalar(Sentinel)).AsVector().ToArray();
+        var sum = AccurateForm("sum").Evaluate([x, MathBlockValue.Scalar(2f), MathBlockValue.Scalar(Sentinel)]).AsVector().ToArray();
+        var valid = AccurateValidity("sum").Evaluate([x, MathBlockValue.Scalar(2f)]).AsBooleanVector().ToArray();
+        var wide = AccurateForm("sum").Evaluate([x, MathBlockValue.Scalar(3f), MathBlockValue.Scalar(Sentinel)]).AsVector().ToArray();
 
         Assert.Equal([Sentinel, Sentinel, 0f, -3.16e38f, 5f], sum);
         Assert.Equal([false, false, true, true, true], valid);
@@ -329,10 +329,10 @@ public sealed class MathBlockWindowAccurateTests
             {
                 foreach (var name in AccurateNames)
                 {
-                    var a = AccurateForm(name).Evaluate(MathBlockValue.Vector(first), MathBlockValue.Scalar(width), MathBlockValue.Scalar(Sentinel)).AsVector().ToArray();
-                    var b = AccurateForm(name).Evaluate(MathBlockValue.Vector(second), MathBlockValue.Scalar(width), MathBlockValue.Scalar(Sentinel)).AsVector().ToArray();
-                    var va = AccurateValidity(name).Evaluate(MathBlockValue.Vector(first), MathBlockValue.Scalar(width)).AsBooleanVector().ToArray();
-                    var vb = AccurateValidity(name).Evaluate(MathBlockValue.Vector(second), MathBlockValue.Scalar(width)).AsBooleanVector().ToArray();
+                    var a = AccurateForm(name).Evaluate([MathBlockValue.Vector(first), MathBlockValue.Scalar(width), MathBlockValue.Scalar(Sentinel)]).AsVector().ToArray();
+                    var b = AccurateForm(name).Evaluate([MathBlockValue.Vector(second), MathBlockValue.Scalar(width), MathBlockValue.Scalar(Sentinel)]).AsVector().ToArray();
+                    var va = AccurateValidity(name).Evaluate([MathBlockValue.Vector(first), MathBlockValue.Scalar(width)]).AsBooleanVector().ToArray();
+                    var vb = AccurateValidity(name).Evaluate([MathBlockValue.Vector(second), MathBlockValue.Scalar(width)]).AsBooleanVector().ToArray();
                     var changed = 0;
                     for (var row = count / 2 + width - 1; row < count; row++)
                     {
@@ -372,17 +372,17 @@ public sealed class MathBlockWindowAccurateTests
         var x = MathBlockValue.Vector([1f, 2f, 4f, 8f], unit);
         var width = MathBlockValue.Scalar(2f);
 
-        Assert.Equal(MathBlockType.Vector(unit, 4), AccurateForm("mean").Evaluate(x, width, MathBlockValue.Scalar(0f, unit)).Type);
+        Assert.Equal(MathBlockType.Vector(unit, 4), AccurateForm("mean").Evaluate([x, width, MathBlockValue.Scalar(0f, unit)]).Type);
         Assert.Equal(
             MathBlockType.Vector(squared, 4),
-            AccurateForm("sample-variance").Evaluate(x, width, MathBlockValue.Scalar(0f, squared)).Type);
+            AccurateForm("sample-variance").Evaluate([x, width, MathBlockValue.Scalar(0f, squared)]).Type);
         Assert.Equal(
             MathBlockType.Vector(unit, 4),
-            AccurateForm("sample-standard-deviation").Evaluate(x, width, MathBlockValue.Scalar(0f, unit)).Type);
-        Assert.Equal(MathBlockType.BooleanVector(4), AccurateValidity("sum").Evaluate(x, width).Type);
-        Assert.Throws<InvalidOperationException>(() => AccurateForm("population-variance").Evaluate(x, width, MathBlockValue.Scalar(0f, unit)));
-        Assert.False(AccurateForm("sum").Evaluate(x, MathBlockValue.Scalar(5f), MathBlockValue.Scalar(0f, unit)).IsValid);
-        Assert.False(AccurateForm("sum").Evaluate(x, MathBlockValue.Scalar(1.5f), MathBlockValue.Scalar(0f, unit)).IsValid);
+            AccurateForm("sample-standard-deviation").Evaluate([x, width, MathBlockValue.Scalar(0f, unit)]).Type);
+        Assert.Equal(MathBlockType.BooleanVector(4), AccurateValidity("sum").Evaluate([x, width]).Type);
+        Assert.Throws<InvalidOperationException>(() => AccurateForm("population-variance").Evaluate([x, width, MathBlockValue.Scalar(0f, unit)]));
+        Assert.False(AccurateForm("sum").Evaluate([x, MathBlockValue.Scalar(5f), MathBlockValue.Scalar(0f, unit)]).IsValid);
+        Assert.False(AccurateForm("sum").Evaluate([x, MathBlockValue.Scalar(1.5f), MathBlockValue.Scalar(0f, unit)]).IsValid);
     }
 
     /// <summary>Verifies every accurate form and sibling is labelled Trailing with the width input.</summary>
@@ -452,8 +452,8 @@ public sealed class MathBlockWindowAccurateTests
         var computed = new bool[AccurateNames.Length][];
         for (var form = 0; form < AccurateNames.Length; form++)
         {
-            values[form] = AccurateForm(AccurateNames[form]).Evaluate(series, widthScalar, MathBlockValue.Scalar(Sentinel)).AsVector().ToArray();
-            computed[form] = AccurateValidity(AccurateNames[form]).Evaluate(series, widthScalar).AsBooleanVector().ToArray();
+            values[form] = AccurateForm(AccurateNames[form]).Evaluate([series, widthScalar, MathBlockValue.Scalar(Sentinel)]).AsVector().ToArray();
+            computed[form] = AccurateValidity(AccurateNames[form]).Evaluate([series, widthScalar]).AsBooleanVector().ToArray();
         }
 
         var population = (System.Numerics.BigInteger)width * width;

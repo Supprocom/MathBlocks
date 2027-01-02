@@ -100,7 +100,7 @@ public sealed class MathBlockReductionSpanParityTests
     private static string EvaluateOutcome(string identifier, bool binary, MathBlockValue input, MathBlockValue rotated)
     {
         var operation = MathBlockCatalog.Standard.Get(identifier);
-        var result = binary ? operation.Evaluate(input, rotated) : operation.Evaluate(input);
+        var result = binary ? operation.Evaluate([input, rotated]) : operation.Evaluate([input]);
         return Outcome(result);
     }
 
@@ -193,8 +193,8 @@ public sealed class MathBlockReductionSpanParityTests
                 var input = MathBlockValue.VectorOwned(values.ToArray(), default);
                 foreach (var identifier in unaryIdentifiers)
                 {
-                    var expected = MathBlockCudaDeviceModule.GetOperation($"{identifier}@1").EvaluateCoreCLR(input);
-                    var result = MathBlockCatalog.Standard.Get(identifier).Evaluate(input);
+                    var expected = MathBlockCudaDeviceModule.GetOperation($"{identifier}@1").EvaluateCoreCLR([input]);
+                    var result = MathBlockCatalog.Standard.Get(identifier).Evaluate([input]);
                     Assert.Equal(expected.IsValid, result.IsValid);
                     if (result.IsValid)
                         Assert.Equal(BitConverter.SingleToInt32Bits(expected.AsScalar()), BitConverter.SingleToInt32Bits(result.AsScalar()));
@@ -202,15 +202,15 @@ public sealed class MathBlockReductionSpanParityTests
 
                 foreach (var identifier in binaryIdentifiers)
                 {
-                    var expected = MathBlockCudaDeviceModule.GetOperation($"{identifier}@1").EvaluateCoreCLR(input, input);
-                    var result = MathBlockCatalog.Standard.Get(identifier).Evaluate(input, input);
+                    var expected = MathBlockCudaDeviceModule.GetOperation($"{identifier}@1").EvaluateCoreCLR([input, input]);
+                    var result = MathBlockCatalog.Standard.Get(identifier).Evaluate([input, input]);
                     Assert.Equal(expected.IsValid, result.IsValid);
                     if (result.IsValid)
                         Assert.Equal(BitConverter.SingleToInt32Bits(expected.AsScalar()), BitConverter.SingleToInt32Bits(result.AsScalar()));
                 }
 
-                var standardized = MathBlockCatalog.Standard.Get("vector.standardize").Evaluate(input);
-                var standardizedExpected = MathBlockCudaDeviceModule.GetOperation("vector.standardize@1").EvaluateCoreCLR(input);
+                var standardized = MathBlockCatalog.Standard.Get("vector.standardize").Evaluate([input]);
+                var standardizedExpected = MathBlockCudaDeviceModule.GetOperation("vector.standardize@1").EvaluateCoreCLR([input]);
                 Assert.Equal(standardizedExpected.IsValid, standardized.IsValid);
                 if (standardized.IsValid)
                     Assert.True(standardizedExpected.AsVector().Select(BitConverter.SingleToInt32Bits).SequenceEqual(standardized.AsVector().Select(BitConverter.SingleToInt32Bits)));
@@ -238,10 +238,10 @@ public sealed class MathBlockReductionSpanParityTests
             $"{name} length {length}: {actual:R} is not {expected:R}");
 
     private static float Scalar(string identifier, MathBlockValue input) =>
-        MathBlockCatalog.Standard.Get(identifier).Evaluate(input).AsScalar();
+        MathBlockCatalog.Standard.Get(identifier).Evaluate([input]).AsScalar();
 
     private static float Scalar(string identifier, MathBlockValue left, MathBlockValue right) =>
-        MathBlockCatalog.Standard.Get(identifier).Evaluate(left, right).AsScalar();
+        MathBlockCatalog.Standard.Get(identifier).Evaluate([left, right]).AsScalar();
 
     /// <summary>Holds each of the 14 reductions to its textbook formula computed in double, on fills of ordinary size.</summary>
     [Fact]
@@ -306,7 +306,7 @@ public sealed class MathBlockReductionSpanParityTests
             AssertNear("WeightedPopulationVariance", length, weightedVariance, Scalar("statistics.weighted-population-variance", xValue, wValue), weightedVariance);
 
             // Standardize: the terms x / deviation and mean / deviation of each element.
-            var standardized = MathBlockCatalog.Standard.Get("vector.standardize").Evaluate(xValue).AsVector();
+            var standardized = MathBlockCatalog.Standard.Get("vector.standardize").Evaluate([xValue]).AsVector();
             Assert.Equal(length, standardized.Count);
             foreach (var i in indices)
                 AssertNear($"Standardize[{i}]", length, (x[i] - mean) / deviation, standardized[i], (Math.Abs((double)x[i]) + Math.Abs(mean)) / deviation);

@@ -27,8 +27,8 @@ public sealed class MathBlockRegressionTests
         {
             var left = random.NextSingle() * 20f - 10f;
             var addend = random.NextSingle() * 20f - 10f;
-            var sum = scalarAdd.Evaluate(MathBlockValue.Scalar(left), MathBlockValue.Scalar(addend));
-            Assert.Equal(left, scalarSubtract.Evaluate(sum, MathBlockValue.Scalar(addend)).AsScalar(), 5);
+            var sum = scalarAdd.Evaluate([MathBlockValue.Scalar(left), MathBlockValue.Scalar(addend)]);
+            Assert.Equal(left, scalarSubtract.Evaluate([sum, MathBlockValue.Scalar(addend)]).AsScalar(), 5);
         }
 
         var matrix = new MathBlockMatrix(3, 3,
@@ -38,16 +38,16 @@ public sealed class MathBlockRegressionTests
             0f, 1f, 4f
         ]);
         var matrixValue = MathBlockValue.Matrix(matrix);
-        var inverse = MathBlockCatalog.Standard.Get("matrix.inverse").Evaluate(matrixValue);
+        var inverse = MathBlockCatalog.Standard.Get("matrix.inverse").Evaluate([matrixValue]);
         Assert.True(inverse.IsValid);
-        var identity = MathBlockCatalog.Standard.Get("matrix.multiply").Evaluate(matrixValue, inverse);
+        var identity = MathBlockCatalog.Standard.Get("matrix.multiply").Evaluate([matrixValue, inverse]);
         Assert.True(identity.ApproximatelyEquals(
-            MathBlockCatalog.Standard.Get("matrix.identity").Evaluate(MathBlockValue.Scalar(3f)), 1e-5f));
-        var eigenvalues = MathBlockCatalog.Standard.Get("matrix.symmetric-eigenvalues").Evaluate(
-            MathBlockValue.Matrix(new MathBlockMatrix(3, 3, [2f, 1f, 0f, 1f, 3f, 1f, 0f, 1f, 4f])));
+            MathBlockCatalog.Standard.Get("matrix.identity").Evaluate([MathBlockValue.Scalar(3f)]), 1e-5f));
+        var eigenvalues = MathBlockCatalog.Standard.Get("matrix.symmetric-eigenvalues").Evaluate([
+            MathBlockValue.Matrix(new MathBlockMatrix(3, 3, [2f, 1f, 0f, 1f, 3f, 1f, 0f, 1f, 4f]))]);
         Assert.Equal(
-            MathBlockCatalog.Standard.Get("matrix.trace").Evaluate(matrixValue).AsScalar(),
-            MathBlockCatalog.Standard.Get("vector.sum").Evaluate(eigenvalues).AsScalar(), 9);
+            MathBlockCatalog.Standard.Get("matrix.trace").Evaluate([matrixValue]).AsScalar(),
+            MathBlockCatalog.Standard.Get("vector.sum").Evaluate([eigenvalues]).AsScalar(), 9);
     }
 
     /// <summary>Verifies fourier transform round trip restores the input.</summary>
@@ -55,8 +55,8 @@ public sealed class MathBlockRegressionTests
     public void FourierTransformRoundTripRestoresTheInput()
     {
         var input = new[] { 0.5f, -2f, 3.5f, 1f, -0.25f };
-        var transformed = MathBlockCatalog.Standard.Get("transform.discrete-fourier").Evaluate(MathBlockValue.Vector(input));
-        var restored = MathBlockCatalog.Standard.Get("transform.inverse-discrete-fourier").Evaluate(transformed).AsComplexVector();
+        var transformed = MathBlockCatalog.Standard.Get("transform.discrete-fourier").Evaluate([MathBlockValue.Vector(input)]);
+        var restored = MathBlockCatalog.Standard.Get("transform.inverse-discrete-fourier").Evaluate([transformed]).AsComplexVector();
 
         for (var index = 0; index < input.Length; index++)
         {
@@ -72,12 +72,12 @@ public sealed class MathBlockRegressionTests
         var cost = new MathBlockMatrix(3, 2, [0f, 1f, 1f, 0f, 2f, 1f]);
         var left = new[] { 0.2f, 0.3f, 0.5f };
         var rightMarginal = new[] { 0.4f, 0.6f };
-        var coupling = MathBlockCatalog.Standard.Get("transport.sinkhorn-coupling").Evaluate(
+        var coupling = MathBlockCatalog.Standard.Get("transport.sinkhorn-coupling").Evaluate([
             MathBlockValue.Matrix(cost),
             MathBlockValue.Vector(left),
             MathBlockValue.Vector(rightMarginal),
             MathBlockValue.Scalar(0.7f),
-            MathBlockValue.Scalar(500f)).AsMatrix();
+            MathBlockValue.Scalar(500f)]).AsMatrix();
 
         for (var row = 0; row < coupling.Rows; row++)
             Assert.Equal(left[row], Enumerable.Range(0, coupling.Columns).Sum(column => coupling[row, column]), 5);
@@ -98,10 +98,10 @@ public sealed class MathBlockRegressionTests
         ]);
 
         var graphValue = MathBlockValue.Graph(graph);
-        var potential = MathBlockCatalog.Standard.Get("graph.hodge-potential").Evaluate(graphValue);
+        var potential = MathBlockCatalog.Standard.Get("graph.hodge-potential").Evaluate([graphValue]);
         Assert.True(potential.IsValid);
         Assert.Equal([0f, 2f, 1f, 5f], potential.AsVector(), new ApproximateDoubleComparer(1e-5f));
-        Assert.Equal(0f, MathBlockCatalog.Standard.Get("graph.hodge-residual-norm").Evaluate(graphValue, potential).AsScalar(), 5);
+        Assert.Equal(0f, MathBlockCatalog.Standard.Get("graph.hodge-residual-norm").Evaluate([graphValue, potential]).AsScalar(), 5);
     }
 
     /// <summary>Verifies geometry and path signature match closed form results.</summary>
@@ -110,16 +110,16 @@ public sealed class MathBlockRegressionTests
     {
         var polygon = new MathBlockPointSet([new(0f, 0f), new(2f, 0f), new(2f, 1f), new(0f, 1f)]);
         var polygonValue = MathBlockValue.PointSet(polygon);
-        Assert.Equal(2f, MathBlockCatalog.Standard.Get("geometry.polygon-area").Evaluate(polygonValue).AsScalar(), 5);
-        Assert.Equal(6f, MathBlockCatalog.Standard.Get("geometry.perimeter").Evaluate(polygonValue).AsScalar(), 5);
+        Assert.Equal(2f, MathBlockCatalog.Standard.Get("geometry.polygon-area").Evaluate([polygonValue]).AsScalar(), 5);
+        Assert.Equal(6f, MathBlockCatalog.Standard.Get("geometry.perimeter").Evaluate([polygonValue]).AsScalar(), 5);
 
         var straightPath = new MathBlockMatrix(2, 2, [0f, 0f, 2f, 3f]);
         var straightPathValue = MathBlockValue.Matrix(straightPath);
         Assert.Equal(
             [2f, 3f],
-            MathBlockCatalog.Standard.Get("path.signature-level-one").Evaluate(straightPathValue).AsVector(),
+            MathBlockCatalog.Standard.Get("path.signature-level-one").Evaluate([straightPathValue]).AsVector(),
             new ApproximateDoubleComparer(2e-6f));
-        Assert.True(MathBlockCatalog.Standard.Get("path.signature-level-two").Evaluate(straightPathValue).ApproximatelyEquals(
+        Assert.True(MathBlockCatalog.Standard.Get("path.signature-level-two").Evaluate([straightPathValue]).ApproximatelyEquals(
             MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [2f, 3f, 3f, 4.5f])), 2e-6f));
     }
 
@@ -131,11 +131,11 @@ public sealed class MathBlockRegressionTests
     {
         var values = new[] { 1f, 2f, 3f, 4f };
         var valuesVector = MathBlockValue.Vector(values);
-        Assert.Equal(1.25f, MathBlockCatalog.Standard.Get("statistics.population-variance").Evaluate(valuesVector).AsScalar(), 5);
-        Assert.Equal(1f, MathBlockCatalog.Standard.Get("statistics.pearson-correlation").Evaluate(valuesVector, MathBlockValue.Vector(right)).AsScalar(), 5);
-        Assert.Equal(MathF.Log(2f), MathBlockCatalog.Standard.Get("information.shannon-entropy").Evaluate(MathBlockValue.Vector([0.5f, 0.5f])).AsScalar(), 5);
-        Assert.Equal(0f, MathBlockCatalog.Standard.Get("information.jensen-shannon").Evaluate(
-            MathBlockValue.Vector([0.25f, 0.75f]), MathBlockValue.Vector([0.25f, 0.75f])).AsScalar(), 12);
+        Assert.Equal(1.25f, MathBlockCatalog.Standard.Get("statistics.population-variance").Evaluate([valuesVector]).AsScalar(), 5);
+        Assert.Equal(1f, MathBlockCatalog.Standard.Get("statistics.pearson-correlation").Evaluate([valuesVector, MathBlockValue.Vector(right)]).AsScalar(), 5);
+        Assert.Equal(MathF.Log(2f), MathBlockCatalog.Standard.Get("information.shannon-entropy").Evaluate([MathBlockValue.Vector([0.5f, 0.5f])]).AsScalar(), 5);
+        Assert.Equal(0f, MathBlockCatalog.Standard.Get("information.jensen-shannon").Evaluate([
+            MathBlockValue.Vector([0.25f, 0.75f]), MathBlockValue.Vector([0.25f, 0.75f])]).AsScalar(), 12);
     }
 
     /// <summary>Verifies bulk algorithms complete bounded performance probes.</summary>
@@ -147,7 +147,7 @@ public sealed class MathBlockRegressionTests
         var rollingMean = MathBlockCatalog.Standard.Get("sequence.rolling-mean");
         var valuesVector = MathBlockValue.Vector(values);
         var watch = Stopwatch.StartNew();
-        var rolling = rollingMean.Evaluate(valuesVector, MathBlockValue.Scalar(128f)).AsVector();
+        var rolling = rollingMean.Evaluate([valuesVector, MathBlockValue.Scalar(128f)]).AsVector();
         watch.Stop();
         Assert.Equal(values.Length - 127, rolling.Count);
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), $"Rolling mean took {watch.Elapsed}.");
@@ -157,7 +157,7 @@ public sealed class MathBlockRegressionTests
         var transpose = MathBlockCatalog.Standard.Get("matrix.transpose");
         var multiply = MathBlockCatalog.Standard.Get("matrix.multiply");
         watch.Restart();
-        var product = multiply.Evaluate(matrixValue, transpose.Evaluate(matrixValue)).AsMatrix();
+        var product = multiply.Evaluate([matrixValue, transpose.Evaluate([matrixValue])]).AsMatrix();
         watch.Stop();
         Assert.Equal(64, product.Rows);
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), $"Matrix multiplication took {watch.Elapsed}.");

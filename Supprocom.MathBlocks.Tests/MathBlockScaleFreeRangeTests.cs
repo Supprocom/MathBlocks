@@ -82,25 +82,25 @@ public sealed class MathBlockScaleFreeRangeTests
     }
 
     private static float PearsonCorrelation(float[] left, float[] right) =>
-        MathBlockCatalog.Standard.Get("statistics.pearson-correlation").Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.pearson-correlation").Evaluate([MathBlockValue.Vector(left), MathBlockValue.Vector(right)]).AsScalar();
 
     private static float LinearRSquared(float[] left, float[] right) =>
-        MathBlockCatalog.Standard.Get("statistics.linear-r-squared").Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.linear-r-squared").Evaluate([MathBlockValue.Vector(left), MathBlockValue.Vector(right)]).AsScalar();
 
     private static float Autocorrelation(float[] values, int lag) =>
-        MathBlockCatalog.Standard.Get("statistics.autocorrelation").Evaluate(MathBlockValue.Vector(values), MathBlockValue.Scalar(lag)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.autocorrelation").Evaluate([MathBlockValue.Vector(values), MathBlockValue.Scalar(lag)]).AsScalar();
 
     private static float DistanceCorrelation(float[] left, float[] right) =>
-        MathBlockCatalog.Standard.Get("statistics.distance-correlation").Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.distance-correlation").Evaluate([MathBlockValue.Vector(left), MathBlockValue.Vector(right)]).AsScalar();
 
     private static float PopulationSkewness(float[] values) =>
-        MathBlockCatalog.Standard.Get("statistics.population-skewness").Evaluate(MathBlockValue.Vector(values)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.population-skewness").Evaluate([MathBlockValue.Vector(values)]).AsScalar();
 
     private static float PopulationExcessKurtosis(float[] values) =>
-        MathBlockCatalog.Standard.Get("statistics.population-excess-kurtosis").Evaluate(MathBlockValue.Vector(values)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.population-excess-kurtosis").Evaluate([MathBlockValue.Vector(values)]).AsScalar();
 
     private static float Power(float value, float exponent) =>
-        MathBlockCatalog.Standard.Get("scalar.power").Evaluate(MathBlockValue.Scalar(value), MathBlockValue.Scalar(exponent)).AsScalar();
+        MathBlockCatalog.Standard.Get("scalar.power").Evaluate([MathBlockValue.Scalar(value), MathBlockValue.Scalar(exponent)]).AsScalar();
 
     /// <summary>Verifies each window of a series whose magnitude jumps takes its own scales.</summary>
     [Fact]

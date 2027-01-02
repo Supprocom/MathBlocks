@@ -89,16 +89,16 @@ public sealed class MathBlockVarianceRangeTests
     }
 
     private static float PopulationVariance(float[] values) =>
-        PopulationVarianceOperation.Evaluate(MathBlockValue.Vector(values)).AsScalar();
+        PopulationVarianceOperation.Evaluate([MathBlockValue.Vector(values)]).AsScalar();
 
     private static float SampleVariance(float[] values) =>
-        SampleVarianceOperation.Evaluate(MathBlockValue.Vector(values)).AsScalar();
+        SampleVarianceOperation.Evaluate([MathBlockValue.Vector(values)]).AsScalar();
 
     private static float PopulationCovariance(float[] left, float[] right) =>
-        PopulationCovarianceOperation.Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+        PopulationCovarianceOperation.Evaluate([MathBlockValue.Vector(left), MathBlockValue.Vector(right)]).AsScalar();
 
     private static float SampleCovariance(float[] left, float[] right) =>
-        SampleCovarianceOperation.Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+        SampleCovarianceOperation.Evaluate([MathBlockValue.Vector(left), MathBlockValue.Vector(right)]).AsScalar();
 
     private static MathBlockValue[] PairInputs(float[] series, int width) =>
         [MathBlockValue.Vector(series), MathBlockValue.Vector(series), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)];

@@ -49,11 +49,11 @@ public sealed class MathBlockWindowFastPathTests
         var width = MathBlockValue.Scalar(3f);
         var fill = MathBlockValue.Scalar(Sentinel);
 
-        var minimum = Form("vector.minimum").Evaluate(x, width, fill).AsVector().ToArray();
-        var maximum = Form("vector.maximum").Evaluate(x, width, fill).AsVector().ToArray();
-        var argMinimum = Form("vector.arg-minimum").Evaluate(x, width, fill).AsVector().ToArray();
-        var argMaximum = Form("vector.arg-maximum").Evaluate(x, width, fill).AsVector().ToArray();
-        var median = Form("vector.median").Evaluate(x, width, fill).AsVector().ToArray();
+        var minimum = Form("vector.minimum").Evaluate([x, width, fill]).AsVector().ToArray();
+        var maximum = Form("vector.maximum").Evaluate([x, width, fill]).AsVector().ToArray();
+        var argMinimum = Form("vector.arg-minimum").Evaluate([x, width, fill]).AsVector().ToArray();
+        var argMaximum = Form("vector.arg-maximum").Evaluate([x, width, fill]).AsVector().ToArray();
+        var median = Form("vector.median").Evaluate([x, width, fill]).AsVector().ToArray();
 
         // Math.Min prefers -0 and Math.Max +0 among equal zeros.
         Assert.Equal(
@@ -71,7 +71,7 @@ public sealed class MathBlockWindowFastPathTests
             median.Select(BitConverter.SingleToInt32Bits));
         foreach (var source in new[] { "vector.minimum", "vector.maximum", "vector.arg-minimum", "vector.arg-maximum", "vector.median" })
         {
-            var difference = Difference(DirectForm(source).Evaluate(x, width, fill), Form(source).Evaluate(x, width, fill));
+            var difference = Difference(DirectForm(source).Evaluate([x, width, fill]), Form(source).Evaluate([x, width, fill]));
             Assert.True(difference is null, $"{source}: {difference}");
         }
     }
@@ -84,8 +84,8 @@ public sealed class MathBlockWindowFastPathTests
         foreach (var probability in new[] { -0.25f, 1.5f })
         {
             var p = MathBlockValue.Scalar(probability);
-            var form = Form("vector.quantile").Evaluate(x, p, MathBlockValue.Scalar(2f), MathBlockValue.Scalar(Sentinel));
-            var validity = Validity("vector.quantile").Evaluate(x, p, MathBlockValue.Scalar(2f));
+            var form = Form("vector.quantile").Evaluate([x, p, MathBlockValue.Scalar(2f), MathBlockValue.Scalar(Sentinel)]);
+            var validity = Validity("vector.quantile").Evaluate([x, p, MathBlockValue.Scalar(2f)]);
 
             Assert.Equal([Sentinel, Sentinel, Sentinel, Sentinel], form.AsVector().ToArray());
             Assert.Equal([false, false, false, false], validity.AsBooleanVector().ToArray());

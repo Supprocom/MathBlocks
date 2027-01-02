@@ -16,7 +16,7 @@ public sealed class MathBlockPrimitiveTests
     [InlineData(1f, 0x3f800000)]
     [InlineData(2.5f, 0x3fca62c2)]
     public void SquareRootHasStableOwnedBits(float input, long expectedBits) =>
-        Assert.Equal(expectedBits, BitConverter.SingleToInt32Bits(SquareRootOperation.Evaluate(MathBlockValue.Scalar(input)).AsScalar()));
+        Assert.Equal(expectedBits, BitConverter.SingleToInt32Bits(SquareRootOperation.Evaluate([MathBlockValue.Scalar(input)]).AsScalar()));
 
     /// <summary>Verifies round uses stable ties to even.</summary>
     [Theory]
@@ -27,7 +27,7 @@ public sealed class MathBlockPrimitiveTests
     public void RoundUsesStableTiesToEven(float input, float expected) =>
         Assert.Equal(
             BitConverter.SingleToInt32Bits(expected),
-            BitConverter.SingleToInt32Bits(RoundOperation.Evaluate(MathBlockValue.Scalar(input)).AsScalar()));
+            BitConverter.SingleToInt32Bits(RoundOperation.Evaluate([MathBlockValue.Scalar(input)]).AsScalar()));
 
     /// <summary>Verifies signed zero behavior is stable.</summary>
     [Fact]
@@ -36,9 +36,9 @@ public sealed class MathBlockPrimitiveTests
         var negativeZero = BitConverter.Int32BitsToSingle(unchecked((int)0x80000000u));
 
         Assert.Equal(int.MinValue,
-            BitConverter.SingleToInt32Bits(MinimumOperation.Evaluate(MathBlockValue.Scalar(0f), MathBlockValue.Scalar(negativeZero)).AsScalar()));
-        Assert.Equal(0, BitConverter.SingleToInt32Bits(MaximumOperation.Evaluate(MathBlockValue.Scalar(0f), MathBlockValue.Scalar(negativeZero)).AsScalar()));
+            BitConverter.SingleToInt32Bits(MinimumOperation.Evaluate([MathBlockValue.Scalar(0f), MathBlockValue.Scalar(negativeZero)]).AsScalar()));
+        Assert.Equal(0, BitConverter.SingleToInt32Bits(MaximumOperation.Evaluate([MathBlockValue.Scalar(0f), MathBlockValue.Scalar(negativeZero)]).AsScalar()));
         Assert.Equal(int.MinValue,
-            BitConverter.SingleToInt32Bits(TruncateOperation.Evaluate(MathBlockValue.Scalar(-0.75f)).AsScalar()));
+            BitConverter.SingleToInt32Bits(TruncateOperation.Evaluate([MathBlockValue.Scalar(-0.75f)]).AsScalar()));
     }
 }

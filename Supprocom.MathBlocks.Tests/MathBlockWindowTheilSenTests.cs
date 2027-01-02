@@ -410,7 +410,7 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
 
     private static float TheilSenSlope(float[] x, float[] y)
     {
-        var result = TheilSenSlopeOperation.Evaluate(MathBlockValue.Vector(x), MathBlockValue.Vector(y));
+        var result = TheilSenSlopeOperation.Evaluate([MathBlockValue.Vector(x), MathBlockValue.Vector(y)]);
         return result.IsValid ? result.AsScalar() : float.NaN;
     }
 

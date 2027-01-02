@@ -49,7 +49,7 @@ public sealed class MathBlockSquareRootTests
 
     private static float SquareRoot(float value) =>
         float.IsFinite(value)
-            ? SquareRootOperation.Evaluate(MathBlockValue.Scalar(value)).AsScalar()
+            ? SquareRootOperation.Evaluate([MathBlockValue.Scalar(value)]).AsScalar()
             : SquareRootKernel(value);
 
     private static IEnumerable<float> Inputs(Random random)
