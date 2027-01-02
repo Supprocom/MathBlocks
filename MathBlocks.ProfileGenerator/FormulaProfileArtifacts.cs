@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Xml;
 using Supprocom.MathBlocks;
 using static MathBlocks.ProfileGenerator.ProfileArtifactWriter;
 
@@ -12,7 +13,12 @@ internal static class FormulaProfileArtifacts
     // The published formula profile versions.
     internal const int FirstProfileVersion = 1, SecondProfileVersion = 2, ThirdProfileVersion = 3;
 
+    private const string OpenMathVersion = "2.0";
+    private const string ContentMathMlVersion = "3.0";
     private const string MappingNamespacePrefix = "https://supprocom.github.io/MathBlocks/formula-mapping/";
+    private const string Profile1MappingNamespace = "https://supprocom.github.io/MathBlocks/formula-mapping/1";
+    private const string Profile1MappingsResource =
+        "Supprocom.MathBlocks.Formula.v1.mathblocks_formula_mappings1.xml";
     private const string OfficialContentDictionaryBase = "http://www.openmath.org/cd";
     private const string PublishedBase =
         "https://raw.githubusercontent.com/Supprocom/MathBlocks/main/formula/v";
@@ -38,21 +44,15 @@ internal static class FormulaProfileArtifacts
 
     /// <summary>Gets the operation mappings of a profile version at generation time.</summary>
     /// <remarks>
-    /// Profile 1 is its published descriptor. Profile 2 maps every operation of the standard
-    /// catalog without the Profile 2 descriptor, so that the artifacts can be generated before
-    /// its hash locks are updated: an operation keeps its Profile 1 public content-dictionary
-    /// symbol, and every other operation gets a symbol in mathblocks_formula_operations2.
+    /// Profile 1 is read from its embedded Profile 1 mapping artifact. Profile 2 maps every
+    /// operation of the standard catalog without the Profile 2 descriptor, so that the artifacts
+    /// can be generated before its hash locks are updated: an operation keeps its Profile 1 public
+    /// content-dictionary symbol, and every other operation gets a symbol in
+    /// mathblocks_formula_operations2.
     /// </remarks>
     internal static GeneratedMapping[] Mappings(int version) => version switch
     {
-        FirstProfileVersion =>
-        [
-            .. MathBlockFormulaInterchange.Profile.Operations.Select(mapping => new GeneratedMapping(
-                mapping.Operation,
-                mapping.Classification,
-                mapping.Kind,
-                mapping.Symbol))
-        ],
+        FirstProfileVersion => LoadProfile1Mappings(),
         SecondProfileVersion => Mappings(version, MathBlockCatalog.Standard.Operations),
         ThirdProfileVersion => [.. Mappings(version, MathBlockCatalog.Standard.Operations).Select(WithStandardOperator)],
         _ => throw new ArgumentOutOfRangeException(nameof(version))
@@ -66,10 +66,10 @@ internal static class FormulaProfileArtifacts
         return mapping with
         {
             Classification = row.IsStructured
-                ? MathBlockFormulaMappingClassification.CanonicalPatternMapping
+                ? MappingClassification.CanonicalPatternMapping
                 : mapping.Classification,
-            Kind = MathBlockFormulaMappingKind.OfficialContentDictionary,
-            Symbol = new MathBlockFormulaSymbol(OfficialContentDictionaryBase, row.Dictionary, row.Name)
+            Kind = MappingKind.OfficialContentDictionary,
+            Symbol = new FormulaSymbol(OfficialContentDictionaryBase, row.Dictionary, row.Name)
         };
     }
 
@@ -78,11 +78,11 @@ internal static class FormulaProfileArtifacts
         int version,
         IReadOnlyList<MathBlockOperation> operations)
     {
-        var official = new Dictionary<string, MathBlockFormulaSymbol>(StringComparer.Ordinal);
-        foreach (var mapping in MathBlockFormulaInterchange.Profile.Operations)
+        var official = new Dictionary<string, FormulaSymbol>(StringComparer.Ordinal);
+        foreach (var mapping in LoadProfile1Mappings())
         {
-            if (mapping.Kind == MathBlockFormulaMappingKind.OfficialContentDictionary)
-                official.Add(mapping.Identity, mapping.Symbol);
+            if (mapping.Kind == MappingKind.OfficialContentDictionary)
+                official.Add(mapping.Operation.Identity, mapping.Symbol);
         }
         var suffix = version.ToString(CultureInfo.InvariantCulture);
         var contentDictionaryBase = string.Concat(PublishedBase, suffix);
@@ -94,14 +94,14 @@ internal static class FormulaProfileArtifacts
             result[index] = official.TryGetValue(operation.Identity, out var symbol)
                 ? new GeneratedMapping(
                     operation,
-                    MathBlockFormulaMappingClassification.DirectMapping,
-                    MathBlockFormulaMappingKind.OfficialContentDictionary,
+                    MappingClassification.DirectMapping,
+                    MappingKind.OfficialContentDictionary,
                     symbol)
                 : new GeneratedMapping(
                     operation,
-                    MathBlockFormulaMappingClassification.DirectMapping,
-                    MathBlockFormulaMappingKind.MathBlocksExtension,
-                    new MathBlockFormulaSymbol(
+                    MappingClassification.DirectMapping,
+                    MappingKind.MathBlocksExtension,
+                    new FormulaSymbol(
                         contentDictionaryBase,
                         operationDictionary,
                         OperationSymbolName(operation)));
@@ -140,7 +140,7 @@ internal static class FormulaProfileArtifacts
         var context = new DictionaryContext(
             string.Concat(PublishedBase, suffix),
             suffix,
-            MathBlockFormulaInterchange.OpenMathVersion,
+            OpenMathVersion,
             text);
         var formulaDictionary = string.Concat("mathblocks_formula", suffix);
         var operationDictionary = string.Concat("mathblocks_formula_operations", suffix);
@@ -209,6 +209,49 @@ internal static class FormulaProfileArtifacts
         return [.. artifacts];
     }
 
+    private static GeneratedMapping[] LoadProfile1Mappings()
+    {
+        var byIdentity = new Dictionary<string, MathBlockOperation>(StringComparer.Ordinal);
+        foreach (var operation in MathBlockCatalog.Standard.Operations)
+            byIdentity.Add(operation.Identity, operation);
+
+        using var stream = typeof(MathBlockCatalog).Assembly.GetManifestResourceStream(Profile1MappingsResource) ??
+            throw new InvalidOperationException("An embedded formula profile artifact is missing.");
+        using var reader = XmlReader.Create(
+            stream,
+            new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+        var result = new List<GeneratedMapping>();
+        while (reader.ReadToFollowing("operation", Profile1MappingNamespace))
+        {
+            var identity = RequireAttribute(reader, "identity");
+            if (!byIdentity.TryGetValue(identity, out var operation))
+                continue;
+            var classification = RequireAttribute(reader, "classification") switch
+            {
+                "direct-mapping" => MappingClassification.DirectMapping,
+                "canonical-pattern-mapping" => MappingClassification.CanonicalPatternMapping,
+                "unsupported" => MappingClassification.Unsupported,
+                _ => throw new InvalidOperationException("The formula mapping classification is invalid.")
+            };
+            var kind = RequireAttribute(reader, "kind") switch
+            {
+                "official" => MappingKind.OfficialContentDictionary,
+                "mathblocks-extension" => MappingKind.MathBlocksExtension,
+                _ => throw new InvalidOperationException("The formula mapping kind is invalid.")
+            };
+            var symbol = new FormulaSymbol(
+                RequireAttribute(reader, "cdbase"),
+                RequireAttribute(reader, "cd"),
+                RequireAttribute(reader, "name"));
+            result.Add(new GeneratedMapping(operation, classification, kind, symbol));
+        }
+        return [.. result];
+    }
+
+    private static string RequireAttribute(XmlReader reader, string name) =>
+        reader.GetAttribute(name) ??
+        throw new InvalidOperationException($"The formula mapping attribute '{name}' is missing.");
+
     private static GeneratedArtifact CreateMappings(
         DictionaryContext context,
         IReadOnlyList<GeneratedMapping> mappings,
@@ -221,8 +264,8 @@ internal static class FormulaProfileArtifacts
             {
                 writer.WriteStartElement("operation-mappings", mappingNamespace);
                 writer.WriteAttributeString("profile", context.Version);
-                writer.WriteAttributeString("openmath", MathBlockFormulaInterchange.OpenMathVersion);
-                writer.WriteAttributeString("content-mathml", MathBlockFormulaInterchange.ContentMathMlVersion);
+                writer.WriteAttributeString("openmath", OpenMathVersion);
+                writer.WriteAttributeString("content-mathml", ContentMathMlVersion);
                 writer.WriteAttributeString("count", mappings.Count.ToString(CultureInfo.InvariantCulture));
                 writer.WriteAttributeString("fingerprint", fingerprint);
                 foreach (var mapping in mappings)
@@ -236,16 +279,15 @@ internal static class FormulaProfileArtifacts
                         "classification",
                         mapping.Classification switch
                         {
-                            MathBlockFormulaMappingClassification.DirectMapping => "direct-mapping",
-                            MathBlockFormulaMappingClassification.CanonicalPatternMapping =>
-                                "canonical-pattern-mapping",
-                            MathBlockFormulaMappingClassification.Unsupported => "unsupported",
+                            MappingClassification.DirectMapping => "direct-mapping",
+                            MappingClassification.CanonicalPatternMapping => "canonical-pattern-mapping",
+                            MappingClassification.Unsupported => "unsupported",
                             _ => throw new InvalidOperationException(
                                 "The formula mapping classification is invalid.")
                         });
                     writer.WriteAttributeString(
                         "kind",
-                        mapping.Kind == MathBlockFormulaMappingKind.OfficialContentDictionary
+                        mapping.Kind == MappingKind.OfficialContentDictionary
                             ? "official"
                             : "mathblocks-extension");
                     writer.WriteAttributeString("cdbase", mapping.Symbol.ContentDictionaryBase);
@@ -275,10 +317,45 @@ internal static class FormulaProfileArtifacts
         _ => throw new ArgumentOutOfRangeException(nameof(version))
     };
 
+    /// <summary>Classifies how one operation is expressed by a formula vocabulary.</summary>
+    internal enum MappingClassification
+    {
+        /// <summary>No classification has been assigned.</summary>
+        None = 0,
+
+        /// <summary>The operation maps to one content-dictionary symbol application.</summary>
+        DirectMapping = 1,
+
+        /// <summary>The operation maps to a fixed, normative expression pattern.</summary>
+        CanonicalPatternMapping = 2,
+
+        /// <summary>The operation cannot be represented by the vocabulary.</summary>
+        Unsupported = 3
+    }
+
+    /// <summary>Identifies how a MathBlocks operation is represented in a formula.</summary>
+    internal enum MappingKind
+    {
+        /// <summary>No formula symbol mapping has been selected.</summary>
+        None = 0,
+
+        /// <summary>The operation uses an established OpenMath content-dictionary symbol.</summary>
+        OfficialContentDictionary = 1,
+
+        /// <summary>The operation uses an exact symbol from the versioned MathBlocks dictionary.</summary>
+        MathBlocksExtension = 2
+    }
+
+    /// <summary>Identifies one OpenMath content-dictionary symbol.</summary>
+    internal readonly record struct FormulaSymbol(
+        string ContentDictionaryBase,
+        string Dictionary,
+        string Name);
+
     /// <summary>Contains one operation mapping as the generator writes it.</summary>
     internal sealed record GeneratedMapping(
         MathBlockOperation Operation,
-        MathBlockFormulaMappingClassification Classification,
-        MathBlockFormulaMappingKind Kind,
-        MathBlockFormulaSymbol Symbol);
+        MappingClassification Classification,
+        MappingKind Kind,
+        FormulaSymbol Symbol);
 }

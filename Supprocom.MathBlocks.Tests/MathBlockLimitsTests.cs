@@ -108,21 +108,21 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         // 59 window sources, each with a window and a window-valid form.
         Assert.Equal(118, widths.Count);
         var byValue = widths.GroupBy(limit => limit.Value!.Value).ToDictionary(group => group.Key, group => group.Count());
-        Assert.Equal(5, byValue.Count);
+        Assert.Equal(4, byValue.Count);
         // A block's tile of 127 + width terms: geometric mean, raw moment, power variation, the four entropies and Gini impurity.
         Assert.Equal(16, byValue[536_870_657]);
-        // Spearman and the Theil-Sen slope: where their arithmetic ends.
-        Assert.Equal(2, byValue[3_024_616]);
-        Assert.Equal(2, byValue[453_500_362]);
+        // Spearman: a warp's shared window scratch (two doubled ranks per slot).
+        Assert.Equal(2, byValue[67_108_832]);
         // The order statistics: a thread's share of its block's sorted group.
         Assert.Equal(12, byValue[16_986_086]);
-        // Forms with constant or sub-limit scratch (including window-accurate, which has none).
-        Assert.Equal(86, byValue[int.MaxValue]);
+        // Forms with constant or sub-limit scratch (including Theil-Sen and window-accurate, which have none).
+        Assert.Equal(88, byValue[int.MaxValue]);
         Assert.All(widths, limit => Assert.Equal(limit.Maximum, limit.Value));
-        long[] fixedWidths = [3_024_616, 453_500_362, int.MaxValue];
+        long[] fixedWidths = [int.MaxValue];
         Assert.All(widths, limit => Assert.Equal(
             fixedWidths.Contains(limit.Value!.Value) ? MathBlockLimitKind.Fixed : MathBlockLimitKind.Derived, limit.Kind));
-        Assert.Equal(453_500_362, Width(widths, "window.statistics.theil-sen-slope@2"));
+        Assert.Equal(67_108_832, Width(widths, "window.statistics.spearman-correlation@1"));
+        Assert.Equal(int.MaxValue, Width(widths, "window.statistics.theil-sen-slope@2"));
         Assert.Equal(16_986_086, Width(widths, "window.statistics.pseudomedian@2"));
         Assert.Equal(16_986_086, Width(widths, "window.vector.rank@1"));
         Assert.Equal(int.MaxValue, Width(widths, "window.statistics.distance-correlation@2"));

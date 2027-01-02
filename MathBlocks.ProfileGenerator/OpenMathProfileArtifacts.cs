@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Xml;
 using Supprocom.MathBlocks;
 using static MathBlocks.ProfileGenerator.ProfileArtifactWriter;
 
@@ -10,18 +11,22 @@ internal static class OpenMathProfileArtifacts
     // The published profile versions.
     internal const int FirstProfileVersion = 1, SecondProfileVersion = 2;
 
+    private const string OpenMathStandardVersion = "2.0";
+    private const string ContentDictionaryNamespace = "http://www.openmath.org/OpenMathCD";
+    private const string Profile1OperationsResource =
+        "Supprocom.MathBlocks.OpenMath.v1.mathblocks_operations1.ocd";
     private const string PublishedBase =
         "https://raw.githubusercontent.com/Supprocom/MathBlocks/main/openmath/v";
 
     /// <summary>Gets the operations of a profile version at generation time.</summary>
     /// <remarks>
-    /// Profile 1 is the frozen operation list of its published descriptor. Profile 2 is every
-    /// operation of the standard catalog, read without the Profile 2 descriptor so that the
-    /// artifacts can be generated before its hash locks are updated.
+    /// Profile 1 is the frozen operation list from its embedded Profile 1 content dictionary.
+    /// Profile 2 is every operation of the standard catalog, read without the Profile 2 descriptor
+    /// so that the artifacts can be generated before its hash locks are updated.
     /// </remarks>
     internal static IReadOnlyList<MathBlockOperation> Operations(int version) => version switch
     {
-        FirstProfileVersion => [.. MathBlockOpenMath.Profile.Operations.Select(definition => definition.Operation)],
+        FirstProfileVersion => LoadProfile1Operations(),
         SecondProfileVersion => MathBlockCatalog.Standard.Operations,
         _ => throw new ArgumentOutOfRangeException(nameof(version))
     };
@@ -39,7 +44,7 @@ internal static class OpenMathProfileArtifacts
         var typeDictionary = string.Concat("mathblocks_types", suffix);
         var valueDictionary = string.Concat("mathblocks_values", suffix);
         var artifacts = new List<GeneratedArtifact>();
-        var context = new DictionaryContext(contentDictionaryBase, suffix, MathBlockOpenMath.StandardVersion, text);
+        var context = new DictionaryContext(contentDictionaryBase, suffix, OpenMathStandardVersion, text);
 
         artifacts.Add(CreateContentDictionary(
             context,
@@ -111,6 +116,27 @@ internal static class OpenMathProfileArtifacts
                     .Select(context.Member)
             ]));
         return [.. artifacts];
+    }
+
+    private static MathBlockOperation[] LoadProfile1Operations()
+    {
+        var bySymbol = new Dictionary<string, MathBlockOperation>(StringComparer.Ordinal);
+        foreach (var operation in MathBlockCatalog.Standard.Operations)
+            bySymbol.Add(OperationSymbolName(operation), operation);
+
+        using var stream = typeof(MathBlockCatalog).Assembly.GetManifestResourceStream(Profile1OperationsResource) ??
+            throw new InvalidOperationException("An embedded OpenMath profile artifact is missing.");
+        using var reader = XmlReader.Create(
+            stream,
+            new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+        var result = new List<MathBlockOperation>();
+        while (reader.ReadToFollowing("Name", ContentDictionaryNamespace))
+        {
+            var name = reader.ReadElementContentAsString();
+            if (bySymbol.TryGetValue(name, out var operation))
+                result.Add(operation);
+        }
+        return [.. result];
     }
 
     // The human-readable text that differs between profile versions.
