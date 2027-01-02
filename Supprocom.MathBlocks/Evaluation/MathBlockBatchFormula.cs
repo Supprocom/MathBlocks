@@ -163,21 +163,53 @@ public sealed class MathBlockBatchFormula
             throw new ArgumentException($"Step {stepIndex} references invalid operand index {operand}.", nameof(operand));
     }
 
+    internal static bool IsZeroLagColumn(MathBlockBatchStep step) =>
+        step.Kind == MathBlockBatchStepKind.Column && step.Lag == 0;
+
     private void MarkMaterializedBuffers()
     {
-        needsMaterializedBuffer[ResultStepIndex] = true;
-        for (var index = 0; index < steps.Length; index++)
+        var stepLimit = ResultStepIndex + MathBlockSampleSizes.Single;
+        var runIds = new int[stepLimit];
+        var currentRun = 0;
+        for (var index = 0; index < stepLimit; index++)
         {
             if (isWindowStep[index])
             {
+                currentRun++;
+                runIds[index] = currentRun;
+                currentRun++;
                 needsMaterializedBuffer[index] = true;
-                var step = steps[index];
-                if (step.FirstOperand >= 0)
-                    needsMaterializedBuffer[step.FirstOperand] = true;
-                if (step.SecondOperand >= 0)
-                    needsMaterializedBuffer[step.SecondOperand] = true;
+            }
+            else
+            {
+                runIds[index] = currentRun;
             }
         }
+
+        if (!IsZeroLagColumn(steps[ResultStepIndex]))
+            needsMaterializedBuffer[ResultStepIndex] = true;
+
+        for (var index = 0; index < stepLimit; index++)
+        {
+            var step = steps[index];
+            if (step.Kind == MathBlockBatchStepKind.Operation)
+            {
+                var arity = catalogArities[index];
+                var consumerRun = runIds[index];
+                if (arity >= MathBlockSampleSizes.Single)
+                    MarkCrossRunOperand(step.FirstOperand, consumerRun, runIds);
+                if (arity >= MathBlockSampleSizes.Pair)
+                    MarkCrossRunOperand(step.SecondOperand, consumerRun, runIds);
+                if (arity >= MathBlockSampleSizes.Triangle)
+                    MarkCrossRunOperand(step.ThirdOperand, consumerRun, runIds);
+            }
+        }
+    }
+
+    private void MarkCrossRunOperand(int operandIndex, int consumerRun, int[] runIds)
+    {
+        if (operandIndex >= 0 && runIds[operandIndex] != consumerRun && !IsZeroLagColumn(steps[operandIndex]))
+            needsMaterializedBuffer[operandIndex] = true;
     }
 
     private static MathBlockBatchOpCode ResolveOpCode(

@@ -353,6 +353,144 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// Verifies a multi-run formula where lag=0 columns, lag&gt;0 columns, and computed row intermediates from Run 0
+    /// are consumed in later runs after intervening window steps matches <see cref="MathBlocksCoreCLRWorker"/>
+    /// bit for bit and allocates zero managed bytes after warmup.
+    /// </summary>
+    [Fact]
+    public void MultiRunCrossWindowOperandsMatchCoreClrWorkerBitForBitAndAllocateZeroBytes()
+    {
+        const int rows = 2117;
+        const int lag = 3;
+        const int width = 17;
+        const int firstValidRow = lag + width - 1;
+
+        var a = CreateSeries(rows, seed: 911, min: 0.5f, max: 25.0f);
+        var b = CreateSeries(rows, seed: 919, min: 0.5f, max: 25.0f);
+        var c = CreateSeries(rows, seed: 929, min: 0.5f, max: 25.0f);
+        var d = CreateSeries(rows, seed: 937, min: 0.5f, max: 25.0f);
+        var cLagged = new float[rows];
+        for (var row = lag; row < rows; row++)
+            cLagged[row] = c[row - lag];
+
+        var formula = new MathBlockBatchFormula(
+        [
+            MathBlockBatchStep.FromColumn(0),
+            MathBlockBatchStep.FromColumn(1),
+            MathBlockBatchStep.FromColumn(2, lag),
+            MathBlockBatchStep.FromColumn(3),
+            MathBlockBatchStep.Binary("vector.subtract@1", 0, 1),
+            MathBlockBatchStep.Unary("vector.absolute@1", 4),
+            MathBlockBatchStep.Binary("vector.add@1", 0, 2),
+            MathBlockBatchStep.WindowUnary("window.vector.mean@1", 5, width),
+            MathBlockBatchStep.Binary("vector.add@1", 2, 3),
+            MathBlockBatchStep.WindowUnary("window.statistics.population-standard-deviation@1", 8, width),
+            MathBlockBatchStep.Binary("vector.divide@1", 7, 9),
+            MathBlockBatchStep.Binary("vector.greater-than@1", 3, 1),
+            MathBlockBatchStep.Ternary("vector.select@1", 11, 10, 6),
+            MathBlockBatchStep.Binary("vector.add@1", 12, 2)
+        ]);
+
+        var worker = new MathBlocksCoreCLRWorker(maximumConcurrency: 1);
+        var program = BuildMultiRunReferenceProgram(width);
+        var expected = worker.Execute(
+            program,
+            new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
+            {
+                ["a"] = MathBlockValue.Vector(a),
+                ["b"] = MathBlockValue.Vector(b),
+                ["cLag"] = MathBlockValue.Vector(cLagged),
+                ["d"] = MathBlockValue.Vector(d)
+            })["out"].AsVector().ToArray();
+
+        var evaluator = new MathBlockBatchEvaluator(rows, formula.StepCount);
+        ReadOnlyMemory<float>[] columns = [a, b, c, d];
+        var valuesBytes = new float[rows];
+        var validMask = new byte[rows];
+        var valuesBits = new float[rows];
+        var validBits = new ulong[MathBlockBatchEvaluator.RequiredBitsetWords(rows)];
+
+        // Warmup
+        _ = evaluator.Evaluate(formula, columns, rows, valuesBytes, validMask);
+        _ = evaluator.Evaluate(formula, columns, rows, valuesBits, validBits);
+
+        var beforeAlloc = GC.GetAllocatedBytesForCurrentThread();
+        var validCountBytes = evaluator.Evaluate(formula, columns, rows, valuesBytes, validMask);
+        var validCountBits = evaluator.Evaluate(formula, columns, rows, valuesBits, validBits);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - beforeAlloc;
+
+        Assert.Equal(0L, allocated);
+        Assert.Equal(rows - firstValidRow, validCountBytes);
+        Assert.Equal(rows - firstValidRow, validCountBits);
+
+        for (var row = 0; row < rows; row++)
+        {
+            var isValid = row >= firstValidRow;
+            var bitSet = ((validBits[row >> 6] >> (row & 63)) & 1UL) != 0UL;
+            Assert.Equal(isValid ? (byte)1 : (byte)0, validMask[row]);
+            Assert.Equal(isValid, bitSet);
+            var expectedBits = isValid ? BitConverter.SingleToUInt32Bits(expected[row]) : QuietNaNBits;
+            Assert.Equal(expectedBits, BitConverter.SingleToUInt32Bits(valuesBytes[row]));
+            Assert.Equal(expectedBits, BitConverter.SingleToUInt32Bits(valuesBits[row]));
+        }
+    }
+
+    /// <summary>
+    /// Verifies a zero-lag column step returned directly as the formula result canonicalizes non-finite rows
+    /// to quiet NaN (<c>0x7fc00000</c>) in both standalone and prefix-reusing batch evaluation.
+    /// </summary>
+    [Fact]
+    public void ZeroLagColumnResultSanitizesNonFiniteRowsInStandaloneAndBatch()
+    {
+        const int rows = 70;
+        var col = CreateSeries(rows, seed: 941, min: -10f, max: 10f);
+        col[5] = float.NaN;
+        col[17] = float.PositiveInfinity;
+        col[35] = float.NegativeInfinity;
+
+        var squareFormula = new MathBlockBatchFormula(
+        [
+            MathBlockBatchStep.FromColumn(0),
+            MathBlockBatchStep.Unary("vector.square@1", 0)
+        ]);
+        var columnFormula = new MathBlockBatchFormula(
+        [
+            MathBlockBatchStep.FromColumn(0)
+        ]);
+
+        var evaluator = new MathBlockBatchEvaluator(rows, squareFormula.StepCount);
+        ReadOnlyMemory<float>[] columns = [col];
+        var standaloneValues = new float[rows];
+        var standaloneMask = new byte[rows];
+        var standaloneCount = evaluator.Evaluate(columnFormula, columns, rows, standaloneValues, standaloneMask);
+
+        var batchOut0 = new float[rows];
+        var batchOut1 = new float[rows];
+        var batchMask0 = new byte[rows];
+        var batchMask1 = new byte[rows];
+        var batchCounts = new int[2];
+        evaluator.EvaluateBatch(
+            [squareFormula, columnFormula],
+            columns,
+            rows,
+            [batchOut0, batchOut1],
+            [batchMask0, batchMask1],
+            batchCounts);
+
+        Assert.Equal(rows - 3, standaloneCount);
+        Assert.Equal(rows - 3, batchCounts[1]);
+        for (var row = 0; row < rows; row++)
+        {
+            var isFinite = float.IsFinite(col[row]);
+            var expectedBits = isFinite ? BitConverter.SingleToUInt32Bits(col[row]) : QuietNaNBits;
+            Assert.Equal(isFinite ? (byte)1 : (byte)0, standaloneMask[row]);
+            Assert.Equal(isFinite ? (byte)1 : (byte)0, batchMask1[row]);
+            Assert.Equal(expectedBits, BitConverter.SingleToUInt32Bits(standaloneValues[row]));
+            Assert.Equal(expectedBits, BitConverter.SingleToUInt32Bits(batchOut1[row]));
+        }
+    }
+
+    /// <summary>
     /// Verifies <see cref="MathBlockSharedPairEvaluator"/> twelve paired window statistics match the twelve individual
     /// MathBlocks window operations bit for bit on ordinary data, and write quiet NaN (<c>0x7fc00000</c>) on invalid cases.
     /// </summary>
@@ -649,6 +787,29 @@ public sealed class MathBlockBatchEvaluatorTests(ITestOutputHelper output)
         Assert.True(
             nsPerRowPerFormula <= 1.0,
             string.Create(CultureInfo.InvariantCulture, $"Expected <= 1.0 ns/row/formula (>= 6000 formulas/s), measured {nsPerRowPerFormula:F3} ns/row/formula ({formulasPerSecond:F0} formulas/s)."));
+    }
+
+    private static MathBlockProgram BuildMultiRunReferenceProgram(int width)
+    {
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var inA = builder.Input("a", MathBlockType.Vector());
+        var inB = builder.Input("b", MathBlockType.Vector());
+        var inCLag = builder.Input("cLag", MathBlockType.Vector());
+        var inD = builder.Input("d", MathBlockType.Vector());
+        var widthNode = builder.Constant(MathBlockValue.Scalar(width));
+        var fillNode = builder.Constant(MathBlockValue.Scalar(0f));
+
+        var sub = builder.Apply("vector.subtract", 1, inA, inB);
+        var abs = builder.Apply("vector.absolute", 1, sub);
+        var aPlusCLag = builder.Apply("vector.add", 1, inA, inCLag);
+        var winMean = builder.Apply("window.vector.mean", 1, abs, widthNode, fillNode);
+        var cLagPlusD = builder.Apply("vector.add", 1, inCLag, inD);
+        var winStd = builder.Apply("window.statistics.population-standard-deviation", 1, cLagPlusD, widthNode, fillNode);
+        var ratio = builder.Apply("vector.divide", 1, winMean, winStd);
+        var gt = builder.Apply("vector.greater-than", 1, inD, inB);
+        var sel = builder.Apply("vector.select", 1, gt, ratio, aPlusCLag);
+        var finalVal = builder.Apply("vector.add", 1, sel, inCLag);
+        return builder.Output("out", finalVal).Build();
     }
 
     private static float[] CreateSeries(int count, int seed, float min, float max)
