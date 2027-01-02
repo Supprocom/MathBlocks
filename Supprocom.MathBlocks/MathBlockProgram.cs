@@ -230,13 +230,7 @@ public sealed class MathBlockProgram
         foreach (var output in outputs)
             builder.Append("output|").Append(output.Name).Append('|').Append(output.NodeIndex).Append('\n');
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString()));
-        var characters = new char[hash.Length * 2];
-        for (var index = 0; index < hash.Length; index++)
-        {
-            characters[index * 2] = HexDigit(hash[index] >> 4);
-            characters[index * 2 + 1] = HexDigit(hash[index] & 0x0f);
-        }
-        return new string(characters);
+        return Convert.ToHexStringLower(hash);
     }
 
     private static void AppendType(StringBuilder builder, MathBlockType type)
