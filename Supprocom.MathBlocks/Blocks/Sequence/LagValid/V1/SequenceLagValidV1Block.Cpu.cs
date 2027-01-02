@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     // The validity form of the lag: the rows for which the lag takes a value of the series.
     internal static void SequenceLagValidity(

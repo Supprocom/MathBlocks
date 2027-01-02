@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>statistics.central-moment@1</c> mathematical operation.</summary>
     public static float CentralMoment(IReadOnlyList<float> values, int order)

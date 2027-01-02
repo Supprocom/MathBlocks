@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockGraphMath
+internal static partial class MathBlockGraphMath
 {
     /// <summary>Computes the <c>graph.conductance@1</c> mathematical operation. A subset without a flag for a vertex of an edge is refused with an exception.</summary>
     public static float Conductance(MathBlockGraph graph, IReadOnlyList<bool> subset)

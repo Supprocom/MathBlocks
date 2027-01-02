@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockScalar
+internal static partial class MathBlockScalar
 {
     /// <summary>Computes the <c>scalar.cube-root@1</c> mathematical operation.</summary>
     public static float CubeRoot(float value) => CubeRoot(value, MathBlockDomainOptions.Default.CubeRootNewtonSteps);

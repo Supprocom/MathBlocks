@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     /// <summary>Computes the <c>vector.geometric-mean@1</c> mathematical operation.</summary>
     public static float GeometricMean(IReadOnlyList<float> values)

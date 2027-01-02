@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     /// <summary>Computes the <c>sequence.rolling-standard-deviation@1</c> mathematical operation.</summary>
     public static float[] RollingStandardDeviation(IReadOnlyList<float> values, int width)

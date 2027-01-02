@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     /// <summary>Computes the <c>vector.l1-norm@1</c> mathematical operation.</summary>
     public static float L1Norm(IReadOnlyList<float> values)

@@ -7,7 +7,7 @@ namespace Supprocom.MathBlocks;
 // The reachability rules shared by the offset operations (sequence.first-true-offset, sequence.sum-over-offsets and
 // sequence.maximum-over-offsets). counts[t] is the number of contiguous rows before row t, so row t + k is chained to row t when
 // t + k lies in the series and counts[t + k] >= k, and row t - k is chained to row t when counts[t] >= k.
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     // The counts are non-negative integers (a Vector never holds a non-finite value).
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]

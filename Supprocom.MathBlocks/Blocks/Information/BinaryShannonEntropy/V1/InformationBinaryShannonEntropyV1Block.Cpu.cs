@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockProbability
+internal static partial class MathBlockProbability
 {
     // 0.693147182f (0x3f317218) equals MathBlockScalar.NaturalLogarithm(2f) bit for bit.
     internal const float NaturalLogTwo = 0.693147182f;

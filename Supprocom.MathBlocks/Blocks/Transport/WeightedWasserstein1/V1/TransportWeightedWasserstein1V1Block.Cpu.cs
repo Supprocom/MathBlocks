@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockTransport
+internal static partial class MathBlockTransport
 {
     /// <summary>Computes the <c>transport.weighted-wasserstein-1@1</c> mathematical operation. A weight that is read and missing is refused with an exception.</summary>
     public static float WeightedWasserstein1(IReadOnlyList<float> leftLocations, IReadOnlyList<float> leftWeights, IReadOnlyList<float> rightLocations, IReadOnlyList<float> rightWeights)

@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockLinearAlgebra
+internal static partial class MathBlockLinearAlgebra
 {
     /// <summary>Computes the <c>matrix.solve@1</c> mathematical operation. A matrix with fewer columns than rows, or a right side shorter than the number of rows, is an <see cref="ArgumentException"/>.</summary>
     public static bool TrySolve(MathBlockMatrix matrix, IReadOnlyList<float> right, out float[] solution)

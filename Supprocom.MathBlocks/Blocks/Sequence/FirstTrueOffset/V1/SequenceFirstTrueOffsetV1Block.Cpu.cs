@@ -4,7 +4,7 @@ using System.Runtime.Intrinsics;
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     // The first offset that no longer has a stop in its window is encoded with this kind; see FirstTrueOffsetRows.
     private const int StopUnavailable = 0;

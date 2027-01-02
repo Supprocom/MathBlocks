@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>tropical.min-plus-multiply@1</c> mathematical operation. A right matrix with fewer rows than the left one has columns is refused with an exception.</summary>
     public static MathBlockMatrix MinPlusMultiply(MathBlockMatrix left, MathBlockMatrix right)

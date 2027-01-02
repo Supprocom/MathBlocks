@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockPath
+internal static partial class MathBlockPath
 {
     /// <summary>Computes the <c>path.hysteresis@1</c> mathematical operation.</summary>
     public static float[] Hysteresis(IReadOnlyList<float> values, float lower, float upper)

@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockPath
+internal static partial class MathBlockPath
 {
     /// <summary>Computes the <c>path.lead-lag-transform@1</c> mathematical operation.</summary>
     public static MathBlockMatrix LeadLagTransform(IReadOnlyList<float> values)

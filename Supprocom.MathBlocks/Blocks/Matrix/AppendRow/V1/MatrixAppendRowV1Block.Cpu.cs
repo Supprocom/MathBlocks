@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockStructure
+internal static partial class MathBlockStructure
 {
     /// <summary>Computes the <c>matrix.append-row@1</c> mathematical operation. A row that is too short is refused with an exception; extra values are not read.</summary>
     public static MathBlockMatrix AppendRow(MathBlockMatrix matrix, IReadOnlyList<float> row)

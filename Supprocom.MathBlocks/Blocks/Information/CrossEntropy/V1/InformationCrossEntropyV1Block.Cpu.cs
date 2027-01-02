@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockProbability
+internal static partial class MathBlockProbability
 {
     /// <summary>Computes the <c>information.cross-entropy@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
     public static float CrossEntropy(IReadOnlyList<float> probabilities, IReadOnlyList<float> reference)

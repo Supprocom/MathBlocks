@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     // UGG override: UGG7001
     // Why: the longest column whose sorted copy is allocated on the stack; longer columns use the heap with identical results.

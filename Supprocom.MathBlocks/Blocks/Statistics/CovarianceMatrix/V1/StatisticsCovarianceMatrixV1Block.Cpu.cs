@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockLinearAlgebra
+internal static partial class MathBlockLinearAlgebra
 {
     /// <summary>Computes the <c>statistics.covariance-matrix@1</c> mathematical operation.</summary>
     public static unsafe MathBlockMatrix CovarianceMatrix(MathBlockMatrix observations)

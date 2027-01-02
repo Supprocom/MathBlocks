@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockPath
+internal static partial class MathBlockPath
 {
     /// <summary>Computes the <c>state.transition-counts@1</c> mathematical operation.</summary>
     public static MathBlockMatrix TransitionCounts(IReadOnlyList<float> states, int stateCount)

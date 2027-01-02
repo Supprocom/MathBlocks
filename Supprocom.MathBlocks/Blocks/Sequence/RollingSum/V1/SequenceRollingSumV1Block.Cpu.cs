@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     /// <summary>Computes the <c>sequence.rolling-sum@1</c> mathematical operation.</summary>
     public static float[] RollingSum(IReadOnlyList<float> values, int width)

@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockGraphMath
+internal static partial class MathBlockGraphMath
 {
     /// <summary>Computes the <c>graph.hodge-potential@1</c> mathematical operation.</summary>
     public static bool TryHodgePotential(MathBlockGraph graph, out float[] potential)

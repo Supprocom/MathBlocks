@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>matrix.is-totally-nonnegative@1</c> mathematical operation.</summary>
     public static bool IsTotallyNonnegative(MathBlockMatrix matrix)

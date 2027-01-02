@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockStatistics
+internal static partial class MathBlockStatistics
 {
     /// <summary>Computes the <c>statistics.theil-sen-slope@1</c> mathematical operation. A second argument that is too short for a pair that is read is refused with an exception.</summary>
     public static float TheilSenSlope(IReadOnlyList<float> x, IReadOnlyList<float> y)

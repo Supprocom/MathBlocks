@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockGeometry
+internal static partial class MathBlockGeometry
 {
 
     /// <summary>Computes the signed two-dimensional cross product around an origin.</summary>

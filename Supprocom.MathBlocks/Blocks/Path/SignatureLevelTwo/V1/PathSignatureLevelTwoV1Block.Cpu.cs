@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockPath
+internal static partial class MathBlockPath
 {
     /// <summary>Computes the <c>path.signature-level-two@1</c> mathematical operation.</summary>
     public static MathBlockMatrix SignatureLevelTwo(MathBlockMatrix path)

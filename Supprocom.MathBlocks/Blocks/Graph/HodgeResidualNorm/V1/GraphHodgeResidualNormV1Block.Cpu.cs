@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockGraphMath
+internal static partial class MathBlockGraphMath
 {
     /// <summary>Computes the <c>graph.hodge-residual-norm@1</c> mathematical operation. A potential without a value for a vertex of an edge is refused with an exception.</summary>
     public static float HodgeResidualNorm(MathBlockGraph graph, IReadOnlyList<float> potential)

@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>matrix.hankel@1</c> mathematical operation.</summary>
     public static MathBlockMatrix Hankel(IReadOnlyList<float> firstColumn, IReadOnlyList<float> lastRow)

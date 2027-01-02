@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockProbability
+internal static partial class MathBlockProbability
 {
     /// <summary>Computes the <c>combinatorics.nonempty-subset-sums@1</c> mathematical operation.</summary>
     public static float[] NonemptySubsetSums(IReadOnlyList<float> values)

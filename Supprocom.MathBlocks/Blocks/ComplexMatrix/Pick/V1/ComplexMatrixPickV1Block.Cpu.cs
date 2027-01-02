@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>complex-matrix.pick@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
     public static MathBlockComplexMatrix PickMatrix(IReadOnlyList<Complex> nodes, IReadOnlyList<Complex> values)

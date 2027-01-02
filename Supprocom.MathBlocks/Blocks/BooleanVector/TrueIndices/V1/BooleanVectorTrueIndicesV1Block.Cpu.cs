@@ -2,7 +2,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Defines the Math Block Structure contract.</summary>
-public static partial class MathBlockStructure
+internal static partial class MathBlockStructure
 {
     /// <summary>Computes the <c>boolean-vector.true-indices@1</c> mathematical operation.</summary>
     public static float[] TrueIndices(IReadOnlyList<bool> values)

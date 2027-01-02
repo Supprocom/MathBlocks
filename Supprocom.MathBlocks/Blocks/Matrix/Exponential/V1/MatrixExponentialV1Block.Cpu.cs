@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     // UGG override: UGG7001
     // Why: scaling and squaring halves the matrix until its norm is at most this.

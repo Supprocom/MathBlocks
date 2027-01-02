@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockPolynomial
+internal static partial class MathBlockPolynomial
 {
     /// <summary>Computes the <c>polynomial.derivative@1</c> mathematical operation.</summary>
     public static float[] Derivative(IReadOnlyList<float> coefficients)

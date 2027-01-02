@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockGraphMath
+internal static partial class MathBlockGraphMath
 {
 
     private static List<int>[] CreateUndirectedAdjacency(MathBlockGraph graph)

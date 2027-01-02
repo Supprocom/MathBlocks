@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockPath
+internal static partial class MathBlockPath
 {
 
     /// <summary>Sums powered absolute increments along a sampled path.</summary>

@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockPolynomial
+internal static partial class MathBlockPolynomial
 {
     /// <summary>Computes the <c>polynomial.evaluate@1</c> mathematical operation.</summary>
     public static float Evaluate(IReadOnlyList<float> coefficients, float value)

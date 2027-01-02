@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockScalar
+internal static partial class MathBlockScalar
 {
     // UGG override: UGG7001
     // Why: the range splits of the arctangent, exponential and logarithm reductions and the largest exponent field of a normal single.

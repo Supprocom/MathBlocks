@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockProbability
+internal static partial class MathBlockProbability
 {
     /// <summary>Computes the <c>information.conditional-mutual-information@1</c> mathematical operation.</summary>
     public static float ConditionalMutualInformation(IReadOnlyList<float> jointProbabilities, int firstCount, int secondCount, int conditionCount)

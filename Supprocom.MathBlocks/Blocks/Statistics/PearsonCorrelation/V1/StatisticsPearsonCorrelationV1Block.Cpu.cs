@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockStatistics
+internal static partial class MathBlockStatistics
 {
     /// <summary>Computes the <c>statistics.pearson-correlation@1</c> mathematical operation. A second argument shorter than the first is an <see cref="ArgumentException"/>. A longer one is accepted; its mean is taken over all of it.</summary>
     public static float PearsonCorrelation(IReadOnlyList<float> left, IReadOnlyList<float> right)

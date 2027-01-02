@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockGeometry
+internal static partial class MathBlockGeometry
 {
     /// <summary>Computes the <c>topology.zero-dimensional-persistence@1</c> mathematical operation.</summary>
     public static float[] ZeroDimensionalPersistence(IReadOnlyList<MathBlockPoint> points)

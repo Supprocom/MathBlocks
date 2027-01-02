@@ -4,7 +4,7 @@ using System.Runtime.Intrinsics;
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     // UGG override: UGG7001
     // Why: one pass of the lanes takes 32 rows, four at a time; the row kernel takes the rest, with the same result.

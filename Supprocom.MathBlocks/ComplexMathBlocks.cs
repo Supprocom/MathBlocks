@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockComplex
+internal static partial class MathBlockComplex
 {
     /// <summary>Computes the magnitude of a finite complex number.</summary>
     public static float Magnitude(Complex value)

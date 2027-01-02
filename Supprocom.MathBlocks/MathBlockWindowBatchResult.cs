@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Holds a window form's result and its validity sibling's result from one pass.</summary>
-public sealed class MathBlockWindowBatchResult
+internal sealed class MathBlockWindowBatchResult
 {
     internal MathBlockWindowBatchResult(MathBlockValue values, MathBlockValue validity)
     {

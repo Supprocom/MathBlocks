@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockTransport
+internal static partial class MathBlockTransport
 {
     /// <summary>Computes the <c>transport.energy-distance@1</c> mathematical operation.</summary>
     public static unsafe float EnergyDistance(IReadOnlyList<float> left, IReadOnlyList<float> right)

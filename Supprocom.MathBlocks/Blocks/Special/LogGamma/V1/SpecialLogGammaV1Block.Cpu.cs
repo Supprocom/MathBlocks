@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockProbability
+internal static partial class MathBlockProbability
 {
     // UGG override: UGG7001
     // Why: the reflection formula serves the arguments below one half.

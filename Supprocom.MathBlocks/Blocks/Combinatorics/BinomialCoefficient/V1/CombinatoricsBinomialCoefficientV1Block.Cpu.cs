@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Defines the Math Block Probability contract.</summary>
-public static partial class MathBlockProbability
+internal static partial class MathBlockProbability
 {
     /// <summary>Computes the <c>combinatorics.binomial-coefficient@1</c> mathematical operation.</summary>
     public static float BinomialCoefficient(int n, int k) => MathBlockBinomial.Coefficient(n, k);

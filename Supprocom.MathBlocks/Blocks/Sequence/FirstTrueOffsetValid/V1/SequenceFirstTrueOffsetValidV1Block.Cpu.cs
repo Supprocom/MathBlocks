@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     // The validity of sequence.first-true-offset@1, row by row, from the same pass as its values.
     internal static void FirstTrueOffsetValidity(

@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Defines the Math Block Graph Math contract.</summary>
-public static partial class MathBlockGraphMath
+internal static partial class MathBlockGraphMath
 {
     /// <summary>Computes the <c>graph.algebraic-connectivity@1</c> mathematical operation.</summary>
     public static float AlgebraicConnectivity(MathBlockGraph graph) => AlgebraicConnectivity(graph, MathBlockDomainContext.Default) ?? float.NaN;

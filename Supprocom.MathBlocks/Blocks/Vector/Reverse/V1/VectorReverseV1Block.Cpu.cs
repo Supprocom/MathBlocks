@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     /// <summary>Computes the <c>vector.reverse@1</c> mathematical operation.</summary>
     public static float[] Reverse(IReadOnlyList<float> values)

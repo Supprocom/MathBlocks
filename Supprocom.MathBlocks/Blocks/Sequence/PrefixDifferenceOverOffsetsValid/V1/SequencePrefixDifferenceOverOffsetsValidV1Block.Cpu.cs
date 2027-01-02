@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 // The validity sibling reads the validity rows of the same core as the form.
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     internal static MathBlockValue PrefixDifferenceValidity(IReadOnlyList<MathBlockValue> inputs)
     {

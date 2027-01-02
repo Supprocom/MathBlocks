@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Defines the Math Block Geometry contract.</summary>
-public static partial class MathBlockGeometry
+internal static partial class MathBlockGeometry
 {
     /// <summary>Computes the <c>geometry.barycentric-coordinates@1</c> mathematical operation.</summary>
     public static float[] BarycentricCoordinates(MathBlockPoint point, MathBlockPoint first, MathBlockPoint second, MathBlockPoint third)

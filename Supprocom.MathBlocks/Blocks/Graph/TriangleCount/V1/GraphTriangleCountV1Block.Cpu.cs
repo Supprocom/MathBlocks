@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockGraphMath
+internal static partial class MathBlockGraphMath
 {
     /// <summary>Computes the <c>graph.triangle-count@1</c> mathematical operation.</summary>
     /// <remarks>Time and memory depend on the edges, not on the vertex count. The count is exact in 64 bits and returned rounded to the nearest float.</remarks>

@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockGeometry
+internal static partial class MathBlockGeometry
 {
     /// <summary>Computes the <c>geometry.delaunay-graph@1</c> mathematical operation.</summary>
     public static MathBlockGraph DelaunayGraph(IReadOnlyList<MathBlockPoint> points)

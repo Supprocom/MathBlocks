@@ -1,7 +1,11 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Defines the Math Block Formula Builder contract.</summary>
-public sealed class MathBlockFormulaBuilder
+[System.Diagnostics.CodeAnalysis.SuppressMessage(
+    "Performance",
+    "CA1812:Avoid uninstantiated internal classes",
+    Justification = "Retained as an internal named-node builder helper.")]
+internal sealed class MathBlockFormulaBuilder
 {
     private readonly MathBlockRegistry registry;
     private readonly Dictionary<string, FormulaNode> nodes = new(StringComparer.Ordinal);
@@ -14,7 +18,7 @@ public sealed class MathBlockFormulaBuilder
     /// <summary>Adds a typed named input node.</summary>
     public MathBlockFormulaBuilder Input(string nodeName, MathBlockType type)
     {
-        AddNode(FormulaNode.Input(RequireName(nodeName, nameof(nodeName)), type));
+        AddNode(new InputNode(RequireName(nodeName, nameof(nodeName)), type));
         return this;
     }
 
@@ -23,21 +27,26 @@ public sealed class MathBlockFormulaBuilder
     {
         if (!value.IsValid)
             throw new ArgumentException("A formula constant must be valid.", nameof(value));
-        AddNode(FormulaNode.Constant(RequireName(nodeName, nameof(nodeName)), value));
+        AddNode(new ConstantNode(RequireName(nodeName, nameof(nodeName)), value));
         return this;
     }
 
-    /// <summary>Adds a named operation node over existing nodes.</summary>
-    // UGG override: UGG7002
-    // Why: version 1 is the first published version of an operation.
+    /// <summary>Adds a named version-1 operation node over existing nodes.</summary>
     public MathBlockFormulaBuilder Block(
         string nodeName,
         string identifier,
-        int version = 1,
+        params string[] inputs) =>
+        Block(nodeName, identifier, 1, inputs);
+
+    /// <summary>Adds a named operation node over existing nodes.</summary>
+    public MathBlockFormulaBuilder Block(
+        string nodeName,
+        string identifier,
+        int version,
         params string[] inputs)
     {
         ArgumentNullException.ThrowIfNull(inputs);
-        AddNode(FormulaNode.CreateOperation(
+        AddNode(new OperationNode(
             RequireName(nodeName, nameof(nodeName)),
             registry.Get(identifier, version),
             MathBlockCollectionPrimitives.Map(inputs, input => RequireName(input, nameof(inputs)))));
@@ -76,23 +85,16 @@ public sealed class MathBlockFormulaBuilder
             return node;
         }
 
-        int Add(FormulaNode node)
+        int Add(FormulaNode node) => node switch
         {
-            switch (node.Kind)
-            {
-                case FormulaNodeKind.Input:
-                    return builder.Input(node.Name, node.Type);
-                case FormulaNodeKind.Constant:
-                    return builder.Constant(node.Value);
-                case FormulaNodeKind.Operation:
-                    var inputIndexes = MathBlockCollectionPrimitives.Map(node.Inputs, input => indexes[input]);
-                    // UGG override: UGG4003
-                    // Why: only an operation node reaches this line, and its factory takes a non-null operation.
-                    return builder.Apply(node.Operation!.Identifier, node.Operation.Version, inputIndexes);
-                default:
-                    throw new InvalidOperationException("The formula contains an unsupported node kind.");
-            }
-        }
+            InputNode input => builder.Input(input.Name, input.Type),
+            ConstantNode constant => builder.Constant(constant.Value),
+            OperationNode operation => builder.Apply(
+                operation.Operation.Identifier,
+                operation.Operation.Version,
+                MathBlockCollectionPrimitives.Map(operation.Inputs, input => indexes[input])),
+            _ => throw new InvalidOperationException("The formula contains an unsupported node kind.")
+        };
 
         int Resolve(string name)
         {
@@ -136,47 +138,42 @@ public sealed class MathBlockFormulaBuilder
             ? throw new ArgumentException("A nonempty name is required.", parameterName)
             : value.Trim();
 
-    private enum FormulaNodeKind
+    private abstract class FormulaNode
     {
-        Input,
-        Constant,
-        Operation
-    }
-
-    private sealed class FormulaNode
-    {
-        private FormulaNode(
-            string name,
-            FormulaNodeKind kind,
-            MathBlockType type = default,
-            MathBlockValue value = default,
-            MathBlockOperation? operation = null,
-            string[]? inputs = null)
+        protected FormulaNode(string name, string[] inputs)
         {
             Name = name;
-            Kind = kind;
-            Type = type;
-            Value = value;
-            Operation = operation;
-            // UGG override: UGG3103
-            // Why: input and constant nodes take no inputs, so their factories leave the list unset and it is empty.
-            Inputs = inputs ?? [];
+            Inputs = inputs;
         }
 
         public string Name { get; }
-        public FormulaNodeKind Kind { get; }
-        public MathBlockType Type { get; }
-        public MathBlockValue Value { get; }
-        public MathBlockOperation? Operation { get; }
         public string[] Inputs { get; }
+    }
 
-        public static FormulaNode Input(string name, MathBlockType type) =>
-            new(name, FormulaNodeKind.Input, type);
+    private sealed class InputNode : FormulaNode
+    {
+        public InputNode(string name, MathBlockType type)
+            : base(name, []) =>
+            Type = type;
 
-        public static FormulaNode Constant(string name, MathBlockValue value) =>
-            new(name, FormulaNodeKind.Constant, value: value);
+        public MathBlockType Type { get; }
+    }
 
-        public static FormulaNode CreateOperation(string name, MathBlockOperation operation, string[] inputs) =>
-            new(name, FormulaNodeKind.Operation, operation: operation, inputs: inputs);
+    private sealed class ConstantNode : FormulaNode
+    {
+        public ConstantNode(string name, MathBlockValue value)
+            : base(name, []) =>
+            Value = value;
+
+        public MathBlockValue Value { get; }
+    }
+
+    private sealed class OperationNode : FormulaNode
+    {
+        public OperationNode(string name, MathBlockOperation operation, string[] inputs)
+            : base(name, inputs) =>
+            Operation = operation;
+
+        public MathBlockOperation Operation { get; }
     }
 }

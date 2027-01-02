@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockLinearAlgebra
+internal static partial class MathBlockLinearAlgebra
 {
     // UGG override: UGG7001
     // Why: a chosen margin for the symmetric eigenvalue iteration; a Gram matrix holds squares of entries, so its entries take half the
@@ -200,7 +200,7 @@ public static partial class MathBlockLinearAlgebra
     }
 }
 
-public static partial class MathBlockPolynomial
+internal static partial class MathBlockPolynomial
 {
 
     private static Complex ComplexCubeRoot(Complex value) => value.Real == 0f && value.Imaginary == 0f

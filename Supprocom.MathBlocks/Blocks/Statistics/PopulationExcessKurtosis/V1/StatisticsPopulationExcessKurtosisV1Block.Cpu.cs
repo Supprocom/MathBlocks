@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockStatistics
+internal static partial class MathBlockStatistics
 {
     /// <summary>Computes the <c>statistics.population-excess-kurtosis@1</c> mathematical operation.</summary>
     public static float PopulationExcessKurtosis(IReadOnlyList<float> values)

@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockPath
+internal static partial class MathBlockPath
 {
     /// <summary>Computes the <c>path.longest-true-run@1</c> mathematical operation.</summary>
     public static int LongestTrueRun(IReadOnlyList<bool> values)

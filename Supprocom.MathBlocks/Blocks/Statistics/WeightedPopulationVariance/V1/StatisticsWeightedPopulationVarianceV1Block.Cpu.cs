@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockStatistics
+internal static partial class MathBlockStatistics
 {
     /// <summary>Computes the <c>statistics.weighted-population-variance@1</c> mathematical operation. Fewer weights than values are an <see cref="ArgumentException"/>. All weights count in the weight sum.</summary>
     public static float WeightedPopulationVariance(IReadOnlyList<float> values, IReadOnlyList<float> weights)

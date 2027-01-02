@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
 
     // A MathBlockVector argument is read through its backing span, with the same function on the same elements in

@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Defines the Math Block Statistics contract.</summary>
-public static partial class MathBlockStatistics
+internal static partial class MathBlockStatistics
 {
     /// <summary>Computes the <c>statistics.autocorrelation@1</c> mathematical operation.</summary>
     public static float Autocorrelation(IReadOnlyList<float> values, int lag)
