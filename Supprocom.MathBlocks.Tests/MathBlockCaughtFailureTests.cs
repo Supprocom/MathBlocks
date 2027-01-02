@@ -87,40 +87,37 @@ public sealed class MathBlockCaughtFailureTests
         Assert.Equal([false, false, true, false], valid.AsBooleanVector().ToArray());
     }
 
-    /// <summary>Verifies each failure of a formula export is the validation result with its own code.</summary>
+    /// <summary>Verifies each failure of a formula export throws its expected exception.</summary>
     [Theory]
-    [InlineData("", false, MathBlockFormulaDiagnosticCode.InvalidOutputName)]
-    [InlineData("missing", false, MathBlockFormulaDiagnosticCode.MissingOutput)]
-    [InlineData("result", true, MathBlockFormulaDiagnosticCode.OperationOutsideProfile)]
-    public void AFormulaExportFailureIsTheValidationResult(string outputName, bool outsideProfile, MathBlockFormulaDiagnosticCode code)
+    [InlineData("", false, typeof(ArgumentException))]
+    [InlineData("missing", false, typeof(KeyNotFoundException))]
+    [InlineData("result", true, typeof(InvalidOperationException))]
+    public void AFormulaExportFailureIsTheValidationResult(string outputName, bool outsideProfile, Type exceptionType)
     {
         var program = outsideProfile ? OutsideProfileProgram() : Constant(1f);
-        var result = MathBlockFormulaInterchange.ValidateProgram(program, outputName, MathBlockFormulaFormat.OpenMath);
 
-        Assert.False(result.IsValid);
-        Assert.Equal(code, result.Diagnostic!.Code);
+        Assert.Throws(exceptionType, () => MathBlockFormulaInterchange.Export(program, MathBlockFormulaFormat.OpenMath, outputName));
     }
 
-    /// <summary>Verifies a program OpenMath cannot write is an invalid validation result.</summary>
+    /// <summary>Verifies a program OpenMath cannot write fails export with an invalid-operation error naming the operation.</summary>
     [Fact]
     public void AnOpenMathExportFailureIsTheValidationResult()
     {
-        var result = MathBlockOpenMath.ValidateProgram(OutsideProfileProgram());
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => MathBlockFormulaInterchange.Export(OutsideProfileProgram(), MathBlockFormulaFormat.OpenMath));
 
-        Assert.False(result.IsValid);
-        Assert.NotNull(result.Diagnostic);
-        Assert.Equal(MathBlockOpenMathDiagnosticCode.OperationOutsideProfile, result.Diagnostic.Code);
+        Assert.Contains("custom.identity@1", exception.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies the failure kept in a part of an OpenMath program is thrown by the import.</summary>
     [Fact]
     public void AFailureOfAProgramPartIsThrown()
     {
-        var document = MathBlockOpenMath.Export(Constant(1f));
+        var document = MathBlockFormulaInterchange.Export(Constant(1f), MathBlockFormulaFormat.OpenMath);
         var start = document.IndexOf("<OMA", StringComparison.Ordinal);
         var damaged = document.Insert(start + "<OMA".Length, " unknown=\"1\"");
 
-        Assert.Throws<FormatException>(() => MathBlockOpenMath.Import(damaged));
+        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(damaged));
     }
 
     /// <summary>Verifies an application headed by something that is no symbol is a format error.</summary>
@@ -128,9 +125,11 @@ public sealed class MathBlockCaughtFailureTests
     public void AHeadThatIsNoSymbolIsAFormatError() =>
         Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(
             "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><apply><plus/><apply><cn>1</cn><cn>1</cn></apply><cn>1</cn></apply></math>",
-            MathBlockFormulaFormat.ContentMathMl,
-            new Dictionary<string, MathBlockType>(StringComparer.Ordinal),
-            "result"));
+            new MathBlockFormulaInterchangeOptions
+            {
+                InputTypes = new Dictionary<string, MathBlockType>(StringComparer.Ordinal),
+                OutputName = "result"
+            }));
 
     /// <summary>Verifies every operation with a fused row form is in the standard catalog.</summary>
     [Fact]

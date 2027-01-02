@@ -23,12 +23,12 @@ public sealed class MathBlockEndedOperationTests
             .ToArray();
         var program = builder.Output("result", builder.Apply(identifier, current, inputs)).Build();
 
-        var saved = Saved(MathBlockOpenMath.Export(program));
-        Assert.Equal(message, Assert.Throws<FormatException>(() => MathBlockOpenMath.Import(saved)).Message);
+        var saved = Saved(MathBlockFormulaInterchange.Export(program, MathBlockFormulaFormat.OpenMath));
+        Assert.Equal(message, Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(saved)).Message);
         foreach (var format in Enum.GetValues<MathBlockFormulaFormat>())
         {
-            var formula = Saved(MathBlockFormulaInterchange.Export(program, "result", format));
-            Assert.Contains(message, Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(formula, format)).Message, StringComparison.Ordinal);
+            var formula = Saved(MathBlockFormulaInterchange.Export(program, format, "result"));
+            Assert.Contains(message, Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(formula)).Message, StringComparison.Ordinal);
         }
 
         string Saved(string document)

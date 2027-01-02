@@ -1,4 +1,3 @@
-using System.Text;
 using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -26,20 +25,17 @@ public sealed class MathBlockOptionLimitTests
         "Domain.CubeRootNewtonSteps",
         "Domain.JacobiRotationMultiplier",
         "Interchange.MaximumDocumentCharacters",
-        "Interchange.MaximumDocumentUtf8Bytes",
         "Interchange.MaximumExpressionElements",
-        "Interchange.MaximumExpressionDepth",
-        "OpenMath.MaximumDocumentCharacters",
-        "OpenMath.MaximumDocumentBytes"
+        "Interchange.MaximumExpressionDepth"
     };
 
     // No value above the default is accepted: the default is the largest one.
     private static readonly string[] DefaultIsTheMaximum =
     [
         "Domain.MaximumChoquetPlayerCount",
-        "OpenMath.MaximumNodes",
-        "OpenMath.MaximumOutputs",
-        "OpenMath.MaximumValueElements"
+        "Interchange.MaximumNodes",
+        "Interchange.MaximumOutputs",
+        "Interchange.MaximumValueElements"
     ];
 
     /// <summary>Verifies every numeric option is in the table of raised options or has its largest value as the default.</summary>
@@ -49,8 +45,7 @@ public sealed class MathBlockOptionLimitTests
         var numeric = new[]
             {
                 ("Domain", typeof(MathBlockDomainOptions)),
-                ("Interchange", typeof(MathBlockFormulaInterchangeOptions)),
-                ("OpenMath", typeof(MathBlockOpenMathImportOptions))
+                ("Interchange", typeof(MathBlockFormulaInterchangeOptions))
             }
             .SelectMany(owner => owner.Item2.GetProperties()
                 .Where(property => property.PropertyType == typeof(int) || property.PropertyType == typeof(long) || property.PropertyType == typeof(float))
@@ -59,16 +54,16 @@ public sealed class MathBlockOptionLimitTests
         var covered = ((IEnumerable<string>)RaisedOptions).Concat(DefaultIsTheMaximum).Order(StringComparer.Ordinal);
 
         Assert.Equal(numeric, covered);
-        Assert.Equal(int.MaxValue, MathBlockOpenMathImportOptions.Default.MaximumNodes);
-        Assert.Equal(int.MaxValue, MathBlockOpenMathImportOptions.Default.MaximumOutputs);
-        Assert.Equal(int.MaxValue, MathBlockOpenMathImportOptions.Default.MaximumValueElements);
+        Assert.Equal(int.MaxValue, MathBlockFormulaInterchangeOptions.Default.MaximumNodes);
+        Assert.Equal(int.MaxValue, MathBlockFormulaInterchangeOptions.Default.MaximumOutputs);
+        Assert.Equal(int.MaxValue, MathBlockFormulaInterchangeOptions.Default.MaximumValueElements);
         Assert.Throws<ArgumentOutOfRangeException>(() => Evaluate(new MathBlockDomainOptions
         {
             MaximumChoquetPlayerCount = MathBlockDomainOptions.Default.MaximumChoquetPlayerCount + 1
         }));
     }
 
-    /// <summary>Verifies a value above the default is accepted and has its effect; the two largest document ceilings are tried at small values.</summary>
+    /// <summary>Verifies a value above the default is accepted and has its effect; the largest document ceiling is tried at small values.</summary>
     [Theory]
     [MemberData(nameof(RaisedOptions))]
     public void AValueAboveTheDefaultIsAcceptedAndHasItsEffect(string option)
@@ -126,20 +121,11 @@ public sealed class MathBlockOptionLimitTests
             case "Interchange.MaximumDocumentCharacters":
                 InterchangeCharacters();
                 break;
-            case "Interchange.MaximumDocumentUtf8Bytes":
-                InterchangeBytes();
-                break;
             case "Interchange.MaximumExpressionElements":
                 Elements();
                 break;
             case "Interchange.MaximumExpressionDepth":
                 Depth();
-                break;
-            case "OpenMath.MaximumDocumentCharacters":
-                OpenMathCharacters();
-                break;
-            case "OpenMath.MaximumDocumentBytes":
-                OpenMathBytes();
                 break;
             default:
                 Assert.Fail(option);
@@ -197,22 +183,21 @@ public sealed class MathBlockOptionLimitTests
     private static void InterchangeCharacters()
     {
         Assert.Equal(100_663_296, MathBlockFormulaInterchangeOptions.Default.MaximumDocumentCharacters);
-        var fits = new MathBlockFormulaInterchangeOptions { MaximumDocumentCharacters = MathMlSum.Length };
-        var short1 = new MathBlockFormulaInterchangeOptions { MaximumDocumentCharacters = MathMlSum.Length - 1 };
+        var fits = new MathBlockFormulaInterchangeOptions
+        {
+            InputTypes = NoInputs(),
+            OutputName = "result",
+            MaximumDocumentCharacters = MathMlSum.Length
+        };
+        var short1 = new MathBlockFormulaInterchangeOptions
+        {
+            InputTypes = NoInputs(),
+            OutputName = "result",
+            MaximumDocumentCharacters = MathMlSum.Length - 1
+        };
 
-        Assert.NotNull(MathBlockFormulaInterchange.Import(MathMlSum, MathBlockFormulaFormat.ContentMathMl, NoInputs(), "result", fits));
-        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(MathMlSum, MathBlockFormulaFormat.ContentMathMl, NoInputs(), "result", short1));
-    }
-
-    private static void InterchangeBytes()
-    {
-        Assert.Equal(301_989_891, MathBlockFormulaInterchangeOptions.Default.MaximumDocumentUtf8Bytes);
-        var bytes = Encoding.UTF8.GetBytes(MathMlSum);
-        var fits = new MathBlockFormulaInterchangeOptions { MaximumDocumentUtf8Bytes = bytes.Length };
-        var short1 = new MathBlockFormulaInterchangeOptions { MaximumDocumentUtf8Bytes = bytes.Length - 1 };
-
-        Assert.NotNull(MathBlockFormulaInterchange.ImportUtf8(bytes, MathBlockFormulaFormat.ContentMathMl, NoInputs(), "result", fits));
-        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.ImportUtf8(bytes, MathBlockFormulaFormat.ContentMathMl, NoInputs(), "result", short1));
+        Assert.NotNull(MathBlockFormulaInterchange.Import(MathMlSum, fits));
+        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(MathMlSum, short1));
     }
 
     private static string Sum(int terms) =>
@@ -220,48 +205,38 @@ public sealed class MathBlockOptionLimitTests
 
     private static void Elements()
     {
-        var wide = Sum(MathBlockFormulaInterchange.MaximumExpressionElements);
+        var defaultElements = MathBlockFormulaInterchangeOptions.Default.MaximumExpressionElements;
+        var wide = Sum(defaultElements);
 
-        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(wide, MathBlockFormulaFormat.ContentMathMl, NoInputs(), "result"));
-        Assert.NotNull(MathBlockFormulaInterchange.Import(wide, MathBlockFormulaFormat.ContentMathMl, NoInputs(), "result",
-            new MathBlockFormulaInterchangeOptions { MaximumExpressionElements = 2 * MathBlockFormulaInterchange.MaximumExpressionElements }));
+        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(
+            wide,
+            new MathBlockFormulaInterchangeOptions { InputTypes = NoInputs(), OutputName = "result" }));
+        Assert.NotNull(MathBlockFormulaInterchange.Import(
+            wide,
+            new MathBlockFormulaInterchangeOptions
+            {
+                InputTypes = NoInputs(),
+                OutputName = "result",
+                MaximumExpressionElements = 2 * defaultElements
+            }));
     }
 
     private static void Depth()
     {
-        var levels = MathBlockFormulaInterchange.MaximumExpressionDepth + 1;
+        var levels = MathBlockFormulaInterchangeOptions.Default.MaximumExpressionDepth + 1;
         var deep = "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">" + string.Concat(Enumerable.Repeat("<apply><plus/>", levels)) +
             "<cn>1</cn>" + string.Concat(Enumerable.Repeat("<cn>1</cn></apply>", levels)) + "</math>";
 
-        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(deep, MathBlockFormulaFormat.ContentMathMl, NoInputs(), "result"));
-        Assert.NotNull(MathBlockFormulaInterchange.Import(deep, MathBlockFormulaFormat.ContentMathMl, NoInputs(), "result",
-            new MathBlockFormulaInterchangeOptions { MaximumExpressionDepth = 2 * levels }));
-    }
-
-    private static string OpenMathDocument()
-    {
-        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var constant = builder.Constant(MathBlockValue.Scalar(1f));
-        return MathBlockOpenMath.Export(builder.Output("value", constant).Build());
-    }
-
-    private static void OpenMathCharacters()
-    {
-        var padded = OpenMathDocument() + new string(' ', MathBlockOpenMath.MaximumDocumentCharacters);
-
-        Assert.Throws<FormatException>(() => MathBlockOpenMath.Import(padded));
-        Assert.NotNull(MathBlockOpenMath.Import(padded, new MathBlockOpenMathImportOptions { MaximumDocumentCharacters = padded.Length }));
-    }
-
-    private static void OpenMathBytes()
-    {
-        var bytes = new byte[MathBlockOpenMath.MaximumDocumentUtf8Bytes + 1];
-        bytes.AsSpan().Fill((byte)' ');
-        Encoding.UTF8.GetBytes(OpenMathDocument(), bytes);
-        var characters = new MathBlockOpenMathImportOptions { MaximumDocumentCharacters = bytes.Length };
-
-        Assert.Throws<FormatException>(() => MathBlockOpenMath.ImportUtf8(bytes, characters));
-        Assert.NotNull(MathBlockOpenMath.ImportUtf8(bytes,
-            new MathBlockOpenMathImportOptions { MaximumDocumentCharacters = bytes.Length, MaximumDocumentBytes = bytes.Length }));
+        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(
+            deep,
+            new MathBlockFormulaInterchangeOptions { InputTypes = NoInputs(), OutputName = "result" }));
+        Assert.NotNull(MathBlockFormulaInterchange.Import(
+            deep,
+            new MathBlockFormulaInterchangeOptions
+            {
+                InputTypes = NoInputs(),
+                OutputName = "result",
+                MaximumExpressionDepth = 2 * levels
+            }));
     }
 }

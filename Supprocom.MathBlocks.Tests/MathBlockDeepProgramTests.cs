@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.Reflection;
 using System.Text;
 
@@ -12,7 +11,7 @@ public sealed class MathBlockDeepProgramTests
     private const int Length = 200_000;
 
     /// <summary>
-    /// Verifies a chain of 200,000 blocks through the formula builder and the planner's walk, and a flat sum of 100,000 terms
+    /// Verifies a chain of 200,000 blocks through the program builder and the planner's walk, and a flat sum of 100,000 terms
     /// through the import. A stack overflow ends its process, so the work runs in a child test run, on a thread with the usual
     /// 1 MB stack.
     /// </summary>
@@ -73,12 +72,12 @@ public sealed class MathBlockDeepProgramTests
 
     private static void RunLongChains()
     {
-        var formula = new MathBlockFormulaBuilder(MathBlockCatalog.Standard)
-            .Input("n0", MathBlockType.Scalar())
-            .Input("one", MathBlockType.Scalar());
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var current = builder.Input("n0", MathBlockType.Scalar());
+        var one = builder.Input("one", MathBlockType.Scalar());
         for (var index = 1; index <= Length; index++)
-            formula.Block(Name(index), "scalar.add", inputs: [Name(index - 1), "one"]);
-        var program = formula.Output("result", Name(Length)).Build();
+            current = builder.Apply("scalar.add", inputs: [current, one]);
+        var program = builder.Output("result", current).Build();
         var values = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
         {
             ["n0"] = MathBlockValue.Scalar(0f),
@@ -87,12 +86,6 @@ public sealed class MathBlockDeepProgramTests
         Assert.Equal((float)Length, program.Evaluate(values)["result"].AsScalar());
         RequireEveryInputIsRecorded(program);
 
-        var cycle = new MathBlockFormulaBuilder(MathBlockCatalog.Standard);
-        for (var index = 0; index < Length; index++)
-            cycle.Block(Name(index), "scalar.absolute", inputs: [Name((index + 1) % Length)]);
-        var found = Assert.Throws<InvalidOperationException>(() => cycle.Output("result", Name(0)).Build());
-        Assert.Equal("Formula node 'n0' is part of a cycle.", found.Message);
-
         const int terms = Length / 2;
         var source = new StringBuilder("<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><apply><plus/>");
         for (var index = 0; index < terms; index++)
@@ -100,21 +93,16 @@ public sealed class MathBlockDeepProgramTests
         source.Append("</apply></math>");
         var imported = MathBlockFormulaInterchange.Import(
             source.ToString(),
-            MathBlockFormulaFormat.ContentMathMl,
-            new Dictionary<string, MathBlockType>(StringComparer.Ordinal) { ["x"] = MathBlockType.Scalar() },
-            "result",
             new MathBlockFormulaInterchangeOptions
             {
+                InputTypes = new Dictionary<string, MathBlockType>(StringComparer.Ordinal) { ["x"] = MathBlockType.Scalar() },
+                OutputName = "result",
                 MaximumExpressionElements = 2 * terms,
-                OpenMath = new MathBlockOpenMathImportOptions
-                {
-                    MaximumDocumentCharacters = 200_000_000,
-                    MaximumDocumentBytes = 600_000_000
-                }
+                MaximumDocumentCharacters = 200_000_000
             });
-        var sum = imported.Program.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = MathBlockValue.Scalar(1f) });
+        var sum = imported.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = MathBlockValue.Scalar(1f) });
         Assert.Equal((float)terms, sum["result"].AsScalar());
-        RequireEveryInputIsRecorded(imported.Program);
+        RequireEveryInputIsRecorded(imported);
     }
 
     // The planner's validation walk over the imported program, which needs no device.
@@ -124,7 +112,4 @@ public sealed class MathBlockDeepProgramTests
             .GetMethod("ValidateProgram", BindingFlags.Static | BindingFlags.NonPublic, [typeof(MathBlockProgram)])!;
         validate.Invoke(null, [program]);
     }
-
-    private static string Name(int index) =>
-        index == 0 ? "n0" : string.Concat("n", index.ToString(CultureInfo.InvariantCulture));
 }

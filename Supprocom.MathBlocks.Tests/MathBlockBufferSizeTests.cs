@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Text;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -8,7 +7,8 @@ public sealed class MathBlockBufferSizeTests
 {
     private const string Unlisted = "A message that is in no list.";
 
-    private static readonly int BufferSize = (int)typeof(MathBlockOpenMath)
+    private static readonly int BufferSize = (int)typeof(MathBlockFormulaInterchange).Assembly
+        .GetType("Supprocom.MathBlocks.MathBlockOpenMath", throwOnError: true)!
         .GetField("ReadBufferSize", BindingFlags.Static | BindingFlags.NonPublic)!.GetRawConstantValue()!;
 
     private static MathBlockProgram Program()
@@ -20,37 +20,34 @@ public sealed class MathBlockBufferSizeTests
     // The document padded with spaces to the buffer size, then one character that no document may end with.
     private static string OneOver(string document) => document + new string(' ', BufferSize - document.Length) + "x";
 
-    /// <summary>Verifies the OpenMath readers see the character after a full buffer.</summary>
+    /// <summary>Verifies full OpenMath import sees the character after a full buffer.</summary>
     [Fact]
     public void TheOpenMathReadersReadPastOneBuffer()
     {
-        var document = OneOver(MathBlockOpenMath.Export(Program()));
+        var program = Program();
+        var document = OneOver(MathBlockFormulaInterchange.Export(program, MathBlockFormulaFormat.OpenMath));
         var whole = document[..^1];
 
         Assert.Equal(BufferSize + 1, document.Length);
-        using (var reader = new StringReader(whole))
-            Assert.NotNull(MathBlockOpenMath.Read(reader));
-        using (var reader = new StringReader(document))
-            Assert.Throws<FormatException>(() => MathBlockOpenMath.Read(reader));
-        using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(whole)))
-            Assert.NotNull(MathBlockOpenMath.ReadUtf8(stream));
-        using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(document)))
-            Assert.Throws<FormatException>(() => MathBlockOpenMath.ReadUtf8(stream));
+        Assert.Equal(program.Fingerprint, MathBlockFormulaInterchange.Import(whole).Fingerprint);
+        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(document));
+        Assert.False(MathBlockFormulaInterchange.TryImport(document, out var failed, out var diagnostic));
+        Assert.Null(failed);
+        Assert.NotEmpty(diagnostic.Message);
     }
 
-    /// <summary>Verifies the formula readers give a document one longer than the buffer the outcome of the whole string.</summary>
+    /// <summary>Verifies formula import gives a document one longer than the buffer a distinct outcome from the truncated prefix.</summary>
     [Fact]
     public void TheFormulaReadersReadPastOneBuffer()
     {
-        var document = OneOver(MathBlockFormulaInterchange.Export(Program(), "result", MathBlockFormulaFormat.OpenMath));
-        var expected = Message(() => MathBlockFormulaInterchange.Import(document, MathBlockFormulaFormat.OpenMath));
+        var document = OneOver(MathBlockFormulaInterchange.Export(Program(), MathBlockFormulaFormat.OpenMath, "result"));
+        var expected = Message(() => MathBlockFormulaInterchange.Import(document));
 
         Assert.Equal(BufferSize + 1, document.Length);
-        Assert.NotEqual(expected, Message(() => MathBlockFormulaInterchange.Import(document[..^1], MathBlockFormulaFormat.OpenMath)), StringComparer.Ordinal);
-        using (var reader = new StringReader(document))
-            Assert.Equal(expected, Message(() => MathBlockFormulaInterchange.Read(reader, MathBlockFormulaFormat.OpenMath)));
-        using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(document)))
-            Assert.Equal(expected, Message(() => MathBlockFormulaInterchange.ReadUtf8(stream, MathBlockFormulaFormat.OpenMath)));
+        Assert.NotEqual(expected, Message(() => MathBlockFormulaInterchange.Import(document[..^1])), StringComparer.Ordinal);
+        Assert.False(MathBlockFormulaInterchange.TryImport(document, out var failed, out var diagnostic));
+        Assert.Null(failed);
+        Assert.Equal(expected, diagnostic.Message);
     }
 
     private static string Message(Action import) => Assert.Throws<FormatException>(import).Message;
@@ -69,12 +66,12 @@ public sealed class MathBlockBufferSizeTests
 
     /// <summary>Verifies a failure that no list names gets the general code, with its own message.</summary>
     [Theory]
-    [InlineData(typeof(MathBlockFormulaInterchange), "CreateDiagnostic", typeof(FormatException))]
-    [InlineData(typeof(MathBlockOpenMath), "CreateDiagnostic", typeof(FormatException))]
-    [InlineData(typeof(MathBlockOpenMath), "CreateProgramDiagnostic", typeof(InvalidOperationException))]
-    public void AnUnlistedMessageGetsTheGeneralCode(Type owner, string method, Type failure)
+    [InlineData("Supprocom.MathBlocks.MathBlockFormulaInterchange", "CreateDiagnostic", typeof(FormatException))]
+    [InlineData("Supprocom.MathBlocks.MathBlockOpenMath", "CreateDiagnostic", typeof(FormatException))]
+    public void AnUnlistedMessageGetsTheGeneralCode(string ownerName, string method, Type failure)
     {
-        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentException.ThrowIfNullOrEmpty(ownerName);
+        var owner = typeof(MathBlockFormulaInterchange).Assembly.GetType(ownerName, throwOnError: true)!;
         var create = owner.GetMethod(method, BindingFlags.Static | BindingFlags.NonPublic, [failure])!;
 
         var diagnostic = create.Invoke(null, [Activator.CreateInstance(failure, Unlisted)])!;
