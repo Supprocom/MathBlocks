@@ -6,8 +6,8 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class MathBlockVectorMath
 {
-    // One pass of the lanes takes 32 rows, four at a time; the row kernel takes the rest, with the same result.
-    private const int SumOverOffsetsLaneRows = 32;
+    // One pass of the lanes advances eight four-lane Vector128<float> accumulators (32 rows); the row kernel takes the rest, with the same result.
+    private static readonly int SumOverOffsetsLaneRows = Vector256<float>.Count * Vector128<float>.Count;
 
     // Row row of sequence.sum-over-offsets@1: 0.0 plus x[row + start] .. x[row + end] added left to right, so 0.0 + -0.0 is 0.0.
     // The row is invalid when a row of the span is unreachable or unavailable, or when a running sum is not finite.

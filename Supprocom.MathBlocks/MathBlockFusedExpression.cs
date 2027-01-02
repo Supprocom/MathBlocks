@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.Intrinsics;
 using System.Security.Cryptography;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
@@ -29,8 +30,8 @@ namespace Supprocom.MathBlocks;
 /// </remarks>
 internal sealed class MathBlockFusedExpression
 {
-    // The most rows one CoreCLR task evaluates. Every row is independent and the invalid masks combine by bitwise or, so only speed depends on it.
-    internal const int RowsPerTask = 8192;
+    // The most rows one CoreCLR task evaluates (8192 rows = 32 * 32 * 8). Every row is independent and the invalid masks combine by bitwise or, so only speed depends on it.
+    internal static readonly int RowsPerTask = Vector256<byte>.Count * Vector256<byte>.Count * Vector256<float>.Count;
 
     private const int RowOperandCount = 3;
 

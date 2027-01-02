@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Runtime.Intrinsics;
 
 namespace Supprocom.MathBlocks;
 
@@ -183,8 +184,8 @@ internal static partial class MathBlockSpanKernels
             return Result(alwaysFinite || MathBlockSimd.AllFinite(slice), rows, context);
         };
 
-    // The rows that the row kernels take at a time where the flags are turned into numbers; any other count gives the same results.
-    private const int FlagRun = 1024;
+    // The rows that the row kernels take at a time where the flags are turned into numbers (1024 bools = 32 * 32); any other count gives the same results.
+    private static readonly int FlagRun = Vector256<byte>.Count * Vector256<byte>.Count;
 
     // A vector operation with a number for each row. It is invalid as a whole when one row is not computed.
     private static SpanEvaluator VectorNumbers(string scalarIdentity)

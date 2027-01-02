@@ -152,24 +152,16 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
 
     private static float Estimate(float* x, float* y, int width)
     {
-        // UGG override: UGG7001
-        // Why: the smallest and the largest value.
-        var extremesX = stackalloc float[2];
-        // UGG override: UGG7001
-        // Why: as above.
-        var extremesY = stackalloc float[2];
+        var extremesX = stackalloc float[MathBlockSampleSizes.Pair];
+        var extremesY = stackalloc float[MathBlockSampleSizes.Pair];
         Extremes(x, width, extremesX);
         Extremes(y, width, extremesY);
         if (!(extremesX[1] > extremesX[0]) || !(extremesY[1] > extremesY[0]))
             return float.NaN;
         var sortedX = stackalloc float[MathBlockDistanceEstimate.Sample];
         var sortedY = stackalloc float[MathBlockDistanceEstimate.Sample];
-        // UGG override: UGG7001
-        // Why: the four numbers of a frame (Scale).
-        var frameX = stackalloc float[4];
-        // UGG override: UGG7001
-        // Why: as above.
-        var frameY = stackalloc float[4];
+        var frameX = stackalloc float[Vector128<float>.Count];
+        var frameY = stackalloc float[Vector128<float>.Count];
         Frames(x, y, width, extremesX, extremesY, sortedX, sortedY, frameX, frameY);
         // The places after the cuts take no part; 0 keeps their lanes finite.
         var cutX = stackalloc float[CutLanes];
@@ -185,7 +177,8 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
         var joint = stackalloc int[MathBlockDistanceEstimate.Cuts * MathBlockDistanceEstimate.Cuts];
         ZeroInts(countX, MathBlockDistanceEstimate.Cuts);
         ZeroInts(countY, MathBlockDistanceEstimate.Cuts);
-        ZeroInts(joint, MathBlockDistanceEstimate.Cuts * MathBlockDistanceEstimate.Cuts);
+        for (var first = 0; first < MathBlockDistanceEstimate.Cuts; first++)
+            ZeroInts(joint + (first * MathBlockDistanceEstimate.Cuts), MathBlockDistanceEstimate.Cuts);
         var belowX = stackalloc float[CutLanes];
         var belowY = stackalloc float[CutLanes];
         AccumulateEstimateBlocks(
@@ -257,24 +250,16 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
     // The all-pairs form with rows i .. i + 3 side by side, each lane in the order of the shared form.
     private static float Exact(float* x, float* y, int width)
     {
-        // UGG override: UGG7001
-        // Why: the smallest and the largest value.
-        var extremesX = stackalloc float[2];
-        // UGG override: UGG7001
-        // Why: as above.
-        var extremesY = stackalloc float[2];
+        var extremesX = stackalloc float[MathBlockSampleSizes.Pair];
+        var extremesY = stackalloc float[MathBlockSampleSizes.Pair];
         Extremes(x, width, extremesX);
         Extremes(y, width, extremesY);
         if (!(extremesX[1] > extremesX[0]) || !(extremesY[1] > extremesY[0]))
             return float.NaN;
         var sortedX = stackalloc float[MathBlockDistanceEstimate.Sample];
         var sortedY = stackalloc float[MathBlockDistanceEstimate.Sample];
-        // UGG override: UGG7001
-        // Why: the four numbers of a frame (Scale).
-        var frameX = stackalloc float[4];
-        // UGG override: UGG7001
-        // Why: as above.
-        var frameY = stackalloc float[4];
+        var frameX = stackalloc float[Vector128<float>.Count];
+        var frameY = stackalloc float[Vector128<float>.Count];
         Frames(x, y, width, extremesX, extremesY, sortedX, sortedY, frameX, frameY);
         var u = stackalloc float[PaddedRows];
         var v = stackalloc float[PaddedRows];

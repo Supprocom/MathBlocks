@@ -15,7 +15,7 @@ namespace Supprocom.MathBlocks;
 /// </remarks>
 public sealed unsafe class MathBlockBatchEvaluator
 {
-    private const int BlockRows = 1024;
+    private static readonly int BlockRows = Vector256<byte>.Count * Vector256<byte>.Count;
     private static readonly int BitsPerWord = sizeof(ulong) * Vector256<float>.Count;
 
     private float[][] stepBuffers = [];
@@ -92,7 +92,7 @@ public sealed unsafe class MathBlockBatchEvaluator
         Span<ulong> validBits)
     {
         ArgumentNullException.ThrowIfNull(formula);
-        ValidateInputs(formula, columns, rowCount, values.Length);
+        ValidateInputs(formula, columns, rowCount, values.Length, nameof(values));
         var requiredWords = RequiredBitsetWords(rowCount);
         if (validBits.Length < requiredWords)
             throw new ArgumentException("The validity bitset span is too short for rowCount.", nameof(validBits));
@@ -119,15 +119,17 @@ public sealed unsafe class MathBlockBatchEvaluator
         Span<ulong> fireBits)
     {
         ArgumentNullException.ThrowIfNull(formula);
+        if (!Enum.IsDefined(side))
+            throw new ArgumentOutOfRangeException(nameof(side), side, $"Unknown comparison side '{side}'.");
         var requiredWords = RequiredBitsetWords(rowCount);
         if (fireBits.Length < requiredWords)
             throw new ArgumentException("The fire-bits span is too short for rowCount.", nameof(fireBits));
 
-        ValidateInputs(formula, columns, rowCount, rowCount);
+        ValidateInputs(formula, columns, rowCount, rowCount, nameof(fireBits));
         EnsureCapacity(rowCount, formula.StepCount);
         var output = fireScratch.AsSpan(0, rowCount);
         EvaluateFormulaCore(formula, columns, rowCount, output, reusablePrefix: 0, materializeAll: false);
-        return ExtractFireBits(output, cutoff, side, fireBits[..requiredWords]);
+        return ExtractFireBits(output, cutoff, side, fireBits[..requiredWords], nameof(side));
     }
 
     /// <summary>Evaluates a list of formulas over shared columns, reusing identical step prefixes across consecutive formulas.</summary>
@@ -154,7 +156,7 @@ public sealed unsafe class MathBlockBatchEvaluator
         for (var index = 0; index < formulas.Length; index++)
         {
             var formula = formulas[index];
-            ArgumentNullException.ThrowIfNull(formula);
+            ArgumentNullException.ThrowIfNull(formula, nameof(formulas));
             if (formula.StepCount > maxSteps)
                 maxSteps = formula.StepCount;
         }
@@ -168,7 +170,7 @@ public sealed unsafe class MathBlockBatchEvaluator
             var formula = formulas[index];
             var values = outputValues[index].Span;
             var validBits = outputValidBits[index].Span;
-            ValidateInputs(formula, columns, rowCount, values.Length);
+            ValidateInputs(formula, columns, rowCount, values.Length, nameof(outputValues));
             if (validBits.Length < requiredWords)
                 throw new ArgumentException($"Validity bitset buffer {index} is too short for rowCount.", nameof(outputValidBits));
 
@@ -206,7 +208,9 @@ public sealed unsafe class MathBlockBatchEvaluator
         for (var index = 0; index < formulas.Length; index++)
         {
             var formula = formulas[index];
-            ArgumentNullException.ThrowIfNull(formula);
+            ArgumentNullException.ThrowIfNull(formula, nameof(formulas));
+            if (!Enum.IsDefined(sides[index]))
+                throw new ArgumentOutOfRangeException(nameof(sides), sides[index], $"Unknown comparison side '{sides[index]}' at index {index}.");
             if (formula.StepCount > maxSteps)
                 maxSteps = formula.StepCount;
         }
@@ -220,14 +224,14 @@ public sealed unsafe class MathBlockBatchEvaluator
         {
             var formula = formulas[index];
             var fireBits = outputFireBits[index].Span;
-            ValidateInputs(formula, columns, rowCount, rowCount);
+            ValidateInputs(formula, columns, rowCount, rowCount, nameof(outputFireBits));
             if (fireBits.Length < requiredWords)
                 throw new ArgumentException($"Fire-bits buffer {index} is too short for rowCount.", nameof(outputFireBits));
 
             var sharedPrefix = ComputeSharedPrefixLength(formula, rowCount);
             EvaluateFormulaCore(formula, columns, rowCount, output, sharedPrefix, materializeAll: true);
             UpdateCachedPrefix(formula, rowCount);
-            fireCounts[index] = ExtractFireBits(output, cutoffs[index], sides[index], fireBits[..requiredWords]);
+            fireCounts[index] = ExtractFireBits(output, cutoffs[index], sides[index], fireBits[..requiredWords], nameof(sides));
         }
     }
 
@@ -235,11 +239,12 @@ public sealed unsafe class MathBlockBatchEvaluator
         MathBlockBatchFormula formula,
         ReadOnlySpan<ReadOnlyMemory<float>> columns,
         int rowCount,
-        int outputLength)
+        int outputLength,
+        string outputParameterName)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(rowCount);
         if (outputLength < rowCount)
-            throw new ArgumentException("The output values span is shorter than rowCount.", nameof(outputLength));
+            throw new ArgumentException("The output values span is shorter than rowCount.", outputParameterName);
         if (formula.MaxColumnIndex >= columns.Length)
             throw new ArgumentException($"Formula references column {formula.MaxColumnIndex}, but only {columns.Length} columns were provided.", nameof(columns));
 
@@ -539,7 +544,8 @@ public sealed unsafe class MathBlockBatchEvaluator
         ReadOnlySpan<float> values,
         float cutoff,
         MathBlockBatchComparisonSide side,
-        Span<ulong> fireBits)
+        Span<ulong> fireBits,
+        string sideParameterName)
     {
         var count = 0;
         if (!float.IsFinite(cutoff))
@@ -554,7 +560,7 @@ public sealed unsafe class MathBlockBatchEvaluator
                 MathBlockBatchComparisonSide.GreaterThan => ExtractFireBitsCore<GreaterThanSide>(values, cutoff, fireBits),
                 MathBlockBatchComparisonSide.LessOrEqual => ExtractFireBitsCore<LessOrEqualSide>(values, cutoff, fireBits),
                 MathBlockBatchComparisonSide.LessThan => ExtractFireBitsCore<LessThanSide>(values, cutoff, fireBits),
-                _ => throw new ArgumentOutOfRangeException(nameof(side), $"Unknown comparison side '{side}'.")
+                _ => throw new ArgumentOutOfRangeException(sideParameterName, side, $"Unknown comparison side '{side}'.")
             };
         }
 

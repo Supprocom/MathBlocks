@@ -18,7 +18,7 @@ internal static partial class MathBlockVectorMath
     private const int FlagsPerWideVector = sizeof(ulong);
     private const int ByteSweepWidth = sizeof(ulong);
     private const uint FourTrueFlags = 0x0101_0101u;
-    private const int TargetChunkRows = 512;
+    private static readonly int TargetChunkRows = Vector256<byte>.Count * Vector128<byte>.Count;
     private static int QuadWidth => Vector256<double>.Count;
     private static int PackedSweepWidth => Vector128<byte>.Count;
     private static readonly double HalfFloatMaxUlp = BitConverter.Int64BitsToDouble((1023L + 103L) << 52);
@@ -94,7 +94,7 @@ internal static partial class MathBlockVectorMath
     {
         var width = (int)((long)end - start + 1L);
         var maxBlocks = (last - first + width) / width;
-        var rawBlocks = Math.Max(1, (2 * TargetChunkRows) / width);
+        var rawBlocks = Math.Max(MathBlockSampleSizes.Single, (MathBlockSampleSizes.Pair * TargetChunkRows) / width);
         var blocksPerChunk = Math.Min(maxBlocks, rawBlocks >= QuadWidth ? (rawBlocks & ~(QuadWidth - 1)) : rawBlocks);
         var chunkMaxRows = blocksPerChunk * width;
         var unavailChunk = GrowIntScratch(ref offsetLastUnavailableScratch, (long)chunkMaxRows + width + 4);

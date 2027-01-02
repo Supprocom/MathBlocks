@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Runtime.Intrinsics;
 
 namespace Supprocom.MathBlocks;
 
@@ -6,8 +7,8 @@ namespace Supprocom.MathBlocks;
 // before the next block, and chunks of blocks run in parallel.
 internal sealed class MathBlockRowProgram
 {
-    // The rows of one register: 4 KB of numbers, so the registers of a chain stay in the first-level cache.
-    private const int BlockRows = 1024;
+    // The rows of one register: 1024 single-precision numbers (32 * 32 = 4 KB), so a chain stays in L1 cache.
+    private static readonly int BlockRows = Vector256<byte>.Count * Vector256<byte>.Count;
 
     // The rows of a chunk of a program that calls a function for each row: enough work to be worth a task.
     private const int EachRowChunkRows = 1024;
@@ -78,23 +79,32 @@ internal sealed class MathBlockRowProgram
         var chunkRows = largestChunk;
         if (heaviest == MathBlockRowWork.EachRow)
         {
-            chunkRows = Math.Min(chunkRows, EachRowChunkRows);
+            if (chunkRows > EachRowChunkRows)
+            {
+                MathBlockTrace.RecordLimit(33, chunkRows, EachRowChunkRows);
+                chunkRows = EachRowChunkRows;
+            }
         }
         else if (heaviest == MathBlockRowWork.Iterating)
         {
             var iteratingChunk = maximumConcurrency is { } concurrency && concurrency > 0
-                ? Math.Max(IteratingChunkRows, (int)(((long)rows + concurrency - 1) / concurrency))
-                : IteratingChunkRows;
+                ? (int)(((long)rows + concurrency - 1) / concurrency)
+                : 0;
+            if (iteratingChunk < IteratingChunkRows)
+            {
+                MathBlockTrace.RecordLimit(34, iteratingChunk, IteratingChunkRows);
+                iteratingChunk = IteratingChunkRows;
+            }
+
             chunkRows = Math.Min(chunkRows, iteratingChunk);
         }
 
         AssignRegisters();
         var failed = new bool[steps.Count];
         var chunks = (int)(((long)rows + chunkRows - 1) / chunkRows);
-        // UGG override: UGG7001
-        // Why: rows that fit one chunk, or a caller that allows one thread, need no parallel loop; the results are the same.
         if (chunks <= 1 || maximumConcurrency == 1)
         {
+            MathBlockTrace.RecordBranch(35);
             RunChunk(0, rows, failed);
         }
         else
@@ -149,14 +159,22 @@ internal sealed class MathBlockRowProgram
 
     private void RunChunk(int start, int end, bool[] failed)
     {
-        var numbers = ArrayPool<float>.Shared.Rent(numberRegisters * BlockRows);
-        var flags = ArrayPool<bool>.Shared.Rent(flagRegisters * BlockRows);
+        var remaining = end - start;
+        var registerRows = remaining;
+        if (registerRows > BlockRows)
+        {
+            MathBlockTrace.RecordLimit(32, remaining, BlockRows);
+            registerRows = BlockRows;
+        }
+
+        var numbers = ArrayPool<float>.Shared.Rent(numberRegisters * registerRows);
+        var flags = ArrayPool<bool>.Shared.Rent(flagRegisters * registerRows);
         try
         {
             var failedInBlock = new bool[steps.Count];
             while (start < end)
             {
-                var length = Math.Min(BlockRows, end - start);
+                var length = Math.Min(registerRows, end - start);
                 for (var index = 0; index < steps.Count; index++)
                 {
                     var step = steps[index];
@@ -166,20 +184,20 @@ internal sealed class MathBlockRowProgram
                         mayFail |= argument.Step >= 0 && failedInBlock[argument.Step];
                     var block = new MathBlockRowBlock
                     {
-                        First = Read(arguments[0], start, length, numbers, flags),
-                        Second = arguments.Length > MathBlockSampleSizes.Single ? Read(arguments[1], start, length, numbers, flags) : default,
+                        First = Read(arguments[0], start, length, numbers, flags, registerRows),
+                        Second = arguments.Length > MathBlockSampleSizes.Single ? Read(arguments[1], start, length, numbers, flags, registerRows) : default,
                         Third = arguments.Length > MathBlockSampleSizes.Pair
-                            ? Read(arguments[MathBlockSampleSizes.Pair], start, length, numbers, flags)
+                            ? Read(arguments[MathBlockSampleSizes.Pair], start, length, numbers, flags, registerRows)
                             : default,
                         IsForm = step.IsForm,
                         Fill = step.Fill,
                         ArgumentsMayFail = mayFail,
                         Numbers = step.Numbers is not { } number ? default
                             : number.NumberArray is { } numberArray ? numberArray.AsSpan(start, length)
-                            : numbers.AsSpan(number.Register * BlockRows, length),
+                            : numbers.AsSpan(number.Register * registerRows, length),
                         Flags = step.Flags is not { } flag ? default
                             : flag.FlagArray is { } flagArray ? flagArray.AsSpan(start, length)
-                            : flags.AsSpan(flag.Register * BlockRows, length),
+                            : flags.AsSpan(flag.Register * registerRows, length),
                         Domain = step.Domain
                     };
                     var computed = step.IsForm && mayFail ? RunTestedRows(step.Kernel, in block) : step.Kernel(in block);
@@ -206,15 +224,13 @@ internal sealed class MathBlockRowProgram
         {
             if (Math.IsFinite(block.First[row]) && Math.IsFinite(block.Second[row]) && Math.IsFinite(block.Third[row]))
             {
-                // UGG override: UGG7001
-                // Why: the kernel runs on one row, as the tested rows before it may not be computed.
                 var one = block with
                 {
-                    First = block.First.Slice(row, 1),
-                    Second = block.Second.Slice(row, 1),
-                    Third = block.Third.Slice(row, 1),
-                    Numbers = block.Numbers.IsEmpty ? default : block.Numbers.Slice(row, 1),
-                    Flags = block.Flags.IsEmpty ? default : block.Flags.Slice(row, 1)
+                    First = block.First.Slice(row, MathBlockSampleSizes.Single),
+                    Second = block.Second.Slice(row, MathBlockSampleSizes.Single),
+                    Third = block.Third.Slice(row, MathBlockSampleSizes.Single),
+                    Numbers = block.Numbers.IsEmpty ? default : block.Numbers.Slice(row, MathBlockSampleSizes.Single),
+                    Flags = block.Flags.IsEmpty ? default : block.Flags.Slice(row, MathBlockSampleSizes.Single)
                 };
                 computed &= kernel(in one);
             }
@@ -227,19 +243,19 @@ internal sealed class MathBlockRowProgram
         return computed;
     }
 
-    private static MathBlockRowArgument Read(MathBlockRowValue value, int start, int length, float[] numbers, bool[] flags)
+    private static MathBlockRowArgument Read(MathBlockRowValue value, int start, int length, float[] numbers, bool[] flags, int registerRows)
     {
         if (value.IsFlag)
         {
             return value.Register >= 0
-                ? new MathBlockRowArgument((ReadOnlySpan<bool>)flags.AsSpan(value.Register * BlockRows, length))
+                ? new MathBlockRowArgument((ReadOnlySpan<bool>)flags.AsSpan(value.Register * registerRows, length))
                 : new MathBlockRowArgument(value.FlagArray is { } flagArray
                     ? flagArray.AsSpan(start, length)
                     : value.FlagColumn.Span.Slice(start, length));
         }
 
         if (value.Register >= 0)
-            return new MathBlockRowArgument((ReadOnlySpan<float>)numbers.AsSpan(value.Register * BlockRows, length));
+            return new MathBlockRowArgument((ReadOnlySpan<float>)numbers.AsSpan(value.Register * registerRows, length));
         if (value.NumberArray is { } numberArray)
             return new MathBlockRowArgument((ReadOnlySpan<float>)numberArray.AsSpan(start, length));
         return value.NumberColumn.IsEmpty

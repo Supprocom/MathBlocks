@@ -1,9 +1,11 @@
+using System.Runtime.Intrinsics;
+
 namespace Supprocom.MathBlocks;
 
 internal static partial class MathBlockVectorMath
 {
-    // The longest column whose sorted copy is allocated on the stack; longer columns use the heap with identical results.
-    internal const int MaximumStackSortElements = 256;
+    // The longest column whose sorted copy is allocated on the stack (256 floats = 16 * 16); longer columns use the heap with identical results.
+    internal static readonly int MaximumStackSortElements = Vector128<byte>.Count * Vector128<byte>.Count;
 
     // The values in ascending order, written to sorted; spare holds at least as many.
     internal static void SortInto(IReadOnlyList<float> values, Span<float> sorted, Span<float> spare)

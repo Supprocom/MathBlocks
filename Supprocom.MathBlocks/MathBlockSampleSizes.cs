@@ -15,9 +15,7 @@ internal static class MathBlockSampleSizes
     // Why: three values: the vertices of a triangle, or the smallest point set that forms a polygon or hull.
     internal const int Triangle = 3;
 
-    internal const int CubicCoefficients = 4;
+    internal const int CubicCoefficients = Triangle + Single;
 
-    // UGG override: UGG7001
-    // Why: a point of the plane has two coordinates, so a point set is read from two columns.
-    internal const int PlaneCoordinates = 2;
+    internal const int PlaneCoordinates = Pair;
 }

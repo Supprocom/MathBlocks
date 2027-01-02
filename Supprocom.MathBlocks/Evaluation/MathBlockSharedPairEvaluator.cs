@@ -10,8 +10,8 @@ namespace Supprocom.MathBlocks;
 /// </summary>
 public sealed unsafe class MathBlockSharedPairEvaluator
 {
-    private const int TileWords = 8;
     private static readonly int BitsPerWord = sizeof(ulong) * Vector256<float>.Count;
+    private static readonly int TileWords = sizeof(ulong);
     private static readonly int TileRows = TileWords * BitsPerWord;
 
     private ulong[] leftFiniteMasks = [];
@@ -60,10 +60,12 @@ public sealed unsafe class MathBlockSharedPairEvaluator
         ReadOnlySpan<Memory<ulong>> outputFireBits,
         Span<int> fireCounts)
     {
+        if (!Enum.IsDefined(operation))
+            throw new ArgumentOutOfRangeException(nameof(operation), operation, $"Unknown shared-pair operation '{operation}'.");
         ArgumentOutOfRangeException.ThrowIfNegative(rowCount);
         var pairCount = checked(leftChildren.Length * rightChildren.Length);
         var requiredWords = MathBlockBatchEvaluator.RequiredBitsetWords(rowCount);
-        ValidatePairGridInputs(leftChildren, rightChildren, rowCount, pairCount, cutoffs.Length, sides.Length, outputFireBits, fireCounts.Length, requiredWords);
+        ValidatePairGridInputs(leftChildren, rightChildren, rowCount, pairCount, cutoffs.Length, sides, outputFireBits, fireCounts.Length, requiredWords);
 
         EnsureCapacity(leftChildren.Length, rightChildren.Length);
         fireCounts[..pairCount].Clear();
@@ -94,7 +96,8 @@ public sealed unsafe class MathBlockSharedPairEvaluator
                         leftMask,
                         rightMask,
                         cutoffs[pairIndex],
-                        outSlice);
+                        outSlice,
+                        nameof(sides));
                 }
             }
         }
@@ -545,13 +548,19 @@ public sealed unsafe class MathBlockSharedPairEvaluator
         int rowCount,
         int pairCount,
         int cutoffsLength,
-        int sidesLength,
+        ReadOnlySpan<MathBlockBatchComparisonSide> sides,
         ReadOnlySpan<Memory<ulong>> outputFireBits,
         int fireCountsLength,
         int requiredWords)
     {
-        if (cutoffsLength < pairCount || sidesLength < pairCount || outputFireBits.Length < pairCount || fireCountsLength < pairCount)
+        if (cutoffsLength < pairCount || sides.Length < pairCount || outputFireBits.Length < pairCount || fireCountsLength < pairCount)
             throw new ArgumentException("Cutoff, side, fire-bits, and fire-count spans must cover all pairs.", nameof(outputFireBits));
+
+        for (var index = 0; index < pairCount; index++)
+        {
+            if (!Enum.IsDefined(sides[index]))
+                throw new ArgumentOutOfRangeException(nameof(sides), sides[index], $"Unknown comparison side '{sides[index]}' at index {index}.");
+        }
 
         for (var index = 0; index < leftChildren.Length; index++)
         {
@@ -642,7 +651,8 @@ public sealed unsafe class MathBlockSharedPairEvaluator
         ReadOnlySpan<ulong> leftMask,
         ReadOnlySpan<ulong> rightMask,
         float cutoff,
-        Span<ulong> outputWords)
+        Span<ulong> outputWords,
+        string sideParameterName)
     {
         var hits = 0;
         if (!float.IsFinite(cutoff))
@@ -654,16 +664,16 @@ public sealed unsafe class MathBlockSharedPairEvaluator
         {
             hits = operation switch
             {
-                MathBlockSharedPairOperation.Add => DispatchSide<AddPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-                MathBlockSharedPairOperation.Subtract => DispatchSide<SubtractPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-                MathBlockSharedPairOperation.Multiply => DispatchSide<MultiplyPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-                MathBlockSharedPairOperation.Divide => DispatchSide<DividePairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-                MathBlockSharedPairOperation.Minimum => DispatchSide<MinimumPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-                MathBlockSharedPairOperation.Maximum => DispatchSide<MaximumPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-                MathBlockSharedPairOperation.GreaterThan => DispatchSide<GreaterThanPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-                MathBlockSharedPairOperation.LessThan => DispatchSide<LessThanPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-                MathBlockSharedPairOperation.Equal => DispatchSide<EqualPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords),
-                _ => throw new ArgumentOutOfRangeException(nameof(operation), $"Unknown shared-pair operation '{operation}'.")
+                MathBlockSharedPairOperation.Add => DispatchSide<AddPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords, sideParameterName),
+                MathBlockSharedPairOperation.Subtract => DispatchSide<SubtractPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords, sideParameterName),
+                MathBlockSharedPairOperation.Multiply => DispatchSide<MultiplyPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords, sideParameterName),
+                MathBlockSharedPairOperation.Divide => DispatchSide<DividePairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords, sideParameterName),
+                MathBlockSharedPairOperation.Minimum => DispatchSide<MinimumPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords, sideParameterName),
+                MathBlockSharedPairOperation.Maximum => DispatchSide<MaximumPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords, sideParameterName),
+                MathBlockSharedPairOperation.GreaterThan => DispatchSide<GreaterThanPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords, sideParameterName),
+                MathBlockSharedPairOperation.LessThan => DispatchSide<LessThanPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords, sideParameterName),
+                MathBlockSharedPairOperation.Equal => DispatchSide<EqualPairOp>(side, left, right, leftMask, rightMask, cutoff, outputWords, sideParameterName),
+                _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, $"Unknown shared-pair operation '{operation}'.")
             };
         }
 
@@ -677,14 +687,15 @@ public sealed unsafe class MathBlockSharedPairEvaluator
         ReadOnlySpan<ulong> leftMask,
         ReadOnlySpan<ulong> rightMask,
         float cutoff,
-        Span<ulong> outputWords)
+        Span<ulong> outputWords,
+        string sideParameterName)
         where TOp : struct, IPairOp => side switch
         {
             MathBlockBatchComparisonSide.GreaterOrEqual => EvaluatePairTileCore<TOp, GeSide>(left, right, leftMask, rightMask, cutoff, outputWords),
             MathBlockBatchComparisonSide.GreaterThan => EvaluatePairTileCore<TOp, GtSide>(left, right, leftMask, rightMask, cutoff, outputWords),
             MathBlockBatchComparisonSide.LessOrEqual => EvaluatePairTileCore<TOp, LeSide>(left, right, leftMask, rightMask, cutoff, outputWords),
             MathBlockBatchComparisonSide.LessThan => EvaluatePairTileCore<TOp, LtSide>(left, right, leftMask, rightMask, cutoff, outputWords),
-            _ => throw new ArgumentOutOfRangeException(nameof(side), $"Unknown comparison side '{side}'.")
+            _ => throw new ArgumentOutOfRangeException(sideParameterName, side, $"Unknown comparison side '{side}'.")
         };
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
