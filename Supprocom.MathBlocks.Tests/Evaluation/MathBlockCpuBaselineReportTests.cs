@@ -54,9 +54,10 @@ public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
         var pearsonFormula = BuildWindowPearsonFormula(WindowWidth);
         var speedBar1Formula = BuildSpeedBar1Formula(WindowWidth);
 
-        var evaluator = new MathBlockBatchEvaluator(BaselineRows, speedBar1Formula.StepCount);
+        var evaluator = new MathBlockBatchEvaluator();
+        evaluator.EnsureCapacity(BaselineRows, speedBar1Formula.StepCount);
         var batchValues = new float[BaselineRows];
-        var batchValidMask = new byte[BaselineRows];
+        var batchValidBits = new ulong[MathBlockBatchEvaluator.RequiredBitsetWords(BaselineRows)];
 
         WarmUpWindowBaselinesTier1(
             worker,
@@ -71,7 +72,7 @@ public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
             c,
             d,
             batchValues,
-            batchValidMask);
+            batchValidBits);
 
         var meanInputs = CreateNamedInputs("a", MathBlockValue.Vector(a));
         var pearsonInputs = CreateNamedPairInputs("a", MathBlockValue.Vector(a), "b", MathBlockValue.Vector(b));
@@ -79,28 +80,28 @@ public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
         ReadOnlyMemory<float>[] pearsonColumns = [a, b];
         ReadOnlyMemory<float>[] speedBar1Columns = [a, b, c, d];
 
-        var meanProgramOutput = worker.Execute(meanProgram, meanInputs)["out"].AsVector();
-        var meanBatchValid = evaluator.Evaluate(meanFormula, meanColumns, BaselineRows, batchValues, batchValidMask);
+        var meanProgramOutput = worker.Execute(meanProgram, meanInputs).Outputs["out"].AsVector();
+        var meanBatchValid = evaluator.Evaluate(meanFormula, meanColumns, BaselineRows, batchValues, batchValidBits);
         Assert.Equal(expectedValidRows, meanBatchValid);
-        AssertExactValidRowsBitParity(meanProgramOutput.ToArray(), batchValues, batchValidMask, WindowWidth - 1, BaselineRows);
+        AssertExactValidRowsBitParity(meanProgramOutput.ToArray(), batchValues, batchValidBits, WindowWidth - 1, BaselineRows);
 
         var meanProgramTiming = MeasureMedian(TimedRuns, () => _ = worker.Execute(meanProgram, meanInputs));
         var meanBatchTiming = MeasureMedian(TimedRuns, () =>
-            _ = evaluator.Evaluate(meanFormula, meanColumns, BaselineRows, batchValues, batchValidMask));
+            _ = evaluator.Evaluate(meanFormula, meanColumns, BaselineRows, batchValues, batchValidBits));
 
-        var pearsonProgramOutput = worker.Execute(pearsonProgram, pearsonInputs)["out"].AsVector();
-        var pearsonBatchValid = evaluator.Evaluate(pearsonFormula, pearsonColumns, BaselineRows, batchValues, batchValidMask);
+        var pearsonProgramOutput = worker.Execute(pearsonProgram, pearsonInputs).Outputs["out"].AsVector();
+        var pearsonBatchValid = evaluator.Evaluate(pearsonFormula, pearsonColumns, BaselineRows, batchValues, batchValidBits);
         Assert.Equal(expectedValidRows, pearsonBatchValid);
-        AssertExactValidRowsBitParity(pearsonProgramOutput.ToArray(), batchValues, batchValidMask, WindowWidth - 1, BaselineRows);
+        AssertExactValidRowsBitParity(pearsonProgramOutput.ToArray(), batchValues, batchValidBits, WindowWidth - 1, BaselineRows);
 
         var pearsonProgramTiming = MeasureMedian(TimedRuns, () => _ = worker.Execute(pearsonProgram, pearsonInputs));
         var pearsonBatchTiming = MeasureMedian(TimedRuns, () =>
-            _ = evaluator.Evaluate(pearsonFormula, pearsonColumns, BaselineRows, batchValues, batchValidMask));
+            _ = evaluator.Evaluate(pearsonFormula, pearsonColumns, BaselineRows, batchValues, batchValidBits));
 
-        var speedBar1Valid = evaluator.Evaluate(speedBar1Formula, speedBar1Columns, BaselineRows, batchValues, batchValidMask);
+        var speedBar1Valid = evaluator.Evaluate(speedBar1Formula, speedBar1Columns, BaselineRows, batchValues, batchValidBits);
         Assert.Equal(expectedValidRows, speedBar1Valid);
         var speedBar1Timing = MeasureMedian(TimedRuns, () =>
-            _ = evaluator.Evaluate(speedBar1Formula, speedBar1Columns, BaselineRows, batchValues, batchValidMask));
+            _ = evaluator.Evaluate(speedBar1Formula, speedBar1Columns, BaselineRows, batchValues, batchValidBits));
 
         LogWindowBaselineReport(
             meanProgramTiming,
@@ -142,9 +143,11 @@ public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
         var left = WrapSeriesMemories(leftArrays);
         var right = WrapSeriesMemories(rightArrays);
 
-        var words = MathBlockSharedPairEvaluator.RequiredBitsetWords(SharedPairRows);
+        var words = MathBlockBatchEvaluator.RequiredBitsetWords(SharedPairRows);
         var fireBits = CreateBitsetGrid(pairCount, words);
         var fireCounts = new int[pairCount];
+        var cutoffs = CreateFilledArray(pairCount, cutoff);
+        var sides = CreateFilledArray(pairCount, MathBlockBatchComparisonSide.GreaterOrEqual);
 
         var statCount = MathBlockSharedPairEvaluator.WindowPairStatisticCount;
         var fullStatArrays = CreateSeriesBufferGrid(statCount, SharedPairRows);
@@ -158,12 +161,14 @@ public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
         var rightKeptVariances = new float[SharedPairRows];
 
         var evaluator = new MathBlockSharedPairEvaluator();
-        evaluator.EnsureCapacity(SharedPairSideCount, SharedPairSideCount, SharedPairRows);
+        evaluator.EnsureCapacity(SharedPairSideCount, SharedPairSideCount);
 
         WarmUpSharedPairTier1(
             evaluator,
             left,
             right,
+            cutoffs,
+            sides,
             fireBits,
             fireCounts,
             leftKeptSums,
@@ -173,64 +178,23 @@ public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
             fullStatMemories);
 
         // Full-scale warmup before timed runs
-        evaluator.EvaluatePairsToFireBits(
-            MathBlockSharedPairOperation.Subtract,
-            left,
-            right,
-            SharedPairRows,
-            cutoff,
-            MathBlockBatchComparisonSide.GreaterOrEqual,
-            fireBits,
-            fireCounts);
-        evaluator.EvaluateWindowPairAll(leftArrays[0], rightArrays[0], SharedPairRows, WindowWidth, fullStatMemories);
-        MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(leftArrays[0], SharedPairRows, WindowWidth, leftKeptSums, leftKeptVariances);
-        MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(rightArrays[0], SharedPairRows, WindowWidth, rightKeptSums, rightKeptVariances);
-        MathBlockSharedPairEvaluator.EvaluateWindowPairAll(
-            leftArrays[0],
-            rightArrays[0],
-            SharedPairRows,
-            WindowWidth,
-            leftKeptSums,
-            leftKeptVariances,
-            rightKeptSums,
-            rightKeptVariances,
-            amortizedStatMemories);
+        evaluator.EvaluatePairsToFireBits(MathBlockSharedPairOperation.Subtract, left, right, SharedPairRows, cutoffs, sides, fireBits, fireCounts);
+        EvaluateWindowPairWithPrecompute(leftArrays[0], rightArrays[0], SharedPairRows, WindowWidth, leftKeptSums, leftKeptVariances, rightKeptSums, rightKeptVariances, fullStatMemories);
+        MathBlockSharedPairEvaluator.EvaluateWindowPairAll(leftArrays[0], rightArrays[0], SharedPairRows, WindowWidth, leftKeptSums, leftKeptVariances, rightKeptSums, rightKeptVariances, amortizedStatMemories);
 
         AssertWindowPairParityAndFiniteness(fullStatArrays, amortizedStatArrays, statCount, WindowWidth - 1, SharedPairRows);
 
         var fireBitsTiming = MeasureMedian(TimedRuns, () =>
-            evaluator.EvaluatePairsToFireBits(
-                MathBlockSharedPairOperation.Subtract,
-                left,
-                right,
-                SharedPairRows,
-                cutoff,
-                MathBlockBatchComparisonSide.GreaterOrEqual,
-                fireBits,
-                fireCounts));
+            evaluator.EvaluatePairsToFireBits(MathBlockSharedPairOperation.Subtract, left, right, SharedPairRows, cutoffs, sides, fireBits, fireCounts));
 
         var precomputeTiming = MeasureMedian(TimedRuns, () =>
-            MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(
-                leftArrays[0],
-                SharedPairRows,
-                WindowWidth,
-                leftKeptSums,
-                leftKeptVariances));
+            MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(leftArrays[0], SharedPairRows, WindowWidth, leftKeptSums, leftKeptVariances));
 
         var windowPairFullTiming = MeasureMedian(TimedRuns, () =>
-            evaluator.EvaluateWindowPairAll(leftArrays[0], rightArrays[0], SharedPairRows, WindowWidth, fullStatMemories));
+            EvaluateWindowPairWithPrecompute(leftArrays[0], rightArrays[0], SharedPairRows, WindowWidth, leftKeptSums, leftKeptVariances, rightKeptSums, rightKeptVariances, fullStatMemories));
 
         var windowPairAmortizedTiming = MeasureMedian(TimedRuns, () =>
-            MathBlockSharedPairEvaluator.EvaluateWindowPairAll(
-                leftArrays[0],
-                rightArrays[0],
-                SharedPairRows,
-                WindowWidth,
-                leftKeptSums,
-                leftKeptVariances,
-                rightKeptSums,
-                rightKeptVariances,
-                amortizedStatMemories));
+            MathBlockSharedPairEvaluator.EvaluateWindowPairAll(leftArrays[0], rightArrays[0], SharedPairRows, WindowWidth, leftKeptSums, leftKeptVariances, rightKeptSums, rightKeptVariances, amortizedStatMemories));
 
         var totalFires = SumCounts(fireCounts);
         LogSharedPairReport(
@@ -327,7 +291,7 @@ public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
         float[] c,
         float[] d,
         float[] batchValues,
-        byte[] batchValidMask)
+        ulong[] batchValidBits)
     {
         var warmA = a.AsSpan(0, WarmupRows).ToArray();
         var warmB = b.AsSpan(0, WarmupRows).ToArray();
@@ -349,9 +313,9 @@ public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
             {
                 _ = worker.Execute(meanProgram, warmMeanInputs);
                 _ = worker.Execute(pearsonProgram, warmPearsonInputs);
-                _ = evaluator.Evaluate(meanFormula, warmMeanCols, WarmupRows, batchValues, batchValidMask);
-                _ = evaluator.Evaluate(pearsonFormula, warmPearsonCols, WarmupRows, batchValues, batchValidMask);
-                _ = evaluator.Evaluate(speedBar1Formula, warmSpeedBarCols, WarmupRows, batchValues, batchValidMask);
+                _ = evaluator.Evaluate(meanFormula, warmMeanCols, WarmupRows, batchValues, batchValidBits);
+                _ = evaluator.Evaluate(pearsonFormula, warmPearsonCols, WarmupRows, batchValues, batchValidBits);
+                _ = evaluator.Evaluate(speedBar1Formula, warmSpeedBarCols, WarmupRows, batchValues, batchValidBits);
             }
 
             if (round == 0)
@@ -363,6 +327,8 @@ public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
         MathBlockSharedPairEvaluator evaluator,
         ReadOnlyMemory<float>[] left,
         ReadOnlyMemory<float>[] right,
+        float[] cutoffs,
+        MathBlockBatchComparisonSide[] sides,
         Memory<ulong>[] fireBits,
         int[] fireCounts,
         float[] leftKeptSums,
@@ -375,6 +341,8 @@ public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
         const int warmPairCount = warmSideCount * warmSideCount;
         var warmLeft = left.AsSpan(0, warmSideCount);
         var warmRight = right.AsSpan(0, warmSideCount);
+        var warmCutoffs = cutoffs.AsSpan(0, warmPairCount);
+        var warmSides = sides.AsSpan(0, warmPairCount);
         var warmFireBits = fireBits.AsSpan(0, warmPairCount);
         var warmFireCounts = fireCounts.AsSpan(0, warmPairCount);
         var firstLeft = left[0].Span[..WarmupRows];
@@ -389,14 +357,11 @@ public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
                     warmLeft,
                     warmRight,
                     WarmupRows,
-                    0.25f,
-                    MathBlockBatchComparisonSide.GreaterOrEqual,
+                    warmCutoffs,
+                    warmSides,
                     warmFireBits,
                     warmFireCounts);
-                evaluator.EvaluateWindowPairAll(firstLeft, firstRight, WarmupRows, WindowWidth, statOutputs);
-                MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(firstLeft, WarmupRows, WindowWidth, leftKeptSums, leftKeptVariances);
-                MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(firstRight, WarmupRows, WindowWidth, rightKeptSums, rightKeptVariances);
-                MathBlockSharedPairEvaluator.EvaluateWindowPairAll(
+                EvaluateWindowPairWithPrecompute(
                     firstLeft,
                     firstRight,
                     WarmupRows,
@@ -411,6 +376,31 @@ public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
             if (round == 0)
                 Thread.Sleep(TierPromotionDelayMs);
         }
+    }
+
+    private static void EvaluateWindowPairWithPrecompute(
+        ReadOnlySpan<float> first,
+        ReadOnlySpan<float> second,
+        int rowCount,
+        int width,
+        Span<float> firstKeptSums,
+        Span<float> firstKeptVariances,
+        Span<float> secondKeptSums,
+        Span<float> secondKeptVariances,
+        ReadOnlySpan<Memory<float>> outputs)
+    {
+        MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(first, rowCount, width, firstKeptSums, firstKeptVariances);
+        MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(second, rowCount, width, secondKeptSums, secondKeptVariances);
+        MathBlockSharedPairEvaluator.EvaluateWindowPairAll(
+            first,
+            second,
+            rowCount,
+            width,
+            firstKeptSums,
+            firstKeptVariances,
+            secondKeptSums,
+            secondKeptVariances,
+            outputs);
     }
 
     private void LogWindowBaselineReport(
@@ -556,19 +546,29 @@ public sealed class MathBlockCpuBaselineReportTests(ITestOutputHelper output)
             totalAllocated);
     }
 
+    private static bool IsBitSet(ReadOnlySpan<ulong> bits, int row) =>
+        ((bits[row >> 6] >> (row & 63)) & 1UL) != 0UL;
+
+    private static T[] CreateFilledArray<T>(int length, T value)
+    {
+        var values = new T[length];
+        Array.Fill(values, value);
+        return values;
+    }
+
     private static void AssertExactValidRowsBitParity(
         ReadOnlySpan<float> expectedValues,
         ReadOnlySpan<float> actualValues,
-        ReadOnlySpan<byte> actualValidMask,
+        ReadOnlySpan<ulong> actualValidBits,
         int firstValidRow,
         int rows)
     {
         for (var row = 0; row < firstValidRow; row++)
-            Assert.Equal((byte)0, actualValidMask[row]);
+            Assert.False(IsBitSet(actualValidBits, row));
 
         for (var row = firstValidRow; row < rows; row++)
         {
-            Assert.Equal((byte)1, actualValidMask[row]);
+            Assert.True(IsBitSet(actualValidBits, row));
             Assert.Equal(
                 BitConverter.SingleToUInt32Bits(expectedValues[row]),
                 BitConverter.SingleToUInt32Bits(actualValues[row]));

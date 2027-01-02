@@ -3,21 +3,9 @@ namespace Supprocom.MathBlocks;
 /// <summary>Represents one immutable step inside a <see cref="MathBlockBatchFormula"/>.</summary>
 public readonly record struct MathBlockBatchStep
 {
-    /// <summary>Gets the sentinel index denoting an unused operand or column slot.</summary>
-    public static int UnusedIndex => -MathBlockSampleSizes.Single;
+    internal static int UnusedIndex => -MathBlockSampleSizes.Single;
 
-    /// <summary>Initializes a new <see cref="MathBlockBatchStep"/> with all fields explicitly specified.</summary>
-    /// <param name="kind">The role of the step.</param>
-    /// <param name="columnIndex">The input column index for <see cref="MathBlockBatchStepKind.Column"/> steps, or <see cref="UnusedIndex"/>.</param>
-    /// <param name="lag">The non-negative row lag for <see cref="MathBlockBatchStepKind.Column"/> steps.</param>
-    /// <param name="operationIdentity">The canonical MathBlocks operation identity for <see cref="MathBlockBatchStepKind.Operation"/> steps, or empty.</param>
-    /// <param name="firstOperand">The step index of the first operand, or <see cref="UnusedIndex"/>.</param>
-    /// <param name="secondOperand">The step index of the second operand, or <see cref="UnusedIndex"/>.</param>
-    /// <param name="thirdOperand">The step index of the third operand, or <see cref="UnusedIndex"/>.</param>
-    /// <param name="windowWidth">The trailing-window width for window operations, or zero for row operations.</param>
-    /// <param name="constant">The scalar value or primary scalar parameter for the step.</param>
-    /// <param name="secondaryConstant">The secondary scalar or Boolean parameter (positive values represent true).</param>
-    public MathBlockBatchStep(
+    internal MathBlockBatchStep(
         MathBlockBatchStepKind kind,
         int columnIndex,
         int lag,
@@ -45,7 +33,7 @@ public readonly record struct MathBlockBatchStep
     /// <summary>Gets the role of this step.</summary>
     public MathBlockBatchStepKind Kind { get; }
 
-    /// <summary>Gets the input column index, or <see cref="UnusedIndex"/> when not a column step.</summary>
+    /// <summary>Gets the input column index, or <c>-1</c> when not a column step.</summary>
     public int ColumnIndex { get; }
 
     /// <summary>Gets the non-negative row lag applied to a column step.</summary>
@@ -54,13 +42,13 @@ public readonly record struct MathBlockBatchStep
     /// <summary>Gets the canonical MathBlocks operation identity, or an empty string for non-operation steps.</summary>
     public string OperationIdentity { get; }
 
-    /// <summary>Gets the step index of the first operand, or <see cref="UnusedIndex"/>.</summary>
+    /// <summary>Gets the step index of the first operand, or <c>-1</c>.</summary>
     public int FirstOperand { get; }
 
-    /// <summary>Gets the step index of the second operand, or <see cref="UnusedIndex"/>.</summary>
+    /// <summary>Gets the step index of the second operand, or <c>-1</c>.</summary>
     public int SecondOperand { get; }
 
-    /// <summary>Gets the step index of the third operand, or <see cref="UnusedIndex"/>.</summary>
+    /// <summary>Gets the step index of the third operand, or <c>-1</c>.</summary>
     public int ThirdOperand { get; }
 
     /// <summary>Gets the trailing-window width for window operations, or zero for row operations.</summary>
@@ -72,17 +60,11 @@ public readonly record struct MathBlockBatchStep
     /// <summary>Gets the secondary scalar or Boolean parameter of the step.</summary>
     public float SecondaryConstant { get; }
 
-    /// <summary>Creates a column-read step at lag zero.</summary>
+    /// <summary>Creates a column-read step with an optional non-negative row lag.</summary>
     /// <param name="columnIndex">The zero-based input column index.</param>
-    /// <returns>A column step reading <paramref name="columnIndex"/> without lag.</returns>
-    public static MathBlockBatchStep FromColumn(int columnIndex) =>
-        FromColumn(columnIndex, 0);
-
-    /// <summary>Creates a column-read step with a non-negative row lag.</summary>
-    /// <param name="columnIndex">The zero-based input column index.</param>
-    /// <param name="lag">The non-negative row lag.</param>
-    /// <returns>A lagged column step.</returns>
-    public static MathBlockBatchStep FromColumn(int columnIndex, int lag)
+    /// <param name="lag">The non-negative row lag (defaults to <c>0</c>).</param>
+    /// <returns>A column step reading <paramref name="columnIndex"/> at the specified lag.</returns>
+    public static MathBlockBatchStep FromColumn(int columnIndex, int lag = 0)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(columnIndex);
         ArgumentOutOfRangeException.ThrowIfNegative(lag);
@@ -146,51 +128,24 @@ public readonly record struct MathBlockBatchStep
         return new(MathBlockBatchStepKind.Operation, UnusedIndex, 0, operationIdentity, firstOperand, secondOperand, thirdOperand, 0, 0f, 0f);
     }
 
-    /// <summary>Creates a single-series trailing-window operation step.</summary>
+    /// <summary>Creates a single-series trailing-window operation step with optional scalar parameters.</summary>
     /// <param name="operationIdentity">The canonical MathBlocks window operation identity.</param>
     /// <param name="operand">The earlier step index providing the input series.</param>
     /// <param name="windowWidth">The positive window width in rows.</param>
+    /// <param name="parameter">The optional primary scalar parameter (such as quantile probability, autocorrelation lag, or threshold).</param>
+    /// <param name="secondaryParameter">The optional secondary scalar or Boolean parameter (positive values represent true).</param>
     /// <returns>A unary window operation step.</returns>
-    public static MathBlockBatchStep WindowUnary(string operationIdentity, int operand, int windowWidth)
-    {
-        ArgumentNullException.ThrowIfNull(operationIdentity);
-        ArgumentOutOfRangeException.ThrowIfNegative(operand);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(windowWidth);
-        return new(MathBlockBatchStepKind.Operation, UnusedIndex, 0, operationIdentity, operand, UnusedIndex, UnusedIndex, windowWidth, 0f, 0f);
-    }
-
-    /// <summary>Creates a single-series trailing-window operation step with one scalar parameter (such as quantile probability or autocorrelation lag).</summary>
-    /// <param name="operationIdentity">The canonical MathBlocks window operation identity.</param>
-    /// <param name="operand">The earlier step index providing the input series.</param>
-    /// <param name="windowWidth">The positive window width in rows.</param>
-    /// <param name="parameter">The scalar parameter.</param>
-    /// <returns>A parameterized unary window operation step.</returns>
-    public static MathBlockBatchStep WindowUnaryWithScalar(string operationIdentity, int operand, int windowWidth, float parameter)
-    {
-        ArgumentNullException.ThrowIfNull(operationIdentity);
-        ArgumentOutOfRangeException.ThrowIfNegative(operand);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(windowWidth);
-        return new(MathBlockBatchStepKind.Operation, UnusedIndex, 0, operationIdentity, operand, UnusedIndex, UnusedIndex, windowWidth, parameter, 0f);
-    }
-
-    /// <summary>Creates a single-series trailing-window operation step with two scalar/Boolean parameters (such as <c>window.path.first-passage-index@1</c>).</summary>
-    /// <param name="operationIdentity">The canonical MathBlocks window operation identity.</param>
-    /// <param name="operand">The earlier step index providing the input series.</param>
-    /// <param name="windowWidth">The positive window width in rows.</param>
-    /// <param name="firstParameter">The primary scalar parameter.</param>
-    /// <param name="secondParameter">The secondary scalar or Boolean parameter.</param>
-    /// <returns>A dual-parameter unary window operation step.</returns>
-    public static MathBlockBatchStep WindowUnaryWithTwoScalars(
+    public static MathBlockBatchStep WindowUnary(
         string operationIdentity,
         int operand,
         int windowWidth,
-        float firstParameter,
-        float secondParameter)
+        float parameter = float.NaN,
+        float secondaryParameter = float.NaN)
     {
         ArgumentNullException.ThrowIfNull(operationIdentity);
         ArgumentOutOfRangeException.ThrowIfNegative(operand);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(windowWidth);
-        return new(MathBlockBatchStepKind.Operation, UnusedIndex, 0, operationIdentity, operand, UnusedIndex, UnusedIndex, windowWidth, firstParameter, secondParameter);
+        return new(MathBlockBatchStepKind.Operation, UnusedIndex, 0, operationIdentity, operand, UnusedIndex, UnusedIndex, windowWidth, parameter, secondaryParameter);
     }
 
     /// <summary>Creates a paired two-series trailing-window operation step (such as Pearson correlation or linear slope).</summary>

@@ -17,37 +17,19 @@ public sealed unsafe class MathBlockSharedPairEvaluator
 
     private ulong[] leftFiniteMasks = [];
     private ulong[] rightFiniteMasks = [];
-    private float[] keptSumsA = [];
-    private float[] keptVariancesA = [];
-    private float[] keptSumsB = [];
-    private float[] keptVariancesB = [];
-    private ReadOnlyMemory<float>[] leftColumnsScratch = [];
-    private ReadOnlyMemory<float>[] rightColumnsScratch = [];
 
-    /// <summary>Gets the number of per-window floats kept per series by <see cref="ComputeWindowPairSeries"/>.</summary>
-    public static int WindowPairSeriesKeptCount => MathBlockSampleSizes.Pair;
+    internal static int WindowPairSeriesKeptCount => MathBlockSampleSizes.Pair;
 
-    /// <summary>Gets the number of paired window statistics written by <see cref="ComputeWindowPairValues"/>.</summary>
+    /// <summary>Gets the number of paired window statistics written by <see cref="EvaluateWindowPairAll"/>.</summary>
     public static int WindowPairStatisticCount => Vector128<float>.Count * MathBlockSampleSizes.Triangle;
-
-    /// <summary>Computes the number of 64-bit words required to store one fire bit per row.</summary>
-    /// <param name="rowCount">The non-negative number of rows.</param>
-    /// <returns>The minimum number of <see cref="ulong"/> words required.</returns>
-    public static int RequiredBitsetWords(int rowCount)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(rowCount);
-        return (rowCount + BitsPerWord - MathBlockSampleSizes.Single) / BitsPerWord;
-    }
 
     /// <summary>Pre-sizes internal scratch buffers for zero-allocation pair evaluations.</summary>
     /// <param name="leftCount">The number of left child series.</param>
     /// <param name="rightCount">The number of right child series.</param>
-    /// <param name="rowCount">The maximum number of rows per series.</param>
-    public void EnsureCapacity(int leftCount, int rightCount, int rowCount)
+    public void EnsureCapacity(int leftCount, int rightCount)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(leftCount);
         ArgumentOutOfRangeException.ThrowIfNegative(rightCount);
-        ArgumentOutOfRangeException.ThrowIfNegative(rowCount);
 
         var leftMaskCount = checked(leftCount * TileWords);
         var rightMaskCount = checked(rightCount * TileWords);
@@ -55,13 +37,6 @@ public sealed unsafe class MathBlockSharedPairEvaluator
             leftFiniteMasks = new ulong[leftMaskCount];
         if (rightFiniteMasks.Length < rightMaskCount)
             rightFiniteMasks = new ulong[rightMaskCount];
-        if (keptSumsA.Length < rowCount)
-        {
-            keptSumsA = new float[rowCount];
-            keptVariancesA = new float[rowCount];
-            keptSumsB = new float[rowCount];
-            keptVariancesB = new float[rowCount];
-        }
     }
 
     /// <summary>
@@ -88,10 +63,10 @@ public sealed unsafe class MathBlockSharedPairEvaluator
     {
         ArgumentOutOfRangeException.ThrowIfNegative(rowCount);
         var pairCount = checked(leftChildren.Length * rightChildren.Length);
-        var requiredWords = RequiredBitsetWords(rowCount);
+        var requiredWords = MathBlockBatchEvaluator.RequiredBitsetWords(rowCount);
         ValidatePairGridInputs(leftChildren, rightChildren, rowCount, pairCount, cutoffs.Length, sides.Length, outputFireBits, fireCounts.Length, requiredWords);
 
-        EnsureCapacity(leftChildren.Length, rightChildren.Length, 0);
+        EnsureCapacity(leftChildren.Length, rightChildren.Length);
         fireCounts[..pairCount].Clear();
 
         for (var tileStart = 0; tileStart < rowCount; tileStart += TileRows)
@@ -126,102 +101,8 @@ public sealed unsafe class MathBlockSharedPairEvaluator
         }
     }
 
-    /// <summary>
-    /// Evaluates a binary operation across every pair <c>(leftChildren[i], rightChildren[j])</c> using a uniform cutoff and side.
-    /// </summary>
-    /// <param name="operation">The binary row operation applied to each pair.</param>
-    /// <param name="leftChildren">The left operand series.</param>
-    /// <param name="rightChildren">The right operand series.</param>
-    /// <param name="rowCount">The number of rows to evaluate.</param>
-    /// <param name="cutoff">The shared scalar cutoff applied to all pairs.</param>
-    /// <param name="side">The shared comparison side applied to all pairs.</param>
-    /// <param name="outputFireBits">One destination packed bitset per pair.</param>
-    /// <param name="fireCounts">Destination span receiving the firing row count for each pair.</param>
-    public void EvaluatePairsToFireBits(
-        MathBlockSharedPairOperation operation,
-        ReadOnlySpan<ReadOnlyMemory<float>> leftChildren,
-        ReadOnlySpan<ReadOnlyMemory<float>> rightChildren,
-        int rowCount,
-        float cutoff,
-        MathBlockBatchComparisonSide side,
-        ReadOnlySpan<Memory<ulong>> outputFireBits,
-        Span<int> fireCounts)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(rowCount);
-        var pairCount = checked(leftChildren.Length * rightChildren.Length);
-        var requiredWords = RequiredBitsetWords(rowCount);
-        ValidatePairGridInputs(leftChildren, rightChildren, rowCount, pairCount, pairCount, pairCount, outputFireBits, fireCounts.Length, requiredWords);
-
-        EnsureCapacity(leftChildren.Length, rightChildren.Length, 0);
-        fireCounts[..pairCount].Clear();
-
-        for (var tileStart = 0; tileStart < rowCount; tileStart += TileRows)
-        {
-            var tileLength = System.Math.Min(TileRows, rowCount - tileStart);
-            var wordBase = tileStart / BitsPerWord;
-            ComputeChildFiniteMasks(leftChildren, tileStart, tileLength, leftFiniteMasks);
-            ComputeChildFiniteMasks(rightChildren, tileStart, tileLength, rightFiniteMasks);
-
-            for (var leftIndex = 0; leftIndex < leftChildren.Length; leftIndex++)
-            {
-                var leftSpan = leftChildren[leftIndex].Span.Slice(tileStart, tileLength);
-                var leftMask = leftFiniteMasks.AsSpan(leftIndex * TileWords, TileWords);
-                var rowOffset = leftIndex * rightChildren.Length;
-                for (var rightIndex = 0; rightIndex < rightChildren.Length; rightIndex++)
-                {
-                    var pairIndex = rowOffset + rightIndex;
-                    var rightSpan = rightChildren[rightIndex].Span.Slice(tileStart, tileLength);
-                    var rightMask = rightFiniteMasks.AsSpan(rightIndex * TileWords, TileWords);
-                    var outSlice = outputFireBits[pairIndex].Span[wordBase..];
-                    fireCounts[pairIndex] += EvaluatePairTile(
-                        operation,
-                        side,
-                        leftSpan,
-                        rightSpan,
-                        leftMask,
-                        rightMask,
-                        cutoff,
-                        outSlice);
-                }
-            }
-        }
-    }
-
-    /// <summary>Evaluates a binary operation across <c>float[]</c> shared-child pairs using a uniform cutoff and side.</summary>
-    /// <param name="operation">The binary row operation applied to each pair.</param>
-    /// <param name="leftChildren">The left child arrays.</param>
-    /// <param name="rightChildren">The right child arrays.</param>
-    /// <param name="rowCount">The number of rows to evaluate.</param>
-    /// <param name="cutoff">The shared scalar cutoff.</param>
-    /// <param name="side">The shared comparison side.</param>
-    /// <param name="outputFireBits">One destination packed bitset per pair.</param>
-    /// <param name="fireCounts">Destination span receiving the firing row count for each pair.</param>
-    public void EvaluatePairsToFireBits(
-        MathBlockSharedPairOperation operation,
-        IReadOnlyList<float[]> leftChildren,
-        IReadOnlyList<float[]> rightChildren,
-        int rowCount,
-        float cutoff,
-        MathBlockBatchComparisonSide side,
-        ReadOnlySpan<Memory<ulong>> outputFireBits,
-        Span<int> fireCounts)
-    {
-        ArgumentNullException.ThrowIfNull(leftChildren);
-        ArgumentNullException.ThrowIfNull(rightChildren);
-        var left = WrapChildren(leftChildren, ref leftColumnsScratch);
-        var right = WrapChildren(rightChildren, ref rightColumnsScratch);
-        EvaluatePairsToFireBits(operation, left, right, rowCount, cutoff, side, outputFireBits, fireCounts);
-    }
-
-    /// <summary>
-    /// Exact CPU twin of CUDA <c>mathblocks_window_pair_series</c>: computes the compensated sum and population variance
-    /// kept for one window of one series.
-    /// </summary>
-    /// <param name="values">The window slice of one series.</param>
-    /// <param name="kept">Destination span of length at least <see cref="WindowPairSeriesKeptCount"/>, or empty to query the needed count.</param>
-    /// <returns>The number of kept floats required (<see cref="WindowPairSeriesKeptCount"/>).</returns>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    public static int ComputeWindowPairSeries(ReadOnlySpan<float> values, Span<float> kept)
+    internal static int ComputeWindowPairSeries(ReadOnlySpan<float> values, Span<float> kept)
     {
         if (kept.Length >= WindowPairSeriesKeptCount)
         {
@@ -241,17 +122,8 @@ public sealed unsafe class MathBlockSharedPairEvaluator
         return WindowPairSeriesKeptCount;
     }
 
-    /// <summary>
-    /// Exact CPU twin of CUDA <c>mathblocks_window_pair_values</c>: computes all twelve paired statistics of one window
-    /// in two passes with bit-identical arithmetic and quiet <see cref="float.NaN"/> (<c>0x7fc00000</c>) for invalid statistics.
-    /// </summary>
-    /// <param name="first">The first series window slice.</param>
-    /// <param name="second">The second series window slice (same length as <paramref name="first"/>).</param>
-    /// <param name="firstKept">The kept values written by <see cref="ComputeWindowPairSeries"/> for <paramref name="first"/>.</param>
-    /// <param name="secondKept">The kept values written by <see cref="ComputeWindowPairSeries"/> for <paramref name="second"/>.</param>
-    /// <param name="values">Destination span of length at least <see cref="WindowPairStatisticCount"/> receiving statistics 0..11.</param>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    public static void ComputeWindowPairValues(
+    internal static void ComputeWindowPairValues(
         ReadOnlySpan<float> first,
         ReadOnlySpan<float> second,
         ReadOnlySpan<float> firstKept,
@@ -285,7 +157,7 @@ public sealed unsafe class MathBlockSharedPairEvaluator
 
     /// <summary>
     /// Vectorized sliding precomputation of per-window compensated sums and population variances for one child series,
-    /// bit-identical to calling <see cref="ComputeWindowPairSeries"/> on every window ending at row <c>width - 1 .. rowCount - 1</c>.
+    /// bit-identical to CUDA <c>mathblocks_window_pair_series</c> on every window ending at row <c>width - 1 .. rowCount - 1</c>.
     /// </summary>
     /// <param name="series">The input series.</param>
     /// <param name="rowCount">The number of rows to process.</param>
@@ -451,31 +323,6 @@ public sealed unsafe class MathBlockSharedPairEvaluator
                     outputs[stat].Span[row] = rowValues[stat];
             }
         }
-    }
-
-    /// <summary>
-    /// Evaluates all twelve paired window statistics together for one series pair using this evaluator's reusable scratch buffers.
-    /// </summary>
-    /// <param name="first">The first series.</param>
-    /// <param name="second">The second series.</param>
-    /// <param name="rowCount">The number of rows to evaluate.</param>
-    /// <param name="width">The positive window width.</param>
-    /// <param name="outputs">Twelve destination series buffers ordered by <see cref="MathBlockPairStatistic"/>.</param>
-    public void EvaluateWindowPairAll(
-        ReadOnlySpan<float> first,
-        ReadOnlySpan<float> second,
-        int rowCount,
-        int width,
-        ReadOnlySpan<Memory<float>> outputs)
-    {
-        EnsureCapacity(0, 0, rowCount);
-        var sumsA = keptSumsA.AsSpan(0, rowCount);
-        var varsA = keptVariancesA.AsSpan(0, rowCount);
-        var sumsB = keptSumsB.AsSpan(0, rowCount);
-        var varsB = keptVariancesB.AsSpan(0, rowCount);
-        PrecomputeSeriesWindows(first, rowCount, width, sumsA, varsA);
-        PrecomputeSeriesWindows(second, rowCount, width, sumsB, varsB);
-        EvaluateWindowPairAll(first, second, rowCount, width, sumsA, varsA, sumsB, varsB, outputs);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -693,21 +540,6 @@ public sealed unsafe class MathBlockSharedPairEvaluator
         sanitized.CopyTo(dst[row..]);
     }
 
-    private static ReadOnlySpan<ReadOnlyMemory<float>> WrapChildren(IReadOnlyList<float[]> children, ref ReadOnlyMemory<float>[] scratch)
-    {
-        ArgumentNullException.ThrowIfNull(children);
-        if (scratch.Length < children.Count)
-            scratch = new ReadOnlyMemory<float>[children.Count];
-        for (var index = 0; index < children.Count; index++)
-        {
-            var array = children[index];
-            ArgumentNullException.ThrowIfNull(array);
-            scratch[index] = array;
-        }
-
-        return scratch.AsSpan(0, children.Count);
-    }
-
     private static void ValidatePairGridInputs(
         ReadOnlySpan<ReadOnlyMemory<float>> leftChildren,
         ReadOnlySpan<ReadOnlyMemory<float>> rightChildren,
@@ -816,7 +648,7 @@ public sealed unsafe class MathBlockSharedPairEvaluator
         var hits = 0;
         if (!float.IsFinite(cutoff))
         {
-            var words = RequiredBitsetWords(left.Length);
+            var words = MathBlockBatchEvaluator.RequiredBitsetWords(left.Length);
             outputWords[..words].Clear();
         }
         else
