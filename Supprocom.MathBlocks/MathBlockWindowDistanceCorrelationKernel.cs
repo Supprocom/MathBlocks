@@ -7,6 +7,7 @@ namespace Supprocom.MathBlocks;
 // where the hardware has them, with the same bits. The estimate holds the cuts of a series in one Vector256 and takes
 // 64 rows a word; the exact form takes four rows of the window side by side in Vector128.
 
+/// <summary>Computes rolling distance correlation over exact small windows and cut-point estimates on wider windows.</summary>
 /// <remarks>
 /// window.statistics.distance-correlation and window-valid.statistics.distance-correlation, version 2. Up to a width of 24
 /// the value is taken over all pairs of rows. Above it the value is an estimate from 7 cut points of each series. The
@@ -141,8 +142,6 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
     {
         var lower = Vector256.Load(bits);
         var upper = Vector256.Load(bits + Vector256<byte>.Count);
-        // UGG override: UGG7001
-        // Why: the 8 bits of a byte, one for each place.
         for (var place = 7; place >= 0; place--)
         {
             words[place] = lower.ExtractMostSignificantBits() | ((ulong)upper.ExtractMostSignificantBits() << 32);
@@ -183,22 +182,46 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
         MathBlockDistanceEstimate.Places(sortedY, extremesY, frameY, cutY);
         MathBlockDistanceEstimate.SortCuts(cutX);
         MathBlockDistanceEstimate.SortCuts(cutY);
-        var lanesX = Vector256.Load(cutX);
-        var lanesY = Vector256.Load(cutY);
-        var sumsX = Vector256<float>.Zero;
-        var sumsY = Vector256<float>.Zero;
-        var bitsX = stackalloc byte[WordRows];
-        var bitsY = stackalloc byte[WordRows];
-        var wordX = stackalloc ulong[CutLanes];
-        var wordY = stackalloc ulong[CutLanes];
         var countX = stackalloc int[Cuts];
         var countY = stackalloc int[Cuts];
         var joint = stackalloc int[Cuts * Cuts];
         ZeroInts(countX, Cuts);
         ZeroInts(countY, Cuts);
         ZeroInts(joint, Cuts * Cuts);
-        var totalX = 0f;
-        var totalY = 0f;
+        var belowX = stackalloc float[CutLanes];
+        var belowY = stackalloc float[CutLanes];
+        AccumulateEstimateBlocks(
+            x, y, width, frameX, frameY, Vector256.Load(cutX), Vector256.Load(cutY),
+            countX, countY, joint, belowX, belowY, out var totalX, out var totalY);
+        return MathBlockDistanceEstimate.Finish(
+            cutX, belowX, countX, totalX, cutY, belowY, countY, totalY, joint, width);
+    }
+
+    private static void AccumulateEstimateBlocks(
+        float* x,
+        float* y,
+        int width,
+        float* frameX,
+        float* frameY,
+        Vector256<float> lanesX,
+        Vector256<float> lanesY,
+        int* countX,
+        int* countY,
+        int* joint,
+        float* belowX,
+        float* belowY,
+        out float totalX,
+        out float totalY)
+    {
+        const int Cuts = MathBlockDistanceEstimate.Cuts;
+        var sumsX = Vector256<float>.Zero;
+        var sumsY = Vector256<float>.Zero;
+        var bitsX = stackalloc byte[WordRows];
+        var bitsY = stackalloc byte[WordRows];
+        var wordX = stackalloc ulong[CutLanes];
+        var wordY = stackalloc ulong[CutLanes];
+        totalX = 0f;
+        totalY = 0f;
         for (var start = 0; start < width; start += WordRows)
         {
             var rows = width - start < WordRows ? width - start : WordRows;
@@ -230,12 +253,8 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
             }
         }
 
-        var belowX = stackalloc float[CutLanes];
-        var belowY = stackalloc float[CutLanes];
         sumsX.Store(belowX);
         sumsY.Store(belowY);
-        return MathBlockDistanceEstimate.Finish(
-            cutX, belowX, countX, totalX, cutY, belowY, countY, totalY, joint, width);
     }
 
     // The all-pairs form with rows i .. i + 3 side by side, each lane in the order of the shared form.
@@ -272,6 +291,19 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
 
         var a = stackalloc float[PaddedRows];
         var b = stackalloc float[PaddedRows];
+        ComputeExactRowMeans(u, v, width, a, b, out var totalA, out var totalB);
+        return AccumulateExactMoments(u, v, a, b, width, totalA, totalB);
+    }
+
+    private static void ComputeExactRowMeans(
+        float* u,
+        float* v,
+        int width,
+        float* a,
+        float* b,
+        out float totalA,
+        out float totalB)
+    {
         var sumsA = stackalloc float[PaddedRows];
         var sumsB = stackalloc float[PaddedRows];
         var members = Vector128.Create((float)width);
@@ -293,14 +325,24 @@ internal sealed unsafe class MathBlockWindowDistanceCorrelationKernel : MathBloc
             (sumB / members).Store(b + row);
         }
 
-        var totalA = 0f;
-        var totalB = 0f;
+        totalA = 0f;
+        totalB = 0f;
         for (var row = 0; row < width; row++)
         {
             totalA += sumsA[row];
             totalB += sumsB[row];
         }
+    }
 
+    private static float AccumulateExactMoments(
+        float* u,
+        float* v,
+        float* a,
+        float* b,
+        int width,
+        float totalA,
+        float totalB)
+    {
         var meanA = Vector128.Create(totalA / ((float)width * width));
         var meanB = Vector128.Create(totalB / ((float)width * width));
         var twice = Vector128.Create(2f);

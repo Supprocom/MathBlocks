@@ -14,12 +14,23 @@ namespace Supprocom.MathBlocks;
 // listed needs none. The comment above a case names the operation of each of its opcodes, and a test compares them with the device module.
 internal static class MathBlockScratchRequirement
 {
-    // UGG override: UGG7001
-    // Why: the cases are the device families and their opcodes, and the factors are the layouts of the kernels that use the memory.
     internal static long Units(int family, int opcode, long firstCount, long secondCount, long thirdCount, long rows, long columns,
         long largestSubsetSize)
     {
-        // Advanced
+        return AdvancedUnits(family, opcode, firstCount, rows)
+            + GeometryUnits(family, opcode, firstCount, secondCount)
+            + GraphUnits(family, opcode, firstCount, rows)
+            + MatrixUnits(family, opcode, firstCount, rows, columns, largestSubsetSize)
+            + ProbabilityUnits(family, opcode, firstCount, rows, columns)
+            + SequencePathUnits(family, opcode, firstCount, secondCount, columns)
+            + StatisticsUnits(family, opcode, firstCount, columns)
+            + TransportUnits(family, opcode, firstCount, secondCount, thirdCount, rows, columns)
+            + VectorUnits(family, opcode, firstCount);
+    }
+
+    // Advanced
+    private static long AdvancedUnits(int family, int opcode, long firstCount, long rows)
+    {
         if (family == 0)
         {
             // 0 capacity.choquet-integral@1
@@ -37,10 +48,14 @@ internal static class MathBlockScratchRequirement
             // 11 order.majorizes@1
             if (opcode == 10 || opcode == 11)
                 return firstCount * 3L;
-            return 0L;
         }
 
-        // Geometry
+        return 0L;
+    }
+
+    // Geometry
+    private static long GeometryUnits(int family, int opcode, long firstCount, long secondCount)
+    {
         if (family == 2)
         {
             // 4 geometry.convex-hull@1
@@ -55,10 +70,14 @@ internal static class MathBlockScratchRequirement
             // 21 topology.zero-dimensional-persistence@1
             if (opcode == 21)
                 return firstCount * (firstCount - 1L) * 2L + firstCount * 2L;
-            return 0L;
         }
 
-        // Graph: rows is the vertex count and firstCount the edge count.
+        return 0L;
+    }
+
+    // Graph: rows is the vertex count and firstCount the edge count.
+    private static long GraphUnits(int family, int opcode, long firstCount, long rows)
+    {
         if (family == 3)
         {
             // 0 graph.algebraic-connectivity@1
@@ -81,10 +100,14 @@ internal static class MathBlockScratchRequirement
             // 14 graph.undirected-shortest-paths@1
             if (opcode == 14)
                 return rows;
-            return 0L;
         }
 
-        // Matrix
+        return 0L;
+    }
+
+    // Matrix
+    private static long MatrixUnits(int family, int opcode, long firstCount, long rows, long columns, long largestSubsetSize)
+    {
         if (family == 4)
         {
             // 26 matrix.determinant@1
@@ -120,10 +143,14 @@ internal static class MathBlockScratchRequirement
             // 42 matrix.spectral-norm@1
             if (opcode == 42)
                 return columns * columns * 2L + columns * 2L;
-            return 0L;
         }
 
-        // Probability
+        return 0L;
+    }
+
+    // Probability
+    private static long ProbabilityUnits(int family, int opcode, long firstCount, long rows, long columns)
+    {
         if (family == 5)
         {
             // 6 information.conditional-mutual-information@1
@@ -138,10 +165,14 @@ internal static class MathBlockScratchRequirement
             // 20 polynomial.elementary-symmetric@1
             if (opcode == 20)
                 return firstCount + 1L;
-            return 0L;
         }
 
-        // SequencePath
+        return 0L;
+    }
+
+    // SequencePath
+    private static long SequencePathUnits(int family, int opcode, long firstCount, long secondCount, long columns)
+    {
         if (family == 7)
         {
             // 3 sequence.rolling-maximum@1
@@ -164,10 +195,14 @@ internal static class MathBlockScratchRequirement
             // 46 sequence.exponential-moving-average-masked-valid@1
             if (opcode == 45 || opcode == 46)
                 return firstCount + 1L;
-            return 0L;
         }
 
-        // Statistics
+        return 0L;
+    }
+
+    // Statistics
+    private static long StatisticsUnits(int family, int opcode, long firstCount, long columns)
+    {
         if (family == 8)
         {
             // 2 statistics.covariance-matrix@1
@@ -194,10 +229,14 @@ internal static class MathBlockScratchRequirement
             // 24 statistics.theil-sen-slope@1
             if (opcode == 24)
                 return firstCount * (firstCount - 1L);
-            return 0L;
         }
 
-        // Transport
+        return 0L;
+    }
+
+    // Transport
+    private static long TransportUnits(int family, int opcode, long firstCount, long secondCount, long thirdCount, long rows, long columns)
+    {
         if (family == 9)
         {
             // Both sorted columns, each with the other array of its merge.
@@ -217,10 +256,14 @@ internal static class MathBlockScratchRequirement
             // 8 transport.weighted-wasserstein-1@1
             if (opcode == 8)
                 return firstCount + thirdCount;
-            return 0L;
         }
 
-        // Vector
+        return 0L;
+    }
+
+    // Vector
+    private static long VectorUnits(int family, int opcode, long firstCount)
+    {
         if (family == 10)
         {
             // 14 vector.geometric-mean@1

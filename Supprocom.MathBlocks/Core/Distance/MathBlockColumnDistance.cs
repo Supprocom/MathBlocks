@@ -30,8 +30,6 @@ internal static unsafe class MathBlockColumnDistance
         // Why: halving by one bit per iteration counts the bit length of count.
         for (int rest = count; rest > 0; rest >>= 1)
             length++;
-        // UGG override: UGG7001
-        // Why: count^3 2^(2 bits) stays below 2^127.
         int bits = (127 - (3 * length)) / 2;
         // UGG override: UGG7001
         // Why: a range of 2^31 units is the largest that a 32-bit quantised value holds.
@@ -201,7 +199,7 @@ internal static unsafe class MathBlockColumnDistance
     // Adds the product of two numbers without a sign.
     private static void AddProduct(ulong* sum, ulong first, ulong second)
     {
-        ulong low = 0UL;
+        ulong low;
         ulong high = MathBlockSoftDouble.MulHiWords(first, second, out low);
         Add(sum, low, high);
     }
@@ -209,7 +207,7 @@ internal static unsafe class MathBlockColumnDistance
     // Adds first * second, first not negative and second signed.
     private static void AddSigned(ulong* sum, long first, long second)
     {
-        ulong low = 0UL;
+        ulong low;
         ulong high = MathBlockSoftDouble.MulHiWords((ulong)first, (ulong)second, out low);
         high -= second < 0L ? (ulong)first : 0UL;
         Add(sum, low, high);
@@ -253,17 +251,9 @@ internal static unsafe class MathBlockColumnDistance
                     if (right >= end || (left < middle && key[from[left]] <= key[from[right]]))
                     {
                         int row = from[left++];
-                        // UGG override: UGG7001
-                        // Why: a row that moves from the rest to the taken ones changes their difference by twice its part.
                         rows += 2L;
-                        // UGG override: UGG7001
-                        // Why: as above.
                         carriedRows += 2L * carried[row];
-                        // UGG override: UGG7001
-                        // Why: as above.
                         keys += 2L * key[row];
-                        // UGG override: UGG7001
-                        // Why: as above.
                         AddSigned(both, 2L * carried[row], key[row]);
                         to[place] = row;
                     }
@@ -306,9 +296,9 @@ internal static unsafe class MathBlockColumnDistance
     // count * squares - total^2, which is not negative and fits two words.
     private static void Spread(ulong count, ulong* squares, ulong total, ulong* spread)
     {
-        ulong low = 0UL;
+        ulong low;
         ulong high = MathBlockSoftDouble.MulHiWords(squares[0], count, out low) + (squares[1] * count);
-        ulong squareLow = 0UL;
+        ulong squareLow;
         ulong squareHigh = MathBlockSoftDouble.MulHiWords(total, total, out squareLow);
         spread[0] = low - squareLow;
         spread[1] = high - squareHigh - (low < squareLow ? 1UL : 0UL);
@@ -318,16 +308,14 @@ internal static unsafe class MathBlockColumnDistance
     // times 2 count, and the product of the two totals, need a third word.
     private static ulong Moment(ulong count, ulong* pairs, ulong* products, ulong* first, ulong* second)
     {
-        ulong scaledLow = 0UL;
+        ulong scaledLow;
         ulong scaledHigh = MathBlockSoftDouble.MulHiWords(pairs[0], count, out scaledLow) + (pairs[1] * count);
         ulong differenceLow = scaledLow - products[0];
         ulong differenceHigh = scaledHigh - products[1] - (scaledLow < products[0] ? 1UL : 0UL);
         ulong* moment = stackalloc ulong[3];
-        // UGG override: UGG7001
-        // Why: the factor 2 count of the centred moment.
         ulong twice = 2UL * count;
         moment[2] = 0UL;
-        ulong low = 0UL;
+        ulong low;
         moment[1] = MathBlockSoftDouble.MulHiWords(differenceLow, twice, out low);
         moment[0] = low;
         ulong high = MathBlockSoftDouble.MulHiWords(differenceHigh, twice, out low);

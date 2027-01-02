@@ -35,8 +35,7 @@ public static partial class MathBlockFormulaInterchange
     private const string ExactAnnotationMediaTypePrefix =
         "application/vnd.supprocom.mathblocks.openmath-profile";
     private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
-    private static readonly IReadOnlyDictionary<string, MathBlockType> EmptyBindings =
-        new Dictionary<string, MathBlockType>(StringComparer.Ordinal);
+    private static readonly Dictionary<string, MathBlockType> EmptyBindings = new(StringComparer.Ordinal);
     private static readonly Dictionary<MathBlockOpenMathDiagnosticCode, Code> OpenMathCodeMap = new()
     {
         [MathBlockOpenMathDiagnosticCode.SourceNull] = Code.SourceNull,
