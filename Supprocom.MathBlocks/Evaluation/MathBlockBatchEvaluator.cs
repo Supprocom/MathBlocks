@@ -387,7 +387,11 @@ public sealed unsafe class MathBlockBatchEvaluator
 
         if (reusablePrefix > resultIndex)
         {
-            stepBuffers[resultIndex].AsSpan(0, rowCount).CopyTo(finalOutput);
+            var resultStep = steps[resultIndex];
+            if (MathBlockBatchFormula.IsZeroLagColumn(resultStep))
+                MathBlockBatchRowKernels.SanitizeCopy(columns[resultStep.ColumnIndex].Span[..rowCount], finalOutput);
+            else
+                stepBuffers[resultIndex].AsSpan(0, rowCount).CopyTo(finalOutput);
         }
         else
         {
@@ -400,8 +404,8 @@ public sealed unsafe class MathBlockBatchEvaluator
                     var dst = stepIndex == resultIndex && !materializeAll
                         ? finalOutput
                         : stepBuffers[stepIndex].AsSpan(0, rowCount);
-                    var first = stepBuffers[step.FirstOperand].AsSpan(0, rowCount);
-                    var second = step.SecondOperand >= 0 ? stepBuffers[step.SecondOperand].AsSpan(0, rowCount) : default;
+                    var first = ResolveSeries(steps, columns, step.FirstOperand, rowCount);
+                    var second = step.SecondOperand >= 0 ? ResolveSeries(steps, columns, step.SecondOperand, rowCount) : default;
                     MathBlockBatchWindowKernels.Execute(
                         opCodes[stepIndex],
                         first,
@@ -456,58 +460,100 @@ public sealed unsafe class MathBlockBatchEvaluator
         bool materializeAll,
         Span<float> finalOutput)
     {
-        for (var rowStart = 0; rowStart < rowCount; rowStart += BlockRows)
+        if (HasExecutableStepsInRange(steps, runStart, runEnd, resultIndex))
         {
-            var length = System.Math.Min(BlockRows, rowCount - rowStart);
-            for (var index = runStart; index <= runEnd; index++)
+            for (var rowStart = 0; rowStart < rowCount; rowStart += BlockRows)
             {
-                var step = steps[index];
-                var writeToResult = index == resultIndex && !materializeAll;
-                var materialized = materializeAll || needsMaterialized[index];
-                var dst = writeToResult
-                    ? finalOutput.Slice(rowStart, length)
-                    : materialized
-                        ? stepBuffers[index].AsSpan(rowStart, length)
-                        : blockBuffers[index].AsSpan(0, length);
-
-                switch (step.Kind)
+                var length = System.Math.Min(BlockRows, rowCount - rowStart);
+                for (var index = runStart; index <= runEnd; index++)
                 {
-                    case MathBlockBatchStepKind.Column:
-                        MathBlockBatchRowKernels.CopyColumnBlock(columns[step.ColumnIndex].Span, rowStart, length, step.Lag, dst);
-                        break;
-                    case MathBlockBatchStepKind.Constant:
-                        MathBlockBatchRowKernels.FillConstant(step.Constant, dst);
-                        break;
-                    case MathBlockBatchStepKind.Operation:
-                        var first = ResolveOperandBlock(step.FirstOperand, runStart, needsMaterialized, materializeAll, rowStart, length);
-                        var second = step.SecondOperand >= 0
-                            ? ResolveOperandBlock(step.SecondOperand, runStart, needsMaterialized, materializeAll, rowStart, length)
-                            : default;
-                        var third = step.ThirdOperand >= 0
-                            ? ResolveOperandBlock(step.ThirdOperand, runStart, needsMaterialized, materializeAll, rowStart, length)
-                            : default;
-                        MathBlockBatchRowKernels.ExecuteRowOp(
-                            opCodes[index],
-                            catalogKernels[index],
-                            catalogArities[index],
-                            step.Constant,
-                            first,
-                            second,
-                            third,
-                            dst);
-                        break;
-                    default:
-                        throw new ArgumentOutOfRangeException(nameof(steps), $"Unknown step kind '{step.Kind}'.");
-                }
+                    var step = steps[index];
+                    if (MathBlockBatchFormula.IsZeroLagColumn(step))
+                    {
+                        if (index == resultIndex)
+                        {
+                            MathBlockBatchRowKernels.SanitizeCopy(
+                                columns[step.ColumnIndex].Span.Slice(rowStart, length),
+                                finalOutput.Slice(rowStart, length));
+                        }
+                    }
+                    else
+                    {
+                        var writeToResult = index == resultIndex && !materializeAll;
+                        var materialized = materializeAll || needsMaterialized[index];
+                        var dst = writeToResult
+                            ? finalOutput.Slice(rowStart, length)
+                            : materialized
+                                ? stepBuffers[index].AsSpan(rowStart, length)
+                                : blockBuffers[index].AsSpan(0, length);
 
-                if (index == resultIndex && materializeAll)
-                    dst.CopyTo(finalOutput.Slice(rowStart, length));
+                        switch (step.Kind)
+                        {
+                            case MathBlockBatchStepKind.Column:
+                                MathBlockBatchRowKernels.CopyColumnBlock(columns[step.ColumnIndex].Span, rowStart, length, step.Lag, dst);
+                                break;
+                            case MathBlockBatchStepKind.Constant:
+                                MathBlockBatchRowKernels.FillConstant(step.Constant, dst);
+                                break;
+                            case MathBlockBatchStepKind.Operation:
+                                var first = ResolveOperandBlock(steps, columns, step.FirstOperand, runStart, needsMaterialized, materializeAll, rowStart, length);
+                                var second = step.SecondOperand >= 0
+                                    ? ResolveOperandBlock(steps, columns, step.SecondOperand, runStart, needsMaterialized, materializeAll, rowStart, length)
+                                    : default;
+                                var third = step.ThirdOperand >= 0
+                                    ? ResolveOperandBlock(steps, columns, step.ThirdOperand, runStart, needsMaterialized, materializeAll, rowStart, length)
+                                    : default;
+                                MathBlockBatchRowKernels.ExecuteRowOp(
+                                    opCodes[index],
+                                    catalogKernels[index],
+                                    catalogArities[index],
+                                    step.Constant,
+                                    first,
+                                    second,
+                                    third,
+                                    dst);
+                                break;
+                            default:
+                                throw new ArgumentOutOfRangeException(nameof(steps), $"Unknown step kind '{step.Kind}'.");
+                        }
+
+                        if (index == resultIndex && materializeAll)
+                            dst.CopyTo(finalOutput.Slice(rowStart, length));
+                    }
+                }
             }
         }
     }
 
+    private static bool HasExecutableStepsInRange(
+        ReadOnlySpan<MathBlockBatchStep> steps,
+        int runStart,
+        int runEnd,
+        int resultIndex)
+    {
+        var hasWork = false;
+        for (var index = runStart; index <= runEnd && !hasWork; index++)
+            hasWork = index == resultIndex || !MathBlockBatchFormula.IsZeroLagColumn(steps[index]);
+        return hasWork;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private ReadOnlySpan<float> ResolveSeries(
+        ReadOnlySpan<MathBlockBatchStep> steps,
+        ReadOnlySpan<ReadOnlyMemory<float>> columns,
+        int operandIndex,
+        int rowCount)
+    {
+        var operandStep = steps[operandIndex];
+        return MathBlockBatchFormula.IsZeroLagColumn(operandStep)
+            ? columns[operandStep.ColumnIndex].Span[..rowCount]
+            : stepBuffers[operandIndex].AsSpan(0, rowCount);
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private ReadOnlySpan<float> ResolveOperandBlock(
+        ReadOnlySpan<MathBlockBatchStep> steps,
+        ReadOnlySpan<ReadOnlyMemory<float>> columns,
         int operandIndex,
         int runStart,
         ReadOnlySpan<bool> needsMaterialized,
@@ -515,6 +561,9 @@ public sealed unsafe class MathBlockBatchEvaluator
         int rowStart,
         int length)
     {
+        var operandStep = steps[operandIndex];
+        if (MathBlockBatchFormula.IsZeroLagColumn(operandStep))
+            return columns[operandStep.ColumnIndex].Span.Slice(rowStart, length);
         if (operandIndex < runStart || materializeAll || needsMaterialized[operandIndex])
             return stepBuffers[operandIndex].AsSpan(rowStart, length);
         return blockBuffers[operandIndex].AsSpan(0, length);
@@ -526,19 +575,25 @@ public sealed unsafe class MathBlockBatchEvaluator
         var count = 0;
         var index = 0;
         var lanes = Vector256<float>.Count;
-        if (Vector256.IsHardwareAccelerated && values.Length >= lanes)
+        var blockRows = Vector256<byte>.Count;
+        if (Vector256.IsHardwareAccelerated && values.Length >= blockRows)
         {
+            var oneByte = Vector256.Create((byte)MathBlockSampleSizes.Single);
+            var pairLanes = lanes * MathBlockSampleSizes.Pair;
+            var tripleLanes = lanes * MathBlockSampleSizes.Triangle;
             fixed (float* pVal = values)
             fixed (byte* pMask = validMask)
             {
-                var limit = values.Length - lanes;
-                for (; index <= limit; index += lanes)
+                var limit = values.Length - blockRows;
+                for (; index <= limit; index += blockRows)
                 {
-                    var finite = MathBlockBatchRowKernels.FiniteMask(Vector256.Load(pVal + index));
-                    var bits = Vector256.ExtractMostSignificantBits(Vector256.AsSingle(finite));
-                    count += BitOperations.PopCount(bits);
-                    for (var lane = 0; lane < lanes; lane++)
-                        pMask[index + lane] = (byte)((bits >> lane) & 1u);
+                    var f0 = MathBlockBatchRowKernels.FiniteMask(Vector256.Load(pVal + index));
+                    var f1 = MathBlockBatchRowKernels.FiniteMask(Vector256.Load(pVal + index + lanes));
+                    var f2 = MathBlockBatchRowKernels.FiniteMask(Vector256.Load(pVal + index + pairLanes));
+                    var f3 = MathBlockBatchRowKernels.FiniteMask(Vector256.Load(pVal + index + tripleLanes));
+                    var maskBytes = Vector256.Narrow(Vector256.Narrow(f0, f1), Vector256.Narrow(f2, f3));
+                    Vector256.Store(maskBytes & oneByte, pMask + index);
+                    count += BitOperations.PopCount(Vector256.ExtractMostSignificantBits(maskBytes));
                 }
             }
         }
@@ -559,23 +614,18 @@ public sealed unsafe class MathBlockBatchEvaluator
     {
         var count = 0;
         var fullWords = values.Length / BitsPerWord;
-        var lanes = Vector256<float>.Count;
 
         if (Vector256.IsHardwareAccelerated && fullWords > 0)
         {
+            var halfWordRows = Vector256<byte>.Count;
             fixed (float* pVal = values)
             fixed (ulong* pOut = validBits)
             {
                 for (var wordIdx = 0; wordIdx < fullWords; wordIdx++)
                 {
-                    var rowBase = wordIdx * BitsPerWord;
-                    var word = 0UL;
-                    for (var chunk = 0; chunk < lanes; chunk++)
-                    {
-                        var finite = MathBlockBatchRowKernels.FiniteMask(Vector256.Load(pVal + rowBase + (chunk * lanes)));
-                        word |= (ulong)Vector256.ExtractMostSignificantBits(Vector256.AsSingle(finite)) << (chunk * lanes);
-                    }
-
+                    var pRow = pVal + (wordIdx * BitsPerWord);
+                    var word = (ulong)ExtractFiniteBits32(pRow)
+                        | ((ulong)ExtractFiniteBits32(pRow + halfWordRows) << halfWordRows);
                     pOut[wordIdx] = word;
                     count += BitOperations.PopCount(word);
                 }
@@ -603,6 +653,17 @@ public sealed unsafe class MathBlockBatchEvaluator
         }
 
         return count;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static uint ExtractFiniteBits32(float* pVal)
+    {
+        var lanes = Vector256<float>.Count;
+        var b0 = Vector256.ExtractMostSignificantBits(Vector256.AsSingle(MathBlockBatchRowKernels.FiniteMask(Vector256.Load(pVal))));
+        var b1 = Vector256.ExtractMostSignificantBits(Vector256.AsSingle(MathBlockBatchRowKernels.FiniteMask(Vector256.Load(pVal + lanes))));
+        var b2 = Vector256.ExtractMostSignificantBits(Vector256.AsSingle(MathBlockBatchRowKernels.FiniteMask(Vector256.Load(pVal + (lanes * MathBlockSampleSizes.Pair)))));
+        var b3 = Vector256.ExtractMostSignificantBits(Vector256.AsSingle(MathBlockBatchRowKernels.FiniteMask(Vector256.Load(pVal + (lanes * MathBlockSampleSizes.Triangle)))));
+        return b0 | (b1 << lanes) | (b2 << (lanes * MathBlockSampleSizes.Pair)) | (b3 << (lanes * MathBlockSampleSizes.Triangle));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
