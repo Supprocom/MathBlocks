@@ -163,14 +163,54 @@ internal static partial class MathBlockVectorMath
         uint anyValid = 0u;
         var rel = 0;
         var after = end > 0 ? end : 0;
-        if (MathBlockSimd.UseBlocks && chunkRows >= MathBlockSimd.BlockWidth)
+        var beforeScalar = start < 0 ? -(float)start : 0f;
+        var afterScalar = (float)after;
+        ref var countsRef = ref MemoryMarshal.GetReference(counts);
+        ref var validRef = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(rowValid));
+        ref var patterns = ref MemoryMarshal.GetArrayDataReference(PrefixValidityPatterns);
+        if (Vector256.IsHardwareAccelerated && BitConverter.IsLittleEndian && chunkRows >= Vector256<float>.Count)
         {
-            var beforeVector = Vector128.Create(start < 0 ? -(float)start : 0f);
-            var afterVector = Vector128.Create((float)after);
+            var beforeVector256 = Vector256.Create(beforeScalar);
+            var lanes256 = Vector256.Create(0, 1, 2, 3, 4, 5, 6, 7);
+            var step256 = Vector256.Create(Vector256<int>.Count);
+            var rowStart256 = Vector256.Create(chunkRow + start) + lanes256;
+            if (after == 0)
+            {
+                for (; rel <= chunkRows - Vector256<float>.Count; rel += Vector256<float>.Count)
+                {
+                    var row = chunkRow + rel;
+                    var reachable = Vector256.GreaterThanOrEqual(Vector256.LoadUnsafe(ref countsRef, (nuint)row), beforeVector256);
+                    var free = Vector256.LessThan(Vector256.LoadUnsafe(ref unavailEndRef, (nuint)rel), rowStart256);
+                    rowStart256 += step256;
+                    var mask = (reachable & free.AsSingle()).ExtractMostSignificantBits();
+                    anyValid |= mask;
+                    var packed = ((ulong)Unsafe.Add(ref patterns, (int)(mask >> 4)) << 32) | Unsafe.Add(ref patterns, (int)(mask & 0xFu));
+                    Unsafe.WriteUnaligned(ref Unsafe.Add(ref validRef, row), packed);
+                }
+            }
+            else
+            {
+                var afterVector256 = Vector256.Create(afterScalar);
+                for (; rel <= chunkRows - Vector256<float>.Count; rel += Vector256<float>.Count)
+                {
+                    var row = chunkRow + rel;
+                    var reachable = Vector256.GreaterThanOrEqual(Vector256.LoadUnsafe(ref countsRef, (nuint)row), beforeVector256)
+                        & Vector256.GreaterThanOrEqual(Vector256.LoadUnsafe(ref countsRef, (nuint)(row + after)), afterVector256);
+                    var free = Vector256.LessThan(Vector256.LoadUnsafe(ref unavailEndRef, (nuint)rel), rowStart256);
+                    rowStart256 += step256;
+                    var mask = (reachable & free.AsSingle()).ExtractMostSignificantBits();
+                    anyValid |= mask;
+                    var packed = ((ulong)Unsafe.Add(ref patterns, (int)(mask >> 4)) << 32) | Unsafe.Add(ref patterns, (int)(mask & 0xFu));
+                    Unsafe.WriteUnaligned(ref Unsafe.Add(ref validRef, row), packed);
+                }
+            }
+        }
+
+        if (MathBlockSimd.UseBlocks && BitConverter.IsLittleEndian && rel <= chunkRows - MathBlockSimd.BlockWidth)
+        {
+            var beforeVector = Vector128.Create(beforeScalar);
+            var afterVector = Vector128.Create(afterScalar);
             var lanes = Vector128.Create(0, 1, 2, 3);
-            ref var countsRef = ref MemoryMarshal.GetReference(counts);
-            ref var validRef = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(rowValid));
-            ref var patterns = ref MemoryMarshal.GetArrayDataReference(PrefixValidityPatterns);
             for (; rel <= chunkRows - MathBlockSimd.BlockWidth; rel += MathBlockSimd.BlockWidth)
             {
                 var row = chunkRow + rel;
@@ -183,8 +223,6 @@ internal static partial class MathBlockVectorMath
             }
         }
 
-        var beforeScalar = start < 0 ? -(float)start : 0f;
-        var afterScalar = (float)after;
         for (; rel < chunkRows; rel++)
         {
             var row = chunkRow + rel;
@@ -235,6 +273,7 @@ internal static partial class MathBlockVectorMath
         if (Sse2.IsSupported)
         {
             var expMask = Vector128.Create(0x7f80_0000);
+            var lanes = Vector128.Create(0, 1, 2, 3);
             var carryVec = Vector128.Create(carry);
             var accVec = Vector128.Create(acc);
             for (; offset + FlagsPerVector <= count; offset += FlagsPerVector)
@@ -242,7 +281,8 @@ internal static partial class MathBlockVectorMath
                 var idx = startIndex + offset;
                 var f4 = Vector128.LoadUnsafe(ref xRef, (nuint)idx);
                 var rawFlags = MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref xValidBytes, idx));
-                if (rawFlags == FourTrueFlags && !Vector128.EqualsAny(f4.AsInt32() & expMask, expMask))
+                var nonFinite = Vector128.Equals(f4.AsInt32() & expMask, expMask);
+                if (rawFlags == FourTrueFlags && nonFinite == Vector128<int>.Zero)
                 {
                     carryVec.StoreUnsafe(ref unavailDest, (nuint)offset);
                     var d01 = Vector128.WidenLower(f4);
@@ -258,7 +298,7 @@ internal static partial class MathBlockVectorMath
                     continue;
                 }
 
-                AdvanceMixedFlags4(f4, rawFlags, idx, offset, expMask, ref carryVec, ref accVec, ref unavailDest, ref destOrigin, ref maxVec);
+                AdvanceMixedFlags4(f4, rawFlags, nonFinite, lanes, idx, offset, ref carryVec, ref accVec, ref unavailDest, ref destOrigin, ref maxVec);
             }
 
             carry = carryVec.GetElement(0);
@@ -277,23 +317,26 @@ internal static partial class MathBlockVectorMath
     private static void AdvanceMixedFlags4(
         Vector128<float> f4,
         uint rawFlags,
+        Vector128<int> nonFinite,
+        Vector128<int> lanes,
         int idx,
         int offset,
-        Vector128<int> expMask,
         ref Vector128<int> carryVec,
         ref Vector128<double> accVec,
         ref int unavailDest,
         ref double destOrigin,
         ref Vector128<double> maxVec)
     {
-        var none = Vector128.Create(int.MinValue);
-        var flagInts = Vector128.WidenLower(Vector128.WidenLower(Vector128.CreateScalar(rawFlags).AsByte())).AsInt32();
-        var goodLane = Vector128.LessThan(f4.AsInt32() & expMask, expMask) & ~Vector128.Equals(flagInts, Vector128<int>.Zero);
+        var flagBytes = Vector128.CreateScalarUnsafe(rawFlags).AsByte();
+        var flagInts = Sse41.IsSupported
+            ? Sse41.ConvertToVector128Int32(flagBytes)
+            : Vector128.WidenLower(Vector128.WidenLower(flagBytes)).AsInt32();
+        var badLane = nonFinite | Vector128.Equals(flagInts, Vector128<int>.Zero);
+        var goodLane = ~badLane;
 
-        var tag = Vector128.ConditionalSelect(~goodLane, Vector128.Create(idx) + Vector128.Create(0, 1, 2, 3), none);
-        tag = Vector128.ConditionalSelect(Vector128.Equals(tag, none), Vector128.Shuffle(tag, Vector128.Create(0, 0, 1, 2)), tag);
-        tag = Vector128.ConditionalSelect(Vector128.Equals(tag, none), Vector128.Shuffle(tag, Vector128.Create(0, 0, 0, 1)), tag);
-        tag = Vector128.ConditionalSelect(Vector128.Equals(tag, none), carryVec, tag);
+        var tag = Vector128.ConditionalSelect(badLane, Vector128.Create(idx) + lanes, carryVec);
+        tag = Vector128.Max(tag, Vector128.Shuffle(tag, Vector128.Create(0, 0, 1, 2)));
+        tag = Vector128.Max(tag, Vector128.Shuffle(tag, Vector128.Create(0, 0, 0, 1)));
         tag.StoreUnsafe(ref unavailDest, (nuint)offset);
         carryVec = Vector128.Shuffle(tag, Vector128.Create(3, 3, 3, 3));
 
@@ -853,23 +896,47 @@ internal static partial class MathBlockVectorMath
     private static int FillLastUnavailable(ReadOnlySpan<bool> xValid, int[] lastUnavailable, int fromRow, int toRow, int carry)
     {
         var row = fromRow;
-        if (MathBlockSimd.UseBlocks && toRow - row >= MathBlockSimd.BlockWidth)
+        ref var validRef = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(xValid));
+        ref var unavailRef = ref MemoryMarshal.GetArrayDataReference(lastUnavailable);
+        if (Avx2.IsSupported && BitConverter.IsLittleEndian && toRow - row >= Vector256<int>.Count)
+        {
+            var lanes256 = Vector256.Create(0, 1, 2, 3, 4, 5, 6, 7);
+            var step256 = Vector256.Create(Vector256<int>.Count);
+            var none256 = Vector256.Create(int.MinValue);
+            var rowVec = Vector256.Create(row) + lanes256;
+            var carry256 = Vector256.Create(carry);
+            for (; row <= toRow - Vector256<int>.Count; row += Vector256<int>.Count)
+            {
+                var rawFlags = MathBlockFlagBytes.Read<ulong>(ref Unsafe.Add(ref validRef, row));
+                var flags = Avx2.ConvertToVector256Int32(Vector128.CreateScalarUnsafe(rawFlags).AsByte());
+                var local = Vector256.ConditionalSelect(Vector256.Equals(flags, Vector256<int>.Zero), rowVec, none256);
+                rowVec += step256;
+                local = Vector256.Max(local, Vector256.Shuffle(local, Vector256.Create(0, 0, 1, 2, 4, 4, 5, 6)));
+                local = Vector256.Max(local, Vector256.Shuffle(local, Vector256.Create(0, 0, 0, 1, 4, 4, 4, 5)));
+                local = Vector256.Max(local, Vector256.Shuffle(local, Vector256.Create(0, 0, 0, 0, 3, 3, 3, 3)));
+                Vector256.Max(local, carry256).StoreUnsafe(ref unavailRef, (nuint)row);
+                carry256 = Vector256.Max(carry256, Vector256.Shuffle(local, Vector256.Create(7, 7, 7, 7, 7, 7, 7, 7)));
+            }
+
+            carry = carry256.GetElement(0);
+        }
+
+        if (MathBlockSimd.UseBlocks && BitConverter.IsLittleEndian && toRow - row >= MathBlockSimd.BlockWidth)
         {
             var lanes = Vector128.Create(0, 1, 2, 3);
             var none = Vector128.Create(int.MinValue);
             var carryVector = Vector128.Create(carry);
-            ref var validRef = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(xValid));
-            ref var unavailRef = ref MemoryMarshal.GetArrayDataReference(lastUnavailable);
             for (; row <= toRow - MathBlockSimd.BlockWidth; row += MathBlockSimd.BlockWidth)
             {
-                var flagBytes = Vector128.CreateScalar(MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref validRef, row))).AsByte();
-                var flags = Vector128.WidenLower(Vector128.WidenLower(flagBytes)).AsInt32();
-                var tag = Vector128.ConditionalSelect(Vector128.Equals(flags, Vector128<int>.Zero), Vector128.Create(row) + lanes, none);
-                tag = Vector128.ConditionalSelect(Vector128.Equals(tag, none), Vector128.Shuffle(tag, Vector128.Create(0, 0, 1, 2)), tag);
-                tag = Vector128.ConditionalSelect(Vector128.Equals(tag, none), Vector128.Shuffle(tag, Vector128.Create(0, 0, 0, 1)), tag);
-                tag = Vector128.ConditionalSelect(Vector128.Equals(tag, none), carryVector, tag);
-                tag.StoreUnsafe(ref unavailRef, (nuint)row);
-                carryVector = Vector128.Shuffle(tag, Vector128.Create(3, 3, 3, 3));
+                var flagBytes = Vector128.CreateScalarUnsafe(MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref validRef, row))).AsByte();
+                var flags = Sse41.IsSupported
+                    ? Sse41.ConvertToVector128Int32(flagBytes)
+                    : Vector128.WidenLower(Vector128.WidenLower(flagBytes)).AsInt32();
+                var local = Vector128.ConditionalSelect(Vector128.Equals(flags, Vector128<int>.Zero), Vector128.Create(row) + lanes, none);
+                local = Vector128.Max(local, Vector128.Shuffle(local, Vector128.Create(0, 0, 1, 2)));
+                local = Vector128.Max(local, Vector128.Shuffle(local, Vector128.Create(0, 0, 0, 1)));
+                Vector128.Max(local, carryVector).StoreUnsafe(ref unavailRef, (nuint)row);
+                carryVector = Vector128.Max(carryVector, Vector128.Shuffle(local, Vector128.Create(3, 3, 3, 3)));
             }
 
             carry = carryVector.GetElement(0);

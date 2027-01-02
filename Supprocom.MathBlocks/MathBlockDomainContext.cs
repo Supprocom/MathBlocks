@@ -78,6 +78,20 @@ internal sealed class MathBlockDomainContext
         return caller[..rows];
     }
 
+    // Like Output, for kernels that overwrite every element before returning.
+    internal Span<float> UninitializedOutput(Span<float> caller, int rows)
+    {
+        if (ownsOutput)
+        {
+            var output = GC.AllocateUninitializedArray<float>(rows);
+            OwnedOutput = output;
+            return output;
+        }
+
+        MathBlockSpanKernels.RequireLength(caller, rows);
+        return caller[..rows];
+    }
+
     // A kernel whose work ends in an array of its own hands it over: an owned output is that array, and a caller's span
     // gets a copy.
     internal void Deliver(float[] result, Span<float> caller)
@@ -99,6 +113,27 @@ internal sealed class MathBlockDomainContext
 
         MathBlockSpanKernels.RequireLength(caller, rows);
         return new MathBlockFlagOutput(caller[..rows], default);
+    }
+
+    // Like Flags, for kernels that overwrite every element before returning.
+    internal MathBlockFlagOutput UninitializedFlags(Span<float> caller, int rows)
+    {
+        if (ownsOutput)
+        {
+            var flags = GC.AllocateUninitializedArray<bool>(rows);
+            OwnedFlags = flags;
+            return new MathBlockFlagOutput(default, flags);
+        }
+
+        MathBlockSpanKernels.RequireLength(caller, rows);
+        return new MathBlockFlagOutput(caller[..rows], default);
+    }
+
+    // Drops an owned output when fused validation rejects the call after allocation.
+    internal void DiscardOwnedOutput()
+    {
+        OwnedOutput = null;
+        OwnedFlags = null;
     }
 
     internal void RecordNonConvergence()
