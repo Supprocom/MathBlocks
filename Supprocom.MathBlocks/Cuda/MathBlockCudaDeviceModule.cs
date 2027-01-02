@@ -127,7 +127,7 @@ public static class MathBlockCudaDeviceModule
     /// <summary>Gets the dispatch signature value.</summary>
     /// <remarks>
     /// The output slot holds the size of its scratch (<see cref="MathBlockCudaSlotLayout.ScratchBytesOffset"/>). Inputs larger than those of the plan need a
-    /// new plan: when the operation needs more scratch than the slot holds, the result is invalid and <see cref="MathBlockCudaValueCodec.ReadValue"/> throws.
+    /// new plan: when the operation needs more scratch than the slot holds, the result is invalid and <see cref="MathBlockCudaValueCodec.ReadValue(nint, int, int, MathBlockType)"/> throws.
     /// </remarks>
     public const string DispatchSignature =
         "__device__ void mathblocks_operation_dispatch(int family, int opcode, " +

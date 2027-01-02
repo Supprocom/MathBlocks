@@ -80,26 +80,28 @@ internal static partial class MathBlockCudaPlanner
         }
         if (inputTypes.Length == 0)
             return 0;
-        var operation = MathBlockCudaDeviceModule.GetOperation(identity);
+        var feature = MathBlockCudaFeatureIndex.Resolve(identity);
+        var family = (MathBlockCudaOperationFamily)(int)feature.Family;
+        var opcode = feature.Opcode;
         long firstCount = inputCapacities[0];
         long secondCount = inputCapacities.Length > MathBlockSampleSizes.Single ? inputCapacities[1] : 0;
         long thirdCount = inputCapacities.Length > MathBlockSampleSizes.Pair ? inputCapacities[2] : 0;
         long rows = inputShapeRows[0];
         long columns = inputShapeColumns[0];
-        if (rows < 0 && UnitsDependOn(operation, ScratchArgument.Rows))
+        if (rows < 0 && UnitsDependOn(family, opcode, ScratchArgument.Rows))
             throw new InvalidOperationException($"CUDA scratch row authority is unavailable for '{identity}'.");
-        if (columns < 0 && UnitsDependOn(operation, ScratchArgument.Columns))
+        if (columns < 0 && UnitsDependOn(family, opcode, ScratchArgument.Columns))
             throw new InvalidOperationException($"CUDA scratch column authority is unavailable for '{identity}'.");
         var unitCount = MathBlockScratchRequirement.Units(
-            (int)operation.Family,
-            operation.Opcode,
+            (int)family,
+            opcode,
             firstCount,
             secondCount,
             thirdCount,
             Math.Max(rows, 0L),
             Math.Max(columns, 0L),
             domainOptions.MaximumExplicitSubsetSize);
-        return unitCount == 0 ? 0 : ToScratchBytes(operation, unitCount, inputTypes[0].Kind, firstCount, rows);
+        return unitCount == 0 ? 0 : ToScratchBytes(identity, family, opcode, unitCount, inputTypes[0].Kind, firstCount, rows);
     }
 
     // The arguments of MathBlockScratchRequirement.Units that are sizes, in its order.
@@ -113,14 +115,14 @@ internal static partial class MathBlockCudaPlanner
     }
 
     // Whether the units of the operation change with one of the sizes: their values at 1 and at 2 of it differ, with 2 of every other.
-    private static bool UnitsDependOn(MathBlockCudaOperationContract operation, ScratchArgument argument)
+    private static bool UnitsDependOn(MathBlockCudaOperationFamily family, int opcode, ScratchArgument argument)
     {
         long At(long value)
         {
             long Size(ScratchArgument of) => of == argument ? value : MathBlockSampleSizes.Pair;
             return MathBlockScratchRequirement.Units(
-                (int)operation.Family,
-                operation.Opcode,
+                (int)family,
+                opcode,
                 Size(ScratchArgument.FirstCount),
                 Size(ScratchArgument.SecondCount),
                 Size(ScratchArgument.ThirdCount),
@@ -134,23 +136,23 @@ internal static partial class MathBlockCudaPlanner
 
     // The largest row count whose scratch fits the int byte count of the plan, or null when the units are not a function of the rows alone:
     // of the first count of a first input that is a list, whose elements are its rows, or of the rows of a matrix.
-    private static long? MaximumScratchRows(MathBlockCudaOperationContract operation, MathBlockValueKind firstKind)
+    private static long? MaximumScratchRows(MathBlockCudaOperationFamily family, int opcode, MathBlockValueKind firstKind)
     {
-        var byCount = UnitsDependOn(operation, ScratchArgument.FirstCount);
-        var byRows = UnitsDependOn(operation, ScratchArgument.Rows);
+        var byCount = UnitsDependOn(family, opcode, ScratchArgument.FirstCount);
+        var byRows = UnitsDependOn(family, opcode, ScratchArgument.Rows);
         var isList = firstKind is MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector or MathBlockValueKind.ComplexVector or
             MathBlockValueKind.PointSet;
         var isMatrix = firstKind is MathBlockValueKind.Matrix or MathBlockValueKind.ComplexMatrix;
         if (byCount == byRows || (byCount && !isList) || (byRows && !isMatrix) ||
-            UnitsDependOn(operation, ScratchArgument.SecondCount) ||
-            UnitsDependOn(operation, ScratchArgument.ThirdCount) ||
-            UnitsDependOn(operation, ScratchArgument.Columns))
+            UnitsDependOn(family, opcode, ScratchArgument.SecondCount) ||
+            UnitsDependOn(family, opcode, ScratchArgument.ThirdCount) ||
+            UnitsDependOn(family, opcode, ScratchArgument.Columns))
         {
             return null;
         }
 
         long Units(long rows) => MathBlockScratchRequirement.Units(
-            (int)operation.Family, operation.Opcode, byCount ? rows : 0L, 0L, 0L, byRows ? rows : 0L, 0L, int.MaxValue);
+            (int)family, opcode, byCount ? rows : 0L, 0L, 0L, byRows ? rows : 0L, 0L, int.MaxValue);
         long low = 1;
         long high = int.MaxValue;
         while (low < high)
@@ -166,16 +168,22 @@ internal static partial class MathBlockCudaPlanner
     }
 
     // The scratch of a family kernel is counted in units of eight bytes, whatever the size of a value (MathBlockScratchRequirement).
-    private const int ScratchUnitBytes = 8;
+    private const int ScratchUnitBytes = sizeof(ulong);
 
-    private static int ToScratchBytes(MathBlockCudaOperationContract operation, long unitCount, MathBlockValueKind firstKind, long firstCount, long rows)
+    private static int ToScratchBytes(
+        string identity,
+        MathBlockCudaOperationFamily family,
+        int opcode,
+        long unitCount,
+        MathBlockValueKind firstKind,
+        long firstCount,
+        long rows)
     {
         var bytes = checked(unitCount * ScratchUnitBytes);
         if (bytes <= int.MaxValue)
             return (int)bytes;
-        var identity = operation.Identity;
         var got = firstKind is MathBlockValueKind.Matrix or MathBlockValueKind.ComplexMatrix ? rows : firstCount;
-        throw MaximumScratchRows(operation, firstKind) is { } maximum
+        throw MaximumScratchRows(family, opcode, firstKind) is { } maximum
             ? new InvalidOperationException(string.Create(
                 System.Globalization.CultureInfo.InvariantCulture,
                 $"{identity}: CUDA supports at most {maximum:N0} rows (scratch byte count); got {got:N0}."))
