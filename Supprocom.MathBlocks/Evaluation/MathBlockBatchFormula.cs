@@ -41,7 +41,7 @@ public sealed class MathBlockBatchFormula
         catalogArities = new int[this.steps.Length];
         isWindowStep = new bool[this.steps.Length];
         needsMaterializedBuffer = new bool[this.steps.Length];
-        CompileAndValidate();
+        CompileAndValidate(steps);
     }
 
     /// <summary>Initializes a formula from a list of steps whose final step is the formula result.</summary>
@@ -101,13 +101,13 @@ public sealed class MathBlockBatchFormula
         return steps.Count;
     }
 
-    private void CompileAndValidate()
+    private void CompileAndValidate(ReadOnlySpan<MathBlockBatchStep> formulaSteps)
     {
         var maxColumn = MathBlockBatchStep.UnusedIndex;
         var hasWindow = false;
-        for (var index = 0; index < steps.Length; index++)
+        for (var index = 0; index < formulaSteps.Length; index++)
         {
-            var step = steps[index];
+            var step = formulaSteps[index];
             switch (step.Kind)
             {
                 case MathBlockBatchStepKind.Column:
@@ -119,7 +119,7 @@ public sealed class MathBlockBatchFormula
                     ValidateOperationStep(step, index, ref hasWindow);
                     break;
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(steps), $"Step {index} has an unknown step kind '{step.Kind}'.");
+                    throw new ArgumentOutOfRangeException(nameof(formulaSteps), $"Step {index} has an unknown step kind '{step.Kind}'.");
             }
         }
 
@@ -131,9 +131,9 @@ public sealed class MathBlockBatchFormula
     private static void ValidateColumnStep(MathBlockBatchStep step, int index, ref int maxColumn)
     {
         if (step.ColumnIndex < 0)
-            throw new ArgumentException($"Column step {index} requires a non-negative column index.", nameof(steps));
+            throw new ArgumentException($"Column step {index} requires a non-negative column index.", nameof(step));
         if (step.Lag < 0)
-            throw new ArgumentException($"Column step {index} requires a non-negative lag.", nameof(steps));
+            throw new ArgumentException($"Column step {index} requires a non-negative lag.", nameof(step));
         if (step.ColumnIndex > maxColumn)
             maxColumn = step.ColumnIndex;
     }
@@ -149,7 +149,7 @@ public sealed class MathBlockBatchFormula
         {
             hasWindow = true;
             if (step.WindowWidth <= 0)
-                throw new ArgumentException($"Window step {index} ('{step.OperationIdentity}') requires a positive window width.", nameof(steps));
+                throw new ArgumentException($"Window step {index} ('{step.OperationIdentity}') requires a positive window width.", nameof(step));
         }
 
         ValidateOperandIndex(step.FirstOperand, index, requiredOperands >= MathBlockSampleSizes.Single);
@@ -160,7 +160,7 @@ public sealed class MathBlockBatchFormula
     private static void ValidateOperandIndex(int operand, int stepIndex, bool required)
     {
         if (required && (operand < 0 || operand >= stepIndex))
-            throw new ArgumentException($"Step {stepIndex} references invalid operand index {operand}.", nameof(steps));
+            throw new ArgumentException($"Step {stepIndex} references invalid operand index {operand}.", nameof(operand));
     }
 
     private void MarkMaterializedBuffers()
@@ -235,44 +235,41 @@ public sealed class MathBlockBatchFormula
 
     private static void AddRowOperations(Dictionary<string, OperationSpec> table)
     {
-        const int one = MathBlockSampleSizes.Single;
-        const int two = MathBlockSampleSizes.Pair;
-        const int three = MathBlockSampleSizes.Triangle;
-        RegisterRowAliases(table, "absolute", MathBlockBatchOpCode.RowAbsolute, one);
-        RegisterRowAliases(table, "negate", MathBlockBatchOpCode.RowNegate, one);
-        RegisterRowAliases(table, "positive-part", MathBlockBatchOpCode.RowPositivePart, one);
-        RegisterScalarAliases(table, "reciprocal", MathBlockBatchOpCode.RowReciprocal, one);
-        RegisterRowAliases(table, "sign", MathBlockBatchOpCode.RowSign, one);
-        RegisterRowAliases(table, "square", MathBlockBatchOpCode.RowSquare, one);
-        RegisterRowAliases(table, "square-root", MathBlockBatchOpCode.RowSquareRoot, one);
-        RegisterRowAliases(table, "exponential", MathBlockBatchOpCode.RowExponential, one);
-        RegisterRowAliases(table, "natural-logarithm", MathBlockBatchOpCode.RowNaturalLogarithm, one);
-        table["vector.add-scalar@1"] = new(MathBlockBatchOpCode.RowAddScalar, false, one);
-        table["vector.scale@1"] = new(MathBlockBatchOpCode.RowScale, false, one);
-        table["vector.power@1"] = new(MathBlockBatchOpCode.RowPowerScalar, false, one);
-        RegisterRowAliases(table, "add", MathBlockBatchOpCode.RowAdd, two);
-        RegisterRowAliases(table, "subtract", MathBlockBatchOpCode.RowSubtract, two);
-        RegisterRowAliases(table, "multiply", MathBlockBatchOpCode.RowMultiply, two);
-        RegisterRowAliases(table, "divide", MathBlockBatchOpCode.RowDivide, two);
-        RegisterScalarAliases(table, "minimum", MathBlockBatchOpCode.RowMinimum, two);
-        RegisterScalarAliases(table, "maximum", MathBlockBatchOpCode.RowMaximum, two);
-        RegisterScalarAliases(table, "power", MathBlockBatchOpCode.RowPower, two);
-        table["vector.equal@1"] = new(MathBlockBatchOpCode.RowEqual, false, two);
-        table["scalar.equal@1"] = new(MathBlockBatchOpCode.RowEqual, false, two);
-        table["vector.less-than@1"] = new(MathBlockBatchOpCode.RowLessThan, false, two);
-        table["scalar.less-than@1"] = new(MathBlockBatchOpCode.RowLessThan, false, two);
-        table["vector.greater-than@1"] = new(MathBlockBatchOpCode.RowGreaterThan, false, two);
-        table["scalar.greater-than@1"] = new(MathBlockBatchOpCode.RowGreaterThan, false, two);
-        table["vector.select@1"] = new(MathBlockBatchOpCode.RowSelect, false, three);
-        table["scalar.select@1"] = new(MathBlockBatchOpCode.RowSelect, false, three);
-        table["boolean-vector.and@1"] = new(MathBlockBatchOpCode.RowBooleanAnd, false, two);
-        table["boolean.and@1"] = new(MathBlockBatchOpCode.RowBooleanAnd, false, two);
-        table["boolean-vector.or@1"] = new(MathBlockBatchOpCode.RowBooleanOr, false, two);
-        table["boolean.or@1"] = new(MathBlockBatchOpCode.RowBooleanOr, false, two);
-        table["boolean-vector.xor@1"] = new(MathBlockBatchOpCode.RowBooleanXor, false, two);
-        table["boolean.xor@1"] = new(MathBlockBatchOpCode.RowBooleanXor, false, two);
-        table["boolean-vector.not@1"] = new(MathBlockBatchOpCode.RowBooleanNot, false, one);
-        table["boolean.not@1"] = new(MathBlockBatchOpCode.RowBooleanNot, false, one);
+        RegisterRowAliases(table, "absolute", MathBlockBatchOpCode.RowAbsolute, MathBlockSampleSizes.Single);
+        RegisterRowAliases(table, "negate", MathBlockBatchOpCode.RowNegate, MathBlockSampleSizes.Single);
+        RegisterRowAliases(table, "positive-part", MathBlockBatchOpCode.RowPositivePart, MathBlockSampleSizes.Single);
+        RegisterScalarAliases(table, "reciprocal", MathBlockBatchOpCode.RowReciprocal, MathBlockSampleSizes.Single);
+        RegisterRowAliases(table, "sign", MathBlockBatchOpCode.RowSign, MathBlockSampleSizes.Single);
+        RegisterRowAliases(table, "square", MathBlockBatchOpCode.RowSquare, MathBlockSampleSizes.Single);
+        RegisterRowAliases(table, "square-root", MathBlockBatchOpCode.RowSquareRoot, MathBlockSampleSizes.Single);
+        RegisterRowAliases(table, "exponential", MathBlockBatchOpCode.RowExponential, MathBlockSampleSizes.Single);
+        RegisterRowAliases(table, "natural-logarithm", MathBlockBatchOpCode.RowNaturalLogarithm, MathBlockSampleSizes.Single);
+        table["vector.add-scalar@1"] = new(MathBlockBatchOpCode.RowAddScalar, false, MathBlockSampleSizes.Single);
+        table["vector.scale@1"] = new(MathBlockBatchOpCode.RowScale, false, MathBlockSampleSizes.Single);
+        table["vector.power@1"] = new(MathBlockBatchOpCode.RowPowerScalar, false, MathBlockSampleSizes.Single);
+        RegisterRowAliases(table, "add", MathBlockBatchOpCode.RowAdd, MathBlockSampleSizes.Pair);
+        RegisterRowAliases(table, "subtract", MathBlockBatchOpCode.RowSubtract, MathBlockSampleSizes.Pair);
+        RegisterRowAliases(table, "multiply", MathBlockBatchOpCode.RowMultiply, MathBlockSampleSizes.Pair);
+        RegisterRowAliases(table, "divide", MathBlockBatchOpCode.RowDivide, MathBlockSampleSizes.Pair);
+        RegisterScalarAliases(table, "minimum", MathBlockBatchOpCode.RowMinimum, MathBlockSampleSizes.Pair);
+        RegisterScalarAliases(table, "maximum", MathBlockBatchOpCode.RowMaximum, MathBlockSampleSizes.Pair);
+        RegisterScalarAliases(table, "power", MathBlockBatchOpCode.RowPower, MathBlockSampleSizes.Pair);
+        table["vector.equal@1"] = new(MathBlockBatchOpCode.RowEqual, false, MathBlockSampleSizes.Pair);
+        table["scalar.equal@1"] = new(MathBlockBatchOpCode.RowEqual, false, MathBlockSampleSizes.Pair);
+        table["vector.less-than@1"] = new(MathBlockBatchOpCode.RowLessThan, false, MathBlockSampleSizes.Pair);
+        table["scalar.less-than@1"] = new(MathBlockBatchOpCode.RowLessThan, false, MathBlockSampleSizes.Pair);
+        table["vector.greater-than@1"] = new(MathBlockBatchOpCode.RowGreaterThan, false, MathBlockSampleSizes.Pair);
+        table["scalar.greater-than@1"] = new(MathBlockBatchOpCode.RowGreaterThan, false, MathBlockSampleSizes.Pair);
+        table["vector.select@1"] = new(MathBlockBatchOpCode.RowSelect, false, MathBlockSampleSizes.Triangle);
+        table["scalar.select@1"] = new(MathBlockBatchOpCode.RowSelect, false, MathBlockSampleSizes.Triangle);
+        table["boolean-vector.and@1"] = new(MathBlockBatchOpCode.RowBooleanAnd, false, MathBlockSampleSizes.Pair);
+        table["boolean.and@1"] = new(MathBlockBatchOpCode.RowBooleanAnd, false, MathBlockSampleSizes.Pair);
+        table["boolean-vector.or@1"] = new(MathBlockBatchOpCode.RowBooleanOr, false, MathBlockSampleSizes.Pair);
+        table["boolean.or@1"] = new(MathBlockBatchOpCode.RowBooleanOr, false, MathBlockSampleSizes.Pair);
+        table["boolean-vector.xor@1"] = new(MathBlockBatchOpCode.RowBooleanXor, false, MathBlockSampleSizes.Pair);
+        table["boolean.xor@1"] = new(MathBlockBatchOpCode.RowBooleanXor, false, MathBlockSampleSizes.Pair);
+        table["boolean-vector.not@1"] = new(MathBlockBatchOpCode.RowBooleanNot, false, MathBlockSampleSizes.Single);
+        table["boolean.not@1"] = new(MathBlockBatchOpCode.RowBooleanNot, false, MathBlockSampleSizes.Single);
     }
 
     private static void RegisterRowAliases(Dictionary<string, OperationSpec> table, string name, MathBlockBatchOpCode opCode, int arity)
@@ -292,52 +289,50 @@ public sealed class MathBlockBatchFormula
 
     private static void AddWindowOperations(Dictionary<string, OperationSpec> table)
     {
-        const int one = MathBlockSampleSizes.Single;
-        const int two = MathBlockSampleSizes.Pair;
-        table["window.vector.sum@1"] = new(MathBlockBatchOpCode.WindowSum, true, one);
-        table["window.vector.mean@1"] = new(MathBlockBatchOpCode.WindowMean, true, one);
-        table["window.statistics.population-variance@1"] = new(MathBlockBatchOpCode.WindowPopulationVariance, true, one);
-        table["window.statistics.sample-variance@1"] = new(MathBlockBatchOpCode.WindowSampleVariance, true, one);
-        table["window.statistics.population-standard-deviation@1"] = new(MathBlockBatchOpCode.WindowPopulationStandardDeviation, true, one);
-        table["window.statistics.sample-standard-deviation@1"] = new(MathBlockBatchOpCode.WindowSampleStandardDeviation, true, one);
-        table["window.vector.minimum@1"] = new(MathBlockBatchOpCode.WindowMinimum, true, one);
-        table["window.vector.maximum@1"] = new(MathBlockBatchOpCode.WindowMaximum, true, one);
-        table["window.vector.arg-minimum@1"] = new(MathBlockBatchOpCode.WindowArgMinimum, true, one);
-        table["window.vector.arg-maximum@1"] = new(MathBlockBatchOpCode.WindowArgMaximum, true, one);
-        table["window.statistics.pearson-correlation@1"] = new(MathBlockBatchOpCode.WindowPearsonCorrelation, true, two);
-        table["window.statistics.linear-r-squared@1"] = new(MathBlockBatchOpCode.WindowLinearRSquared, true, two);
-        table["window.statistics.population-covariance@1"] = new(MathBlockBatchOpCode.WindowPopulationCovariance, true, two);
-        table["window.statistics.sample-covariance@1"] = new(MathBlockBatchOpCode.WindowSampleCovariance, true, two);
-        table["window.statistics.linear-slope@1"] = new(MathBlockBatchOpCode.WindowLinearSlope, true, two);
-        table["window.statistics.linear-intercept@1"] = new(MathBlockBatchOpCode.WindowLinearIntercept, true, two);
-        table["window.statistics.weighted-mean@1"] = new(MathBlockBatchOpCode.WindowWeightedMean, true, two);
-        table["window.statistics.weighted-population-variance@1"] = new(MathBlockBatchOpCode.WindowWeightedPopulationVariance, true, two);
-        table["window.vector.median@1"] = new(MathBlockBatchOpCode.WindowMedian, true, one);
-        table["window.vector.quantile@1"] = new(MathBlockBatchOpCode.WindowQuantile, true, one);
-        table["window.statistics.interquartile-range@1"] = new(MathBlockBatchOpCode.WindowInterquartileRange, true, one);
-        table["window.statistics.median-absolute-deviation@1"] = new(MathBlockBatchOpCode.WindowMedianAbsoluteDeviation, true, one);
-        table["window.statistics.pseudomedian@2"] = new(MathBlockBatchOpCode.WindowPseudomedian, true, one);
-        table["window.vector.rank@1"] = new(MathBlockBatchOpCode.WindowRank, true, one);
-        table["window.statistics.spearman-correlation@1"] = new(MathBlockBatchOpCode.WindowSpearmanCorrelation, true, two);
-        table["window.statistics.distance-correlation@2"] = new(MathBlockBatchOpCode.WindowDistanceCorrelation, true, two);
-        table["window.statistics.theil-sen-slope@2"] = new(MathBlockBatchOpCode.WindowTheilSenSlope, true, two);
-        table["window-accurate.sum@1"] = new(MathBlockBatchOpCode.WindowAccurateSum, true, one);
-        table["window-accurate.mean@1"] = new(MathBlockBatchOpCode.WindowAccurateMean, true, one);
-        table["window-accurate.population-variance@1"] = new(MathBlockBatchOpCode.WindowAccuratePopulationVariance, true, one);
-        table["window-accurate.sample-variance@1"] = new(MathBlockBatchOpCode.WindowAccurateSampleVariance, true, one);
-        table["window-accurate.population-standard-deviation@1"] = new(MathBlockBatchOpCode.WindowAccuratePopulationStandardDeviation, true, one);
-        table["window-accurate.sample-standard-deviation@1"] = new(MathBlockBatchOpCode.WindowAccurateSampleStandardDeviation, true, one);
-        table["window.vector.l1-norm@1"] = new(MathBlockBatchOpCode.WindowL1Norm, true, one);
-        table["window.vector.l2-norm@1"] = new(MathBlockBatchOpCode.WindowL2Norm, true, one);
-        table["window.statistics.root-mean-square@1"] = new(MathBlockBatchOpCode.WindowRootMeanSquare, true, one);
-        table["window.vector.standardize@1"] = new(MathBlockBatchOpCode.WindowStandardize, true, one);
-        table["window.statistics.autocorrelation@1"] = new(MathBlockBatchOpCode.WindowAutocorrelation, true, one);
-        table["window.vector.geometric-mean@1"] = new(MathBlockBatchOpCode.WindowGeometricMean, true, one);
-        table["window.path.total-variation@1"] = new(MathBlockBatchOpCode.WindowTotalVariation, true, one);
-        table["window.path.quadratic-variation@1"] = new(MathBlockBatchOpCode.WindowQuadraticVariation, true, one);
-        table["window.path.maximum-decline@1"] = new(MathBlockBatchOpCode.WindowMaximumDecline, true, one);
-        table["window.path.turning-point-count@1"] = new(MathBlockBatchOpCode.WindowTurningPointCount, true, one);
-        table["window.path.zero-crossing-count@1"] = new(MathBlockBatchOpCode.WindowZeroCrossingCount, true, one);
-        table["window.path.first-passage-index@1"] = new(MathBlockBatchOpCode.WindowFirstPassageIndex, true, one);
+        table["window.vector.sum@1"] = new(MathBlockBatchOpCode.WindowSum, true, MathBlockSampleSizes.Single);
+        table["window.vector.mean@1"] = new(MathBlockBatchOpCode.WindowMean, true, MathBlockSampleSizes.Single);
+        table["window.statistics.population-variance@1"] = new(MathBlockBatchOpCode.WindowPopulationVariance, true, MathBlockSampleSizes.Single);
+        table["window.statistics.sample-variance@1"] = new(MathBlockBatchOpCode.WindowSampleVariance, true, MathBlockSampleSizes.Single);
+        table["window.statistics.population-standard-deviation@1"] = new(MathBlockBatchOpCode.WindowPopulationStandardDeviation, true, MathBlockSampleSizes.Single);
+        table["window.statistics.sample-standard-deviation@1"] = new(MathBlockBatchOpCode.WindowSampleStandardDeviation, true, MathBlockSampleSizes.Single);
+        table["window.vector.minimum@1"] = new(MathBlockBatchOpCode.WindowMinimum, true, MathBlockSampleSizes.Single);
+        table["window.vector.maximum@1"] = new(MathBlockBatchOpCode.WindowMaximum, true, MathBlockSampleSizes.Single);
+        table["window.vector.arg-minimum@1"] = new(MathBlockBatchOpCode.WindowArgMinimum, true, MathBlockSampleSizes.Single);
+        table["window.vector.arg-maximum@1"] = new(MathBlockBatchOpCode.WindowArgMaximum, true, MathBlockSampleSizes.Single);
+        table["window.statistics.pearson-correlation@1"] = new(MathBlockBatchOpCode.WindowPearsonCorrelation, true, MathBlockSampleSizes.Pair);
+        table["window.statistics.linear-r-squared@1"] = new(MathBlockBatchOpCode.WindowLinearRSquared, true, MathBlockSampleSizes.Pair);
+        table["window.statistics.population-covariance@1"] = new(MathBlockBatchOpCode.WindowPopulationCovariance, true, MathBlockSampleSizes.Pair);
+        table["window.statistics.sample-covariance@1"] = new(MathBlockBatchOpCode.WindowSampleCovariance, true, MathBlockSampleSizes.Pair);
+        table["window.statistics.linear-slope@1"] = new(MathBlockBatchOpCode.WindowLinearSlope, true, MathBlockSampleSizes.Pair);
+        table["window.statistics.linear-intercept@1"] = new(MathBlockBatchOpCode.WindowLinearIntercept, true, MathBlockSampleSizes.Pair);
+        table["window.statistics.weighted-mean@1"] = new(MathBlockBatchOpCode.WindowWeightedMean, true, MathBlockSampleSizes.Pair);
+        table["window.statistics.weighted-population-variance@1"] = new(MathBlockBatchOpCode.WindowWeightedPopulationVariance, true, MathBlockSampleSizes.Pair);
+        table["window.vector.median@1"] = new(MathBlockBatchOpCode.WindowMedian, true, MathBlockSampleSizes.Single);
+        table["window.vector.quantile@1"] = new(MathBlockBatchOpCode.WindowQuantile, true, MathBlockSampleSizes.Single);
+        table["window.statistics.interquartile-range@1"] = new(MathBlockBatchOpCode.WindowInterquartileRange, true, MathBlockSampleSizes.Single);
+        table["window.statistics.median-absolute-deviation@1"] = new(MathBlockBatchOpCode.WindowMedianAbsoluteDeviation, true, MathBlockSampleSizes.Single);
+        table["window.statistics.pseudomedian@2"] = new(MathBlockBatchOpCode.WindowPseudomedian, true, MathBlockSampleSizes.Single);
+        table["window.vector.rank@1"] = new(MathBlockBatchOpCode.WindowRank, true, MathBlockSampleSizes.Single);
+        table["window.statistics.spearman-correlation@1"] = new(MathBlockBatchOpCode.WindowSpearmanCorrelation, true, MathBlockSampleSizes.Pair);
+        table["window.statistics.distance-correlation@2"] = new(MathBlockBatchOpCode.WindowDistanceCorrelation, true, MathBlockSampleSizes.Pair);
+        table["window.statistics.theil-sen-slope@2"] = new(MathBlockBatchOpCode.WindowTheilSenSlope, true, MathBlockSampleSizes.Pair);
+        table["window-accurate.sum@1"] = new(MathBlockBatchOpCode.WindowAccurateSum, true, MathBlockSampleSizes.Single);
+        table["window-accurate.mean@1"] = new(MathBlockBatchOpCode.WindowAccurateMean, true, MathBlockSampleSizes.Single);
+        table["window-accurate.population-variance@1"] = new(MathBlockBatchOpCode.WindowAccuratePopulationVariance, true, MathBlockSampleSizes.Single);
+        table["window-accurate.sample-variance@1"] = new(MathBlockBatchOpCode.WindowAccurateSampleVariance, true, MathBlockSampleSizes.Single);
+        table["window-accurate.population-standard-deviation@1"] = new(MathBlockBatchOpCode.WindowAccuratePopulationStandardDeviation, true, MathBlockSampleSizes.Single);
+        table["window-accurate.sample-standard-deviation@1"] = new(MathBlockBatchOpCode.WindowAccurateSampleStandardDeviation, true, MathBlockSampleSizes.Single);
+        table["window.vector.l1-norm@1"] = new(MathBlockBatchOpCode.WindowL1Norm, true, MathBlockSampleSizes.Single);
+        table["window.vector.l2-norm@1"] = new(MathBlockBatchOpCode.WindowL2Norm, true, MathBlockSampleSizes.Single);
+        table["window.statistics.root-mean-square@1"] = new(MathBlockBatchOpCode.WindowRootMeanSquare, true, MathBlockSampleSizes.Single);
+        table["window.vector.standardize@1"] = new(MathBlockBatchOpCode.WindowStandardize, true, MathBlockSampleSizes.Single);
+        table["window.statistics.autocorrelation@1"] = new(MathBlockBatchOpCode.WindowAutocorrelation, true, MathBlockSampleSizes.Single);
+        table["window.vector.geometric-mean@1"] = new(MathBlockBatchOpCode.WindowGeometricMean, true, MathBlockSampleSizes.Single);
+        table["window.path.total-variation@1"] = new(MathBlockBatchOpCode.WindowTotalVariation, true, MathBlockSampleSizes.Single);
+        table["window.path.quadratic-variation@1"] = new(MathBlockBatchOpCode.WindowQuadraticVariation, true, MathBlockSampleSizes.Single);
+        table["window.path.maximum-decline@1"] = new(MathBlockBatchOpCode.WindowMaximumDecline, true, MathBlockSampleSizes.Single);
+        table["window.path.turning-point-count@1"] = new(MathBlockBatchOpCode.WindowTurningPointCount, true, MathBlockSampleSizes.Single);
+        table["window.path.zero-crossing-count@1"] = new(MathBlockBatchOpCode.WindowZeroCrossingCount, true, MathBlockSampleSizes.Single);
+        table["window.path.first-passage-index@1"] = new(MathBlockBatchOpCode.WindowFirstPassageIndex, true, MathBlockSampleSizes.Single);
     }
 }

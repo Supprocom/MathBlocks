@@ -16,7 +16,7 @@ namespace Supprocom.MathBlocks;
 /// </remarks>
 public sealed unsafe class MathBlockBatchEvaluator
 {
-    private static readonly int BlockRows = Vector256<byte>.Count * Vector256<byte>.Count;
+    private static readonly int BlockRows = MathBlockBatchTuningOptions.Default.RowBlockRows;
     private static readonly int BitsPerWord = sizeof(ulong) * Vector256<float>.Count;
 
     private float[][] stepBuffers = [];
@@ -127,6 +127,8 @@ public sealed unsafe class MathBlockBatchEvaluator
         Span<float> values,
         Span<byte> validMask)
     {
+        ArgumentNullException.ThrowIfNull(formula);
+        ArgumentNullException.ThrowIfNull(columns);
         var wrapped = WrapColumns(columns);
         return Evaluate(formula, wrapped, rowCount, values, validMask);
     }
@@ -177,8 +179,8 @@ public sealed unsafe class MathBlockBatchEvaluator
         if (fireBits.Length < requiredWords)
             throw new ArgumentException("The fire-bits span is too short for rowCount.", nameof(fireBits));
 
-        EnsureCapacity(rowCount, formula.StepCount);
         ValidateInputs(formula, columns, rowCount, rowCount);
+        EnsureCapacity(rowCount, formula.StepCount);
         var output = fireScratch.AsSpan(0, rowCount);
         EvaluateFormulaCore(formula, columns, rowCount, output, reusablePrefix: 0, materializeAll: false);
         return ExtractFireBits(output, cutoff, side, fireBits[..requiredWords]);
@@ -200,6 +202,8 @@ public sealed unsafe class MathBlockBatchEvaluator
         MathBlockBatchComparisonSide side,
         Span<ulong> fireBits)
     {
+        ArgumentNullException.ThrowIfNull(formula);
+        ArgumentNullException.ThrowIfNull(columns);
         var wrapped = WrapColumns(columns);
         return EvaluateFireBits(formula, wrapped, rowCount, cutoff, side, fireBits);
     }
@@ -342,14 +346,15 @@ public sealed unsafe class MathBlockBatchEvaluator
 
     private int ComputeSharedPrefixLength(MathBlockBatchFormula formula, int rowCount)
     {
-        if (cachedRowCount != rowCount || cachedPrefixLength == 0)
-            return 0;
-
-        var steps = formula.StepSpan;
-        var limit = System.Math.Min(cachedPrefixLength, formula.ResultStepIndex + MathBlockSampleSizes.Single);
         var shared = 0;
-        while (shared < limit && cachedPrefixSteps[shared] == steps[shared])
-            shared++;
+        if (cachedRowCount == rowCount && cachedPrefixLength > 0)
+        {
+            var steps = formula.StepSpan;
+            var limit = System.Math.Min(cachedPrefixLength, formula.ResultStepIndex + MathBlockSampleSizes.Single);
+            while (shared < limit && cachedPrefixSteps[shared] == steps[shared])
+                shared++;
+        }
+
         return shared;
     }
 
@@ -383,54 +388,55 @@ public sealed unsafe class MathBlockBatchEvaluator
         if (reusablePrefix > resultIndex)
         {
             stepBuffers[resultIndex].AsSpan(0, rowCount).CopyTo(finalOutput);
-            return;
         }
-
-        var stepIndex = reusablePrefix;
-        while (stepIndex <= resultIndex)
+        else
         {
-            if (isWindowStep[stepIndex])
+            var stepIndex = reusablePrefix;
+            while (stepIndex <= resultIndex)
             {
-                var step = steps[stepIndex];
-                var dst = stepIndex == resultIndex && !materializeAll
-                    ? finalOutput
-                    : stepBuffers[stepIndex].AsSpan(0, rowCount);
-                var first = stepBuffers[step.FirstOperand].AsSpan(0, rowCount);
-                var second = step.SecondOperand >= 0 ? stepBuffers[step.SecondOperand].AsSpan(0, rowCount) : default;
-                MathBlockBatchWindowKernels.Execute(
-                    opCodes[stepIndex],
-                    first,
-                    second,
-                    rowCount,
-                    step.WindowWidth,
-                    step.Constant,
-                    step.SecondaryConstant,
-                    dst,
-                    ref spearmanRing,
-                    ref spearmanRanks);
-                if (stepIndex == resultIndex && materializeAll)
-                    dst.CopyTo(finalOutput);
-                stepIndex++;
-            }
-            else
-            {
-                var runStart = stepIndex;
-                while (stepIndex <= resultIndex && !isWindowStep[stepIndex])
+                if (isWindowStep[stepIndex])
+                {
+                    var step = steps[stepIndex];
+                    var dst = stepIndex == resultIndex && !materializeAll
+                        ? finalOutput
+                        : stepBuffers[stepIndex].AsSpan(0, rowCount);
+                    var first = stepBuffers[step.FirstOperand].AsSpan(0, rowCount);
+                    var second = step.SecondOperand >= 0 ? stepBuffers[step.SecondOperand].AsSpan(0, rowCount) : default;
+                    MathBlockBatchWindowKernels.Execute(
+                        opCodes[stepIndex],
+                        first,
+                        second,
+                        rowCount,
+                        step.WindowWidth,
+                        step.Constant,
+                        step.SecondaryConstant,
+                        dst,
+                        ref spearmanRing,
+                        ref spearmanRanks);
+                    if (stepIndex == resultIndex && materializeAll)
+                        dst.CopyTo(finalOutput);
                     stepIndex++;
-                var runEnd = stepIndex - MathBlockSampleSizes.Single;
-                RunFusedRowBlockRange(
-                    steps,
-                    opCodes,
-                    catalogKernels,
-                    catalogArities,
-                    needsMaterialized,
-                    columns,
-                    rowCount,
-                    runStart,
-                    runEnd,
-                    resultIndex,
-                    materializeAll,
-                    finalOutput);
+                }
+                else
+                {
+                    var runStart = stepIndex;
+                    while (stepIndex <= resultIndex && !isWindowStep[stepIndex])
+                        stepIndex++;
+                    var runEnd = stepIndex - MathBlockSampleSizes.Single;
+                    RunFusedRowBlockRange(
+                        steps,
+                        opCodes,
+                        catalogKernels,
+                        catalogArities,
+                        needsMaterialized,
+                        columns,
+                        rowCount,
+                        runStart,
+                        runEnd,
+                        resultIndex,
+                        materializeAll,
+                        finalOutput);
+                }
             }
         }
     }
@@ -606,20 +612,24 @@ public sealed unsafe class MathBlockBatchEvaluator
         MathBlockBatchComparisonSide side,
         Span<ulong> fireBits)
     {
+        var count = 0;
         if (!float.IsFinite(cutoff))
         {
             fireBits.Clear();
-            return 0;
+        }
+        else
+        {
+            count = side switch
+            {
+                MathBlockBatchComparisonSide.GreaterOrEqual => ExtractFireBitsCore<GreaterOrEqualSide>(values, cutoff, fireBits),
+                MathBlockBatchComparisonSide.GreaterThan => ExtractFireBitsCore<GreaterThanSide>(values, cutoff, fireBits),
+                MathBlockBatchComparisonSide.LessOrEqual => ExtractFireBitsCore<LessOrEqualSide>(values, cutoff, fireBits),
+                MathBlockBatchComparisonSide.LessThan => ExtractFireBitsCore<LessThanSide>(values, cutoff, fireBits),
+                _ => throw new ArgumentOutOfRangeException(nameof(side), $"Unknown comparison side '{side}'.")
+            };
         }
 
-        return side switch
-        {
-            MathBlockBatchComparisonSide.GreaterOrEqual => ExtractFireBitsCore<GreaterOrEqualSide>(values, cutoff, fireBits),
-            MathBlockBatchComparisonSide.GreaterThan => ExtractFireBitsCore<GreaterThanSide>(values, cutoff, fireBits),
-            MathBlockBatchComparisonSide.LessOrEqual => ExtractFireBitsCore<LessOrEqualSide>(values, cutoff, fireBits),
-            MathBlockBatchComparisonSide.LessThan => ExtractFireBitsCore<LessThanSide>(values, cutoff, fireBits),
-            _ => throw new ArgumentOutOfRangeException(nameof(side), $"Unknown comparison side '{side}'.")
-        };
+        return count;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]

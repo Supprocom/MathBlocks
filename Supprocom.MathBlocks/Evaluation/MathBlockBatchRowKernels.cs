@@ -8,10 +8,9 @@ namespace Supprocom.MathBlocks;
 // whenever any input operand or the computed result is non-finite.
 internal static unsafe class MathBlockBatchRowKernels
 {
-    internal const uint QuietNaNBits = 0x7fc0_0000u;
-    internal const uint ExponentMask = 0x7f80_0000u;
+    internal static uint ExponentMask => MathBlockBits32.ExponentMask;
 
-    internal static float QuietNaN => BitConverter.UInt32BitsToSingle(QuietNaNBits);
+    internal static float QuietNaN => MathBlockPrimitives.NaN;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Vector256<uint> FiniteMask(Vector256<float> value)
@@ -77,9 +76,8 @@ internal static unsafe class MathBlockBatchRowKernels
         ReadOnlySpan<float> third,
         Span<float> dst)
     {
-        if (TryExecuteUnaryOp(opCode, constant, first, dst))
-            return;
-        ExecuteMultiOperandOp(opCode, catalogKernel, catalogArity, first, second, third, dst);
+        if (!TryExecuteUnaryOp(opCode, constant, first, dst))
+            ExecuteMultiOperandOp(opCode, catalogKernel, catalogArity, first, second, third, dst);
     }
 
     private static bool TryExecuteUnaryOp(MathBlockBatchOpCode opCode, float constant, ReadOnlySpan<float> first, Span<float> dst)
@@ -108,10 +106,10 @@ internal static unsafe class MathBlockBatchRowKernels
                 RunUnary<SquareRootOp>(first, dst);
                 return true;
             case MathBlockBatchOpCode.RowExponential:
-                RunScalarUnary(first, dst, MathBlockScalar.Exponential);
+                RunScalarUnary<ExponentialOp>(first, dst);
                 return true;
             case MathBlockBatchOpCode.RowNaturalLogarithm:
-                RunScalarUnary(first, dst, MathBlockScalar.NaturalLogarithm);
+                RunScalarUnary<NaturalLogarithmOp>(first, dst);
                 return true;
             case MathBlockBatchOpCode.RowAddScalar:
                 RunBinaryScalar<AddOp>(first, constant, dst);
@@ -261,33 +259,34 @@ internal static unsafe class MathBlockBatchRowKernels
         if (!float.IsFinite(scalar))
         {
             dst.Fill(QuietNaN);
-            return;
         }
-
-        var index = 0;
-        var lanes = Vector256<float>.Count;
-        if (Vector256.IsHardwareAccelerated && dst.Length >= lanes)
+        else
         {
-            var b = Vector256.Create(scalar);
-            fixed (float* pLeft = left)
-            fixed (float* pDst = dst)
+            var index = 0;
+            var lanes = Vector256<float>.Count;
+            if (Vector256.IsHardwareAccelerated && dst.Length >= lanes)
             {
-                var limit = dst.Length - lanes;
-                for (; index <= limit; index += lanes)
+                var b = Vector256.Create(scalar);
+                fixed (float* pLeft = left)
+                fixed (float* pDst = dst)
                 {
-                    var a = Vector256.Load(pLeft + index);
-                    var r = TOp.ApplyVector(a, b);
-                    var valid = FiniteMask(a) & FiniteMask(r);
-                    Vector256.Store(SelectFinite(valid, r), pDst + index);
+                    var limit = dst.Length - lanes;
+                    for (; index <= limit; index += lanes)
+                    {
+                        var a = Vector256.Load(pLeft + index);
+                        var r = TOp.ApplyVector(a, b);
+                        var valid = FiniteMask(a) & FiniteMask(r);
+                        Vector256.Store(SelectFinite(valid, r), pDst + index);
+                    }
                 }
             }
-        }
 
-        for (; index < dst.Length; index++)
-        {
-            var a = left[index];
-            var r = TOp.ApplyScalar(a, scalar);
-            dst[index] = float.IsFinite(a) && float.IsFinite(r) ? r : QuietNaN;
+            for (; index < dst.Length; index++)
+            {
+                var a = left[index];
+                var r = TOp.ApplyScalar(a, scalar);
+                dst[index] = float.IsFinite(a) && float.IsFinite(r) ? r : QuietNaN;
+            }
         }
     }
 
@@ -393,14 +392,15 @@ internal static unsafe class MathBlockBatchRowKernels
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static void RunScalarUnary(ReadOnlySpan<float> src, Span<float> dst, Func<float, float> function)
+    private static void RunScalarUnary<TOp>(ReadOnlySpan<float> src, Span<float> dst)
+        where TOp : struct, IScalarUnaryOp
     {
         for (var index = 0; index < dst.Length; index++)
         {
             var a = src[index];
             if (float.IsFinite(a))
             {
-                var r = function(a);
+                var r = TOp.Apply(a);
                 dst[index] = float.IsFinite(r) ? r : QuietNaN;
             }
             else
@@ -416,27 +416,26 @@ internal static unsafe class MathBlockBatchRowKernels
         if (!float.IsFinite(exponent))
         {
             dst.Fill(QuietNaN);
-            return;
         }
-
-        if (MathBlockSimd.AllFinite(left))
+        else if (MathBlockSimd.AllFinite(left))
         {
             MathBlockSingleElementaryVector.Power(left, exponent, dst);
             SanitizeCopy(dst, dst);
-            return;
         }
-
-        for (var index = 0; index < dst.Length; index++)
+        else
         {
-            var a = left[index];
-            if (float.IsFinite(a))
+            for (var index = 0; index < dst.Length; index++)
             {
-                var r = MathBlockScalar.Power(a, exponent);
-                dst[index] = float.IsFinite(r) ? r : QuietNaN;
-            }
-            else
-            {
-                dst[index] = QuietNaN;
+                var a = left[index];
+                if (float.IsFinite(a))
+                {
+                    var r = MathBlockScalar.Power(a, exponent);
+                    dst[index] = float.IsFinite(r) ? r : QuietNaN;
+                }
+                else
+                {
+                    dst[index] = QuietNaN;
+                }
             }
         }
     }
@@ -448,21 +447,22 @@ internal static unsafe class MathBlockBatchRowKernels
         {
             MathBlockSingleElementaryVector.Power(left, right, dst);
             SanitizeCopy(dst, dst);
-            return;
         }
-
-        for (var index = 0; index < dst.Length; index++)
+        else
         {
-            var a = left[index];
-            var b = right[index];
-            if (float.IsFinite(a) && float.IsFinite(b))
+            for (var index = 0; index < dst.Length; index++)
             {
-                var r = MathBlockScalar.Power(a, b);
-                dst[index] = float.IsFinite(r) ? r : QuietNaN;
-            }
-            else
-            {
-                dst[index] = QuietNaN;
+                var a = left[index];
+                var b = right[index];
+                if (float.IsFinite(a) && float.IsFinite(b))
+                {
+                    var r = MathBlockScalar.Power(a, b);
+                    dst[index] = float.IsFinite(r) ? r : QuietNaN;
+                }
+                else
+                {
+                    dst[index] = QuietNaN;
+                }
             }
         }
     }
@@ -479,6 +479,7 @@ internal static unsafe class MathBlockBatchRowKernels
         if (catalogKernel is null)
             throw new InvalidOperationException("Catalog elementwise step has no resolved row kernel.");
 
+        var isForm = MathBlockBatchTuningOptions.Default.CatalogRowIsForm;
         var allFinite = MathBlockSimd.AllFinite(first)
             && (arity < MathBlockSampleSizes.Pair || MathBlockSimd.AllFinite(second))
             && (arity < MathBlockSampleSizes.Triangle || MathBlockSimd.AllFinite(third));
@@ -490,46 +491,61 @@ internal static unsafe class MathBlockBatchRowKernels
                 First = new MathBlockRowArgument(first),
                 Second = arity >= MathBlockSampleSizes.Pair ? new MathBlockRowArgument(second) : default,
                 Third = arity >= MathBlockSampleSizes.Triangle ? new MathBlockRowArgument(third) : default,
-                IsForm = true,
+                IsForm = isForm,
                 Fill = QuietNaN,
-                ArgumentsMayFail = false,
                 Numbers = dst,
                 Flags = default,
                 Domain = MathBlockDomainContext.Default
             };
             catalogKernel(in block);
             SanitizeCopy(dst, dst);
-            return;
         }
-
-        var oneRow = MathBlockSampleSizes.Single;
-        for (var row = 0; row < dst.Length; row++)
+        else
         {
-            var rowFinite = float.IsFinite(first[row])
-                && (arity < MathBlockSampleSizes.Pair || float.IsFinite(second[row]))
-                && (arity < MathBlockSampleSizes.Triangle || float.IsFinite(third[row]));
-            if (!rowFinite)
+            var oneRow = MathBlockSampleSizes.Single;
+            for (var row = 0; row < dst.Length; row++)
             {
-                dst[row] = QuietNaN;
-                continue;
+                var rowFinite = float.IsFinite(first[row])
+                    && (arity < MathBlockSampleSizes.Pair || float.IsFinite(second[row]))
+                    && (arity < MathBlockSampleSizes.Triangle || float.IsFinite(third[row]));
+                if (!rowFinite)
+                {
+                    dst[row] = QuietNaN;
+                }
+                else
+                {
+                    var block = new MathBlockRowBlock
+                    {
+                        First = new MathBlockRowArgument(first.Slice(row, oneRow)),
+                        Second = arity >= MathBlockSampleSizes.Pair ? new MathBlockRowArgument(second.Slice(row, oneRow)) : default,
+                        Third = arity >= MathBlockSampleSizes.Triangle ? new MathBlockRowArgument(third.Slice(row, oneRow)) : default,
+                        IsForm = isForm,
+                        Fill = QuietNaN,
+                        Numbers = dst.Slice(row, oneRow),
+                        Flags = default,
+                        Domain = MathBlockDomainContext.Default
+                    };
+                    catalogKernel(in block);
+                    if (!float.IsFinite(dst[row]))
+                        dst[row] = QuietNaN;
+                }
             }
-
-            var block = new MathBlockRowBlock
-            {
-                First = new MathBlockRowArgument(first.Slice(row, oneRow)),
-                Second = arity >= MathBlockSampleSizes.Pair ? new MathBlockRowArgument(second.Slice(row, oneRow)) : default,
-                Third = arity >= MathBlockSampleSizes.Triangle ? new MathBlockRowArgument(third.Slice(row, oneRow)) : default,
-                IsForm = true,
-                Fill = QuietNaN,
-                ArgumentsMayFail = false,
-                Numbers = dst.Slice(row, oneRow),
-                Flags = default,
-                Domain = MathBlockDomainContext.Default
-            };
-            catalogKernel(in block);
-            if (!float.IsFinite(dst[row]))
-                dst[row] = QuietNaN;
         }
+    }
+
+    private interface IScalarUnaryOp
+    {
+        static abstract float Apply(float a);
+    }
+
+    private readonly struct ExponentialOp : IScalarUnaryOp
+    {
+        public static float Apply(float a) => MathBlockScalar.Exponential(a);
+    }
+
+    private readonly struct NaturalLogarithmOp : IScalarUnaryOp
+    {
+        public static float Apply(float a) => MathBlockScalar.NaturalLogarithm(a);
     }
 
     private interface IUnaryVecOp
