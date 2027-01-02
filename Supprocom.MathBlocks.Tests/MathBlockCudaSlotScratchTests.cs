@@ -7,6 +7,7 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockCudaSlotScratchTests
 {
     // A slot of an earlier layout (48 bytes, no scratch size) fails to compile against these.
+#pragma warning disable MA0136
     private const string LayoutAssertions = """
         static_assert(sizeof(MathBlockSlot) == 56, "slot size");
         static_assert(__builtin_offsetof(MathBlockSlot, scalar_value) == 0, "scalar_value");
@@ -21,6 +22,7 @@ public sealed class MathBlockCudaSlotScratchTests
         static_assert(__builtin_offsetof(MathBlockSlot, needed_scratch_units) == 52, "needed_scratch_units");
         extern "C" __global__ void slot_layout_kernel(int* output) { output[0] = 1; }
         """;
+#pragma warning restore MA0136
 
     /// <summary>Verifies the host struct and the device struct of a slot have the same size and offsets.</summary>
     [Fact]

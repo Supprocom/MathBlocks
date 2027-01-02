@@ -6,26 +6,6 @@ using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDisp
 
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>The outputs of one harness run and the evaluations on the card that ended without converging, by operation identity.</summary>
-internal sealed record MathBlockCudaHarnessResult(
-    IReadOnlyDictionary<string, MathBlockValue> Outputs,
-    IReadOnlyDictionary<string, long> NonConvergedEvaluations,
-    IReadOnlyList<int> NodesThatWrotePastTheirScratch)
-{
-    /// <summary>Gets the time of the fastest launch of the kernel, from the launch to the end of the synchronisation.</summary>
-    internal TimeSpan KernelTime { get; init; }
-}
-
-/// <summary>
-/// The blocks a program of window operations runs over, each operation on the same number: those of the launch that evaluates the rows, the
-/// number the launch that writes the headers says it has, and the number the scratch of each operation is sized for.
-/// </summary>
-internal sealed record MathBlockCudaWindowBlocks(int Rows, int Header, int Scratch)
-{
-    /// <summary>The same number of blocks for both launches and the scratch.</summary>
-    internal static MathBlockCudaWindowBlocks Of(int blocks) => new(blocks, blocks, blocks);
-}
-
 /// <summary>
 /// Runs a program on the card with what a customer has: <see cref="MathBlockCudaOperationContract.PlanCUDA(IReadOnlyList{MathBlockValue}, MathBlockDomainOptions, int)"/>
 /// plans every operation node, <see cref="MathBlockCudaValueCodec"/> writes and reads the slots, and one kernel compiled after
@@ -284,13 +264,14 @@ internal static class MathBlockCudaHarness
         Driver.Initialize();
         return Modules.GetOrAdd(
             MathBlockCudaDeviceModule.GetSourceFingerprint(domainOptions),
-            _ => new Lazy<(IntPtr Module, IntPtr Function)>(() =>
+            static (_, options) => new Lazy<(IntPtr Module, IntPtr Function)>(() =>
             {
-                var ptx = MathBlockCudaTestPtx.Compile(KernelSource, "mathblocks-test-program.cu", domainOptions);
+                var ptx = MathBlockCudaTestPtx.Compile(KernelSource, "mathblocks-test-program.cu", options);
                 Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
                 Driver.Require(Driver.cuModuleGetFunction(out var function, module, KernelName), "cuModuleGetFunction");
                 return (module, function);
-            })).Value;
+            }),
+            domainOptions).Value;
     }
 
     private static MathBlockCudaHarnessResult Launch(
@@ -320,19 +301,8 @@ internal static class MathBlockCudaHarness
         var steps = 0ul;
         try
         {
-            Driver.Require(Driver.cuMemAlloc(out arena, new UIntPtr((ulong)layout.ArenaBytes)), "cuMemAlloc");
-            Driver.Require(Driver.cuMemsetD8(arena, UnwrittenPattern, new UIntPtr((ulong)layout.ArenaBytes)), "cuMemsetD8");
-            foreach (var guard in Guards(layout, scratchGuardBytes))
-                Driver.Require(Driver.cuMemsetD8(arena + guard.Offset, GuardPattern, new UIntPtr((ulong)scratchGuardBytes)), "cuMemsetD8");
-            Write(program, inputs, precision, layout, host, arena, scratchShortBytes);
-            editArena?.Invoke(host, layout);
-            Driver.Require(Driver.cuMemcpyHtoD(arena, host, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyHtoD");
-
-            var stepBytes = new UIntPtr((ulong)(layout.Steps.Length + 1) * sizeof(int));
-            Marshal.WriteInt32(stepsHost, layout.Steps.Length * sizeof(int), 0);
-            Marshal.Copy(layout.Steps, 0, stepsHost, layout.Steps.Length);
-            Driver.Require(Driver.cuMemAlloc(out steps, stepBytes), "cuMemAlloc");
-            Driver.Require(Driver.cuMemcpyHtoD(steps, stepsHost, stepBytes), "cuMemcpyHtoD");
+            UploadArena(program, inputs, precision, layout, host, scratchGuardBytes, scratchShortBytes, editArena, out arena);
+            UploadSteps(layout, stepsHost, out steps);
 
             Driver.Require(
                 Driver.cuModuleGetGlobal(out var counts, out var countBytes, module, MathBlockCudaDeviceModule.NonConvergenceCountsSymbol),
@@ -372,59 +342,21 @@ internal static class MathBlockCudaHarness
                 LaunchBlocks(rows, checked(layout.StepCount * window.Rows));
             }
 
-            var fastest = TimeSpan.MaxValue;
-            for (var launch = 0; launch < launches; launch++)
-            {
-                var started = Stopwatch.GetTimestamp();
-                LaunchKernel();
-                Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
-                var elapsed = Stopwatch.GetElapsedTime(started);
-                if (elapsed < fastest)
-                    fastest = elapsed;
-            }
-
+            var fastest = TimeLaunches(launches, LaunchKernel);
             if (relaunchInputs is not null)
-            {
-                Driver.Require(Driver.cuMemcpyDtoH(host, arena, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyDtoH");
-                foreach (var node in program.PlanNodes.Where(node => node.Kind == MathBlockProgramNodeKind.Input))
-                {
-                    var payload = layout.PayloadOffsets[node.Index];
-                    MathBlockCudaValueCodec.WriteValue(
-                        host,
-                        node.Index * MathBlockCudaSlotLayout.Size,
-                        payload,
-                        payload < 0 ? 0ul : arena + (ulong)payload,
-                        0ul,
-                        layout.Capacities[node.Index],
-                        relaunchInputs[node.Name!]);
-                }
+                Relaunch(program, relaunchInputs, layout, host, arena, LaunchKernel);
 
-                Driver.Require(Driver.cuMemcpyHtoD(arena, host, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyHtoD");
-                LaunchKernel();
-                Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
-            }
-
-            Driver.Require(Driver.cuMemcpyDtoH(host, arena, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyDtoH");
-            // The units the dispatcher needed lie in the 4 bytes after the scratch size.
-            for (var index = 0; readRefusalsAsInvalid && index < layout.Types.Length; index++)
-                Marshal.WriteInt32(host, (index * MathBlockCudaSlotLayout.Size) + MathBlockCudaSlotLayout.ScratchBytesOffset + sizeof(int), 0);
-            var damaged = DamagedGuards(layout, scratchGuardBytes, arena);
-            IReadOnlyDictionary<string, MathBlockValue> outputs;
-            try
-            {
-                outputs = Read(program, precision, layout, host);
-            }
-            catch (InvalidOperationException exception)
-            {
-                // A caller that expects the exception still sees whether a guard changed.
-                exception.Data[nameof(MathBlockCudaHarnessResult.NodesThatWrotePastTheirScratch)] = damaged;
-                throw;
-            }
-
-            var result = new MathBlockCudaHarnessResult(outputs, ReadCounts(counts, checked((int)countBytes)), damaged)
-            {
-                KernelTime = fastest
-            };
+            var result = ReadResult(
+                program,
+                precision,
+                layout,
+                host,
+                arena,
+                counts,
+                countBytes,
+                scratchGuardBytes,
+                readRefusalsAsInvalid,
+                fastest);
             whileLoaded?.Invoke(result, LaunchKernel);
             return result;
         }
@@ -441,6 +373,113 @@ internal static class MathBlockCudaHarness
             Marshal.FreeHGlobal(stepsHost);
             Marshal.FreeHGlobal(host);
         }
+    }
+
+    private static void UploadArena(
+        MathBlockProgram program,
+        IReadOnlyDictionary<string, MathBlockValue> inputs,
+        object precision,
+        Layout layout,
+        IntPtr host,
+        int scratchGuardBytes,
+        int scratchShortBytes,
+        Action<IntPtr, Layout>? editArena,
+        out ulong arena)
+    {
+        Driver.Require(Driver.cuMemAlloc(out arena, new UIntPtr((ulong)layout.ArenaBytes)), "cuMemAlloc");
+        Driver.Require(Driver.cuMemsetD8(arena, UnwrittenPattern, new UIntPtr((ulong)layout.ArenaBytes)), "cuMemsetD8");
+        foreach (var guard in Guards(layout, scratchGuardBytes))
+            Driver.Require(Driver.cuMemsetD8(arena + guard.Offset, GuardPattern, new UIntPtr((ulong)scratchGuardBytes)), "cuMemsetD8");
+        Write(program, inputs, precision, layout, host, arena, scratchShortBytes);
+        editArena?.Invoke(host, layout);
+        Driver.Require(Driver.cuMemcpyHtoD(arena, host, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyHtoD");
+    }
+
+    private static void UploadSteps(Layout layout, IntPtr stepsHost, out ulong steps)
+    {
+        var stepBytes = new UIntPtr((ulong)(layout.Steps.Length + 1) * sizeof(int));
+        Marshal.WriteInt32(stepsHost, layout.Steps.Length * sizeof(int), 0);
+        Marshal.Copy(layout.Steps, 0, stepsHost, layout.Steps.Length);
+        Driver.Require(Driver.cuMemAlloc(out steps, stepBytes), "cuMemAlloc");
+        Driver.Require(Driver.cuMemcpyHtoD(steps, stepsHost, stepBytes), "cuMemcpyHtoD");
+    }
+
+    private static TimeSpan TimeLaunches(int launches, Action launchKernel)
+    {
+        var fastest = TimeSpan.MaxValue;
+        for (var launch = 0; launch < launches; launch++)
+        {
+            var started = Stopwatch.GetTimestamp();
+            launchKernel();
+            Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
+            var elapsed = Stopwatch.GetElapsedTime(started);
+            if (elapsed < fastest)
+                fastest = elapsed;
+        }
+
+        return fastest;
+    }
+
+    private static void Relaunch(
+        MathBlockProgram program,
+        IReadOnlyDictionary<string, MathBlockValue> relaunchInputs,
+        Layout layout,
+        IntPtr host,
+        ulong arena,
+        Action launchKernel)
+    {
+        Driver.Require(Driver.cuMemcpyDtoH(host, arena, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyDtoH");
+        foreach (var node in program.PlanNodes.Where(node => node.Kind == MathBlockProgramNodeKind.Input))
+        {
+            var payload = layout.PayloadOffsets[node.Index];
+            MathBlockCudaValueCodec.WriteValue(
+                host,
+                node.Index * MathBlockCudaSlotLayout.Size,
+                payload,
+                payload < 0 ? 0ul : arena + (ulong)payload,
+                0ul,
+                layout.Capacities[node.Index],
+                relaunchInputs[node.Name!]);
+        }
+
+        Driver.Require(Driver.cuMemcpyHtoD(arena, host, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyHtoD");
+        launchKernel();
+        Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
+    }
+
+    private static MathBlockCudaHarnessResult ReadResult(
+        MathBlockProgram program,
+        object precision,
+        Layout layout,
+        IntPtr host,
+        ulong arena,
+        ulong counts,
+        UIntPtr countBytes,
+        int scratchGuardBytes,
+        bool readRefusalsAsInvalid,
+        TimeSpan fastest)
+    {
+        Driver.Require(Driver.cuMemcpyDtoH(host, arena, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyDtoH");
+        // The units the dispatcher needed lie in the 4 bytes after the scratch size.
+        for (var index = 0; readRefusalsAsInvalid && index < layout.Types.Length; index++)
+            Marshal.WriteInt32(host, (index * MathBlockCudaSlotLayout.Size) + MathBlockCudaSlotLayout.ScratchBytesOffset + sizeof(int), 0);
+        var damaged = DamagedGuards(layout, scratchGuardBytes, arena);
+        Dictionary<string, MathBlockValue> outputs;
+        try
+        {
+            outputs = Read(program, precision, layout, host);
+        }
+        catch (InvalidOperationException exception)
+        {
+            // A caller that expects the exception still sees whether a guard changed.
+            exception.Data[nameof(MathBlockCudaHarnessResult.NodesThatWrotePastTheirScratch)] = damaged;
+            throw;
+        }
+
+        return new MathBlockCudaHarnessResult(outputs, ReadCounts(counts, checked((int)countBytes)), damaged)
+        {
+            KernelTime = fastest
+        };
     }
 
     // Where the guard of each node with scratch starts: the first byte after the planned scratch.

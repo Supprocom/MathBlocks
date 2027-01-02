@@ -14,7 +14,7 @@ public sealed class MathBlockCudaTriangleCountDeviceTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var random = new Random(20261222);
-        var (program, prototype) = Build(RandomGraph(random));
+        var program = Build(RandomGraph(random)).Program;
 
         for (var round = 0; round < 500; round++)
         {

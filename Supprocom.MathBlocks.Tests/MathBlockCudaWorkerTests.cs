@@ -1,4 +1,3 @@
-using System.Reflection;
 using Supprocom.MathBlocks.Cuda;
 using Xunit.Abstractions;
 

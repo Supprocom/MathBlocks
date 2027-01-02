@@ -409,7 +409,7 @@ public sealed class MathBlockLongColumnTests
         var ranks = (double[])y.Clone();
         Array.Sort(ranks);
         var order = Enumerable.Range(0, rows).OrderBy(row => x[row]).ToArray();
-        var trees = new double[4, rows + 1];
+        double[][] trees = [new double[rows + 1], new double[rows + 1], new double[rows + 1], new double[rows + 1]];
         var totals = new double[4];
         var pairs = 0.0;
         var below = new double[4];
@@ -419,7 +419,7 @@ public sealed class MathBlockLongColumnTests
             Array.Clear(below);
             for (var node = rank; node > 0; node &= node - 1)
                 for (var part = 0; part < 4; part++)
-                    below[part] += trees[part, node];
+                    below[part] += trees[part][node];
             // The rows at or below in y count as they are, those above with the sign turned.
             var count = (2 * below[0]) - totals[0];
             var sumX = (2 * below[1]) - totals[1];
@@ -430,7 +430,7 @@ public sealed class MathBlockLongColumnTests
             for (var part = 0; part < 4; part++)
             {
                 for (var node = rank; node <= rows; node += node & -node)
-                    trees[part, node] += added[part];
+                    trees[part][node] += added[part];
                 totals[part] += added[part];
             }
         }

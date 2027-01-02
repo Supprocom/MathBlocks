@@ -24,7 +24,10 @@ public sealed class InformationConditionalMutualInformationV1BlockTests
             MathBlockValue.Vector(Array.Empty<float>()),
             MathBlockValue.Scalar(firstCount),
             MathBlockValue.Scalar(secondCount),
-            MathBlockValue.Scalar(0f))) { IsBackground = true };
+            MathBlockValue.Scalar(0f)))
+        {
+            IsBackground = true
+        };
         thread.Start();
         Assert.True(thread.Join(TimeSpan.FromSeconds(10)), $"({firstCount}, {secondCount}, 0) did not return.");
         Assert.False(actual.IsValid);
