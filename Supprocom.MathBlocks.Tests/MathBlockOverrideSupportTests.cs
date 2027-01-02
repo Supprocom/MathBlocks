@@ -28,7 +28,7 @@ public sealed class MathBlockOverrideSupportTests
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var left = builder.Input("left", MathBlockType.Scalar());
         var right = builder.Input("right", MathBlockType.Scalar());
-        var program = builder.Output("sum", builder.Apply("scalar.add", left, right)).Build();
+        var program = builder.Output("sum", builder.Apply("scalar.add", inputs: [left, right])).Build();
         Assert.Equal("scalar.add@1", program.PlanNodes[^1].OperationIdentity);
 
         Assert.True(MathBlockValue.Scalar(1f).ApproximatelyEquals(MathBlockValue.Scalar(1f + 1e-6f)));

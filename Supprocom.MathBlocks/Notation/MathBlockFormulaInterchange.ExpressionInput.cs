@@ -830,7 +830,13 @@ public static partial class MathBlockFormulaInterchange
         return true;
     }
 
-    private static List<FormulaXmlElement> CopyChildren(FormulaXmlElement[] children) => [.. children];
+    private static List<FormulaXmlElement> CopyChildren(FormulaXmlElement[] children)
+    {
+        var copy = new List<FormulaXmlElement>(children.Length);
+        for (var index = 0; index < children.Length; index++)
+            copy.Add(children[index]);
+        return copy;
+    }
 
     private static List<FormulaXmlElement> WithoutFirst(IReadOnlyList<FormulaXmlElement> elements)
     {
