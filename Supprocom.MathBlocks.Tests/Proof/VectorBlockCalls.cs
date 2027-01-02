@@ -20,7 +20,7 @@ internal static class VectorBlockCalls
     /// <summary>The lifted route name.</summary>
     internal const string Lifted = "lifted";
 
-    /// <summary>The fill of an elementwise twin and of a window form (GenericOperationBinding.Fill, the grammar's zero fill slot).</summary>
+    /// <summary>The zero fill value passed to elementwise and window forms.</summary>
     internal const float Fill = 0f;
 
     /// <summary>The device row counts of the timing and of the long parity runs.</summary>
@@ -29,11 +29,10 @@ internal static class VectorBlockCalls
     /// <summary>The long parity row count.</summary>
     internal const int ParityRows = 262_144;
 
-    // Search.Grammar.KernelWindows defaults to 3, 5, 8, 13, 21, 34, 55, 89 and accepts 2 to 256 (ResearchGrammarKernelLimits.WindowCeiling); the host grammar's Windows default to 2 through 96
-    // (ResearchGrammarSpaceOptions.Windows). The sample is the smallest width, the smallest default, two defaults between, the host maximum and the widest the kernel accepts.
+    // Sample window widths spanning the minimum width (2), small and medium Fibonacci widths (3, 21, 89), a common intermediate bound (96), and the maximum supported width (256).
     internal static readonly int[] Windows = [2, 3, 21, 89, 96, 256];
 
-    // The tuples of the two vector.scale grammar entries (ResearchGrammarCatalog): 0.5, 2 and 10 (positive), -1 and -2 (negative).
+    // Representative positive (0.5, 2, 10) and negative (-1, -2) scale factors.
     internal static readonly float[] Factors = [0.5f, 2f, 10f, -1f, -2f];
 
     /// <summary>Builds every call of the proof; the lifted routes are left out unless asked for.</summary>
@@ -70,8 +69,7 @@ internal static class VectorBlockCalls
     }
 
     /// <summary>
-    /// Replaces every value that is not finite by zero, which is what the host does before the call (GenericCandidateBlockEvaluator.Value reads such a row as 0 and marks the row invalid, so
-    /// the node's row is NaN). A MathBlocks vector never holds a value that is not finite.
+    /// Replaces every non-finite value with zero so the resulting vector holds only finite values, as required by MathBlocks vectors.
     /// </summary>
     internal static float[] Clean(float[] values)
     {
