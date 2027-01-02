@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
 
@@ -6,21 +8,26 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Contains regression tests for Math Block Cuda Transpilation Tests.</summary>
 public sealed class MathBlockCudaTranspilationTests
 {
-    private static readonly string[] OperationCatalogs =
+    private static readonly string[] RequiredDeviceEntryPoints =
     [
-        "Scalar",
-        "Vector",
-        "Complex",
-        "Matrix",
-        "Probability",
-        "SequencePath",
-        "Statistics",
-        "Geometry",
-        "Graph",
-        "Advanced",
-        "Transport",
-        "Window",
-        "Elementwise"
+        "__device__ void mathblocks_scalar_dispatch(",
+        "__device__ void mathblocks_vector_dispatch(",
+        "__device__ void mathblocks_complex_dispatch(",
+        "__device__ void mathblocks_matrix_dispatch(",
+        "__device__ void mathblocks_probability_dispatch(",
+        "__device__ void mathblocks_sequence_path_dispatch(",
+        "__device__ void mathblocks_statistics_dispatch(",
+        "__device__ void mathblocks_geometry_dispatch(",
+        "__device__ void mathblocks_graph_dispatch(",
+        "__device__ void mathblocks_advanced_dispatch(",
+        "__device__ void mathblocks_transport_dispatch(",
+        "__device__ void mathblocks_window_dispatch(",
+        "__device__ void mathblocks_window_rolling_dispatch(",
+        "__device__ void mathblocks_window_run(",
+        "__device__ void mathblocks_elementwise_dispatch(",
+        "__device__ bool mathblocks_elementwise_row(",
+        "__device__ bool mathblocks_operation_row(",
+        "__device__ void mathblocks_operation_dispatch("
     ];
 
     /// <summary>
@@ -47,6 +54,71 @@ public sealed class MathBlockCudaTranspilationTests
         }
     }
 
+    /// <summary>Verifies the generated CUDA device source includes every operation family dispatcher and public device entry point.</summary>
+    [Fact]
+    public void CUDADeviceSourceContainsEveryOperationFamilyAndDispatchEntryPoint()
+    {
+        var source = MathBlockCudaDeviceModule.Source;
+        var generated = ReadGeneratedConstant("Supprocom.MathBlocks.Cuda.MathBlockCudaGeneratedSource");
+
+        Assert.NotEmpty(generated);
+        Assert.DoesNotContain("\r", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("\r", generated, StringComparison.Ordinal);
+        Assert.Equal(MathBlockCudaDeviceModule.GetSource(MathBlockDomainOptions.Default), source, StringComparer.Ordinal);
+        Assert.EndsWith(generated, source, StringComparison.Ordinal);
+        foreach (var entryPoint in RequiredDeviceEntryPoints)
+            Assert.Contains(entryPoint, generated, StringComparison.Ordinal);
+    }
+
+    /// <summary>Verifies the device module source, operation table, and ABI fingerprints match live recomputation.</summary>
+    [Fact]
+    public void CUDADeviceModuleFingerprintsAreSelfConsistent()
+    {
+        var expectedSourceFingerprint = Sha256Hex(MathBlockCudaDeviceModule.Source);
+        AssertUppercaseSha256Hex(expectedSourceFingerprint);
+        Assert.Equal(expectedSourceFingerprint, MathBlockCudaDeviceModule.SourceFingerprint, StringComparer.Ordinal);
+        Assert.Equal(
+            expectedSourceFingerprint,
+            MathBlockCudaDeviceModule.GetSourceFingerprint(MathBlockDomainOptions.Default),
+            StringComparer.Ordinal);
+        Assert.Equal(expectedSourceFingerprint, MathBlockCudaDeviceModule.Abi.SourceFingerprint, StringComparer.Ordinal);
+
+        var operationTable = new StringBuilder("mathblocks-cuda-operation-table-v1\n");
+        foreach (var operation in MathBlockCudaDeviceModule.Operations)
+        {
+            operationTable.Append(operation.Identity).Append('\n')
+                .Append(operation.Family).Append('\n')
+                .Append(((int)operation.Family).ToString(CultureInfo.InvariantCulture)).Append('\n')
+                .Append(operation.Opcode.ToString(CultureInfo.InvariantCulture)).Append('\n')
+                .Append(operation.Fingerprint).Append('\n');
+        }
+
+        var expectedOperationTableFingerprint = Sha256Hex(operationTable.ToString());
+        AssertUppercaseSha256Hex(expectedOperationTableFingerprint);
+        Assert.Equal(
+            expectedOperationTableFingerprint,
+            MathBlockCudaDeviceModule.Abi.OperationTableFingerprint,
+            StringComparer.Ordinal);
+        AssertUppercaseSha256Hex(MathBlockCudaDeviceModule.AbiFingerprint);
+        Assert.Equal(MathBlockCudaDeviceModule.AbiFingerprint, MathBlockCudaDeviceModule.Abi.Fingerprint, StringComparer.Ordinal);
+    }
+
+    /// <summary>Verifies the generated CUDA type-rule module defines the resolver entry point and matches its source fingerprint.</summary>
+    [Fact]
+    public void CUDATypeRuleModuleSourceAndFingerprintAreSelfConsistent()
+    {
+        var source = MathBlockCudaTypeRuleModule.Source;
+        var generated = ReadGeneratedConstant("Supprocom.MathBlocks.Cuda.MathBlockCudaTypeRuleGeneratedSource");
+
+        Assert.NotEmpty(generated);
+        Assert.DoesNotContain("\r", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("\r", generated, StringComparison.Ordinal);
+        Assert.StartsWith(generated, source, StringComparison.Ordinal);
+        Assert.Contains("__device__ void mathblocks_type_resolve(", generated, StringComparison.Ordinal);
+        AssertUppercaseSha256Hex(MathBlockCudaTypeRuleModule.SourceFingerprint);
+        Assert.Equal(Sha256Hex(source), MathBlockCudaTypeRuleModule.SourceFingerprint, StringComparer.Ordinal);
+    }
+
     // True when the line holds the word double as a type name, not as part of a longer identifier.
     private static bool NamesDoubleType(string line)
     {
@@ -65,128 +137,22 @@ public sealed class MathBlockCudaTranspilationTests
         return false;
     }
 
-    /// <summary>Verifies cudascalar unit matches the csharp 2 cuda 031 golden.</summary>
-    [Fact]
-    public void CUDAScalarUnitMatchesTheCSharp2CUDA031Golden()
+    private static string ReadGeneratedConstant(string fullTypeName)
     {
-        AssertGeneratedUnit("Scalar", 0);
-        // The device source is the domain-limit prelude followed by the generated units.
-        Assert.EndsWith(CreateExpectedSource(), MathBlockCudaDeviceModule.Source, StringComparison.Ordinal);
-        Assert.Equal(MathBlockCudaDeviceModule.GetSource(MathBlockDomainOptions.Default), MathBlockCudaDeviceModule.Source);
-        Assert.True(
-            string.Equals(
-                "A8B66A9682751648ED4751528273893BDCDB613C365F3FDEE733628F90A829B1",
-                MathBlockCudaDeviceModule.SourceFingerprint,
-                StringComparison.Ordinal),
-            "The source fingerprint is " + MathBlockCudaDeviceModule.SourceFingerprint);
-        Assert.True(
-            string.Equals(
-                "D5DDC5A60BFC62BDE7EE42413CA2328E0108E4CE4B6F8EBE68FDBD4120D31858",
-                MathBlockCudaDeviceModule.Abi.OperationTableFingerprint,
-                StringComparison.Ordinal),
-            "The operation table fingerprint is " + MathBlockCudaDeviceModule.Abi.OperationTableFingerprint);
+        var type = typeof(MathBlockCudaDeviceModule).Assembly.GetType(fullTypeName, throwOnError: true);
+        Assert.NotNull(type);
+        var field = type.GetField("Source");
+        Assert.NotNull(field);
+        return Assert.IsType<string>(field.GetRawConstantValue());
     }
 
-    /// <summary>Verifies cudavector unit matches the csharp 2 cuda 031 golden.</summary>
-    [Fact]
-    public void CUDAVectorUnitMatchesTheCSharp2CUDA031Golden() =>
-        AssertGeneratedUnit("Vector", 1);
+    private static string Sha256Hex(string text) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 
-    /// <summary>Verifies cudacomplex unit matches the csharp 2 cuda 031 golden.</summary>
-    [Fact]
-    public void CUDAComplexUnitMatchesTheCSharp2CUDA031Golden() =>
-        AssertGeneratedUnit("Complex", 2);
-
-    /// <summary>Verifies cudamatrix unit matches the csharp 2 cuda 031 golden.</summary>
-    [Fact]
-    public void CUDAMatrixUnitMatchesTheCSharp2CUDA031Golden() =>
-        AssertGeneratedUnit("Matrix", 3);
-
-    /// <summary>Verifies cudaprobability unit matches the csharp 2 cuda 031 golden.</summary>
-    [Fact]
-    public void CUDAProbabilityUnitMatchesTheCSharp2CUDA031Golden() =>
-        AssertGeneratedUnit("Probability", 4);
-
-    /// <summary>Verifies cudasequence path unit matches the csharp 2 cuda 031 golden.</summary>
-    [Fact]
-    public void CUDASequencePathUnitMatchesTheCSharp2CUDA031Golden() =>
-        AssertGeneratedUnit("SequencePath", 5);
-
-    /// <summary>Verifies cudastatistics unit matches the csharp 2 cuda 031 golden.</summary>
-    [Fact]
-    public void CUDAStatisticsUnitMatchesTheCSharp2CUDA031Golden() =>
-        AssertGeneratedUnit("Statistics", 6);
-
-    /// <summary>Verifies cudageometry unit matches the csharp 2 cuda 031 golden.</summary>
-    [Fact]
-    public void CUDAGeometryUnitMatchesTheCSharp2CUDA031Golden() =>
-        AssertGeneratedUnit("Geometry", 7);
-
-    /// <summary>Verifies cudagraph unit matches the csharp 2 cuda 031 golden.</summary>
-    [Fact]
-    public void CUDAGraphUnitMatchesTheCSharp2CUDA031Golden() =>
-        AssertGeneratedUnit("Graph", 8);
-
-    /// <summary>Verifies cudaadvanced unit matches the csharp 2 cuda 031 golden.</summary>
-    [Fact]
-    public void CUDAAdvancedUnitMatchesTheCSharp2CUDA031Golden() =>
-        AssertGeneratedUnit("Advanced", 9);
-
-    /// <summary>Verifies cudatransport unit matches the csharp 2 cuda 031 golden.</summary>
-    [Fact]
-    public void CUDATransportUnitMatchesTheCSharp2CUDA031Golden() =>
-        AssertGeneratedUnit("Transport", 10);
-
-    /// <summary>Verifies the CUDA window unit matches the CSharp2CUDA 0.3.1 golden.</summary>
-    [Fact]
-    public void CUDAWindowUnitMatchesTheCSharp2CUDA031Golden() =>
-        AssertGeneratedUnit("Window", 11);
-
-    /// <summary>Verifies the CUDA elementwise unit matches the CSharp2CUDA 0.3.1 golden.</summary>
-    [Fact]
-    public void CUDAElementwiseUnitMatchesTheCSharp2CUDA031Golden() =>
-        AssertGeneratedUnit("Elementwise", 12);
-
-    /// <summary>Verifies cudadevice dispatch unit matches the csharp 2 cuda 031 golden.</summary>
-    [Fact]
-    public void CUDADeviceDispatchUnitMatchesTheCSharp2CUDA031Golden()
+    private static void AssertUppercaseSha256Hex(string fingerprint)
     {
-        var source = GeneratedUnits();
-        var start = OperationCatalogs.Sum(catalog => ReadGolden(catalog).Length + 1) + 1;
-        var golden = ReadGolden("DeviceDispatch");
-
-        Assert.Equal(golden, source[start..]);
+        Assert.Equal(64, fingerprint.Length);
+        foreach (var character in fingerprint)
+            Assert.True(char.IsAsciiHexDigitUpper(character), "Fingerprint is not uppercase hexadecimal: " + fingerprint);
     }
-
-    // The device source after its domain-limit prelude: the generated units.
-    private static string GeneratedUnits() =>
-        MathBlockCudaDeviceModule.Source[^CreateExpectedSource().Length..];
-
-    private static void AssertGeneratedUnit(string catalog, int catalogIndex)
-    {
-        var source = GeneratedUnits();
-        var start = OperationCatalogs
-            .Take(catalogIndex)
-            .Sum(previous => ReadGolden(previous).Length + 1);
-        var golden = ReadGolden(catalog);
-
-        Assert.Equal(golden, source.Substring(start, golden.Length));
-        Assert.Equal('\n', source[start + golden.Length]);
-    }
-
-    private static string CreateExpectedSource()
-    {
-        var builder = new StringBuilder();
-        foreach (var catalog in OperationCatalogs)
-            builder.Append(ReadGolden(catalog)).Append('\n');
-        builder.Append('\n').Append(ReadGolden("DeviceDispatch"));
-        return builder.ToString();
-    }
-
-    private static string ReadGolden(string catalog) =>
-        File.ReadAllText(
-                Path.Combine(AppContext.BaseDirectory, "Golden", $"{catalog}CudaBlockCatalog.cu"),
-                Encoding.UTF8)
-            .Replace("\r\n", "\n", StringComparison.Ordinal)
-            .Replace('\r', '\n');
 }

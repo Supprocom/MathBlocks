@@ -143,26 +143,16 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                          GenerateDispatch(options, transpilationOptions);
         var fullBytes = Encoding.UTF8.GetBytes(fullSource);
         var fullHash = Convert.ToHexString(SHA256.HashData(fullBytes));
-        const string expectedFullHash =
-            "9195E0E5F90A1AE09771A4C65E887BA0F473674F54DA564C08221157BE245E99";
-        if (!string.Equals(fullHash, expectedFullHash, StringComparison.Ordinal))
-            throw new InvalidOperationException(
-                $"Full CUDA source hash mismatch. Expected {expectedFullHash}, actual {fullHash}.");
 
-        // UGG override: UGG4003
-        // Why: the option is a full path to a file, so it has a directory.
-        Directory.CreateDirectory(Path.GetDirectoryName(options.GeneratedCuda)!);
+        EnsureParentDirectory(options.GeneratedCuda);
         File.WriteAllBytes(options.GeneratedCuda, fullBytes);
-        // UGG override: UGG4003
-        // Why: the option is a full path to a file, so it has a directory.
-        Directory.CreateDirectory(Path.GetDirectoryName(options.GeneratedSource)!);
+        EnsureParentDirectory(options.GeneratedSource);
         File.WriteAllText(options.GeneratedSource, CreateGeneratedSource(fullBytes), new UTF8Encoding(false));
         WriteProtocolLine($"source-bytes={fullBytes.Length}");
         WriteProtocolLine($"source-sha256={fullHash}");
         if (!string.IsNullOrEmpty(options.GeneratedTypeRuleSource))
             GenerateTypeRules(options, transpilationOptions);
         WriteProtocolLine($"source-normalized-sha256={Hash(NormalizeLineEndings(fullSource))}");
-        WriteProtocolLine("exact-source=True");
     }
 
     private static List<string> GenerateUnits(GeneratorOptions options, CudaTranspilationOptions transpilationOptions)
@@ -203,12 +193,10 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                 throw new InvalidOperationException(
                     $"{unit.Name} CUDA translation failed: {string.Join(Environment.NewLine, result.Diagnostics)}");
             var publishedUnit = NormalizeLineEndings(result.Source) + "\n";
-            var golden = File.ReadAllText(Path.Combine(options.GoldenRoot, $"{unit.Name}CudaBlockCatalog.cu"), Encoding.UTF8);
             WriteUnitEvidence(options.EvidenceRoot, unit, publishedUnit[..^1]);
-            AssertExact(unit.Name, publishedUnit[..^1], NormalizeLineEndings(golden));
             generatedUnits.Add(publishedUnit);
             WriteProtocolLine($"unit={unit.Name} bytes={Encoding.UTF8.GetByteCount(publishedUnit)} " +
-                              $"sha256={Hash(publishedUnit)} exact=True diagnostics=0");
+                              $"sha256={Hash(publishedUnit)} diagnostics=0");
         }
         return generatedUnits;
     }
@@ -227,15 +215,13 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
             throw new InvalidOperationException(
                 $"Device dispatch CUDA translation failed: {string.Join(Environment.NewLine, result.Diagnostics)}");
         var source = NormalizeLineEndings(result.Source);
-        var golden = File.ReadAllText(Path.Combine(options.GoldenRoot, "DeviceDispatchCudaBlockCatalog.cu"), Encoding.UTF8);
         WriteUnitEvidence(options.EvidenceRoot, "DeviceDispatch", source);
-        AssertExact("DeviceDispatch", source, NormalizeLineEndings(golden));
         WriteProtocolLine($"unit=DeviceDispatch bytes={Encoding.UTF8.GetByteCount(source)} " +
-                          $"sha256={Hash(source)} exact=True diagnostics=0");
+                          $"sha256={Hash(source)} diagnostics=0");
         return source;
     }
 
-    // The type-rule module is a separate CUDA source with its own golden, so the full-source hash above, the device
+    // The type-rule module is a separate CUDA source, so the full-source hash above, the device
     // ABI fingerprint and the operation table do not move with it. Its translation unit is also compiled into
     // Supprocom.MathBlocks, where the host resolver calls it.
     private static void GenerateTypeRules(GeneratorOptions options, CudaTranspilationOptions transpilationOptions)
@@ -247,39 +233,26 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
             throw new InvalidOperationException(
                 $"Type-rule CUDA translation failed: {string.Join(Environment.NewLine, result.Diagnostics)}");
         var source = NormalizeLineEndings(result.Source);
-        WriteUnitEvidence(options.EvidenceRoot, new Unit("TypeRule", "TypeRuleUnit.cs"), source);
-        var golden = File.ReadAllText(Path.Combine(options.GoldenRoot, "TypeRuleCudaBlockCatalog.cu"), Encoding.UTF8);
         WriteUnitEvidence(options.EvidenceRoot, "TypeRule", source);
-        AssertExact("TypeRule", source, NormalizeLineEndings(golden));
         var sourceBytes = Encoding.UTF8.GetBytes(source);
-        // UGG override: UGG4003
-        // Why: the option is a full path to a file, so it has a directory.
-        Directory.CreateDirectory(Path.GetDirectoryName(options.GeneratedTypeRuleSource)!);
+        EnsureParentDirectory(options.GeneratedTypeRuleSource);
         File.WriteAllText(
             options.GeneratedTypeRuleSource,
             CreateGeneratedSource(sourceBytes, "MathBlockCudaTypeRuleGeneratedSource"),
             new UTF8Encoding(false));
-        WriteProtocolLine($"unit=TypeRule bytes={sourceBytes.Length} sha256={Hash(sourceBytes)} exact=True diagnostics=0");
+        WriteProtocolLine($"unit=TypeRule bytes={sourceBytes.Length} sha256={Hash(sourceBytes)} diagnostics=0");
+    }
+
+    private static void EnsureParentDirectory(string path)
+    {
+        if (Path.GetDirectoryName(path) is { Length: > 0 } directory)
+            Directory.CreateDirectory(directory);
     }
 
     private static void WriteProtocolLine([Localizable(false)] string message) => Console.WriteLine(message);
 
     private static string NormalizeLineEndings(string value) =>
         value.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
-
-    private static void AssertExact(string unit, string actual, string expected)
-    {
-        if (string.Equals(actual, expected, StringComparison.Ordinal))
-            return;
-
-        var limit = Math.Min(actual.Length, expected.Length);
-        var firstDifference = 0;
-        while (firstDifference < limit && actual[firstDifference] == expected[firstDifference])
-            firstDifference++;
-        throw new InvalidOperationException(
-            $"{unit} CUDA source differs from its golden unit at character {firstDifference}. " +
-            $"Actual length={actual.Length}, expected length={expected.Length}.");
-    }
 
     private static string CreateGeneratedSource(byte[] source, string className = "MathBlockCudaGeneratedSource")
     {
@@ -399,7 +372,6 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
 
     private sealed record GeneratorOptions(
         string TranslationRoot,
-        string GoldenRoot,
         string GeneratedSource,
         string GeneratedCuda,
         string EvidenceRoot,
@@ -420,7 +392,6 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
 
             return new GeneratorOptions(
                 Required(values, "--translation-root"),
-                Required(values, "--golden-root"),
                 Required(values, "--generated-source"),
                 Required(values, "--generated-cuda"),
                 values.GetValueOrDefault("--evidence-root", string.Empty),

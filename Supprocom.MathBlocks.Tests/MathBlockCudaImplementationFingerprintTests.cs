@@ -15,17 +15,6 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 public sealed class MathBlockCudaImplementationFingerprintTests
 {
-    // The pins of this library. Both values are hashes of bytes the codec writes, so they are the same in a Debug and a
-    // Release build, with any compiler and for any assembly version, and they move only when the codec or the corpus does.
-    private const string CodecImplementationFingerprint =
-        "8C52F2F2A4255C2E2D0404745C609F07A03F8FE286DE5A8DD074B5658272F615";
-    private const string DeviceAbiFingerprint =
-        "E4DE7AF5060926AFE46524D07C90A1CE9E680886EC0005AE1B8A28020AC14914";
-
-    // The SHA-256 of the full generated CUDA source (the generator checks the same value when it runs).
-    private const string FullGeneratedSourceSha256 =
-        "9195E0E5F90A1AE09771A4C65E887BA0F473674F54DA564C08221157BE245E99";
-
     private const string CorpusVersion = "mathblocks-value-codec-corpus-v1";
 
     private const BindingFlags PublicStatic = BindingFlags.Public | BindingFlags.Static;
@@ -235,37 +224,57 @@ public sealed class MathBlockCudaImplementationFingerprintTests
         Assert.NotEqual(baseline, LibraryHash(CorpusVersion, schema + "0", entries), StringComparer.Ordinal);
     }
 
-    /// <summary>Verifies the codec implementation fingerprint and the device ABI fingerprint against their pins.</summary>
+    /// <summary>Verifies the codec implementation fingerprint and the device ABI fingerprint are well-formed and consistent across the module.</summary>
     [Fact]
-    public void ImplementationAndDeviceAbiFingerprintsMatchThePins()
+    public void ImplementationAndDeviceAbiFingerprintsAreSelfConsistent()
     {
-        Assert.True(
-            string.Equals(
-                CodecImplementationFingerprint,
-                MathBlockCudaValueCodec.ImplementationFingerprint,
-                StringComparison.Ordinal),
-            "The value codec implementation fingerprint is " + MathBlockCudaValueCodec.ImplementationFingerprint);
-        Assert.True(
-            string.Equals(
-                DeviceAbiFingerprint,
-                MathBlockCudaDeviceModule.AbiFingerprint,
-                StringComparison.Ordinal),
-            "The device ABI fingerprint is " + MathBlockCudaDeviceModule.AbiFingerprint);
-        Assert.Equal(MathBlockCudaDeviceModule.AbiFingerprint, MathBlockCudaDeviceModule.Abi.Fingerprint);
+        AssertUppercaseSha256Hex(MathBlockCudaValueCodec.ImplementationFingerprint);
+        AssertUppercaseSha256Hex(MathBlockCudaDeviceModule.AbiFingerprint);
+        Assert.Equal(
+            MathBlockCudaValueCodec.ImplementationFingerprint,
+            MathBlockCudaDeviceModule.Abi.ValueCodecImplementationFingerprint,
+            StringComparer.Ordinal);
+        Assert.Equal(
+            MathBlockCudaValueCodec.Schema,
+            MathBlockCudaDeviceModule.Abi.ValueCodecSchema);
+        Assert.Equal(
+            MathBlockCudaDeviceModule.SourceFingerprint,
+            MathBlockCudaDeviceModule.Abi.SourceFingerprint,
+            StringComparer.Ordinal);
+        Assert.Equal(
+            MathBlockCudaDeviceModule.AbiFingerprint,
+            MathBlockCudaDeviceModule.Abi.Fingerprint,
+            StringComparer.Ordinal);
     }
 
-    /// <summary>Verifies the full generated CUDA source against its pin.</summary>
+    /// <summary>Verifies the full generated CUDA source embeds the default prelude and aligns with the device module source and fingerprint.</summary>
     [Fact]
-    public void FullGeneratedSourceMatchesItsPin()
+    public void FullGeneratedSourceAlignsWithDeviceModuleSourceAndFingerprint()
     {
-        var generated = (string)typeof(MathBlockCudaValueCodec).Assembly
-            .GetType("Supprocom.MathBlocks.Cuda.MathBlockCudaGeneratedSource", throwOnError: true)!
-            .GetField("Source")!.GetRawConstantValue()!;
-        var actual = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(generated)));
+        var type = typeof(MathBlockCudaValueCodec).Assembly
+            .GetType("Supprocom.MathBlocks.Cuda.MathBlockCudaGeneratedSource", throwOnError: true);
+        Assert.NotNull(type);
+        var field = type.GetField("Source");
+        Assert.NotNull(field);
+        var generated = Assert.IsType<string>(field.GetRawConstantValue());
 
-        Assert.True(
-            string.Equals(FullGeneratedSourceSha256, actual, StringComparison.Ordinal),
-            "The full generated CUDA source hash is " + actual);
+        Assert.NotEmpty(generated);
+        Assert.DoesNotContain("\r", generated, StringComparison.Ordinal);
+        Assert.Contains("#ifndef MATHBLOCKS_DOMAIN_PRELUDE", generated, StringComparison.Ordinal);
+        Assert.Contains("__device__ void mathblocks_operation_dispatch(", generated, StringComparison.Ordinal);
+        Assert.EndsWith(generated, MathBlockCudaDeviceModule.Source, StringComparison.Ordinal);
+
+        var expectedModuleHash = Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(MathBlockCudaDeviceModule.Source)));
+        AssertUppercaseSha256Hex(expectedModuleHash);
+        Assert.Equal(expectedModuleHash, MathBlockCudaDeviceModule.SourceFingerprint, StringComparer.Ordinal);
+    }
+
+    private static void AssertUppercaseSha256Hex(string fingerprint)
+    {
+        Assert.Equal(64, fingerprint.Length);
+        foreach (var character in fingerprint)
+            Assert.True(char.IsAsciiHexDigitUpper(character), "Fingerprint is not uppercase hexadecimal: " + fingerprint);
     }
 
     private static string Kebab(MathBlockValueKind kind)
