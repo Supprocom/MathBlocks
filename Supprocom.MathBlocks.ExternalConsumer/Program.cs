@@ -10,7 +10,6 @@ namespace Supprocom.MathBlocks.ExternalConsumer;
 internal static class Program
 {
     private const int Alignment = 16;
-    private const int MaximumArity = 8;
 
     // Keep the end-to-end launch and resource lifetime visible in one test path.
 #pragma warning disable MA0051
@@ -35,9 +34,8 @@ internal static class Program
                 MathBlockCatalog.Standard.Operations.Select(operation => operation.Identity),
                 StringComparer.Ordinal),
             "The CoreCLR and CUDA operation identities differ.");
-        Require(
-            contracts.All(contract => contract.Arity <= MaximumArity),
-            "An operation exceeds the external kernel arity.");
+        var maximumArity = contracts.Max(contract => contract.Arity);
+        Require(maximumArity > 0, "The external contract must contain operations with inputs.");
         Require(
             Enum.GetValues<MathBlockCudaOperationFamily>()
                 .All(family => contracts.Any(contract => contract.Family == family)),
@@ -90,7 +88,7 @@ internal static class Program
                     new UIntPtr(checked((uint)arenaBytes))),
                 "cuMemcpyHtoD(external arena)");
 
-            var source = CreateKernelSource(nested);
+            var source = CreateKernelSource(nested, maximumArity);
             var ptx = Nvrtc.Compile(
                 MathBlockCudaDeviceModule.ComposeSource(source),
                 "mathblocks-external-consumer.cu",
@@ -392,7 +390,7 @@ internal static class Program
     private static int SlotOffset(int slotBaseOffset, int slot) =>
         checked(slotBaseOffset + slot * MathBlockCudaSlotLayout.Size);
 
-    private static string CreateKernelSource(NestedLayout nested)
+    private static string CreateKernelSource(NestedLayout nested, int maximumArity)
     {
         // NVRTC ignores source line endings; this is not a fingerprinted fixture.
 #pragma warning disable MA0136
@@ -415,7 +413,7 @@ internal static class Program
                 if (ordinal < operation_count)
                 {
                     ExternalOperationDescriptor operation = operations[ordinal];
-                    const MathBlockSlot* inputs[{{MaximumArity}}];
+                    const MathBlockSlot* inputs[{{maximumArity}}];
                     for (int index = 0; index < operation.input_count; ++index)
                         inputs[index] = &slots[operation.first_input_slot + index];
                     mathblocks_operation_dispatch(
