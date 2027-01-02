@@ -295,28 +295,144 @@ internal static unsafe class MathBlockOrderStatistic
         return System.BitConverter.Int32BitsToSingle(System.BitConverter.SingleToInt32Bits(difference) & int.MaxValue);
     }
 
-    // UGG override: UGG7001
-    // Why: up to this many places the deviation's run is moved by walking the members; a longer step finds its member by its
-    // place, whose cost does not grow with the step. It changes speed and no result bit.
-    private const int LongestWalk = 64;
+    // Moves the deviation run down from a place where moving down one place is nearer. Writes the landed first and last
+    // ranks to cursor[1] and cursor[2] and returns the landed place.
+    private static int WalkDown(
+        ulong* words,
+        int* counts,
+        int capacity,
+        float* sorted,
+        int lower,
+        float median,
+        bool grows,
+        int from,
+        int last,
+        int previous,
+        int* cursor)
+    {
+        from--;
+        var first = previous;
+        last = MathBlockRankSet.Previous(words, capacity, last);
+        previous = from > 0 ? MathBlockRankSet.Previous(words, capacity, first) : 0;
+        if (from > 0 && Distance(sorted[previous], median) < Distance(sorted[last], median))
+        {
+            if (grows && counts != null && from - 1 > 0)
+            {
+                var head = MathBlockRankSet.Kth(words, counts, capacity, 0);
+                var tail = MathBlockRankSet.Kth(words, counts, capacity, lower + 1);
+                if (Distance(sorted[head], median) < Distance(sorted[tail], median))
+                {
+                    from = 0;
+                    first = head;
+                    last = MathBlockRankSet.Previous(words, capacity, tail);
+                }
+                else
+                {
+                    var low = 1;
+                    var high = from;
+                    while (low + 1 < high)
+                    {
+                        var middle = low + ((high - low) >> 1);
+                        head = MathBlockRankSet.Kth(words, counts, capacity, middle - 1);
+                        tail = MathBlockRankSet.Kth(words, counts, capacity, middle + lower);
+                        if (Distance(sorted[head], median) < Distance(sorted[tail], median))
+                            high = middle;
+                        else
+                            low = middle;
+                    }
+                    from = low;
+                    first = MathBlockRankSet.Kth(words, counts, capacity, from);
+                    last = MathBlockRankSet.Kth(words, counts, capacity, from + lower);
+                }
+            }
+            else
+            {
+                do
+                {
+                    from--;
+                    first = previous;
+                    last = MathBlockRankSet.Previous(words, capacity, last);
+                    previous = from > 0 ? MathBlockRankSet.Previous(words, capacity, first) : 0;
+                }
+                while (from > 0 && Distance(sorted[previous], median) < Distance(sorted[last], median));
+            }
+        }
+        cursor[1] = first;
+        cursor[2] = last;
+        return from;
+    }
 
-    // The member step - 1 places before a member, which is the one at the given place.
-    private static int Before(ulong* words, int* counts, int capacity, int member, int step, int place) =>
-        step > LongestWalk
-            ? MathBlockRankSet.Kth(words, counts, capacity, place)
-            : MathBlockRankSet.Retreat(words, capacity, member, step - 1);
+    // Moves the deviation run up from a place where moving up one place is not farther. Writes the landed first and last
+    // ranks to cursor[1] and cursor[2] and returns the landed place.
+    private static int WalkUp(
+        ulong* words,
+        int* counts,
+        int capacity,
+        float* sorted,
+        int lower,
+        int most,
+        float median,
+        bool grows,
+        int from,
+        int first,
+        int next,
+        int* cursor)
+    {
+        from++;
+        first = MathBlockRankSet.Next(words, capacity, first);
+        var last = next;
+        next = from < most ? MathBlockRankSet.Next(words, capacity, last) : 0;
+        if (from < most && !(Distance(sorted[next], median) > Distance(sorted[first], median)))
+        {
+            if (grows && counts != null && from + 1 < most)
+            {
+                var head = MathBlockRankSet.Kth(words, counts, capacity, most - 1);
+                var tail = MathBlockRankSet.Kth(words, counts, capacity, most + lower);
+                if (!(Distance(sorted[tail], median) > Distance(sorted[head], median)))
+                {
+                    from = most;
+                    first = MathBlockRankSet.Next(words, capacity, head);
+                    last = tail;
+                }
+                else
+                {
+                    var low = from;
+                    var high = most - 1;
+                    while (low + 1 < high)
+                    {
+                        var middle = low + ((high - low) >> 1);
+                        head = MathBlockRankSet.Kth(words, counts, capacity, middle);
+                        tail = MathBlockRankSet.Kth(words, counts, capacity, middle + lower + 1);
+                        if (!(Distance(sorted[tail], median) > Distance(sorted[head], median)))
+                            low = middle;
+                        else
+                            high = middle;
+                    }
+                    from = high;
+                    first = MathBlockRankSet.Kth(words, counts, capacity, from);
+                    last = MathBlockRankSet.Kth(words, counts, capacity, from + lower);
+                }
+            }
+            else
+            {
+                do
+                {
+                    from++;
+                    first = MathBlockRankSet.Next(words, capacity, first);
+                    last = next;
+                    next = from < most ? MathBlockRankSet.Next(words, capacity, last) : 0;
+                }
+                while (from < most && !(Distance(sorted[next], median) > Distance(sorted[first], median)));
+            }
+        }
+        cursor[1] = first;
+        cursor[2] = last;
+        return from;
+    }
 
-    // The member step - 1 places after a member, which is the one at the given place.
-    private static int After(ulong* words, int* counts, int capacity, int member, int step, int place) =>
-        step > LongestWalk
-            ? MathBlockRankSet.Kth(words, counts, capacity, place)
-            : MathBlockRankSet.Advance(words, capacity, member, step - 1);
-
-    // The two walks change the same ten numbers, so they stay in one function.
-#pragma warning disable MA0051
     // The median of |v - median|. The lower + 1 members nearest to the median are neighbours in the sorted order, the places
     // from .. from + lower, held by cursors 1 and 2. The run starts at the last row's place and moves down while the member
-    // under it is nearer than its last one, then up while the member over it is not farther than its first one. A NaN member
+    // under it is nearer than its last one, or up while the member over it is not farther than its first one. A NaN member
     // is below all numbers and its distance compares false, so a run that holds one moves up. Cursor 0 holds the median's
     // member.
     private static float Deviation(
@@ -337,93 +453,43 @@ internal static unsafe class MathBlockOrderStatistic
         var next = from < most ? MathBlockRankSet.Next(words, capacity, last) : 0;
         var under = from > 0 ? Distance(sorted[previous], median) : float.PositiveInfinity;
         var over = from < most ? Distance(sorted[next], median) : float.PositiveInfinity;
-        // While the median lies between its two members, a run reaches from a member not above it to one not below it, so
-        // each comparison holds up to one place and not past it. The steps then grow with the members already passed (1, 1,
-        // 2, 4, ...) and halve after the first one that is too long. Only halving subnormal members can round the median
-        // outside them; the steps then stay 1.
+        // While the median lies between its two members, each direction's test is monotone, so moves past one step jump
+        // to the extreme endpoint or binary-search. Only halving subnormal members can round the median outside them; the
+        // walk then stays 1 step at a time.
         var middle = sorted[cursor[0]];
         var above = upper != lower ? sorted[MathBlockRankSet.Next(words, capacity, cursor[0])] : middle;
         var grows = !(median < middle || median > above);
-        var step = 1;
-        var passed = 0;
-        var growing = true;
-        while (step > 0)
+        var moved = false;
+        if (from > 0 && under < lastDistance)
         {
-            if (step <= from)
-            {
-                // The run step places down starts at head, and tail leaves it on the last of those places.
-                // Their places among the members are from - step and from + lower - step + 1.
-                var head = Before(words, counts, capacity, previous, step, from - step);
-                var tail = Before(words, counts, capacity, last, step, from + lower - step + 1);
-                var headDistance = Distance(sorted[head], median);
-                var tailDistance = Distance(sorted[tail], median);
-                if (headDistance < tailDistance)
-                {
-                    from -= step;
-                    passed += step;
-                    first = head;
-                    next = tail;
-                    last = MathBlockRankSet.Previous(words, capacity, tail);
-                    over = tailDistance;
-                    lastDistance = Distance(sorted[last], median);
-                    firstDistance = headDistance;
-                    previous = from > 0 ? MathBlockRankSet.Previous(words, capacity, first) : 0;
-                    under = from > 0 ? Distance(sorted[previous], median) : float.PositiveInfinity;
-                    step = growing ? (grows ? passed : 1) : step >> 1;
-                    continue;
-                }
-            }
-            growing = false;
-            // UGG override: UGG7001
-            // Why: the step halves after the first one that is too long.
-            step >>= 1;
+            from = WalkDown(words, counts, capacity, sorted, lower, median, grows, from, last, previous, cursor);
+            moved = true;
         }
-        step = 1;
-        passed = 0;
-        growing = true;
-        while (step > 0)
+        else if (from < most && !(over > firstDistance))
         {
-            if (step <= most - from)
+            from = WalkUp(words, counts, capacity, sorted, lower, most, median, grows, from, first, next, cursor);
+            moved = true;
+        }
+        if (moved)
+        {
+            first = cursor[1];
+            last = cursor[2];
+            firstDistance = Distance(sorted[first], median);
+            lastDistance = Distance(sorted[last], median);
+            if (upper != lower)
             {
-                // The run step places up ends at tail, and head leaves it on the last of those places.
-                // Their places among the members are from + step - 1 and from + lower + step.
-                var head = After(words, counts, capacity, first, step, from + step - 1);
-                var tail = After(words, counts, capacity, next, step, from + lower + step);
-                var headDistance = Distance(sorted[head], median);
-                var tailDistance = Distance(sorted[tail], median);
-                if (!(tailDistance > headDistance))
-                {
-                    from += step;
-                    passed += step;
-                    last = tail;
-                    first = MathBlockRankSet.Next(words, capacity, head);
-                    under = headDistance;
-                    firstDistance = Distance(sorted[first], median);
-                    lastDistance = tailDistance;
-                    next = from < most ? MathBlockRankSet.Next(words, capacity, last) : 0;
-                    over = from < most ? Distance(sorted[next], median) : float.PositiveInfinity;
-                    step = growing ? (grows ? passed : 1) : step >> 1;
-                    continue;
-                }
+                under = from > 0 ? Distance(sorted[MathBlockRankSet.Previous(words, capacity, first)], median) : float.PositiveInfinity;
+                over = from < most ? Distance(sorted[MathBlockRankSet.Next(words, capacity, last)], median) : float.PositiveInfinity;
             }
-            growing = false;
-            // UGG override: UGG7001
-            // Why: the step halves after the first one that is too long.
-            step >>= 1;
         }
         cursor[1] = first;
         cursor[2] = last;
         cursor[4] = from;
         cursor[5] = from + lower;
         var lowerValue = System.MathF.Max(firstDistance, lastDistance);
-        var upperValue = lowerValue;
-        if (upper != lower)
-        {
-            upperValue = under;
-            if (from < most)
-                upperValue = System.MathF.Min(upperValue, over);
-        }
+        var upperValue = upper == lower
+            ? lowerValue
+            : (from < most ? System.MathF.Min(under, over) : under);
         return lowerValue * (1.0f - weight) + upperValue * weight;
     }
-#pragma warning restore MA0051
 }
