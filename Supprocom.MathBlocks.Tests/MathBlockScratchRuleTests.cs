@@ -22,14 +22,32 @@ public sealed partial class MathBlockScratchRuleTests
     {
         var source = File.ReadAllText(Path.Combine(
             RepositoryRoot.Find(), "Supprocom.MathBlocks", "Core", "Scratch", "MathBlockScratchRequirement.cs"));
+        var lines = source.ReplaceLineEndings("\n").Split('\n');
+        var enums = ParseEnums(lines);
+        var families = enums["Family"];
         var family = -1;
+        string? opcodeEnumName = null;
+        Dictionary<string, int>? opcodeEnum = null;
         var named = new List<int>();
+        var tested = new List<int>();
         var checkedOpcodes = 0;
-        foreach (var line in source.ReplaceLineEndings("\n").Split('\n').Select(line => line.Trim()))
+        foreach (var rawLine in lines)
         {
-            if (FamilyCase().Match(line) is { Success: true } familyCase)
+            var line = rawLine.Trim();
+            if (tested.Count > 0 && !line.StartsWith("case ", StringComparison.Ordinal))
             {
-                family = int.Parse(familyCase.Groups["family"].Value, CultureInfo.InvariantCulture);
+                Assert.Equal(tested, named);
+                checkedOpcodes += tested.Count;
+                tested.Clear();
+                named.Clear();
+            }
+
+            if (OpcodeSwitch().Match(line) is { Success: true } opcodeSwitch)
+            {
+                var familyName = opcodeSwitch.Groups["family"].Value;
+                family = families[familyName];
+                opcodeEnumName = familyName + "Opcode";
+                opcodeEnum = enums[opcodeEnumName];
             }
             else if (NameComment().Match(line) is { Success: true } name)
             {
@@ -38,16 +56,16 @@ public sealed partial class MathBlockScratchRuleTests
                 Assert.Equal((family, opcode), ((int)contract.Family, contract.Opcode));
                 named.Add(opcode);
             }
-            else if (line.StartsWith("if (opcode", StringComparison.Ordinal))
+            else if (OpcodeCase().Match(line) is { Success: true } opcodeCase)
             {
-                var tested = OpcodeCase().Matches(line).Select(match => int.Parse(match.Groups["opcode"].Value, CultureInfo.InvariantCulture)).ToArray();
-                Assert.Equal(tested, named);
-                checkedOpcodes += tested.Length;
-                named.Clear();
+                Assert.Equal(opcodeEnumName, opcodeCase.Groups["enum"].Value);
+                Assert.NotNull(opcodeEnum);
+                tested.Add(opcodeEnum[opcodeCase.Groups["member"].Value]);
             }
         }
 
         Assert.NotEqual(0, checkedOpcodes);
+        Assert.Empty(tested);
         Assert.Empty(named);
     }
 
@@ -320,12 +338,46 @@ public sealed partial class MathBlockScratchRuleTests
         }
     }
 
-    [GeneratedRegex(@"^if \(family == (?<family>\d+)\)", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 5000)]
-    private static partial Regex FamilyCase();
+    private static Dictionary<string, Dictionary<string, int>> ParseEnums(string[] lines)
+    {
+        var enums = new Dictionary<string, Dictionary<string, int>>(StringComparer.Ordinal);
+        Dictionary<string, int>? current = null;
+        foreach (var rawLine in lines)
+        {
+            var line = rawLine.Trim();
+            if (EnumHeader().Match(line) is { Success: true } header)
+            {
+                current = new Dictionary<string, int>(StringComparer.Ordinal);
+                enums.Add(header.Groups["name"].Value, current);
+            }
+            else if (current is not null)
+            {
+                if (string.Equals(line, "}", StringComparison.Ordinal))
+                {
+                    current = null;
+                }
+                else if (EnumMember().Match(line) is { Success: true } member)
+                {
+                    current.Add(member.Groups["name"].Value, int.Parse(member.Groups["value"].Value, CultureInfo.InvariantCulture));
+                }
+            }
+        }
+
+        return enums;
+    }
+
+    [GeneratedRegex(@"^private enum (?<name>[A-Za-z]+)$", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 5000)]
+    private static partial Regex EnumHeader();
+
+    [GeneratedRegex(@"^(?<name>[A-Za-z0-9]+) = (?<value>\d+),?$", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 5000)]
+    private static partial Regex EnumMember();
+
+    [GeneratedRegex(@"^switch \(\((?<family>[A-Za-z]+)Opcode\)opcode\)$", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 5000)]
+    private static partial Regex OpcodeSwitch();
 
     [GeneratedRegex(@"^// (?<opcode>\d+) (?<identity>[a-z0-9.-]+@\d+)$", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 5000)]
     private static partial Regex NameComment();
 
-    [GeneratedRegex(@"opcode == (?<opcode>\d+)", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 5000)]
+    [GeneratedRegex(@"^case (?<enum>[A-Za-z]+Opcode)\.(?<member>[A-Za-z0-9]+):$", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 5000)]
     private static partial Regex OpcodeCase();
 }
