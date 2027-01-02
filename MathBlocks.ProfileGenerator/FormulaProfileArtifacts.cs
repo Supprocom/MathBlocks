@@ -224,26 +224,27 @@ internal static class FormulaProfileArtifacts
         while (reader.ReadToFollowing("operation", Profile1MappingNamespace))
         {
             var identity = RequireAttribute(reader, "identity");
-            if (!byIdentity.TryGetValue(identity, out var operation))
-                continue;
-            var classification = RequireAttribute(reader, "classification") switch
+            if (byIdentity.TryGetValue(identity, out var operation))
             {
-                "direct-mapping" => MappingClassification.DirectMapping,
-                "canonical-pattern-mapping" => MappingClassification.CanonicalPatternMapping,
-                "unsupported" => MappingClassification.Unsupported,
-                _ => throw new InvalidOperationException("The formula mapping classification is invalid.")
-            };
-            var kind = RequireAttribute(reader, "kind") switch
-            {
-                "official" => MappingKind.OfficialContentDictionary,
-                "mathblocks-extension" => MappingKind.MathBlocksExtension,
-                _ => throw new InvalidOperationException("The formula mapping kind is invalid.")
-            };
-            var symbol = new FormulaSymbol(
-                RequireAttribute(reader, "cdbase"),
-                RequireAttribute(reader, "cd"),
-                RequireAttribute(reader, "name"));
-            result.Add(new GeneratedMapping(operation, classification, kind, symbol));
+                var classification = RequireAttribute(reader, "classification") switch
+                {
+                    "direct-mapping" => MappingClassification.DirectMapping,
+                    "canonical-pattern-mapping" => MappingClassification.CanonicalPatternMapping,
+                    "unsupported" => MappingClassification.Unsupported,
+                    _ => throw new InvalidOperationException("The formula mapping classification is invalid.")
+                };
+                var kind = RequireAttribute(reader, "kind") switch
+                {
+                    "official" => MappingKind.OfficialContentDictionary,
+                    "mathblocks-extension" => MappingKind.MathBlocksExtension,
+                    _ => throw new InvalidOperationException("The formula mapping kind is invalid.")
+                };
+                var symbol = new FormulaSymbol(
+                    RequireAttribute(reader, "cdbase"),
+                    RequireAttribute(reader, "cd"),
+                    RequireAttribute(reader, "name"));
+                result.Add(new GeneratedMapping(operation, classification, kind, symbol));
+            }
         }
         return [.. result];
     }

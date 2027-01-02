@@ -1,4 +1,5 @@
 using System.Text;
+using MathBlocks.OpenMath.Fuzz;
 using SharpFuzz;
 using Supprocom.MathBlocks;
 
@@ -24,21 +25,8 @@ Fuzzer.LibFuzzer.Run(source =>
         Exercise(source.ToArray());
 });
 
-static void Exercise(byte[] source)
-{
-    var replacementText = Encoding.UTF8.GetString(source);
-    ExerciseText(replacementText);
-
-    try
-    {
-        var strictText = new UTF8Encoding(false, true).GetString(source);
-        if (!string.Equals(strictText, replacementText, StringComparison.Ordinal))
-            ExerciseText(strictText);
-    }
-    catch (DecoderFallbackException)
-    {
-    }
-}
+static void Exercise(byte[] source) =>
+    ExerciseText(Encoding.UTF8.GetString(source));
 
 static void ExerciseText(string text)
 {
@@ -73,20 +61,23 @@ static void CheckRoundTrip(MathBlockProgram program, MathBlockFormulaInterchange
     var importedFull = MathBlockFormulaInterchange.Import(fullOpenMath, options);
     Require(string.Equals(importedFull.Fingerprint, program.Fingerprint, StringComparison.Ordinal));
 
-    if (program.OutputCount == 1)
+    if (program.Outputs.Count == 1)
     {
-        var outputName = program.GetOutputName(0);
-        foreach (var format in new[]
-                 {
-                     MathBlockFormulaFormat.OpenMath,
-                     MathBlockFormulaFormat.ContentMathMl
-                 })
+        ReadOnlySpan<MathBlockFormulaFormat> formats =
+        [
+            MathBlockFormulaFormat.OpenMath,
+            MathBlockFormulaFormat.ContentMathMl
+        ];
+        foreach (var outputName in program.Outputs.Keys)
         {
-            var exported = MathBlockFormulaInterchange.Export(program, format, outputName);
-            var imported = MathBlockFormulaInterchange.Import(exported, options);
-            Require(string.Equals(imported.Fingerprint, program.Fingerprint, StringComparison.Ordinal));
-            var canonicalAgain = MathBlockFormulaInterchange.Export(imported, format, outputName);
-            Require(string.Equals(exported, canonicalAgain, StringComparison.Ordinal));
+            foreach (var format in formats)
+            {
+                var exported = MathBlockFormulaInterchange.Export(program, format, outputName);
+                var imported = MathBlockFormulaInterchange.Import(exported, options);
+                Require(string.Equals(imported.Fingerprint, program.Fingerprint, StringComparison.Ordinal));
+                var canonicalAgain = MathBlockFormulaInterchange.Export(imported, format, outputName);
+                Require(string.Equals(exported, canonicalAgain, StringComparison.Ordinal));
+            }
         }
     }
 }
@@ -114,27 +105,3 @@ static void Require(bool condition)
     if (!condition)
         throw new InvalidOperationException("A notation fuzz invariant failed.");
 }
-
-#pragma warning disable MA0048
-[UnnecessaryGuardGuard.Configuration]
-internal sealed class FuzzLimits
-{
-    public static FuzzLimits Default { get; } = new();
-
-    public int MaximumInputBytes { get; init; } = 262_144;
-
-    public int MaximumNodes { get; init; } = 512;
-
-    public int MaximumOutputs { get; init; } = 512;
-
-    public int MaximumValueElements { get; init; } = 4_096;
-}
-
-namespace UnnecessaryGuardGuard
-{
-    [System.AttributeUsage(System.AttributeTargets.Class | System.AttributeTargets.Struct)]
-    internal sealed class ConfigurationAttribute : System.Attribute
-    {
-    }
-}
-#pragma warning restore MA0048
