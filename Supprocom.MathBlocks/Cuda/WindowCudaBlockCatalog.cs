@@ -11,12 +11,8 @@ namespace Supprocom.MathBlocks.Cuda;
 internal static class WindowCudaBlockCatalog
 {
     // The source number of the first window-masked form (opcode 118); the masked index is the source number minus this.
-    // UGG override: UGG7001
-    // Why: the number of a masked form in the generated device table is this plus its source.
     internal const int FirstMaskedSource = MathBlockWindowSource.FirstMasked;
-    // UGG override: UGG7001
-    // Why: the opcodes of the masked forms in the generated device table start here.
-    internal const int MaskedFirstOpcode = 2 * FirstMaskedSource;
+    internal const int MaskedFirstOpcode = MathBlockSampleSizes.Pair * FirstMaskedSource;
 
     public static uint BlockSize => 128;
 

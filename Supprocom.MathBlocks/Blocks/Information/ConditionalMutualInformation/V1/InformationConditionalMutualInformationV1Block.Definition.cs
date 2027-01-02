@@ -2,10 +2,6 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class ProbabilityMathBlocks
 {
-    // UGG override: UGG7001
-    // Why: the joint distribution and the sizes of its three variables.
-    private const int InputCount = 4;
-
     internal static readonly MathBlockFeature InformationConditionalMutualInformationV1 = new(
         "information.conditional-mutual-information@1", MathBlockCausalityInfo.WholeSeries, MathBlockCudaFamily.Probability, 6,
         () => CreateConditionalMutualInformation());
@@ -16,7 +12,7 @@ internal static partial class ProbabilityMathBlocks
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
             MathBlockTypeRules.RequireDimensionless(types[0]);
-            for (var index = 1; index < InputCount; index++)
+            for (var index = 1; index < types.Count; index++)
             {
                 MathBlockTypeRules.RequireKind(types[index], MathBlockValueKind.Scalar);
                 MathBlockTypeRules.RequireDimensionless(types[index]);

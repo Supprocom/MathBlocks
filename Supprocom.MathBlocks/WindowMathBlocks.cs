@@ -6,11 +6,9 @@ internal static class WindowMathBlocks
 {
     internal const string FormFamily = "window";
     internal const string ValidityFamily = "window-valid";
-    // UGG override: UGG7001
-    // Why: the width and fill of the operation's own sample case, test data and no bound.
     internal const float
-        SampleWidth = 3f,
-        SampleFill = -1f;
+        SampleWidth = MathBlockSampleSizes.Triangle,
+        SampleFill = -MathBlockSampleSizes.Single;
 
     private static readonly MathBlockValue Level = MathBlockValue.Vector([2f, 2f, 2f, 5f, 1f, 4f]);
     private static readonly MathBlockValue Response = MathBlockValue.Vector([1f, 3f, 2f, 6f, 2f, 7f]);

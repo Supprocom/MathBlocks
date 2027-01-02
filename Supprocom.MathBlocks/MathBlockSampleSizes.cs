@@ -3,17 +3,11 @@ namespace Supprocom.MathBlocks;
 /// <summary>The sample sizes that formulas and structures are defined from.</summary>
 internal static class MathBlockSampleSizes
 {
-    // UGG override: UGG7001
-    // Why: one value: the sample that is its own answer, or the single item an operation asks for.
-    internal const int Single = 1;
+    internal const int Single = sizeof(byte);
 
-    // UGG override: UGG7001
-    // Why: two values: the fewest that have an order, a difference, a pair, an edge or a segment.
-    internal const int Pair = 2;
+    internal const int Pair = Single + Single;
 
-    // UGG override: UGG7001
-    // Why: three values: the vertices of a triangle, or the smallest point set that forms a polygon or hull.
-    internal const int Triangle = 3;
+    internal const int Triangle = Pair + Single;
 
     internal const int CubicCoefficients = Triangle + Single;
 

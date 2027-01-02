@@ -7,22 +7,21 @@ internal static class MathBlockCudaElementwiseOpcode
 {
     internal const int LegacySourceCount = 64;
     internal const int LegacyMaskStep = 128;
-    // UGG override: UGG7001
-    // Why: the first opcode of the wide encoding, fixed by the opcode layout the device source shares.
     internal const int
-        WideBase = 1024,
-        WideMaskStep = 65_536,
-        MaskCount = 8;
+        MaskCount = MathBlockSampleSizes.Single << MathBlockSampleSizes.Triangle,
+        WideBase = LegacyMaskStep * MaskCount,
+        WideMaskStep = MathBlockSampleSizes.Single << (sizeof(ushort) * 8);
 
-    // UGG override: UGG7001
-    // Why: the largest source index derived from the opcode layout (2 * source + 1 must stay below the wide mask step, and the largest opcode with mask 7 below 2^31); a larger index has no opcode.
-    internal const int MaximumSourceIndex = WideMaskStep / 2 - 1;
+    internal const int MaximumSourceIndex = (WideMaskStep / MathBlockSampleSizes.Pair) - MathBlockSampleSizes.Single;
 
-    // UGG override: UGG7001
-    // Why: the number of sources the opcode encoding holds; a larger index has no opcode.
-    internal const int MaximumSourceCount = MaximumSourceIndex + 1;
+    internal const int MaximumSourceCount = MaximumSourceIndex + MathBlockSampleSizes.Single;
 
     // The contract opcode (mask 0) with the mask of vector arguments added.
-    internal static int AddMask(int contractOpcode, int mask) =>
-        checked(contractOpcode < WideBase ? contractOpcode + LegacyMaskStep * mask : contractOpcode + WideMaskStep * mask);
+    internal static int AddMask(int contractOpcode, int mask)
+    {
+        if (contractOpcode < WideBase)
+            return checked(contractOpcode + LegacyMaskStep * mask);
+        MathBlockTrace.RecordBranch(306);
+        return checked(contractOpcode + WideMaskStep * mask);
+    }
 }

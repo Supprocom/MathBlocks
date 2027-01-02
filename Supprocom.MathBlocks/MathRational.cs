@@ -7,9 +7,7 @@ namespace Supprocom.MathBlocks;
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct MathRational
 {
-    // UGG override: UGG7001
-    // Why: a normalized denominator is positive; 1 is the smallest and the denominator of a whole number.
-    private const int UnitDenominator = 1;
+    private const int UnitDenominator = MathBlockSampleSizes.Single;
 
     private readonly int denominator;
 

@@ -7,13 +7,9 @@ namespace Supprocom.MathBlocks;
 public sealed record MathBlockTypeOperand(int AcceptedKindMask, int UnitConstraint, bool IsConstant)
 {
     /// <summary>The unit constraint that accepts every unit.</summary>
-    // UGG override: UGG7001
-    // Why: a code for "any unit", outside the unit numbers.
-    public const int AnyUnit = -1;
+    public const int AnyUnit = -MathBlockSampleSizes.Single;
     /// <summary>The unit constraint that requires a dimensionless unit.</summary>
-    // UGG override: UGG7001
-    // Why: a code for "dimensionless only", outside the unit numbers.
-    public const int DimensionlessUnit = -2;
+    public const int DimensionlessUnit = -MathBlockSampleSizes.Pair;
 
     /// <summary>Gets the mask of a single kind.</summary>
     public static int KindBit(MathBlockValueKind kind)

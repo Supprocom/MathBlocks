@@ -55,7 +55,7 @@ internal static class MathBlockWindowTermKernels
         }
 
         entropy = total;
-        return Math.Abs(sum + correction - 1f) <= MathBlockPrimitives.DistributionSumTolerance;
+        return MathBlockPrimitives.IsDistributionSum(sum + correction);
     }
 
     private static bool SumsToOneWithSum(ReadOnlySpan<float> probabilities, ReadOnlySpan<float> terms, out float termSum)
@@ -73,7 +73,7 @@ internal static class MathBlockWindowTermKernels
         }
 
         termSum = total;
-        return Math.Abs(sum + correction - 1f) <= MathBlockPrimitives.DistributionSumTolerance;
+        return MathBlockPrimitives.IsDistributionSum(sum + correction);
     }
 
     private static float Sum(ReadOnlySpan<float> window)

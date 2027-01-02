@@ -19,12 +19,13 @@ internal static class MathBlockWindowSelection
         Span<float> values,
         Span<bool> valid)
     {
-        MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+        var firstFullRow = width - MathBlockSampleSizes.Single;
+        MathBlockWindowSliceKernel.FillPrefix(firstFullRow, fill, values, valid);
         if (count < width)
             return;
 
         if (!valid.IsEmpty)
-            valid[(width - 1)..count].Fill(true);
+            valid[firstFullRow..count].Fill(true);
         if (values.IsEmpty)
         {
             if (MathBlockEvents.Log.IsEnabled())
@@ -77,9 +78,7 @@ internal static class MathBlockWindowSelection
                 slot -= width;
             deque[slot] = row;
             size++;
-            // UGG override: UGG7001
-            // Why: the first full window of width elements ends at row width - 1.
-            if (row >= width - 1)
+            if (row >= firstFullRow)
             {
                 var extreme = deque[head];
                 values[row] = position ? extreme - (row - width + 1) : x[extreme];

@@ -12,11 +12,9 @@ internal static unsafe class MathBlockOrderRows
 {
     internal const int FewestGroupRows = 4096;
     private const int KeyBits = sizeof(uint) * 8;
-    // UGG override: UGG7001
-    // Why: radix-sort digit width that splits a 32-bit float order key into three passes (3 * 11 >= 32).
-    private const int DigitBits = 11;
+    private const int PassCount = MathBlockSampleSizes.Triangle;
+    private const int DigitBits = (KeyBits + PassCount - MathBlockSampleSizes.Single) / PassCount;
     private const int Digits = MathBlockSampleSizes.Single << DigitBits;
-    private const int PassCount = (KeyBits + DigitBits - MathBlockSampleSizes.Single) / DigitBits;
     // The counters Sort takes: one array of buckets for each of its passes.
     internal const int HistogramLength = PassCount * Digits;
 

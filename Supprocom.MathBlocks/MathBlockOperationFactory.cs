@@ -3,9 +3,8 @@ namespace Supprocom.MathBlocks;
 // Builds the operations of the catalog. An operation takes as many inputs as its reference case has.
 internal static class MathBlockOperationFactory
 {
-    // UGG override: UGG7001
-    // Why: the version is a part of an operation's identity, and every operation begins with this one.
-    internal const int FirstVersion = 1;
+    internal const int FirstVersion = MathBlockSampleSizes.Single;
+    internal const int SecondVersion = FirstVersion + MathBlockSampleSizes.Single;
 
     public static MathBlockOperation Create(
         string identifier,

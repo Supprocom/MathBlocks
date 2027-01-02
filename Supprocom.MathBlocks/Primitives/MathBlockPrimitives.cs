@@ -7,13 +7,25 @@ internal static class MathBlockPrimitives
     public const float PI = MathF.PI;
     /// <summary>2^24: the largest range in which float holds every integer.</summary>
     public const float LargestExactIntegerRange = 16777216f;
-    // UGG override: UGG7001
-    // Why: one, the largest value of a probability, a damping weight or a smoothing weight.
-    public const float WholeShare = 1f;
+    /// <summary>One: the largest value of a probability, a damping weight or a smoothing weight.</summary>
+    public const float WholeShare = MathBlockSampleSizes.Single;
     /// <summary>The constant e in single precision.</summary>
     public const float E = MathF.E;
     /// <summary>How far from 1 the sum of a probability distribution may be.</summary>
     public const float DistributionSumTolerance = 1e-5f;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool IsDistributionSum(float sum)
+    {
+        var deviation = MathBlockBits32.Abs(sum - WholeShare);
+        if (deviation <= DistributionSumTolerance)
+            return true;
+        MathBlockTrace.RecordLimit(
+            300,
+            BitConverter.SingleToInt32Bits(deviation),
+            BitConverter.SingleToInt32Bits(DistributionSumTolerance));
+        return false;
+    }
 
     public static float PositiveInfinity => FromBits(0x7f80_0000u);
     public static float NegativeInfinity => FromBits(0xff80_0000u);

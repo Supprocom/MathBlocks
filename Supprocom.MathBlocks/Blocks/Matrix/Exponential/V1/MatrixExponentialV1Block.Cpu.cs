@@ -3,10 +3,6 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class MathBlockAdvanced
 {
-    // UGG override: UGG7001
-    // Why: scaling and squaring halves the matrix until its norm is at most this.
-    private const float ScalingNorm = 1f;
-
     /// <summary>Computes the <c>matrix.exponential@1</c> mathematical operation. A matrix that is not square is an <see cref="ArgumentException"/>.</summary>
     public static MathBlockMatrix MatrixExponential(MathBlockMatrix matrix) => MatrixExponential(matrix, MathBlockDomainOptions.Default.MatrixExponentialTaylorTerms);
 
@@ -36,7 +32,12 @@ internal static partial class MathBlockAdvanced
             trace += matrix[index, index];
         if (trace / matrix.Rows > 88.72283905206835f + 0.5f * (MathBlockScalar.BinaryLogarithm(matrix.Rows) * 0.693147180559945309417f))
             return new MathBlockMatrix(matrix.Rows, matrix.Columns, MathBlockCollectionPrimitives.Repeat(float.NaN, matrix.Rows * matrix.Columns), true);
-        var scaling = norm > ScalingNorm ? Math.Max(0, (int)Math.Ceiling(MathBlockScalar.BinaryLogarithm(norm))) : 0;
+        var scaling = 0;
+        if (norm > MathBlockBounds.UnitMaximum)
+        {
+            MathBlockTrace.RecordBranch(302);
+            scaling = Math.Max(0, (int)Math.Ceiling(MathBlockScalar.BinaryLogarithm(norm)));
+        }
         var scaled = MathBlockLinearAlgebra.Scale(matrix, MathBlockScalar.Power(2f, -scaling));
         // exp of the scaled matrix without the identity, E, and its diagonal plus one. Adding the one to a diagonal entry far below it loses the entry,
         // and with it the growth that the squarings would give it, so the diagonal of E is carried through them beside the matrix itself.
@@ -78,11 +79,17 @@ internal static partial class MathBlockAdvanced
             var entry = result[index, index];
             var near = excess * (2f + excess) + rest;
             var direct = entry * entry + rest;
-            // UGG override: UGG7001
-            // Why: below one half the direct square keeps a small entry's digits; otherwise the shifted form avoids cancellation near one.
-            var small = Math.Abs(1f + near) < 0.5f;
-            square[index * size + index] = small ? direct : 1f + near;
-            diagonal[index] = small ? direct - 1f : near;
+            if (Math.Abs(1f + near) < 0.5f)
+            {
+                MathBlockTrace.RecordBranch(303);
+                square[index * size + index] = direct;
+                diagonal[index] = direct - 1f;
+            }
+            else
+            {
+                square[index * size + index] = 1f + near;
+                diagonal[index] = near;
+            }
         }
 
         return new MathBlockMatrix(size, size, square, true);

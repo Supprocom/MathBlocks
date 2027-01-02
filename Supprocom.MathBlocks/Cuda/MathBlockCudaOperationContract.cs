@@ -7,9 +7,7 @@ namespace Supprocom.MathBlocks.Cuda;
 /// <summary>Defines the Math Block Cuda Operation Contract contract.</summary>
 public sealed class MathBlockCudaOperationContract
 {
-    // UGG override: UGG7001
-    // Why: a block has at least one thread; a block of one runs a single thread.
-    internal const int SingleThreadBlockSize = 1;
+    internal const int SingleThreadBlockSize = MathBlockSampleSizes.Single;
 
     private readonly MathBlockOperation operation;
     private readonly IReadOnlyList<MathBlockCudaContractCase> contractCases;

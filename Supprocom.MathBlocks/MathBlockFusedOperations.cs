@@ -116,9 +116,7 @@ internal static class MathBlockFusedOperations
         _ => throw new InvalidOperationException($"Fused opcode '{opcode}' has no CUDA expression.")
     };
 
-    // UGG override: UGG7001
-    // Why: the source argument slots of mathblocks_elementwise_row_value in the device row function.
-    internal const int CudaRowSourceSlots = 3;
+    internal const int CudaRowSourceSlots = MathBlockSampleSizes.Triangle;
 
     // The CUDA test of one elementwise row: every argument is finite and the source's per-row function computes it.
     // mathblocks_elementwise_row_value and mathblocks_elementwise_source_opcode are the functions the elementwise

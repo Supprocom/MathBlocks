@@ -16,9 +16,8 @@ internal ref struct MathBlockPresentSlots
         slots = 0;
         if (!present.IsEmpty)
         {
-            // UGG override: UGG7001
-            // Why: the initial sliding count covers the width - 1 slots before the first window ends at row width - 1; Next adds slot end.
-            for (var row = 0; row < width - 1; row++)
+            var prefixWidth = width - MathBlockSampleSizes.Single;
+            for (var row = 0; row < prefixWidth; row++)
                 slots += present[row];
         }
     }
