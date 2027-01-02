@@ -22,7 +22,7 @@ public sealed class MathBlockResidualRangeTests
             var graph = new MathBlockGraph(3, [new MathBlockGraphEdge(0, 1, 0f), new MathBlockGraphEdge(0, 2, 0f)]);
             float[] potential = [0f, one, one];
             var norm = MathF.ScaleB(MathF.Sqrt(2f), k);
-            AssertBits(norm, MathBlockGraphMath.HodgeResidualNorm(graph, potential));
+            AssertBits(norm, HodgeResidualNorm(graph, potential));
             AssertBits(norm, Evaluate(Identity, MathBlockValue.Graph(graph), MathBlockValue.Vector(potential)).AsScalar());
         }
     }
@@ -39,11 +39,14 @@ public sealed class MathBlockResidualRangeTests
             sum += residual * residual;
         }
 
-        var norm = MathBlockGraphMath.HodgeResidualNorm(graph, Potential);
+        var norm = HodgeResidualNorm(graph, Potential);
         AssertBits(MathF.Sqrt(sum), norm);
         foreach (var k in Powers)
-            AssertBits(MathF.ScaleB(norm, k), MathBlockGraphMath.HodgeResidualNorm(Graph(k), Scale(Potential, k)));
+            AssertBits(MathF.ScaleB(norm, k), HodgeResidualNorm(Graph(k), Scale(Potential, k)));
     }
+
+    private static float HodgeResidualNorm(MathBlockGraph graph, float[] potential) =>
+        MathBlockCatalog.Standard.Get("graph.hodge-residual-norm").Evaluate(MathBlockValue.Graph(graph), MathBlockValue.Vector(potential)).AsScalar();
 
     /// <summary>Verifies the device gives the CoreCLR bits.</summary>
     [Fact]

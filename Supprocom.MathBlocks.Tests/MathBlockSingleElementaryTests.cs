@@ -1,8 +1,34 @@
+using System.Reflection;
+
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Known inputs of the elementary functions with their correctly rounded 32-bit results (computed with 64-bit-significand references).</summary>
 public sealed class MathBlockSingleElementaryTests
 {
+    private delegate void VectorPowerScalar(ReadOnlySpan<float> values, float exponent, Span<float> output);
+
+    private static readonly VectorPowerScalar VectorPowerKernel =
+        typeof(MathBlockCatalog).Assembly
+            .GetType("Supprocom.MathBlocks.MathBlockSingleElementaryVector", throwOnError: true)!
+            .GetMethod("Power", BindingFlags.Static | BindingFlags.NonPublic, [typeof(ReadOnlySpan<float>), typeof(float), typeof(Span<float>)])!
+            .CreateDelegate<VectorPowerScalar>();
+
+    private static readonly Func<float, float, float> PowerKernel =
+        (Func<float, float, float>)typeof(MathBlockOperation)
+            .GetProperty("BinaryKernel", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(MathBlockCatalog.Standard.Get("scalar.power"))!;
+
+    private static Func<float, float> UnaryKernel(string identifier) =>
+        (Func<float, float>)typeof(MathBlockOperation)
+            .GetProperty("UnaryKernel", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(MathBlockCatalog.Standard.Get(identifier))!;
+
+    private static float[] VectorPower(float[] values, float exponent)
+    {
+        var result = new float[values.Length];
+        VectorPowerKernel(values, exponent, result);
+        return result;
+    }
     /// <summary>Each row failed with the formula in 32-bit arithmetic: cancellation, an overflowing square or a short argument reduction.</summary>
     [Theory]
     [InlineData("tanh", 0x3300d959u, 0x3300d959u)]
@@ -30,25 +56,26 @@ public sealed class MathBlockSingleElementaryTests
     [InlineData("log1p", 0xb3c0043cu, 0xb3c0043du)]
     public void OneArgumentFunctionGivesTheRoundedValue(string function, uint argument, uint expected)
     {
-        Func<float, float> evaluate = function switch
+        var identifier = function switch
         {
-            "tanh" => MathBlockScalar.HyperbolicTangent,
-            "sinh" => MathBlockScalar.HyperbolicSine,
-            "cosh" => MathBlockScalar.HyperbolicCosine,
-            "asinh" => MathBlockScalar.InverseHyperbolicSine,
-            "acosh" => MathBlockScalar.InverseHyperbolicCosine,
-            "atanh" => MathBlockScalar.InverseHyperbolicTangent,
-            "sin" => MathBlockScalar.Sine,
-            "cos" => MathBlockScalar.Cosine,
-            "tan" => MathBlockScalar.Tangent,
-            "logit" => MathBlockScalar.Logit,
-            "logistic" => MathBlockScalar.Logistic,
-            "softplus" => MathBlockScalar.Softplus,
-            "log1p" => MathBlockScalar.LogOnePlus,
+            "tanh" => "scalar.hyperbolic-tangent",
+            "sinh" => "scalar.hyperbolic-sine",
+            "cosh" => "scalar.hyperbolic-cosine",
+            "asinh" => "scalar.inverse-hyperbolic-sine",
+            "acosh" => "scalar.inverse-hyperbolic-cosine",
+            "atanh" => "scalar.inverse-hyperbolic-tangent",
+            "sin" => "scalar.sine",
+            "cos" => "scalar.cosine",
+            "tan" => "scalar.tangent",
+            "logit" => "scalar.logit",
+            "logistic" => "scalar.logistic",
+            "softplus" => "scalar.softplus",
+            "log1p" => "scalar.log-one-plus",
             _ => throw new ArgumentOutOfRangeException(nameof(function))
         };
 
-        Assert.Equal(expected, BitConverter.SingleToUInt32Bits(evaluate(BitConverter.UInt32BitsToSingle(argument))));
+        var actual = MathBlockCatalog.Standard.Get(identifier).Evaluate(MathBlockValue.Scalar(BitConverter.UInt32BitsToSingle(argument))).AsScalar();
+        Assert.Equal(expected, BitConverter.SingleToUInt32Bits(actual));
     }
 
     /// <summary>Powers that repeated multiplication or a 32-bit logarithm get wrong by up to thousands of units.</summary>
@@ -59,8 +86,13 @@ public sealed class MathBlockSingleElementaryTests
     [InlineData(0x3f8ccccdu, 0x44612000u, 0x7d62471eu)]
     [InlineData(0x41200000u, 0xc2160000u, 0x012c2bb8u)]
     [InlineData(0x3f800001u, 0x4cbebc20u, 0x4812db49u)]
-    public void PowerGivesTheRoundedValue(uint value, uint exponent, uint expected) =>
-        Assert.Equal(expected, BitConverter.SingleToUInt32Bits(MathBlockScalar.Power(BitConverter.UInt32BitsToSingle(value), BitConverter.UInt32BitsToSingle(exponent))));
+    public void PowerGivesTheRoundedValue(uint value, uint exponent, uint expected)
+    {
+        var actual = MathBlockCatalog.Standard.Get("scalar.power").Evaluate(
+            MathBlockValue.Scalar(BitConverter.UInt32BitsToSingle(value)),
+            MathBlockValue.Scalar(BitConverter.UInt32BitsToSingle(exponent))).AsScalar();
+        Assert.Equal(expected, BitConverter.SingleToUInt32Bits(actual));
+    }
 
     /// <summary>An integer power of a NaN with a payload is the one NaN 0x7FC00000, in the first and in the last rows of a list.</summary>
     [Fact]
@@ -68,7 +100,7 @@ public sealed class MathBlockSingleElementaryTests
     {
         var nan = BitConverter.UInt32BitsToSingle(0x7fc01234u);
 
-        var powers = MathBlockVectorMath.Power([nan, 1f, 2f, 3f, nan], 3f);
+        var powers = VectorPower([nan, 1f, 2f, 3f, nan], 3f);
 
         Assert.Equal(0x7fc00000u, BitConverter.SingleToUInt32Bits(powers[0]));
         Assert.Equal(0x7fc00000u, BitConverter.SingleToUInt32Bits(powers[4]));
@@ -80,15 +112,15 @@ public sealed class MathBlockSingleElementaryTests
     {
         (string Name, Func<float, float> Scalar)[] functions =
         [
-            ("hyperbolic-tangent", MathBlockScalar.HyperbolicTangent),
-            ("hyperbolic-sine", MathBlockScalar.HyperbolicSine),
-            ("inverse-hyperbolic-sine", MathBlockScalar.InverseHyperbolicSine),
-            ("inverse-hyperbolic-cosine", MathBlockScalar.InverseHyperbolicCosine),
-            ("inverse-hyperbolic-tangent", MathBlockScalar.InverseHyperbolicTangent),
-            ("log-one-plus", MathBlockScalar.LogOnePlus),
-            ("logit", MathBlockScalar.Logit),
-            ("logistic", MathBlockScalar.Logistic),
-            ("softplus", MathBlockScalar.Softplus)
+            ("hyperbolic-tangent", UnaryKernel("scalar.hyperbolic-tangent")),
+            ("hyperbolic-sine", UnaryKernel("scalar.hyperbolic-sine")),
+            ("inverse-hyperbolic-sine", UnaryKernel("scalar.inverse-hyperbolic-sine")),
+            ("inverse-hyperbolic-cosine", UnaryKernel("scalar.inverse-hyperbolic-cosine")),
+            ("inverse-hyperbolic-tangent", UnaryKernel("scalar.inverse-hyperbolic-tangent")),
+            ("log-one-plus", UnaryKernel("scalar.log-one-plus")),
+            ("logit", UnaryKernel("scalar.logit")),
+            ("logistic", UnaryKernel("scalar.logistic")),
+            ("softplus", UnaryKernel("scalar.softplus"))
         ];
         var allValues = Arguments();
         var finiteValues = allValues.Where(float.IsFinite).ToArray();
@@ -100,12 +132,12 @@ public sealed class MathBlockSingleElementaryTests
         float[] exponents = [0f, 1f, 2f, 3f, -1f, -7f, 100000f, 0.5f, -0.5f, 1.7f, -3.25f, 16777216f];
         foreach (var exponent in exponents)
         {
-            var expected = finiteValues.Select(value => MathBlockScalar.Power(value, exponent)).ToArray();
+            var expected = finiteValues.Select(value => PowerKernel(value, exponent)).ToArray();
             Compare(expected, Elementwise("elementwise.scalar.power@1", vector, MathBlockValue.Scalar(exponent), MathBlockValue.Scalar(Fill)));
             Compare(expected, Elementwise("elementwise.scalar.power@1", vector, MathBlockValue.Vector(Enumerable.Repeat(exponent, finiteValues.Length)), MathBlockValue.Scalar(Fill)));
-            var direct = MathBlockVectorMath.Power(allValues, exponent);
+            var direct = VectorPower(allValues, exponent);
             for (var index = 0; index < allValues.Length; index++)
-                Assert.Equal(BitConverter.SingleToUInt32Bits(MathBlockScalar.Power(allValues[index], exponent)), BitConverter.SingleToUInt32Bits(direct[index]));
+                Assert.Equal(BitConverter.SingleToUInt32Bits(PowerKernel(allValues[index], exponent)), BitConverter.SingleToUInt32Bits(direct[index]));
         }
 
         static void Compare(IEnumerable<float> scalar, MathBlockVector rows)

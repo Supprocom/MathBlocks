@@ -20,17 +20,17 @@ public sealed class MathBlockScaleFreeRangeTests
         float[] unit = [1f, -1f];
         foreach (var x in (float[][])[Pair(MathF.ScaleB(1f, 70)), Pair(MathF.ScaleB(1.5f, -74))])
         {
-            AssertBits(1f, MathBlockStatistics.PearsonCorrelation(x, unit));
-            AssertBits(1f, MathBlockStatistics.LinearRSquared(x, unit));
+            AssertBits(1f, PearsonCorrelation(x, unit));
+            AssertBits(1f, LinearRSquared(x, unit));
         }
 
-        AssertBits(-1f, MathBlockStatistics.Autocorrelation([MathF.ScaleB(1f, 70), MathF.ScaleB(-1f, 70), MathF.ScaleB(1f, 70)], 1));
+        AssertBits(-1f, Autocorrelation([MathF.ScaleB(1f, 70), MathF.ScaleB(-1f, 70), MathF.ScaleB(1f, 70)], 1));
         foreach (var x in (float[][])[Pair(MathF.ScaleB(1f, 35)), Pair(MathF.ScaleB(1.5f, -37))])
-            AssertBits(1f, MathBlockStatistics.DistanceCorrelation(x, x));
+            AssertBits(1f, DistanceCorrelation(x, x));
         foreach (var exponent in (int[])[43, -60])
-            Assert.Equal(0.70710678f, MathBlockStatistics.PopulationSkewness(Spike(exponent)), 1e-4f);
+            Assert.Equal(0.70710678f, PopulationSkewness(Spike(exponent)), 1e-4f);
         foreach (var exponent in (int[])[32, -40])
-            AssertBits(-1.5f, MathBlockStatistics.PopulationExcessKurtosis(Spike(exponent)));
+            AssertBits(-1.5f, PopulationExcessKurtosis(Spike(exponent)));
     }
 
     /// <summary>Verifies the ratios do not move when a side is scaled by a power of two.</summary>
@@ -41,14 +41,14 @@ public sealed class MathBlockScaleFreeRangeTests
         {
             var left = Scale(Left, k);
             var right = Scale(Right, j);
-            AssertBits(MathBlockStatistics.PearsonCorrelation(Left, Right), MathBlockStatistics.PearsonCorrelation(left, right));
-            AssertBits(MathBlockStatistics.DistanceCorrelation(Left, Right), MathBlockStatistics.DistanceCorrelation(left, right));
-            AssertBits(MathBlockStatistics.PopulationExcessKurtosis(Left), MathBlockStatistics.PopulationExcessKurtosis(left));
+            AssertBits(PearsonCorrelation(Left, Right), PearsonCorrelation(left, right));
+            AssertBits(DistanceCorrelation(Left, Right), DistanceCorrelation(left, right));
+            AssertBits(PopulationExcessKurtosis(Left), PopulationExcessKurtosis(left));
         }
 
         // The power 1.5 of the second moment is exp(1.5 ln), so skewness repeats its bits only between inputs with the same scaled values.
         foreach (var (first, second) in (ReadOnlySpan<(int, int)>)[(-100, -60), (60, 100)])
-            AssertBits(MathBlockStatistics.PopulationSkewness(Scale(Left, first)), MathBlockStatistics.PopulationSkewness(Scale(Left, second)));
+            AssertBits(PopulationSkewness(Scale(Left, first)), PopulationSkewness(Scale(Left, second)));
     }
 
     /// <summary>Verifies ordinary values keep the bits of the plain formulas.</summary>
@@ -76,10 +76,31 @@ public sealed class MathBlockScaleFreeRangeTests
         var second = leftSquares / Left.Length;
         AssertBits(
             products / Left.Length / (MathF.Sqrt(second) * MathF.Sqrt(rightSquares / Right.Length)),
-            MathBlockStatistics.PearsonCorrelation(Left, Right));
-        AssertBits(cubes / Left.Length / MathBlockScalar.Power(second, 1.5f), MathBlockStatistics.PopulationSkewness(Left));
-        AssertBits(fourths / Left.Length / (second * second) - 3f, MathBlockStatistics.PopulationExcessKurtosis(Left));
+            PearsonCorrelation(Left, Right));
+        AssertBits(cubes / Left.Length / Power(second, 1.5f), PopulationSkewness(Left));
+        AssertBits(fourths / Left.Length / (second * second) - 3f, PopulationExcessKurtosis(Left));
     }
+
+    private static float PearsonCorrelation(float[] left, float[] right) =>
+        MathBlockCatalog.Standard.Get("statistics.pearson-correlation").Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+
+    private static float LinearRSquared(float[] left, float[] right) =>
+        MathBlockCatalog.Standard.Get("statistics.linear-r-squared").Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+
+    private static float Autocorrelation(float[] values, int lag) =>
+        MathBlockCatalog.Standard.Get("statistics.autocorrelation").Evaluate(MathBlockValue.Vector(values), MathBlockValue.Scalar(lag)).AsScalar();
+
+    private static float DistanceCorrelation(float[] left, float[] right) =>
+        MathBlockCatalog.Standard.Get("statistics.distance-correlation").Evaluate(MathBlockValue.Vector(left), MathBlockValue.Vector(right)).AsScalar();
+
+    private static float PopulationSkewness(float[] values) =>
+        MathBlockCatalog.Standard.Get("statistics.population-skewness").Evaluate(MathBlockValue.Vector(values)).AsScalar();
+
+    private static float PopulationExcessKurtosis(float[] values) =>
+        MathBlockCatalog.Standard.Get("statistics.population-excess-kurtosis").Evaluate(MathBlockValue.Vector(values)).AsScalar();
+
+    private static float Power(float value, float exponent) =>
+        MathBlockCatalog.Standard.Get("scalar.power").Evaluate(MathBlockValue.Scalar(value), MathBlockValue.Scalar(exponent)).AsScalar();
 
     /// <summary>Verifies each window of a series whose magnitude jumps takes its own scales.</summary>
     [Fact]

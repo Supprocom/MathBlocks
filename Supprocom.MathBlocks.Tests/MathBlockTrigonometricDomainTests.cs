@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
@@ -17,6 +18,15 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
 {
     private const float Limit = 16_777_216f;
     private const double AbsoluteBound = 2.5e-7;
+
+    private static readonly Func<float, float> Sine = UnaryKernel("scalar.sine");
+    private static readonly Func<float, float> Cosine = UnaryKernel("scalar.cosine");
+    private static readonly Func<float, float> Tangent = UnaryKernel("scalar.tangent");
+
+    private static Func<float, float> UnaryKernel(string identifier) =>
+        (Func<float, float>)typeof(MathBlockOperation)
+            .GetProperty("UnaryKernel", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(MathBlockCatalog.Standard.Get(identifier))!;
 
     // The library's literals (ScalarMathBlocks.cs), as the signed 12-bit integers and exponents that the derivation test reproduces.
     private static readonly (float Literal, int Mantissa, int Exponent)[] Pieces =
@@ -179,29 +189,29 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
         {
             var inside = sign * Limit;
             var outside = sign * beyond;
-            Assert.True(float.IsFinite(MathBlockScalar.Sine(inside)));
-            Assert.True(float.IsFinite(MathBlockScalar.Cosine(inside)));
-            Assert.True(float.IsFinite(MathBlockScalar.Tangent(inside)));
-            Assert.True(float.IsFinite(MathBlockScalar.Sine(outside)));
-            Assert.True(float.IsFinite(MathBlockScalar.Cosine(outside)));
-            Assert.True(float.IsFinite(MathBlockScalar.Tangent(outside)));
-            Assert.True(Math.Abs(Math.Sin(inside) - MathBlockScalar.Sine(inside)) <= AbsoluteBound);
-            Assert.True(Math.Abs(Math.Cos(inside) - MathBlockScalar.Cosine(inside)) <= AbsoluteBound);
+            Assert.True(float.IsFinite(Sine(inside)));
+            Assert.True(float.IsFinite(Cosine(inside)));
+            Assert.True(float.IsFinite(Tangent(inside)));
+            Assert.True(float.IsFinite(Sine(outside)));
+            Assert.True(float.IsFinite(Cosine(outside)));
+            Assert.True(float.IsFinite(Tangent(outside)));
+            Assert.True(Math.Abs(Math.Sin(inside) - Sine(inside)) <= AbsoluteBound);
+            Assert.True(Math.Abs(Math.Cos(inside) - Cosine(inside)) <= AbsoluteBound);
         }
 
         foreach (var value in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
         {
-            Assert.True(float.IsNaN(MathBlockScalar.Sine(value)), $"sine {value:R}");
-            Assert.True(float.IsNaN(MathBlockScalar.Cosine(value)), $"cosine {value:R}");
-            Assert.True(float.IsNaN(MathBlockScalar.Tangent(value)), $"tangent {value:R}");
+            Assert.True(float.IsNaN(Sine(value)), $"sine {value:R}");
+            Assert.True(float.IsNaN(Cosine(value)), $"cosine {value:R}");
+            Assert.True(float.IsNaN(Tangent(value)), $"tangent {value:R}");
         }
 
         // Signed zeros: the sine and the tangent of -0 are -0, of +0 are +0; the cosine is 1.
-        Assert.Equal(BitConverter.SingleToInt32Bits(float.NegativeZero), BitConverter.SingleToInt32Bits(MathBlockScalar.Sine(float.NegativeZero)));
-        Assert.Equal(BitConverter.SingleToInt32Bits(0f), BitConverter.SingleToInt32Bits(MathBlockScalar.Sine(0f)));
-        Assert.Equal(BitConverter.SingleToInt32Bits(float.NegativeZero), BitConverter.SingleToInt32Bits(MathBlockScalar.Tangent(float.NegativeZero)));
-        Assert.Equal(1f, MathBlockScalar.Cosine(float.NegativeZero));
-        Assert.Equal(1f, MathBlockScalar.Cosine(0f));
+        Assert.Equal(BitConverter.SingleToInt32Bits(float.NegativeZero), BitConverter.SingleToInt32Bits(Sine(float.NegativeZero)));
+        Assert.Equal(BitConverter.SingleToInt32Bits(0f), BitConverter.SingleToInt32Bits(Sine(0f)));
+        Assert.Equal(BitConverter.SingleToInt32Bits(float.NegativeZero), BitConverter.SingleToInt32Bits(Tangent(float.NegativeZero)));
+        Assert.Equal(1f, Cosine(float.NegativeZero));
+        Assert.Equal(1f, Cosine(0f));
     }
 
     /// <summary>
@@ -348,7 +358,7 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
         ref long sineDiffers, ref double sineMax, ref float sineAt,
         ref long cosineDiffers, ref double cosineMax, ref float cosineAt)
     {
-        var newSine = MathBlockScalar.Sine(x);
+        var newSine = Sine(x);
         if (BitConverter.SingleToInt32Bits(newSine) != BitConverter.SingleToInt32Bits(oldSine))
         {
             sineDiffers++;
@@ -360,7 +370,7 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
             }
         }
 
-        var newCosine = MathBlockScalar.Cosine(x);
+        var newCosine = Cosine(x);
         if (BitConverter.SingleToInt32Bits(newCosine) != BitConverter.SingleToInt32Bits(oldCosine))
         {
             cosineDiffers++;
@@ -443,7 +453,7 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
 
         public void Check(float x)
         {
-            var actual = MathBlockScalar.Tangent(x);
+            var actual = Tangent(x);
             Assert.False(float.IsInfinity(actual));
             var (sine, cosine) = Math.SinCos((double)x);
             var absCosine = Math.Abs(cosine);
@@ -492,15 +502,15 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
         public void Check(float x)
         {
             count++;
-            var sine = MathBlockScalar.Sine(x);
-            var cosine = MathBlockScalar.Cosine(x);
+            var sine = Sine(x);
+            var cosine = Cosine(x);
             var (refSine, refCosine) = Math.SinCos((double)x);
             UpdateError(x, Math.Abs(sine - refSine), Math.Abs(cosine - refCosine));
 
             // The sine is odd and the cosine even bit for bit.
-            if (BitConverter.SingleToInt32Bits(MathBlockScalar.Sine(-x)) != BitConverter.SingleToInt32Bits(-sine) && x != 0f)
+            if (BitConverter.SingleToInt32Bits(Sine(-x)) != BitConverter.SingleToInt32Bits(-sine) && x != 0f)
                 throw new InvalidOperationException($"sine is not odd at {x:R}");
-            if (BitConverter.SingleToInt32Bits(MathBlockScalar.Cosine(-x)) != BitConverter.SingleToInt32Bits(cosine))
+            if (BitConverter.SingleToInt32Bits(Cosine(-x)) != BitConverter.SingleToInt32Bits(cosine))
                 throw new InvalidOperationException($"cosine is not even at {x:R}");
         }
 
@@ -508,11 +518,11 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
         public void CheckPair(float x)
         {
             count += 2;
-            var sine = MathBlockScalar.Sine(x);
-            if (BitConverter.SingleToInt32Bits(MathBlockScalar.Sine(-x)) != BitConverter.SingleToInt32Bits(-sine))
+            var sine = Sine(x);
+            if (BitConverter.SingleToInt32Bits(Sine(-x)) != BitConverter.SingleToInt32Bits(-sine))
                 throw new InvalidOperationException($"sine is not odd at {x:R}");
-            var cosine = MathBlockScalar.Cosine(x);
-            if (BitConverter.SingleToInt32Bits(MathBlockScalar.Cosine(-x)) != BitConverter.SingleToInt32Bits(cosine))
+            var cosine = Cosine(x);
+            if (BitConverter.SingleToInt32Bits(Cosine(-x)) != BitConverter.SingleToInt32Bits(cosine))
                 throw new InvalidOperationException($"cosine is not even at {x:R}");
             var (refSine, refCosine) = Math.SinCos((double)x);
             UpdateError(x, Math.Abs(sine - refSine), Math.Abs(cosine - refCosine));

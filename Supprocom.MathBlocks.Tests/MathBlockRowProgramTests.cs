@@ -116,7 +116,7 @@ public sealed class MathBlockRowProgramTests
     }
 
     // x = [1e30, 2], a = square(x), b = the form of minimum(a, 1) with fill 0, c = x / b.
-    internal static (MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs) FormBehindAnOverflow()
+    internal static (FusedExpressionHandle Expression, Dictionary<string, MathBlockValue> Inputs) FormBehindAnOverflow()
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var x = builder.Input("x", MathBlockType.Vector(length: 2));
@@ -131,7 +131,7 @@ public sealed class MathBlockRowProgramTests
             .Build();
 
         return (
-            MathBlockFusedExpression.Create(program),
+            FusedExpressionHandle.Create(program),
             new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = MathBlockValue.Vector([1e30f, 2f]) });
     }
 
@@ -150,7 +150,7 @@ public sealed class MathBlockRowProgramTests
     }
 
     // The positive part of a - a, where a = square(x) overflows in every row.
-    internal static (MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs) PositivePartBehindAnOverflow(int rows)
+    internal static (FusedExpressionHandle Expression, Dictionary<string, MathBlockValue> Inputs) PositivePartBehindAnOverflow(int rows)
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var x = builder.Input("x", MathBlockType.Vector(length: rows));
@@ -159,7 +159,7 @@ public sealed class MathBlockRowProgramTests
         var program = builder.Output("y", builder.Apply("vector.positive-part", 1, difference)).Build();
 
         return (
-            MathBlockFusedExpression.Create(program),
+            FusedExpressionHandle.Create(program),
             new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
             {
                 ["x"] = MathBlockValue.Vector(Enumerable.Repeat(1e30f, rows)),
@@ -534,5 +534,92 @@ public sealed class MathBlockRowProgramTests
                     break;
             }
         }
+    }
+
+    internal sealed class FusedExpressionHandle
+    {
+        private const BindingFlags MemberFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        private const BindingFlags StaticFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+
+        private static readonly Type ExpressionType =
+            typeof(MathBlockProgram).Assembly.GetType("Supprocom.MathBlocks.MathBlockFusedExpression", throwOnError: true)!;
+
+        private static readonly MethodInfo CreateMethod =
+            ExpressionType.GetMethod("Create", StaticFlags, [typeof(MathBlockProgram)])!;
+
+        private static readonly MethodInfo EvaluateMethod =
+            ExpressionType.GetMethod(
+                "EvaluateCoreCLR",
+                MemberFlags,
+                [typeof(IReadOnlyDictionary<string, MathBlockValue>), typeof(IReadOnlyDictionary<string, MathBlockValue>), typeof(MathBlockDomainOptions)])!;
+
+        private static readonly MethodInfo CreateCudaResultMethod =
+            ExpressionType.GetMethod(
+                "CreateCudaResult",
+                MemberFlags,
+                [typeof(IReadOnlyDictionary<string, MathBlockValue>), typeof(IReadOnlyDictionary<string, MathBlockValue>), typeof(IReadOnlyList<Array>), typeof(IReadOnlyList<int[]>), typeof(ulong)])!;
+
+        private static readonly PropertyInfo ProgramProperty = ExpressionType.GetProperty("Program", MemberFlags)!;
+        private static readonly PropertyInfo CudaSourceProperty = ExpressionType.GetProperty("CudaSource", MemberFlags)!;
+        private static readonly PropertyInfo CudaKernelNameProperty = ExpressionType.GetProperty("CudaKernelName", MemberFlags)!;
+        private static readonly PropertyInfo VectorInputNamesProperty = ExpressionType.GetProperty("VectorInputNames", MemberFlags)!;
+        private static readonly PropertyInfo ScalarInputNamesProperty = ExpressionType.GetProperty("ScalarInputNames", MemberFlags)!;
+        private static readonly PropertyInfo OutputNamesProperty = ExpressionType.GetProperty("OutputNames", MemberFlags)!;
+
+        private readonly object instance;
+
+        private FusedExpressionHandle(object instance) => this.instance = instance;
+
+        internal MathBlockProgram Program => (MathBlockProgram)ProgramProperty.GetValue(instance)!;
+        internal string CudaSource => (string)CudaSourceProperty.GetValue(instance)!;
+        internal string CudaKernelName => (string)CudaKernelNameProperty.GetValue(instance)!;
+        internal IReadOnlyList<string> VectorInputNames => (IReadOnlyList<string>)VectorInputNamesProperty.GetValue(instance)!;
+        internal IReadOnlyList<string> ScalarInputNames => (IReadOnlyList<string>)ScalarInputNamesProperty.GetValue(instance)!;
+        internal IReadOnlyList<string> OutputNames => (IReadOnlyList<string>)OutputNamesProperty.GetValue(instance)!;
+
+        internal static FusedExpressionHandle Create(MathBlockProgram program) =>
+            new(CreateMethod.Invoke(null, [program])!);
+
+        internal FusedResultHandle EvaluateCoreCLR(
+            Dictionary<string, MathBlockValue> inputs,
+            Dictionary<string, MathBlockValue>? validity = null,
+            MathBlockDomainOptions? domainOptions = null) =>
+            new(EvaluateMethod.Invoke(instance, [inputs, validity, domainOptions])!);
+
+        internal FusedResultHandle CreateCudaResult(
+            Dictionary<string, MathBlockValue> inputs,
+            Dictionary<string, MathBlockValue>? validity,
+            Array[] outputs,
+            int[][] validityOutputs,
+            ulong invalidMask) =>
+            new(CreateCudaResultMethod.Invoke(instance, [inputs, validity, outputs, validityOutputs, invalidMask])!);
+    }
+
+    internal sealed class FusedResultHandle
+    {
+        private const BindingFlags MemberFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+        private static readonly Type ResultType =
+            typeof(MathBlockProgram).Assembly.GetType("Supprocom.MathBlocks.MathBlockFusedResult", throwOnError: true)!;
+
+        private static readonly PropertyInfo OutputsProperty = ResultType.GetProperty("Outputs", MemberFlags)!;
+        private static readonly PropertyInfo ValidityProperty = ResultType.GetProperty("Validity", MemberFlags)!;
+        private static readonly PropertyInfo InvalidMaskProperty = ResultType.GetProperty("InvalidMask", MemberFlags)!;
+        private static readonly PropertyInfo NonConvergedProperty = ResultType.GetProperty("NonConvergedEvaluations", MemberFlags)!;
+
+        private readonly object instance;
+
+        internal FusedResultHandle(object instance) => this.instance = instance;
+
+        internal IReadOnlyDictionary<string, MathBlockValue> Outputs =>
+            (IReadOnlyDictionary<string, MathBlockValue>)OutputsProperty.GetValue(instance)!;
+
+        internal IReadOnlyDictionary<string, MathBlockValue> Validity =>
+            (IReadOnlyDictionary<string, MathBlockValue>)ValidityProperty.GetValue(instance)!;
+
+        internal ulong InvalidMask => (ulong)InvalidMaskProperty.GetValue(instance)!;
+
+        internal IReadOnlyDictionary<string, long> NonConvergedEvaluations =>
+            (IReadOnlyDictionary<string, long>)NonConvergedProperty.GetValue(instance)!;
     }
 }

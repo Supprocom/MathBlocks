@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Cuda;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
@@ -32,10 +33,13 @@ public sealed class MathBlockSquareRootOptionsTests
     [Fact]
     public void TheDeviceSourceHasNoPlainSqrtf()
     {
+        var consumerRowFunctionSource = (string)typeof(MathBlockCudaDeviceModule)
+            .GetProperty("ConsumerRowFunctionSource", BindingFlags.Static | BindingFlags.NonPublic)!
+            .GetValue(null)!;
         Assert.DoesNotContain("sqrtf(", MathBlockCudaDeviceModule.Source, StringComparison.Ordinal);
         Assert.DoesNotContain("sqrtf(", MathBlockCudaDeviceModule.GetSource(MathBlockDomainOptions.Default), StringComparison.Ordinal);
-        Assert.DoesNotContain("sqrtf(", MathBlockCudaDeviceModule.ConsumerRowFunctionSource, StringComparison.Ordinal);
-        Assert.Contains("__fsqrt_rn(", MathBlockCudaDeviceModule.ConsumerRowFunctionSource, StringComparison.Ordinal);
+        Assert.DoesNotContain("sqrtf(", consumerRowFunctionSource, StringComparison.Ordinal);
+        Assert.Contains("__fsqrt_rn(", consumerRowFunctionSource, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies a kernel compiled with --prec-sqrt=false and with --prec-sqrt=true gives the CoreCLR square root's bits on seeded values.</summary>

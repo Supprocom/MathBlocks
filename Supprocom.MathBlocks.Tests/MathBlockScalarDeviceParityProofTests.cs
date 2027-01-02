@@ -1,13 +1,15 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Reflection;
 using System.Text;
 using Xunit.Abstractions;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
+using FusedExpressionHandle = Supprocom.MathBlocks.Tests.MathBlockRowProgramTests.FusedExpressionHandle;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// Proves the Single exponential and natural logarithm of the CUDA device bit-for-bit against the CPU routines (MathBlockScalar.Exponential and NaturalLogarithm), and times them per input class.
+/// Proves the Single exponential and natural logarithm of the CUDA device bit-for-bit against the CPU routines, and times them per input class.
 /// The rows go through the elementwise forms (elementwise.scalar.exponential@1 and elementwise.scalar.natural-logarithm@1) in chunks of 2^24 rows. A row whose CPU result is not finite is invalid in the form and holds the fill; the bits
 /// of that case are read from the CoreCLR worker on a few probe rows, so the comparison needs no assumption about them. An input that is not finite cannot enter a vector and is replaced by 0 (counted and reported).
 /// They need a CUDA device and are excluded from the device-free runs.
@@ -18,10 +20,25 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
     private const int ChunksPerFunction = 256;
     private const int TimedRows = 1_000_000;
     private const int NanRows = 1 << 24;
-    private const int TimedLaunches = 15;
+    private const int FusedBlockSize = 256;
+    private const int FusedMaximumBlocks = 4_096;
     private const float Fill = -1f;
     private const string ExponentialIdentity = "elementwise.scalar.exponential@1";
     private const string LogarithmIdentity = "elementwise.scalar.natural-logarithm@1";
+
+    private static readonly Func<float, float> Exponential = UnaryKernel("scalar.exponential");
+    private static readonly Func<float, float> NaturalLogarithm = UnaryKernel("scalar.natural-logarithm");
+    private static readonly Func<float, float, float> Power = BinaryKernel("scalar.power");
+
+    private static Func<float, float> UnaryKernel(string identifier) =>
+        (Func<float, float>)typeof(MathBlockOperation)
+            .GetProperty("UnaryKernel", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(MathBlockCatalog.Standard.Get(identifier))!;
+
+    private static Func<float, float, float> BinaryKernel(string identifier) =>
+        (Func<float, float, float>)typeof(MathBlockOperation)
+            .GetProperty("BinaryKernel", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(MathBlockCatalog.Standard.Get(identifier))!;
 
     /// <summary>
     /// Compares the device with the CPU over all 2^32 bit patterns of the exponential and of the natural logarithm (every finite input, the exponential over its whole domain, subnormals and both signs included), in 2 x 256 chunks
@@ -38,8 +55,8 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         var failures = new List<string>();
         foreach (var (identity, name, cpu, offset) in new (string, string, Func<float, float>, int)[]
         {
-            (ExponentialIdentity, "exponential", MathBlockScalar.Exponential, 0),
-            (LogarithmIdentity, "natural logarithm", MathBlockScalar.NaturalLogarithm, ChunksPerFunction),
+            (ExponentialIdentity, "exponential", Exponential, 0),
+            (LogarithmIdentity, "natural logarithm", NaturalLogarithm, ChunksPerFunction),
         })
         {
             var first = Math.Max(firstChunk, offset) - offset;
@@ -153,7 +170,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         {
             var exponential = string.Equals(name, "exponential", StringComparison.Ordinal);
             var identity = exponential ? ExponentialIdentity : LogarithmIdentity;
-            Func<float, float> cpu = exponential ? MathBlockScalar.Exponential : MathBlockScalar.NaturalLogarithm;
+            Func<float, float> cpu = exponential ? Exponential : NaturalLogarithm;
             var inputs = new float[TimedRows];
             for (var index = 0; index < TimedRows; index++)
             {
@@ -176,9 +193,9 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
     }
 
     /// <summary>
-    /// Compares the fused consumer kernel (MathBlockFusedExpression.CudaSource, the route on which a consumer's own float buffer reaches mathblocks_exponential and mathblocks_natural_logarithm without the finite check of the
+    /// Compares the fused consumer kernel (the route on which a consumer's own float buffer reaches mathblocks_exponential and mathblocks_natural_logarithm without the finite check of the
     /// elementwise rows) with the CPU on every NaN payload of both signs (2^23 mantissas x 2 signs, which includes +Infinity and -Infinity as mantissa 0): one launch of 2^24 raw rows per function, the output buffer read back bit for bit.
-    /// The CPU side is the routine the fused CoreCLR evaluation applies to each row (MathBlockScalar.Exponential and NaturalLogarithm). The first mismatch gives the input bits, the CPU bits and the device bits; the counts split
+    /// The CPU side is the routine the fused CoreCLR evaluation applies to each row. The first mismatch gives the input bits, the CPU bits and the device bits; the counts split
     /// the mismatches into rows where both results are not finite (payload or sign only) and rows where finiteness differs.
     /// </summary>
     [Fact]
@@ -190,13 +207,13 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         var failures = new List<string>();
         foreach (var (identifier, name, cpu) in new (string, string, Func<float, float>)[]
         {
-            ("vector.exponential", "exponential", MathBlockScalar.Exponential),
-            ("vector.natural-logarithm", "natural logarithm", MathBlockScalar.NaturalLogarithm),
+            ("vector.exponential", "exponential", Exponential),
+            ("vector.natural-logarithm", "natural logarithm", NaturalLogarithm),
         })
         {
             var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
             var input = builder.Input("x", MathBlockValue.Vector([0f]).Type);
-            var expression = MathBlockFusedExpression.Create(builder.Output("y", builder.Apply(identifier, 1, input)).Build());
+            var expression = FusedExpressionHandle.Create(builder.Output("y", builder.Apply(identifier, 1, input)).Build());
             var ptx = MathBlockCudaTestPtx.Compile(expression.CudaSource, "mathblocks-consumer.cu", MathBlockDomainOptions.Default);
             Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
             try
@@ -279,9 +296,9 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             parameters[5] = (IntPtr)(&validityOutputTable);
             parameters[6] = (IntPtr)(&maskBuffer);
             Driver.Require(Driver.cuModuleGetFunction(out var function, module, kernel), "cuModuleGetFunction " + kernel);
-            var blocks = (uint)Math.Min((long)MathBlockCudaFusedHarness.DefaultMaximumBlocks, ((long)rows + MathBlockCudaFusedHarness.DefaultBlockSize - 1) / MathBlockCudaFusedHarness.DefaultBlockSize);
+            var blocks = (uint)Math.Min((long)FusedMaximumBlocks, ((long)rows + FusedBlockSize - 1) / FusedBlockSize);
             Driver.Require(
-                Driver.cuLaunchKernel(function, blocks, 1, 1, (uint)MathBlockCudaFusedHarness.DefaultBlockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
+                Driver.cuLaunchKernel(function, blocks, 1, 1, FusedBlockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
                 "cuLaunchKernel " + kernel);
             Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
             var result = new uint[rows];
@@ -385,7 +402,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
     private static void RunNanCase(
         IntPtr module,
         string name,
-        MathBlockFusedExpression expression,
+        FusedExpressionHandle expression,
         int kind,
         Func<uint, float, float, float> cpu,
         (uint[] PairA, uint[] PairB, uint[] BaseRows, uint[] AllRaw, uint[] ScalarBits) rows,
@@ -463,14 +480,26 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         : value < 0f || float.IsNaN(value) ? MathBlockBits32.FromBits(0x7fc0_0000u)
         : MathF.Sqrt(value);
 
-    private static MathBlockFusedExpression Make(string[] identifiers, params (string Name, MathBlockType Type)[] inputs)
+    private static float ComplexMagnitude(float a, float b)
+    {
+        var real = MathBlockBits32.Abs(a);
+        var imaginary = MathBlockBits32.Abs(b);
+        if (real < imaginary)
+            (real, imaginary) = (imaginary, real);
+        if (real == 0f)
+            return 0f;
+        var ratio = imaginary / real;
+        return real * LibrarySquareRoot(1f + ratio * ratio);
+    }
+
+    private static FusedExpressionHandle Make(string[] identifiers, params (string Name, MathBlockType Type)[] inputs)
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var nodes = inputs.Select(item => builder.Input(item.Name, item.Type)).ToArray();
         var node = builder.Apply(identifiers[0], 1, nodes);
         for (var index = 1; index < identifiers.Length; index++)
             node = builder.Apply(identifiers[index], 1, node);
-        return MathBlockFusedExpression.Create(builder.Output("y", node).Build());
+        return FusedExpressionHandle.Create(builder.Output("y", node).Build());
     }
 
     private static ulong AllocateDevice(List<ulong> allocations, int bytes)
@@ -491,7 +520,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
     }
 
     // One launch of the consumer kernel of a fused expression with a single Number output over raw input buffers: the vector inputs by name (floats as bits, Boolean flags as 0 and 1), the scalar inputs in order.
-    private static unsafe (uint[] Output, uint[] Validity, ulong Mask) LaunchFused(IntPtr module, MathBlockFusedExpression expression, Dictionary<string, uint[]> vectors, float[] scalarValues)
+    private static unsafe (uint[] Output, uint[] Validity, ulong Mask) LaunchFused(IntPtr module, FusedExpressionHandle expression, Dictionary<string, uint[]> vectors, float[] scalarValues)
     {
         var rows = vectors[expression.VectorInputNames[0]].Length;
         var allocations = new List<ulong>();
@@ -518,9 +547,9 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             parameters[5] = (IntPtr)(&validityTable);
             parameters[6] = (IntPtr)(&maskBuffer);
             Driver.Require(Driver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction " + expression.CudaKernelName);
-            var blocks = (uint)Math.Min((long)MathBlockCudaFusedHarness.DefaultMaximumBlocks, (rows + MathBlockCudaFusedHarness.DefaultBlockSize - 1L) / MathBlockCudaFusedHarness.DefaultBlockSize);
+            var blocks = (uint)Math.Min((long)FusedMaximumBlocks, (rows + FusedBlockSize - 1L) / FusedBlockSize);
             Driver.Require(
-                Driver.cuLaunchKernel(function, blocks, 1, 1, (uint)MathBlockCudaFusedHarness.DefaultBlockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
+                Driver.cuLaunchKernel(function, blocks, 1, 1, FusedBlockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
                 "cuLaunchKernel " + expression.CudaKernelName);
             Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
             var result = new uint[rows];
@@ -542,7 +571,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
 
     /// <summary>
     /// Runs the consumer kernel of the fused expression add, exponential, multiply over 2^24 rows (finite values, with a NaN row every 97th, +Infinity every 193rd and -Infinity every 389th) with the canonicalising select of a non-finite number
-    /// output (isfinite(n) ? n : mathblocks_quiet_nan()) and without it, and requires the same bits on every row with a finite result. The kernel without it is a test-only variant of MathBlockFusedExpression.CudaSource,
+    /// output (isfinite(n) ? n : mathblocks_quiet_nan()) and without it, and requires the same bits on every row with a finite result. The kernel without it is a test-only variant of the fused CUDA source,
     /// made by replacing that select text with its first operand.
     /// </summary>
     [Fact]
@@ -558,7 +587,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         var c = builder.Input("c", vector);
         var sum = builder.Apply("vector.add", 1, a, b);
         var exponential = builder.Apply("vector.exponential", 1, sum);
-        var expression = MathBlockFusedExpression.Create(builder.Output("y", builder.Apply("vector.multiply", 1, exponential, c)).Build());
+        var expression = FusedExpressionHandle.Create(builder.Output("y", builder.Apply("vector.multiply", 1, exponential, c)).Build());
         var withSource = expression.CudaSource;
         const string Marker = "outputs[0] = isfinite(";
         var start = withSource.IndexOf(Marker, StringComparison.Ordinal);
@@ -606,7 +635,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
     private const int WithScalar = 2;
     private const int Select = 3;
 
-    private static (string Name, MathBlockFusedExpression Expression, int Kind, Func<uint, float, float, float> Cpu)[] FusedNanCases()
+    private static (string Name, FusedExpressionHandle Expression, int Kind, Func<uint, float, float, float> Cpu)[] FusedNanCases()
     {
         var vector = MathBlockValue.Vector([0f]).Type;
         var flags = MathBlockValue.BooleanVector([true]).Type;
@@ -615,8 +644,8 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         [
             ("absolute", Make(["vector.absolute"], ("a", vector)), Unary, (_, a, _) => MathBlockBits32.Abs(a)),
             ("square", Make(["vector.square"], ("a", vector)), Unary, (_, a, _) => a * a),
-            ("exponential", Make(["vector.exponential"], ("a", vector)), Unary, (_, a, _) => MathBlockScalar.Exponential(a)),
-            ("natural-logarithm (control)", Make(["vector.natural-logarithm"], ("a", vector)), Unary, (_, a, _) => MathBlockScalar.NaturalLogarithm(a)),
+            ("exponential", Make(["vector.exponential"], ("a", vector)), Unary, (_, a, _) => Exponential(a)),
+            ("natural-logarithm (control)", Make(["vector.natural-logarithm"], ("a", vector)), Unary, (_, a, _) => NaturalLogarithm(a)),
             ("square-root (control)", Make(["vector.square-root"], ("a", vector)), Unary, (_, a, _) => LibrarySquareRoot(a)),
             ("positive-part (control)", Make(["vector.positive-part"], ("a", vector)), Unary, (_, a, _) => MathBlockBits32.Max(a, 0f)),
             ("add", Make(["vector.add"], ("a", vector), ("b", vector)), Pair, (_, a, b) => a + b),
@@ -625,11 +654,11 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             ("divide", Make(["vector.divide"], ("a", vector), ("b", vector)), Pair, (_, a, b) => a / b),
             ("complex create + real", Make(["complex-vector.create", "complex-vector.real"], ("a", vector), ("b", vector)), Pair, (_, a, b) => new Complex(a, b).Real),
             ("complex create + imaginary", Make(["complex-vector.create", "complex-vector.imaginary"], ("a", vector), ("b", vector)), Pair, (_, a, b) => new Complex(a, b).Imaginary),
-            ("complex create + magnitude", Make(["complex-vector.create", "complex-vector.magnitude"], ("a", vector), ("b", vector)), Pair, (_, a, b) => MathBlockComplex.Magnitude(new Complex(a, b))),
+            ("complex create + magnitude", Make(["complex-vector.create", "complex-vector.magnitude"], ("a", vector), ("b", vector)), Pair, (_, a, b) => ComplexMagnitude(a, b)),
             ("select", Make(["vector.select"], ("c", flags), ("a", vector), ("b", vector)), Select, (flag, a, b) => flag != 0u ? a : b),
             ("add-scalar", Make(["vector.add-scalar"], ("a", vector), ("s", scalar)), WithScalar, (_, a, s) => a + s),
             ("scale", Make(["vector.scale"], ("a", vector), ("s", scalar)), WithScalar, (_, a, s) => a * s),
-            ("power", Make(["vector.power"], ("a", vector), ("s", scalar)), WithScalar, (_, a, s) => MathBlockScalar.Power(a, s)),
+            ("power", Make(["vector.power"], ("a", vector), ("s", scalar)), WithScalar, (_, a, s) => Power(a, s)),
         ];
     }
 

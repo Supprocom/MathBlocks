@@ -1,5 +1,8 @@
 using System.Collections;
-using static Supprocom.MathBlocks.Tests.MathBlockFusedTestSupport;
+using Supprocom.MathBlocks.Cuda;
+using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
+using FusedExpressionHandle = Supprocom.MathBlocks.Tests.MathBlockRowProgramTests.FusedExpressionHandle;
+using FusedResultHandle = Supprocom.MathBlocks.Tests.MathBlockRowProgramTests.FusedResultHandle;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -7,6 +10,11 @@ namespace Supprocom.MathBlocks.Tests;
 [Collection("CudaCard")]
 public sealed class MathBlockRowProgramCudaTests
 {
+    private const int DefaultBlockSize = 256;
+    private const int DefaultMaximumBlocks = 4_096;
+    private const int InvalidMaskWords = 1;
+    private const int KernelParameterCount = 7;
+
     // The factors of a column behind an overflow: square(p) * q is q where p is 1, and +infinity, -infinity or NaN
     // where p is 1e30 and q is 1, -1 or 0.
     private static readonly (float P, float Q)[] Patterns =
@@ -25,7 +33,7 @@ public sealed class MathBlockRowProgramCudaTests
     public void EveryRowKernelBehindAFailedStepMatchesTheCard()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var cases = new List<(string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs)>();
+        var cases = new List<(string Name, FusedExpressionHandle Expression, Dictionary<string, MathBlockValue> Inputs)>();
         foreach (var (identity, arguments, elementwise) in TableOperations())
         {
             var expression = Behind(identity, arguments, elementwise);
@@ -43,23 +51,21 @@ public sealed class MathBlockRowProgramCudaTests
         }
 
         var source = string.Join('\n', cases.Select(item => item.Expression).Distinct().Select(expression => expression.CudaSource));
-        var results = MathBlockCudaFusedHarness.Run(
+        var results = RunFusedCuda(
             source,
-            false,
             [.. cases.Select(item => item.Expression)],
-            [.. cases.Select(item => (IReadOnlyDictionary<string, MathBlockValue>)item.Inputs)],
-            [.. cases.Select(_ => (IReadOnlyDictionary<string, MathBlockValue>?)null)],
+            [.. cases.Select(item => item.Inputs)],
             Options);
 
         for (var index = 0; index < cases.Count; index++)
         {
             var (name, expression, inputs) = cases[index];
             var expected = expression.EvaluateCoreCLR(inputs, null, Options);
-            var actual = results[index];
+            var (actual, actualNonConverged) = results[index];
             Assert.True(expected.InvalidMask == actual.InvalidMask, $"{name}: mask {actual.InvalidMask}, expected {expected.InvalidMask}.");
             Assert.Equal(
                 expected.NonConvergedEvaluations.OrderBy(pair => pair.Key, StringComparer.Ordinal),
-                actual.NonConvergedEvaluations.OrderBy(pair => pair.Key, StringComparer.Ordinal));
+                actualNonConverged.OrderBy(pair => pair.Key, StringComparer.Ordinal));
             foreach (var (output, value) in expected.Outputs)
             {
                 AssertSameValue(value, actual.Outputs[output], $"{name} output {output}");
@@ -97,7 +103,7 @@ public sealed class MathBlockRowProgramCudaTests
     }
 
     // A program of one operation whose number columns come from steps that overflow.
-    private static MathBlockFusedExpression Behind(string identity, string[] arguments, bool elementwise)
+    private static FusedExpressionHandle Behind(string identity, string[] arguments, bool elementwise)
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var columns = new int[3];
@@ -139,7 +145,7 @@ public sealed class MathBlockRowProgramCudaTests
             builder.Output("y", node);
         }
 
-        return MathBlockFusedExpression.Create(builder.Build());
+        return FusedExpressionHandle.Create(builder.Build());
     }
 
     private static Dictionary<string, MathBlockValue> Inputs(int rows, int shift)
@@ -153,5 +159,241 @@ public sealed class MathBlockRowProgramCudaTests
         }
 
         return inputs;
+    }
+
+    private static (FusedResultHandle Result, Dictionary<string, long> NonConverged)[] RunFusedCuda(
+        string consumerSource,
+        FusedExpressionHandle[] expressions,
+        Dictionary<string, MathBlockValue>[] inputs,
+        MathBlockDomainOptions domain)
+    {
+        Driver.Initialize();
+        var ptx = MathBlockCudaTestPtx.CompileSource(
+            MathBlockCudaDeviceModule.ComposeSource(consumerSource, domain),
+            "mathblocks-fused.cu",
+            MathBlockCudaTestPtx.Architecture,
+            fusedMultiplyAdd: false);
+        Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
+        try
+        {
+            Driver.Require(
+                Driver.cuModuleGetGlobal(out var counts, out var countBytes, module, MathBlockCudaDeviceModule.NonConvergenceCountsSymbol),
+                "cuModuleGetGlobal");
+            var results = new (FusedResultHandle, Dictionary<string, long>)[expressions.Length];
+            for (var index = 0; index < results.Length; index++)
+                results[index] = RunSingleCase(module, expressions[index], inputs[index], (counts, checked((int)countBytes)));
+            return results;
+        }
+        finally
+        {
+            _ = Driver.cuModuleUnload(module);
+        }
+    }
+
+    private static (FusedResultHandle Result, Dictionary<string, long> NonConverged) RunSingleCase(
+        IntPtr module,
+        FusedExpressionHandle expression,
+        Dictionary<string, MathBlockValue> inputs,
+        (ulong Pointer, int Bytes) counters)
+    {
+        Driver.Require(Driver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
+        var program = expression.Program;
+        var rows = ResolveRows(expression, inputs);
+        using var allocations = new Allocations();
+        var (inputTable, validityTable, scalarTable) = UploadInputs(allocations, expression, program, inputs, rows);
+        var outputCount = expression.OutputNames.Count;
+        var outputPointers = new ulong[outputCount];
+        var outputValidityPointers = new ulong[outputCount];
+        for (var index = 0; index < outputCount; index++)
+        {
+            outputPointers[index] = allocations.Allocate(checked(rows * sizeof(float)));
+            outputValidityPointers[index] = allocations.Allocate(checked(rows * sizeof(int)));
+        }
+
+        var outputTable = allocations.Upload(outputPointers);
+        var outputValidityTable = allocations.Upload(outputValidityPointers);
+        var mask = allocations.Upload(new ulong[InvalidMaskWords]);
+        var blocks = Math.Min(DefaultMaximumBlocks, rows > 0 ? ((long)rows + DefaultBlockSize - 1L) / DefaultBlockSize : 0L);
+        Driver.Require(Driver.cuMemsetD8(counters.Pointer, 0, new UIntPtr((uint)counters.Bytes)), "cuMemsetD8");
+        if (rows > 0)
+            Launch(function, (uint)blocks, inputTable, scalarTable, validityTable, rows, outputTable, outputValidityTable, mask);
+
+        var outputs = new Array[outputCount];
+        var validityOutputs = new int[outputCount][];
+        for (var index = 0; index < outputCount; index++)
+        {
+            outputs[index] = program.Outputs[expression.OutputNames[index]].Kind == MathBlockValueKind.Vector
+                ? Download<float>(outputPointers[index], rows)
+                : Download<int>(outputPointers[index], rows);
+            validityOutputs[index] = Download<int>(outputValidityPointers[index], rows);
+        }
+
+        var result = expression.CreateCudaResult(inputs, null, outputs, validityOutputs, Download<ulong>(mask, InvalidMaskWords)[0]);
+        return (result, ReadCounters(counters));
+    }
+
+    private static int ResolveRows(FusedExpressionHandle expression, Dictionary<string, MathBlockValue> inputs)
+    {
+        var rows = 0;
+        foreach (var name in expression.VectorInputNames)
+        {
+            if (inputs[name] is { IsValid: true } value)
+                rows = value.Type.Kind == MathBlockValueKind.Vector ? value.AsVector().Count : value.AsBooleanVector().Count;
+        }
+
+        return rows;
+    }
+
+    private static (ulong InputTable, ulong ValidityTable, ulong ScalarTable) UploadInputs(
+        Allocations allocations,
+        FusedExpressionHandle expression,
+        MathBlockProgram program,
+        Dictionary<string, MathBlockValue> inputs,
+        int rows)
+    {
+        var inputPointers = new ulong[Math.Max(1, expression.VectorInputNames.Count)];
+        var validityPointers = new ulong[inputPointers.Length];
+        for (var ordinal = 0; ordinal < expression.VectorInputNames.Count; ordinal++)
+        {
+            var name = expression.VectorInputNames[ordinal];
+            var value = inputs[name];
+            inputPointers[ordinal] = program.Inputs[name].Kind == MathBlockValueKind.Vector
+                ? allocations.Upload(value.IsValid ? value.AsVector().ToArray() : new float[rows])
+                : allocations.Upload(ToFlags(value, rows));
+        }
+
+        var scalars = new float[Math.Max(1, expression.ScalarInputNames.Count)];
+        for (var ordinal = 0; ordinal < expression.ScalarInputNames.Count; ordinal++)
+        {
+            if (inputs[expression.ScalarInputNames[ordinal]] is { IsValid: true } scalar)
+                scalars[ordinal] = scalar.AsScalar();
+        }
+
+        return (allocations.Upload(inputPointers), allocations.Upload(validityPointers), allocations.Upload(scalars));
+    }
+
+    private static Dictionary<string, long> ReadCounters((ulong Pointer, int Bytes) counters)
+    {
+        var counts = Download<long>(counters.Pointer, counters.Bytes / sizeof(long));
+        var operations = MathBlockCudaDeviceModule.Operations;
+        var result = new Dictionary<string, long>(StringComparer.Ordinal);
+        for (var index = 0; index < counts.Length && index < operations.Count; index++)
+        {
+            if (counts[index] != 0)
+                result[operations[index].Identity] = counts[index];
+        }
+
+        return result;
+    }
+
+    private static unsafe void Launch(
+        IntPtr function,
+        uint blocks,
+        ulong inputTable,
+        ulong scalarTable,
+        ulong validityTable,
+        long rowCount,
+        ulong outputTable,
+        ulong outputValidityTable,
+        ulong mask)
+    {
+        var parameters = stackalloc IntPtr[KernelParameterCount];
+        parameters[0] = (IntPtr)(&inputTable);
+        parameters[1] = (IntPtr)(&scalarTable);
+        parameters[2] = (IntPtr)(&validityTable);
+        parameters[3] = (IntPtr)(&rowCount);
+        parameters[4] = (IntPtr)(&outputTable);
+        parameters[5] = (IntPtr)(&outputValidityTable);
+        parameters[6] = (IntPtr)(&mask);
+        Driver.Require(
+            Driver.cuLaunchKernel(function, blocks, 1, 1, DefaultBlockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
+            "cuLaunchKernel");
+        Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
+    }
+
+    private static int[] ToFlags(MathBlockValue value, int rows)
+    {
+        var flags = new int[rows];
+        if (value.IsValid)
+        {
+            var source = value.AsBooleanVector();
+            for (var row = 0; row < rows; row++)
+                flags[row] = source[row] ? 1 : 0;
+        }
+
+        return flags;
+    }
+
+    private static unsafe T[] Download<T>(ulong pointer, int count)
+        where T : unmanaged
+    {
+        var result = new T[count];
+        if (count == 0)
+            return result;
+        fixed (T* destination = result)
+            Driver.Require(Driver.cuMemcpyDtoH((IntPtr)destination, pointer, new UIntPtr((uint)(count * sizeof(T)))), "cuMemcpyDtoH");
+        return result;
+    }
+
+    private static void AssertSameValue(MathBlockValue expected, MathBlockValue actual, string context)
+    {
+        Assert.True(expected.Type == actual.Type, $"{context}: type {actual.Type}, expected {expected.Type}.");
+        Assert.True(
+            expected.IsValid == actual.IsValid,
+            $"{context}: valid {actual.IsValid} ({actual.InvalidReason}), expected {expected.IsValid} ({expected.InvalidReason}).");
+        Assert.True(
+            string.Equals(expected.InvalidReason, actual.InvalidReason, StringComparison.Ordinal),
+            $"{context}: reason '{actual.InvalidReason}', expected '{expected.InvalidReason}'.");
+        if (!expected.IsValid)
+            return;
+        if (expected.Type.Kind == MathBlockValueKind.Vector)
+        {
+            var left = expected.AsVector();
+            var right = actual.AsVector();
+            Assert.True(left.Count == right.Count, $"{context}: {right.Count} rows, expected {left.Count}.");
+            for (var row = 0; row < left.Count; row++)
+                if (BitConverter.SingleToUInt32Bits(left[row]) != BitConverter.SingleToUInt32Bits(right[row]))
+                    Assert.Fail($"{context} row {row}: {right[row]:R} (0x{BitConverter.SingleToUInt32Bits(right[row]):x8}), expected {left[row]:R} (0x{BitConverter.SingleToUInt32Bits(left[row]):x8}).");
+        }
+        else
+        {
+            var left = expected.AsBooleanVector();
+            var right = actual.AsBooleanVector();
+            Assert.True(left.Count == right.Count, $"{context}: {right.Count} rows, expected {left.Count}.");
+            for (var row = 0; row < left.Count; row++)
+                if (left[row] != right[row])
+                    Assert.Fail($"{context} row {row}: {right[row]}, expected {left[row]}.");
+        }
+    }
+
+    private sealed class Allocations : IDisposable
+    {
+        private readonly List<ulong> pointers = [];
+
+        public ulong Allocate(int bytes)
+        {
+            Driver.Require(Driver.cuMemAlloc(out var pointer, new UIntPtr((uint)Math.Max(bytes, 8))), "cuMemAlloc");
+            pointers.Add(pointer);
+            return pointer;
+        }
+
+        public unsafe ulong Upload<T>(T[] values)
+            where T : unmanaged
+        {
+            var bytes = checked(values.Length * sizeof(T));
+            var pointer = Allocate(bytes);
+            if (bytes == 0)
+                return pointer;
+            fixed (T* source = values)
+                Driver.Require(Driver.cuMemcpyHtoD(pointer, (IntPtr)source, new UIntPtr((uint)bytes)), "cuMemcpyHtoD");
+            return pointer;
+        }
+
+        public void Dispose()
+        {
+            foreach (var pointer in pointers)
+                _ = Driver.cuMemFree(pointer);
+            pointers.Clear();
+        }
     }
 }

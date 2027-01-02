@@ -16,8 +16,8 @@ public sealed class MathBlockRegressionRangeTests
     {
         float[] x = [MathF.ScaleB(3f, -74), 0f];
         float[] y = [1f, -1f];
-        AssertBits(MathF.ScaleB(1f, 75) / 3f, MathBlockStatistics.LinearSlope(x, y));
-        AssertBits(-1f, MathBlockStatistics.LinearIntercept(x, y));
+        AssertBits(MathF.ScaleB(1f, 75) / 3f, LinearSlope(x, y));
+        AssertBits(-1f, LinearIntercept(x, y));
     }
 
     /// <summary>Verifies slopes at both sides of the upper limit of x, with the rounded mean of the plain formula.</summary>
@@ -27,10 +27,10 @@ public sealed class MathBlockRegressionRangeTests
         // The mean of x rounds to its first value, so the computed slopes are those of one deviation from it.
         float[] near = [MathF.ScaleB(1f, 20), MathF.ScaleB(1f, 20) + 0.125f];
         float[] steep = [0f, MathF.ScaleB(1f, 124)];
-        AssertBits(MathF.ScaleB(1f, 126), MathBlockStatistics.LinearSlope(near, steep));
+        AssertBits(MathF.ScaleB(1f, 126), LinearSlope(near, steep));
         var intercept = CompensatedSum(steep) / 2f - MathF.ScaleB(1f, 126) * (CompensatedSum(near) / 2f);
-        AssertBits(intercept, MathBlockStatistics.LinearIntercept(near, steep));
-        AssertBits(MathF.ScaleB(1f, -48), MathBlockStatistics.LinearSlope(Far, [0f, 1f]));
+        AssertBits(intercept, LinearIntercept(near, steep));
+        AssertBits(MathF.ScaleB(1f, -48), LinearSlope(Far, [0f, 1f]));
     }
 
     private static readonly float[] Far = [MathF.ScaleB(1f, 70), MathF.ScaleB(1f, 70) + MathF.ScaleB(1f, 47)];
@@ -43,8 +43,8 @@ public sealed class MathBlockRegressionRangeTests
         {
             var x = Scale(X, k);
             var y = Scale(Y, j);
-            AssertBits(MathF.ScaleB(MathBlockStatistics.LinearSlope(X, Y), j - k), MathBlockStatistics.LinearSlope(x, y));
-            AssertBits(MathF.ScaleB(MathBlockStatistics.LinearIntercept(X, Y), j), MathBlockStatistics.LinearIntercept(x, y));
+            AssertBits(MathF.ScaleB(LinearSlope(X, Y), j - k), LinearSlope(x, y));
+            AssertBits(MathF.ScaleB(LinearIntercept(X, Y), j), LinearIntercept(x, y));
         }
     }
 
@@ -63,9 +63,15 @@ public sealed class MathBlockRegressionRangeTests
         }
 
         var slope = products / X.Length / (squares / X.Length);
-        AssertBits(slope, MathBlockStatistics.LinearSlope(X, Y));
-        AssertBits(yMean - slope * xMean, MathBlockStatistics.LinearIntercept(X, Y));
+        AssertBits(slope, LinearSlope(X, Y));
+        AssertBits(yMean - slope * xMean, LinearIntercept(X, Y));
     }
+
+    private static float LinearSlope(float[] x, float[] y) =>
+        MathBlockCatalog.Standard.Get("statistics.linear-slope").Evaluate(MathBlockValue.Vector(x), MathBlockValue.Vector(y)).AsScalar();
+
+    private static float LinearIntercept(float[] x, float[] y) =>
+        MathBlockCatalog.Standard.Get("statistics.linear-intercept").Evaluate(MathBlockValue.Vector(x), MathBlockValue.Vector(y)).AsScalar();
 
     /// <summary>Verifies each window of a series whose magnitude jumps takes its own scales.</summary>
     [Fact]
