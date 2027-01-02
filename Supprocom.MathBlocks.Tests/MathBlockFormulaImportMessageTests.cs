@@ -79,7 +79,7 @@ public sealed class MathBlockFormulaImportMessageTests
         {
             ["x"] = MathBlockType.Scalar(),
             ["y"] = MathBlockType.Scalar(),
-            ["v"] = MathBlockType.Matrix()
+            ["v"] = MathBlockType.Boolean
         };
         var options = new MathBlockFormulaInterchangeOptions { InputTypes = bindings, OutputName = "result" };
         var folded = Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(

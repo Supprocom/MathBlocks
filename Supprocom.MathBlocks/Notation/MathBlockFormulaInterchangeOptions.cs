@@ -60,10 +60,22 @@ public sealed class MathBlockFormulaInterchangeOptions
 
     internal MathBlockOpenMathImportOptions OpenMathOptions => OpenMath ?? BuildOpenMathOptions();
 
+    internal MathBlockOpenMathImportOptions SynthesizedOpenMathOptions => OpenMath ?? BuildSynthesizedOpenMathOptions();
+
     internal MathBlockOpenMathImportOptions BuildOpenMathOptions() => new()
     {
         MaximumDocumentCharacters = MaximumDocumentCharacters,
         MaximumDocumentBytes = MaximumDocumentUtf8Bytes,
+        MaximumNodes = MaximumNodes,
+        MaximumOutputs = MaximumOutputs,
+        MaximumValueElements = MaximumValueElements,
+        RequireCanonicalSource = RequireCanonicalSource
+    };
+
+    private MathBlockOpenMathImportOptions BuildSynthesizedOpenMathOptions() => new()
+    {
+        MaximumDocumentCharacters = MaximumStringLength,
+        MaximumDocumentBytes = Array.MaxLength,
         MaximumNodes = MaximumNodes,
         MaximumOutputs = MaximumOutputs,
         MaximumValueElements = MaximumValueElements,
