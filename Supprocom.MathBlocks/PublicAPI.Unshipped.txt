@@ -1,11 +1,4 @@
 #nullable enable
-const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.OperationRowSignature = "__device__ bool mathblocks_operation_row(int family, int opcode, float a, float b, float c, float fill, float* result)" -> string!
-Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.OperationRowSignature.get -> string!
-Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.OperationRowSignature.init -> void
-static Supprocom.MathBlocks.MathBlockFormulaInterchange.Profile3.get -> Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor!
-Supprocom.MathBlocks.MathBlockTypeRuleKind.MaskedWindowForm = 4 -> Supprocom.MathBlocks.MathBlockTypeRuleKind
-*REMOVED*static Supprocom.MathBlocks.MathBlockGraphMath.TriangleCount(Supprocom.MathBlocks.MathBlockGraph! graph) -> int
-static Supprocom.MathBlocks.MathBlockGraphMath.TriangleCount(Supprocom.MathBlocks.MathBlockGraph! graph) -> float
 *REMOVED*Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch
 *REMOVED*Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.<Clone>$() -> Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch!
 *REMOVED*Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.Blocks.get -> int
@@ -104,19 +97,313 @@ static Supprocom.MathBlocks.MathBlockGraphMath.TriangleCount(Supprocom.MathBlock
 *REMOVED*Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.MaximumGridX.init -> void
 *REMOVED*Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.WindowScratchBudgetBytes.get -> long
 *REMOVED*Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.WindowScratchBudgetBytes.init -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockAdvanced
+*REMOVED*Supprocom.MathBlocks.MathBlockComplex
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaBuilder
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaBuilder.Block(string! nodeName, string! identifier, int version = 1, params string![]! inputs) -> Supprocom.MathBlocks.MathBlockFormulaBuilder!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaBuilder.Build() -> Supprocom.MathBlocks.MathBlockProgram!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaBuilder.Constant(string! nodeName, Supprocom.MathBlocks.MathBlockValue value) -> Supprocom.MathBlocks.MathBlockFormulaBuilder!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaBuilder.Input(string! nodeName, Supprocom.MathBlocks.MathBlockType type) -> Supprocom.MathBlocks.MathBlockFormulaBuilder!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaBuilder.MathBlockFormulaBuilder(Supprocom.MathBlocks.MathBlockRegistry! registry) -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaBuilder.Output(string! outputName, string! nodeName) -> Supprocom.MathBlocks.MathBlockFormulaBuilder!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaImportAttempt
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaImportAttempt.Diagnostic.get -> Supprocom.MathBlocks.MathBlockFormulaDiagnostic?
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaImportAttempt.Result.get -> Supprocom.MathBlocks.MathBlockFormulaImportResult?
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaImportAttempt.Succeeded.get -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaImportResult
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaImportResult.Format.get -> Supprocom.MathBlocks.MathBlockFormulaFormat
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaImportResult.OperationOccurrences.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockOpenMathOperationOccurrence!>!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaImportResult.Operations.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockOperation!>!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaImportResult.OutputName.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaImportResult.Profile.get -> Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaImportResult.Program.get -> Supprocom.MathBlocks.MathBlockProgram!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MaximumDocumentUtf8Bytes.get -> int
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MaximumDocumentUtf8Bytes.init -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.OpenMath.get -> Supprocom.MathBlocks.MathBlockOpenMathImportOptions?
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.OpenMath.init -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaMappingClassification
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaMappingClassification.CanonicalPatternMapping = 2 -> Supprocom.MathBlocks.MathBlockFormulaMappingClassification
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaMappingClassification.DirectMapping = 1 -> Supprocom.MathBlocks.MathBlockFormulaMappingClassification
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaMappingClassification.Unsupported = 3 -> Supprocom.MathBlocks.MathBlockFormulaMappingClassification
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaMappingKind
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaMappingKind.MathBlocksExtension = 2 -> Supprocom.MathBlocks.MathBlockFormulaMappingKind
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaMappingKind.None = 0 -> Supprocom.MathBlocks.MathBlockFormulaMappingKind
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaMappingKind.OfficialContentDictionary = 1 -> Supprocom.MathBlocks.MathBlockFormulaMappingKind
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaOperationMapping
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaOperationMapping.Arity.get -> int
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaOperationMapping.Classification.get -> Supprocom.MathBlocks.MathBlockFormulaMappingClassification
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaOperationMapping.Identity.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaOperationMapping.Kind.get -> Supprocom.MathBlocks.MathBlockFormulaMappingKind
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaOperationMapping.Operation.get -> Supprocom.MathBlocks.MathBlockOperation!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaOperationMapping.Symbol.get -> Supprocom.MathBlocks.MathBlockFormulaSymbol
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileArtifact
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileArtifact.IsNormative.get -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileArtifact.Length.get -> int
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileArtifact.Name.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileArtifact.OpenRead() -> System.IO.Stream!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileArtifact.PackagePath.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileArtifact.Sha256.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor.Artifacts.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockFormulaProfileArtifact!>!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor.Contains(Supprocom.MathBlocks.MathBlockOperation? operation) -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor.ContentDictionaryBase.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor.ContentDictionaryGroup.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor.ContentMathMlMediaType.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor.ContentMathMlVersion.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor.ExactAnnotationMediaType.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor.Fingerprint.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor.OpenMathMediaType.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor.OpenMathProfile.get -> Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor.OpenMathVersion.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor.Operations.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockFormulaOperationMapping!>!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor.ProfileVersion.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor.TryGetOperation(Supprocom.MathBlocks.MathBlockFormulaSymbol symbol, out Supprocom.MathBlocks.MathBlockOperation? operation) -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor.TryGetOperationMapping(Supprocom.MathBlocks.MathBlockOperation? operation, out Supprocom.MathBlocks.MathBlockFormulaOperationMapping? mapping) -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaSymbol
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaSymbol.ContentDictionaryBase.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaSymbol.ContentDictionaryBase.init -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaSymbol.Deconstruct(out string! ContentDictionaryBase, out string! Dictionary, out string! Name) -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaSymbol.Dictionary.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaSymbol.Dictionary.init -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaSymbol.Equals(Supprocom.MathBlocks.MathBlockFormulaSymbol other) -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaSymbol.MathBlockFormulaSymbol() -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaSymbol.MathBlockFormulaSymbol(string! ContentDictionaryBase, string! Dictionary, string! Name) -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaSymbol.Name.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaSymbol.Name.init -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaValidationResult
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaValidationResult.Diagnostic.get -> Supprocom.MathBlocks.MathBlockFormulaDiagnostic?
+*REMOVED*Supprocom.MathBlocks.MathBlockFormulaValidationResult.IsValid.get -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedExpression
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedExpression.CreateCudaResult(System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>! inputs, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>? validity, System.Collections.Generic.IReadOnlyList<System.Array!>! outputs, System.Collections.Generic.IReadOnlyList<int[]!>! validityOutputs, ulong invalidMask) -> Supprocom.MathBlocks.MathBlockFusedResult!
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedExpression.CudaFunctionName.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedExpression.CudaKernelName.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedExpression.CudaSource.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedExpression.EvaluateCoreCLR(System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>! inputs, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>? validity = null) -> Supprocom.MathBlocks.MathBlockFusedResult!
 *REMOVED*Supprocom.MathBlocks.MathBlockFusedExpression.EvaluateCoreCLR(System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>! inputs, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>? validity, Supprocom.MathBlocks.MathBlockDomainOptions? domainOptions, Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions? options) -> Supprocom.MathBlocks.MathBlockFusedResult!
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedExpression.Fingerprint.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedExpression.MaskNodeIndexes.get -> System.Collections.Generic.IReadOnlyList<int>!
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedExpression.OutputNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedExpression.Program.get -> Supprocom.MathBlocks.MathBlockProgram!
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedExpression.ScalarInputNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedExpression.VectorInputNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedResult
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedResult.InvalidMask.get -> ulong
 *REMOVED*Supprocom.MathBlocks.MathBlockFusedResult.Launch.get -> Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch?
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedResult.NonConvergedEvaluations.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedResult.Outputs.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>!
+*REMOVED*Supprocom.MathBlocks.MathBlockFusedResult.Validity.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>!
+*REMOVED*Supprocom.MathBlocks.MathBlockGeometry
+*REMOVED*Supprocom.MathBlocks.MathBlockGraphMath
 *REMOVED*Supprocom.MathBlocks.MathBlockLimitKind.Launch = 0 -> Supprocom.MathBlocks.MathBlockLimitKind
+*REMOVED*Supprocom.MathBlocks.MathBlockLinearAlgebra
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMath
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathCanonicality
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathCanonicality.Canonical = 0 -> Supprocom.MathBlocks.MathBlockOpenMathCanonicality
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathCanonicality.Noncanonical = 1 -> Supprocom.MathBlocks.MathBlockOpenMathCanonicality
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathCanonicality.NotApplicable = 2 -> Supprocom.MathBlocks.MathBlockOpenMathCanonicality
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnostic
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnostic.Code.get -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnostic.Column.get -> int?
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnostic.Dictionary.get -> string?
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnostic.Line.get -> int?
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnostic.Message.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnostic.NodeIndex.get -> int?
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnostic.OperationIdentifier.get -> string?
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnostic.ProfilePath.get -> string?
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnostic.Symbol.get -> string?
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.DocumentByteLimitExceeded = 4 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.DocumentCharacterLimitExceeded = 3 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.ForwardReference = 28 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.IncompatibleNodeTypes = 29 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidBinary64 = 37 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidConstantNode = 24 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidInputNode = 23 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidNodeCollection = 20 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidNodeIdentifier = 21 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidNodeOrder = 22 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidOutput = 30 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidProgram = 46 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidProgramConstant = 44 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidProgramEnvelope = 19 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidProgramName = 42 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidProgramNodeOrder = 40 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidProgramOutput = 45 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidProgramType = 43 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidRational = 33 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidReference = 27 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidShape = 36 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidUnit = 32 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidUtf8 = 8 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidValue = 35 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidValueKind = 34 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.InvalidXml = 10 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.MissingAttribute = 13 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.NodeLimitExceeded = 5 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.NoncanonicalSourceRequired = 47 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.NonfiniteBinary64 = 38 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.OperationArityMismatch = 26 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.OperationOutsideProfile = 39 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.OutputLimitExceeded = 6 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.ProgramNull = 2 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.SourceEmpty = 1 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.SourceNull = 0 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.UnexpectedElement = 12 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.UnsupportedAttribute = 14 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.UnsupportedAttributeNamespace = 15 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.UnsupportedContentDictionaryBase = 17 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.UnsupportedContentDictionaryGroup = 18 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent = 11 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.UnsupportedEncoding = 9 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.UnsupportedOpenMathVersion = 16 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.UnsupportedOperationSymbol = 25 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.UnsupportedProgramNodeKind = 41 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.UnsupportedType = 31 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode.ValueElementLimitExceeded = 7 -> Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDifferenceUnit
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDifferenceUnit.Byte = 1 -> Supprocom.MathBlocks.MathBlockOpenMathDifferenceUnit
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathDifferenceUnit.Character = 0 -> Supprocom.MathBlocks.MathBlockOpenMathDifferenceUnit
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportAttempt
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportAttempt.Diagnostic.get -> Supprocom.MathBlocks.MathBlockOpenMathDiagnostic?
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportAttempt.Result.get -> Supprocom.MathBlocks.MathBlockOpenMathImportResult?
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportAttempt.Succeeded.get -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportOptions
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportOptions.CaptureSourceLocations.get -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportOptions.CaptureSourceLocations.init -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportOptions.MathBlockOpenMathImportOptions() -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportOptions.MaximumDocumentBytes.get -> int
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportOptions.MaximumDocumentBytes.init -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportOptions.MaximumDocumentCharacters.get -> int
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportOptions.MaximumDocumentCharacters.init -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportOptions.MaximumNodes.get -> int
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportOptions.MaximumNodes.init -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportOptions.MaximumOutputs.get -> int
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportOptions.MaximumOutputs.init -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportOptions.MaximumValueElements.get -> int
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportOptions.MaximumValueElements.init -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportOptions.RequireCanonicalSource.get -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportOptions.RequireCanonicalSource.init -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportResult
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportResult.OperationOccurrences.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockOpenMathOperationOccurrence!>!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportResult.Operations.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockOperation!>!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportResult.Profile.get -> Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportResult.Program.get -> Supprocom.MathBlocks.MathBlockProgram!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathImportResult.SourceLocations.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockOpenMathSourceLocation!>?
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationDefinition
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationDefinition.Arity.get -> int
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationDefinition.Identity.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationDefinition.Operation.get -> Supprocom.MathBlocks.MathBlockOperation!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationDefinition.Symbol.get -> Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationOccurrence
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationOccurrence.NodeIndex.get -> int
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationOccurrence.Operation.get -> Supprocom.MathBlocks.MathBlockOperation!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationOccurrence.Ordinal.get -> int
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationOccurrence.Symbol.get -> Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol.Deconstruct(out string! Dictionary, out string! Name) -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol.Dictionary.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol.Dictionary.init -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol.Equals(Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol other) -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol.MathBlockOpenMathOperationSymbol() -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol.MathBlockOpenMathOperationSymbol(string! Dictionary, string! Name) -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol.Name.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol.Name.init -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileArtifact
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileArtifact.IsNormative.get -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileArtifact.Length.get -> int
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileArtifact.Name.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileArtifact.OpenRead() -> System.IO.Stream!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileArtifact.PackagePath.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileArtifact.Sha256.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor.Artifacts.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockOpenMathProfileArtifact!>!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor.CanonicalizationAlgorithm.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor.Contains(Supprocom.MathBlocks.MathBlockOperation? operation) -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor.ContentDictionaryBase.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor.ContentDictionaryGroup.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor.MediaType.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor.Operations.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockOpenMathOperationDefinition!>!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor.ProfileVersion.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor.StandardVersion.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor.TryGetOperation(Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol symbol, out Supprocom.MathBlocks.MathBlockOperation? operation) -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor.TryGetOperationSymbol(Supprocom.MathBlocks.MathBlockOperation? operation, out Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol symbol) -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProgramValidationResult
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProgramValidationResult.Diagnostic.get -> Supprocom.MathBlocks.MathBlockOpenMathDiagnostic?
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathProgramValidationResult.IsValid.get -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathSourceLocation
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathSourceLocation.Column.get -> int
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathSourceLocation.Line.get -> int
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathSourceLocation.ProfilePath.get -> string!
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathValidationResult
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathValidationResult.Canonicality.get -> Supprocom.MathBlocks.MathBlockOpenMathCanonicality
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathValidationResult.Diagnostic.get -> Supprocom.MathBlocks.MathBlockOpenMathDiagnostic?
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathValidationResult.DifferenceIndex.get -> long?
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathValidationResult.DifferenceUnit.get -> Supprocom.MathBlocks.MathBlockOpenMathDifferenceUnit?
+*REMOVED*Supprocom.MathBlocks.MathBlockOpenMathValidationResult.IsValid.get -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockPath
+*REMOVED*Supprocom.MathBlocks.MathBlockPolynomial
+*REMOVED*Supprocom.MathBlocks.MathBlockProbability
+*REMOVED*Supprocom.MathBlocks.MathBlockProgramBuilder.Apply(string! identifier, int version = 1, params int[]! inputs) -> int
+*REMOVED*Supprocom.MathBlocks.MathBlockRegistry.Get(string! identifier, int version = 1) -> Supprocom.MathBlocks.MathBlockOperation!
+*REMOVED*Supprocom.MathBlocks.MathBlockRegressionCase.MathBlockRegressionCase(string! name, System.Collections.Generic.IEnumerable<Supprocom.MathBlocks.MathBlockValue>! inputs, Supprocom.MathBlocks.MathBlockValue expected, float tolerance = 1E-05) -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockScalar
+*REMOVED*Supprocom.MathBlocks.MathBlockStatistics
+*REMOVED*Supprocom.MathBlocks.MathBlockStructure
+*REMOVED*Supprocom.MathBlocks.MathBlockTransport
+*REMOVED*Supprocom.MathBlocks.MathBlockType.MathBlockType(Supprocom.MathBlocks.MathBlockValueKind Kind, Supprocom.MathBlocks.MathBlockUnit Unit, int Rows = 0, int Columns = 0) -> void
+*REMOVED*Supprocom.MathBlocks.MathBlockValue.ApproximatelyEquals(Supprocom.MathBlocks.MathBlockValue other, float tolerance = 2E-06) -> bool
+*REMOVED*Supprocom.MathBlocks.MathBlockVectorMath
+*REMOVED*Supprocom.MathBlocks.MathBlockWindowBatchResult
+*REMOVED*Supprocom.MathBlocks.MathBlockWindowBatchResult.Validity.get -> Supprocom.MathBlocks.MathBlockValue
+*REMOVED*Supprocom.MathBlocks.MathBlockWindowBatchResult.Values.get -> Supprocom.MathBlocks.MathBlockValue
+*REMOVED*Supprocom.MathBlocks.MathBlocksWindowBatch
+*REMOVED*Supprocom.MathBlocks.MathRational.MathRational(int numerator, int denominator = 1) -> void
 *REMOVED*const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.AbiVersion = 3 -> int
+*REMOVED*const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.RowAbsoluteSignature = "static __device__ __forceinline__ bool mathblocks_row_absolute(float a, float fill, float* result)" -> string!
+*REMOVED*const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.RowAddSignature = "static __device__ __forceinline__ bool mathblocks_row_add(float a, float b, float fill, float* result)" -> string!
+*REMOVED*const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.RowDivideSignature = "static __device__ __forceinline__ bool mathblocks_row_divide(float a, float b, float fill, float* result)" -> string!
+*REMOVED*const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.RowMultiplySignature = "static __device__ __forceinline__ bool mathblocks_row_multiply(float a, float b, float fill, float* result)" -> string!
+*REMOVED*const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.RowSquareRootSignature = "static __device__ __forceinline__ bool mathblocks_row_square_root(float a, float fill, float* result)" -> string!
+*REMOVED*const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.RowSubtractSignature = "static __device__ __forceinline__ bool mathblocks_row_subtract(float a, float b, float fill, float* result)" -> string!
+*REMOVED*const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.RowSumSignature = "static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, int count, float fill, float* result)" -> string!
 *REMOVED*const Supprocom.MathBlocks.Cuda.MathBlockCudaSlotLayout.Size = 48 -> int
 *REMOVED*const Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.SchemaDefinition = "byte-order=little-endian\nslot=scalar:f32,valid:i32,data:u64,scratch:u64,boolean:i32,reserved:i32,rows:i32,columns:i32,count:i32,capacity:i32\ninvalid=valid:0,count:0,payload:none\nscalar=slot.scalar:f32,payload:none,count:0,rows:0,columns:0\nboolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0\ncomplex=payload:[real:f32,imaginary:f32],count:1,rows:0,columns:0,capacity:at-least-1\nvector=payload:f32[count],rows:count,columns:1\nboolean-vector=payload:i32[count],rows:count,columns:1\nmatrix=payload:f32[rows*columns],count:rows*columns\ncomplex-vector=payload:[real:f32,imaginary:f32][count],rows:count,columns:1\ncomplex-matrix=payload:[real:f32,imaginary:f32][rows*columns],count:rows*columns\npoint-set=payload:[x:f32,y:f32][count],rows:count,columns:0\ngraph=payload:graph-edge[count],rows:vertex-count,columns:0\nrun-set=payload:run[count],rows:count,columns:0\nheader-count=static-matrix-product|complex-one|declared-capacity\nread-validity=valid-zero-is-invalid\ncapacity=count-must-not-exceed-capacity" -> string!
+*REMOVED*const Supprocom.MathBlocks.MathBlockFormulaInterchange.ContentDictionaryBase = "https://raw.githubusercontent.com/Supprocom/MathBlocks/main/formula/v1" -> string!
+*REMOVED*const Supprocom.MathBlocks.MathBlockFormulaInterchange.ContentDictionaryGroup = "https://raw.githubusercontent.com/Supprocom/MathBlocks/main/formula/v1/mathblocks_formula_profile1.cdg" -> string!
+*REMOVED*const Supprocom.MathBlocks.MathBlockFormulaInterchange.ContentMathMlMediaType = "application/mathml-content+xml" -> string!
+*REMOVED*const Supprocom.MathBlocks.MathBlockFormulaInterchange.ContentMathMlVersion = "3.0" -> string!
+*REMOVED*const Supprocom.MathBlocks.MathBlockFormulaInterchange.ExactAnnotationMediaType = "application/vnd.supprocom.mathblocks.openmath-profile1+xml" -> string!
+*REMOVED*const Supprocom.MathBlocks.MathBlockFormulaInterchange.MaximumDocumentCharacters = 100663296 -> int
+*REMOVED*const Supprocom.MathBlocks.MathBlockFormulaInterchange.MaximumDocumentUtf8Bytes = 301989891 -> int
+*REMOVED*const Supprocom.MathBlocks.MathBlockFormulaInterchange.MaximumExpressionDepth = 256 -> int
+*REMOVED*const Supprocom.MathBlocks.MathBlockFormulaInterchange.MaximumExpressionElements = 16384 -> int
+*REMOVED*const Supprocom.MathBlocks.MathBlockFormulaInterchange.OfficialContentDictionaryBase = "http://www.openmath.org/cd" -> string!
+*REMOVED*const Supprocom.MathBlocks.MathBlockFormulaInterchange.OpenMathMediaType = "application/openmath+xml" -> string!
+*REMOVED*const Supprocom.MathBlocks.MathBlockFormulaInterchange.OpenMathVersion = "2.0" -> string!
+*REMOVED*const Supprocom.MathBlocks.MathBlockFormulaInterchange.ProfileVersion = "1" -> string!
+*REMOVED*const Supprocom.MathBlocks.MathBlockFusedExpression.MaximumOperationNodes = 64 -> int
+*REMOVED*const Supprocom.MathBlocks.MathBlockFusedExpression.MaximumOutputs = 4 -> int
+*REMOVED*const Supprocom.MathBlocks.MathBlockFusedExpression.MaximumVectorInputs = 16 -> int
+*REMOVED*const Supprocom.MathBlocks.MathBlockOpenMath.CanonicalizationAlgorithm = "http://www.w3.org/2006/12/xml-c14n11" -> string!
+*REMOVED*const Supprocom.MathBlocks.MathBlockOpenMath.ContentDictionaryBase = "https://raw.githubusercontent.com/Supprocom/MathBlocks/main/openmath/v1" -> string!
+*REMOVED*const Supprocom.MathBlocks.MathBlockOpenMath.ContentDictionaryGroup = "https://raw.githubusercontent.com/Supprocom/MathBlocks/main/openmath/v1/mathblocks_profile1.cdg" -> string!
+*REMOVED*const Supprocom.MathBlocks.MathBlockOpenMath.MaximumDocumentCharacters = 16777216 -> int
+*REMOVED*const Supprocom.MathBlocks.MathBlockOpenMath.MaximumDocumentUtf8Bytes = 50331651 -> int
+*REMOVED*const Supprocom.MathBlocks.MathBlockOpenMath.MediaType = "application/openmath+xml" -> string!
+*REMOVED*const Supprocom.MathBlocks.MathBlockOpenMath.ProfileVersion = "1" -> string!
+*REMOVED*const Supprocom.MathBlocks.MathBlockOpenMath.StandardVersion = "2.0" -> string!
 *REMOVED*override Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.Equals(object? obj) -> bool
 *REMOVED*override Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.GetHashCode() -> int
 *REMOVED*override Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.ToString() -> string!
 *REMOVED*override Supprocom.MathBlocks.Cuda.MathBlockCudaNvrtcLibrary.ToString() -> string!
 *REMOVED*override Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.GetHashCode() -> int
+*REMOVED*override Supprocom.MathBlocks.MathBlockFormulaSymbol.GetHashCode() -> int
+*REMOVED*override Supprocom.MathBlocks.MathBlockOpenMathDiagnostic.ToString() -> string!
+*REMOVED*override Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol.GetHashCode() -> int
 *REMOVED*static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.CompilePtx(string! consumerSource, string! sourceName = "mathblocks-consumer.cu") -> byte[]!
 *REMOVED*static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.CompilePtx(string! consumerSource, string! sourceName, Supprocom.MathBlocks.MathBlockDomainOptions! domainOptions) -> byte[]!
+*REMOVED*static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.ConsumerRowFunctionSource.get -> string!
+*REMOVED*static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.ConsumerRowFunctionSourceFingerprint.get -> string!
 *REMOVED*static Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.WriteJson(System.Text.Json.Utf8JsonWriter! writer, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch!>! launches) -> void
 *REMOVED*static Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.operator !=(Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch? left, Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch? right) -> bool
 *REMOVED*static Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.operator ==(Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch? left, Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch? right) -> bool
@@ -127,29 +414,594 @@ static Supprocom.MathBlocks.MathBlockGraphMath.TriangleCount(Supprocom.MathBlock
 *REMOVED*static Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker.IsAvailable.get -> bool
 *REMOVED*static Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker.SupportedBlockIdentities.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
 *REMOVED*static Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.Default.get -> Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.BallotCount(int leadingCount, int trailingCount) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.BernsteinEvaluate(System.Collections.Generic.IReadOnlyList<float>! coefficients, float parameter) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.CentralMoment(System.Collections.Generic.IReadOnlyList<float>! values, int order) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.ChoquetIntegral(System.Collections.Generic.IReadOnlyList<float>! values, System.Collections.Generic.IReadOnlyList<float>! capacity) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.DiscreteHazard(System.Collections.Generic.IReadOnlyList<float>! probabilities) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.EntropyProduction(Supprocom.MathBlocks.MathBlockMatrix! transition, System.Collections.Generic.IReadOnlyList<float>! stationary) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.FisherRaoDistance(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.GabrielGraph(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! points) -> Supprocom.MathBlocks.MathBlockGraph!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.GiniCoefficient(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.GreatestConvexMinorant(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.Hankel(System.Collections.Generic.IReadOnlyList<float>! firstColumn, System.Collections.Generic.IReadOnlyList<float>! lastRow) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.HilbertProjectiveDistance(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.IsCompletelyMonotone(System.Collections.Generic.IReadOnlyList<float>! values) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.IsLogConcave(System.Collections.Generic.IReadOnlyList<float>! values) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.IsSubmodular(System.Collections.Generic.IReadOnlyList<float>! setFunction) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.IsTotallyNonnegative(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.IsotonicRegression(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.LeastConcaveMajorant(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.LorenzCurve(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.Majorizes(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.MatrixCommutator(Supprocom.MathBlocks.MathBlockMatrix! left, Supprocom.MathBlocks.MathBlockMatrix! right) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.MatrixExponential(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.MatrixPower(Supprocom.MathBlocks.MathBlockMatrix! matrix, int exponent) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.MaxPlusMultiply(Supprocom.MathBlocks.MathBlockMatrix! left, Supprocom.MathBlocks.MathBlockMatrix! right) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.MaximalMinors(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.McShaneExtension(System.Collections.Generic.IReadOnlyList<float>! locations, System.Collections.Generic.IReadOnlyList<float>! values, System.Collections.Generic.IReadOnlyList<float>! queries, float lipschitz) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.MinPlusMultiply(Supprocom.MathBlocks.MathBlockMatrix! left, Supprocom.MathBlocks.MathBlockMatrix! right) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.MobiusTransform(System.Collections.Generic.IReadOnlyList<float>! setFunction) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.PerronValue(Supprocom.MathBlocks.MathBlockMatrix! matrix, int iterations) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.PerronVector(Supprocom.MathBlocks.MathBlockMatrix! matrix, int iterations) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.PickMatrix(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockComplexValue>! nodes, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockComplexValue>! values) -> Supprocom.MathBlocks.MathBlockComplexMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.PoissonCdf(float rate, int count) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.PoissonPmf(float rate, int count) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.PrincipalMinors(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.ProductLimitSurvival(System.Collections.Generic.IReadOnlyList<float>! occurrences, System.Collections.Generic.IReadOnlyList<float>! atRisk) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.Pseudomedian(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.RawMoment(System.Collections.Generic.IReadOnlyList<float>! values, int order) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.SchurComplement(Supprocom.MathBlocks.MathBlockMatrix! matrix, int retainedSize) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.ShapleyValues(System.Collections.Generic.IReadOnlyList<float>! coalitionValues) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.SignatureLevelThree(Supprocom.MathBlocks.MathBlockMatrix! path) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.SimplicialDepth(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! sample, Supprocom.MathBlocks.MathBlockPoint point) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.SpectralNorm(Supprocom.MathBlocks.MathBlockMatrix! matrix, int _) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.StationaryDistribution(Supprocom.MathBlocks.MathBlockMatrix! transition, int iterations) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.Toeplitz(System.Collections.Generic.IReadOnlyList<float>! firstColumn, System.Collections.Generic.IReadOnlyList<float>! firstRow) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.WalshHadamard(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockAdvanced.WhitneyExtension(System.Collections.Generic.IReadOnlyList<float>! locations, System.Collections.Generic.IReadOnlyList<float>! values, System.Collections.Generic.IReadOnlyList<float>! queries, float lipschitz) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockComplex.Add(Supprocom.MathBlocks.MathBlockComplexValue left, Supprocom.MathBlocks.MathBlockComplexValue right) -> Supprocom.MathBlocks.MathBlockComplexValue
+*REMOVED*static Supprocom.MathBlocks.MathBlockComplex.Conjugate(Supprocom.MathBlocks.MathBlockComplexValue value) -> Supprocom.MathBlocks.MathBlockComplexValue
+*REMOVED*static Supprocom.MathBlocks.MathBlockComplex.Create(float real, float imaginary) -> Supprocom.MathBlocks.MathBlockComplexValue
+*REMOVED*static Supprocom.MathBlocks.MathBlockComplex.Divide(Supprocom.MathBlocks.MathBlockComplexValue left, Supprocom.MathBlocks.MathBlockComplexValue right) -> Supprocom.MathBlocks.MathBlockComplexValue
+*REMOVED*static Supprocom.MathBlocks.MathBlockComplex.Exponential(Supprocom.MathBlocks.MathBlockComplexValue value) -> Supprocom.MathBlocks.MathBlockComplexValue
+*REMOVED*static Supprocom.MathBlocks.MathBlockComplex.FromPolar(float magnitude, float phase) -> Supprocom.MathBlocks.MathBlockComplexValue
+*REMOVED*static Supprocom.MathBlocks.MathBlockComplex.Magnitude(Supprocom.MathBlocks.MathBlockComplexValue value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockComplex.Multiply(Supprocom.MathBlocks.MathBlockComplexValue left, Supprocom.MathBlocks.MathBlockComplexValue right) -> Supprocom.MathBlocks.MathBlockComplexValue
+*REMOVED*static Supprocom.MathBlocks.MathBlockComplex.NaturalLogarithm(Supprocom.MathBlocks.MathBlockComplexValue value) -> Supprocom.MathBlocks.MathBlockComplexValue
+*REMOVED*static Supprocom.MathBlocks.MathBlockComplex.Negate(Supprocom.MathBlocks.MathBlockComplexValue value) -> Supprocom.MathBlocks.MathBlockComplexValue
+*REMOVED*static Supprocom.MathBlocks.MathBlockComplex.Phase(Supprocom.MathBlocks.MathBlockComplexValue value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockComplex.Power(Supprocom.MathBlocks.MathBlockComplexValue value, Supprocom.MathBlocks.MathBlockComplexValue exponent) -> Supprocom.MathBlocks.MathBlockComplexValue
+*REMOVED*static Supprocom.MathBlocks.MathBlockComplex.SquareRoot(Supprocom.MathBlocks.MathBlockComplexValue value) -> Supprocom.MathBlocks.MathBlockComplexValue
+*REMOVED*static Supprocom.MathBlocks.MathBlockComplex.Subtract(Supprocom.MathBlocks.MathBlockComplexValue left, Supprocom.MathBlocks.MathBlockComplexValue right) -> Supprocom.MathBlocks.MathBlockComplexValue
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Export(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> string!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Export(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor! profile) -> string!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ExportUtf8(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> byte[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ExportUtf8(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor! profile) -> byte[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.GetUtf8ByteCount(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> int
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.GetUtf8ByteCount(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor! profile) -> int
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Import(string! source, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Import(string! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Import(string! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockType>! inputTypes, string! outputName) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Import(string! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockType>! inputTypes, string! outputName, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ImportUtf8(System.Buffers.ReadOnlySequence<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ImportUtf8(System.Buffers.ReadOnlySequence<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ImportUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ImportUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ImportUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockType>! inputTypes, string! outputName) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ImportUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockType>! inputTypes, string! outputName, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Normalize(string! source, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> string!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Normalize(string! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> string!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.NormalizeUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> byte[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.NormalizeUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> byte[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Profile.get -> Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Profile2.get -> Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Profiles.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor!>!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Read(System.IO.TextReader! source, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Read(System.IO.TextReader! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ReadAsync(System.IO.TextReader! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Supprocom.MathBlocks.MathBlockFormulaImportResult!>!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ReadAsync(System.IO.TextReader! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supprocom.MathBlocks.MathBlockFormulaImportResult!>!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ReadUtf8(System.IO.Stream! source, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ReadUtf8(System.IO.Stream! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ReadUtf8Async(System.IO.Stream! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Supprocom.MathBlocks.MathBlockFormulaImportResult!>!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ReadUtf8Async(System.IO.Stream! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supprocom.MathBlocks.MathBlockFormulaImportResult!>!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.SelectProfile(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName) -> Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryGetOperation(Supprocom.MathBlocks.MathBlockFormulaSymbol symbol, out Supprocom.MathBlocks.MathBlockOperation? operation) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryGetOperationMapping(Supprocom.MathBlocks.MathBlockOperation? operation, out Supprocom.MathBlocks.MathBlockFormulaOperationMapping? mapping) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryImport(string? source, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> Supprocom.MathBlocks.MathBlockFormulaImportAttempt!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryImport(string? source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportAttempt!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryImportUtf8(System.Buffers.ReadOnlySequence<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> Supprocom.MathBlocks.MathBlockFormulaImportAttempt!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryImportUtf8(System.Buffers.ReadOnlySequence<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportAttempt!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryImportUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> Supprocom.MathBlocks.MathBlockFormulaImportAttempt!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryImportUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportAttempt!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryRead(System.IO.TextReader? source, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> Supprocom.MathBlocks.MathBlockFormulaImportAttempt!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryRead(System.IO.TextReader? source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportAttempt!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryReadUtf8(System.IO.Stream? source, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> Supprocom.MathBlocks.MathBlockFormulaImportAttempt!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryReadUtf8(System.IO.Stream? source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportAttempt!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryWriteUtf8(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor! profile, System.Span<byte> destination, out int bytesWritten) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryWriteUtf8(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, System.Span<byte> destination, out int bytesWritten) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Validate(string? source, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> Supprocom.MathBlocks.MathBlockFormulaValidationResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Validate(string? source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaValidationResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ValidateProgram(Supprocom.MathBlocks.MathBlockProgram? program, string? outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> Supprocom.MathBlocks.MathBlockFormulaValidationResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ValidateProgram(Supprocom.MathBlocks.MathBlockProgram? program, string? outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor! profile) -> Supprocom.MathBlocks.MathBlockFormulaValidationResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ValidateUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format) -> Supprocom.MathBlocks.MathBlockFormulaValidationResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.ValidateUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaValidationResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Write(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor! profile, System.IO.TextWriter! destination) -> void
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.Write(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, System.IO.TextWriter! destination) -> void
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.WriteAsync(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, System.IO.TextWriter! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.WriteUtf8(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor! profile, System.Buffers.IBufferWriter<byte>! destination) -> void
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.WriteUtf8(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor! profile, System.IO.Stream! destination) -> void
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.WriteUtf8(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, System.Buffers.IBufferWriter<byte>! destination) -> void
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.WriteUtf8(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, System.IO.Stream! destination) -> void
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaInterchange.WriteUtf8Async(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaSymbol.operator !=(Supprocom.MathBlocks.MathBlockFormulaSymbol left, Supprocom.MathBlocks.MathBlockFormulaSymbol right) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockFormulaSymbol.operator ==(Supprocom.MathBlocks.MathBlockFormulaSymbol left, Supprocom.MathBlocks.MathBlockFormulaSymbol right) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockFusedExpression.Create(Supprocom.MathBlocks.MathBlockProgram! program) -> Supprocom.MathBlocks.MathBlockFusedExpression!
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.BarycentricCoordinates(Supprocom.MathBlocks.MathBlockPoint point, Supprocom.MathBlocks.MathBlockPoint first, Supprocom.MathBlocks.MathBlockPoint second, Supprocom.MathBlocks.MathBlockPoint third) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.Centroid(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! points) -> Supprocom.MathBlocks.MathBlockPoint
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.Circumradius(Supprocom.MathBlocks.MathBlockPoint first, Supprocom.MathBlocks.MathBlockPoint second, Supprocom.MathBlocks.MathBlockPoint third) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.ContainsPoint(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! polygon, Supprocom.MathBlocks.MathBlockPoint point) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.ConvexHull(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! points) -> Supprocom.MathBlocks.MathBlockPoint[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.Cross(Supprocom.MathBlocks.MathBlockPoint origin, Supprocom.MathBlocks.MathBlockPoint left, Supprocom.MathBlocks.MathBlockPoint right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.DelaunayGraph(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! points) -> Supprocom.MathBlocks.MathBlockGraph!
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.Diameter(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! points) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.DiscreteFrechetDistance(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! left, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.Distance(Supprocom.MathBlocks.MathBlockPoint left, Supprocom.MathBlocks.MathBlockPoint right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.HalfspaceDepth(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! sample, Supprocom.MathBlocks.MathBlockPoint point) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.HausdorffDistance(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! left, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.PathLength(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! path) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.Perimeter(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! polygon) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.PointToSegmentDistance(Supprocom.MathBlocks.MathBlockPoint point, Supprocom.MathBlocks.MathBlockPoint start, Supprocom.MathBlocks.MathBlockPoint end) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.PolygonArea(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! polygon) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.SignedPolygonArea(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! polygon) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockGeometry.ZeroDimensionalPersistence(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! points) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockGraphMath.AlgebraicConnectivity(Supprocom.MathBlocks.MathBlockGraph! graph) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockGraphMath.Conductance(Supprocom.MathBlocks.MathBlockGraph! graph, System.Collections.Generic.IReadOnlyList<bool>! subset) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockGraphMath.ConnectedComponentCount(Supprocom.MathBlocks.MathBlockGraph! graph) -> int
+*REMOVED*static Supprocom.MathBlocks.MathBlockGraphMath.Degree(Supprocom.MathBlocks.MathBlockGraph! graph) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockGraphMath.HodgeResidualNorm(Supprocom.MathBlocks.MathBlockGraph! graph, System.Collections.Generic.IReadOnlyList<float>! potential) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockGraphMath.IsConnected(Supprocom.MathBlocks.MathBlockGraph! graph) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockGraphMath.MinimumSpanningForest(Supprocom.MathBlocks.MathBlockGraph! graph) -> Supprocom.MathBlocks.MathBlockGraph!
+*REMOVED*static Supprocom.MathBlocks.MathBlockGraphMath.PageRank(Supprocom.MathBlocks.MathBlockGraph! graph, float damping, int iterations) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockGraphMath.TriangleCount(Supprocom.MathBlocks.MathBlockGraph! graph) -> int
+*REMOVED*static Supprocom.MathBlocks.MathBlockGraphMath.TryHodgePotential(Supprocom.MathBlocks.MathBlockGraph! graph, out float[]! potential) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockGraphMath.UndirectedAdjacencyMatrix(Supprocom.MathBlocks.MathBlockGraph! graph) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockGraphMath.UndirectedLaplacian(Supprocom.MathBlocks.MathBlockGraph! graph) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockGraphMath.UndirectedShortestPaths(Supprocom.MathBlocks.MathBlockGraph! graph, int source) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockGraphMath.WeightedDegree(Supprocom.MathBlocks.MathBlockGraph! graph) -> float[]!
 *REMOVED*static Supprocom.MathBlocks.MathBlockLimits.For(string! operationIdentity, Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions? cuda = null, Supprocom.MathBlocks.MathBlockDomainOptions? domain = null) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockLimit!>!
 *REMOVED*static Supprocom.MathBlocks.MathBlockLimits.Resolve(Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions? cuda = null, Supprocom.MathBlocks.MathBlockDomainOptions? domain = null) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockLimit!>!
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.Add(Supprocom.MathBlocks.MathBlockMatrix! left, Supprocom.MathBlocks.MathBlockMatrix! right) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.CovarianceMatrix(Supprocom.MathBlocks.MathBlockMatrix! observations) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.Determinant(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.FrobeniusNorm(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.Gram(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.HadamardProduct(Supprocom.MathBlocks.MathBlockMatrix! left, Supprocom.MathBlocks.MathBlockMatrix! right) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.Identity(int size) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.IsPositiveDefinite(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.IsSymmetric(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.Multiply(Supprocom.MathBlocks.MathBlockMatrix! left, Supprocom.MathBlocks.MathBlockMatrix! right) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.Multiply(Supprocom.MathBlocks.MathBlockMatrix! matrix, System.Collections.Generic.IReadOnlyList<float>! vector) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.OuterProduct(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.Rank(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> int
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.Scale(Supprocom.MathBlocks.MathBlockMatrix! matrix, float scalar) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.Subtract(Supprocom.MathBlocks.MathBlockMatrix! left, Supprocom.MathBlocks.MathBlockMatrix! right) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.SymmetricEigenvalues(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.Trace(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.Transpose(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.TryInverse(Supprocom.MathBlocks.MathBlockMatrix! matrix, out Supprocom.MathBlocks.MathBlockMatrix? inverse) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockLinearAlgebra.TrySolve(Supprocom.MathBlocks.MathBlockMatrix! matrix, System.Collections.Generic.IReadOnlyList<float>! right, out float[]! solution) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.Export(Supprocom.MathBlocks.MathBlockProgram! program) -> string!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.Export(Supprocom.MathBlocks.MathBlockProgram! program, Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor! profile) -> string!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.ExportUtf8(Supprocom.MathBlocks.MathBlockProgram! program) -> byte[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.ExportUtf8(Supprocom.MathBlocks.MathBlockProgram! program, Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor! profile) -> byte[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.GetUtf8ByteCount(Supprocom.MathBlocks.MathBlockProgram! program) -> int
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.GetUtf8ByteCount(Supprocom.MathBlocks.MathBlockProgram! program, Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor! profile) -> int
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.Import(string! source) -> Supprocom.MathBlocks.MathBlockOpenMathImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.Import(string! source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options) -> Supprocom.MathBlocks.MathBlockOpenMathImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.ImportUtf8(System.Buffers.ReadOnlySequence<byte> source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> Supprocom.MathBlocks.MathBlockOpenMathImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.ImportUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> Supprocom.MathBlocks.MathBlockOpenMathImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.Normalize(System.IO.TextReader! source, System.IO.TextWriter! destination, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> void
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.Normalize(string! source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> string!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.NormalizeAsync(System.IO.TextReader! source, System.IO.TextWriter! destination, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.NormalizeUtf8(System.Buffers.ReadOnlySequence<byte> source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> byte[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.NormalizeUtf8(System.IO.Stream! source, System.IO.Stream! destination, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> void
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.NormalizeUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> byte[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.NormalizeUtf8Async(System.IO.Stream! source, System.IO.Stream! destination, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.Profile.get -> Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.Profile2.get -> Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.Profiles.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor!>!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.Read(System.IO.TextReader! source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> Supprocom.MathBlocks.MathBlockOpenMathImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.ReadAsync(System.IO.TextReader! source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supprocom.MathBlocks.MathBlockOpenMathImportResult!>!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.ReadUtf8(System.IO.Stream! source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> Supprocom.MathBlocks.MathBlockOpenMathImportResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.ReadUtf8Async(System.IO.Stream! source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supprocom.MathBlocks.MathBlockOpenMathImportResult!>!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.SelectProfile(Supprocom.MathBlocks.MathBlockProgram! program) -> Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.TryGetOperation(Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol symbol, out Supprocom.MathBlocks.MathBlockOperation? operation) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.TryGetOperationSymbol(Supprocom.MathBlocks.MathBlockOperation? operation, out Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol symbol) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.TryImport(string? source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> Supprocom.MathBlocks.MathBlockOpenMathImportAttempt!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.TryImportUtf8(System.Buffers.ReadOnlySequence<byte> source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> Supprocom.MathBlocks.MathBlockOpenMathImportAttempt!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.TryImportUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> Supprocom.MathBlocks.MathBlockOpenMathImportAttempt!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.TryRead(System.IO.TextReader? source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> Supprocom.MathBlocks.MathBlockOpenMathImportAttempt!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.TryReadAsync(System.IO.TextReader? source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supprocom.MathBlocks.MathBlockOpenMathImportAttempt!>!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.TryReadUtf8(System.IO.Stream? source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> Supprocom.MathBlocks.MathBlockOpenMathImportAttempt!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.TryReadUtf8Async(System.IO.Stream? source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supprocom.MathBlocks.MathBlockOpenMathImportAttempt!>!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.TryWriteUtf8(Supprocom.MathBlocks.MathBlockProgram! program, Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor! profile, System.Span<byte> destination, out int bytesWritten) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.TryWriteUtf8(Supprocom.MathBlocks.MathBlockProgram! program, System.Span<byte> destination, out int bytesWritten) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.Validate(string? source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> Supprocom.MathBlocks.MathBlockOpenMathValidationResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.ValidateProgram(Supprocom.MathBlocks.MathBlockProgram? program) -> Supprocom.MathBlocks.MathBlockOpenMathProgramValidationResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.ValidateProgram(Supprocom.MathBlocks.MathBlockProgram? program, Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor! profile) -> Supprocom.MathBlocks.MathBlockOpenMathProgramValidationResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.ValidateUtf8(System.Buffers.ReadOnlySequence<byte> source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> Supprocom.MathBlocks.MathBlockOpenMathValidationResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.ValidateUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockOpenMathImportOptions? options = null) -> Supprocom.MathBlocks.MathBlockOpenMathValidationResult!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.Write(Supprocom.MathBlocks.MathBlockProgram! program, Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor! profile, System.IO.TextWriter! destination) -> void
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.Write(Supprocom.MathBlocks.MathBlockProgram! program, System.IO.TextWriter! destination) -> void
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.WriteAsync(Supprocom.MathBlocks.MathBlockProgram! program, System.IO.TextWriter! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.WriteUtf8(Supprocom.MathBlocks.MathBlockProgram! program, Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor! profile, System.Buffers.IBufferWriter<byte>! destination) -> void
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.WriteUtf8(Supprocom.MathBlocks.MathBlockProgram! program, Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor! profile, System.IO.Stream! destination) -> void
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.WriteUtf8(Supprocom.MathBlocks.MathBlockProgram! program, System.Buffers.IBufferWriter<byte>! destination) -> void
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.WriteUtf8(Supprocom.MathBlocks.MathBlockProgram! program, System.IO.Stream! destination) -> void
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMath.WriteUtf8Async(Supprocom.MathBlocks.MathBlockProgram! program, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMathImportOptions.Default.get -> Supprocom.MathBlocks.MathBlockOpenMathImportOptions!
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol.operator !=(Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol left, Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol right) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol.operator ==(Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol left, Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol right) -> bool
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.CumulativeDeviation(System.Collections.Generic.IReadOnlyList<float>! values, float reference) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.DiscreteFourierTransform(System.Collections.Generic.IReadOnlyList<float>! values) -> Supprocom.MathBlocks.MathBlockComplexValue[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.DynamicTimeWarpingDistance(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.FirstPassageIndex(System.Collections.Generic.IReadOnlyList<float>! values, float threshold, bool atOrAbove) -> int
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.HaarTransform(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.Hysteresis(System.Collections.Generic.IReadOnlyList<float>! values, float lower, float upper) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.InverseDiscreteFourierTransform(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockComplexValue>! values) -> Supprocom.MathBlocks.MathBlockComplexValue[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.LeadLagTransform(System.Collections.Generic.IReadOnlyList<float>! values) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.LongestTrueRun(System.Collections.Generic.IReadOnlyList<bool>! values) -> int
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.MaximumDecline(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.MaximumRelativeDecline(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.PowerVariation(System.Collections.Generic.IReadOnlyList<float>! values, float order) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.RecurrenceRate(System.Collections.Generic.IReadOnlyList<float>! values, float threshold) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.ReflectedCumulativeSum(System.Collections.Generic.IReadOnlyList<float>! increments) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.RunLengthEncode(System.Collections.Generic.IReadOnlyList<float>! values) -> Supprocom.MathBlocks.MathBlockRunSet!
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.SignatureLevelOne(Supprocom.MathBlocks.MathBlockMatrix! path) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.SignatureLevelTwo(Supprocom.MathBlocks.MathBlockMatrix! path) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.TotalVariation(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.TransitionCounts(System.Collections.Generic.IReadOnlyList<float>! states, int stateCount) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.TurningPointCount(System.Collections.Generic.IReadOnlyList<float>! values) -> int
+*REMOVED*static Supprocom.MathBlocks.MathBlockPath.ZeroCrossingCount(System.Collections.Generic.IReadOnlyList<float>! values) -> int
+*REMOVED*static Supprocom.MathBlocks.MathBlockPolynomial.CubicRoots(float constant, float linear, float quadratic, float leading) -> Supprocom.MathBlocks.MathBlockComplexValue[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockPolynomial.Derivative(System.Collections.Generic.IReadOnlyList<float>! coefficients) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockPolynomial.Evaluate(System.Collections.Generic.IReadOnlyList<float>! coefficients, float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.Beta(float left, float right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.BhattacharyyaCoefficient(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.BinaryShannonEntropy(System.Collections.Generic.IReadOnlyList<float>! probabilities) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.BinomialCoefficient(int n, int k) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.ConditionalMutualInformation(System.Collections.Generic.IReadOnlyList<float>! jointProbabilities, int firstCount, int secondCount, int conditionCount) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.CrossEntropy(System.Collections.Generic.IReadOnlyList<float>! probabilities, System.Collections.Generic.IReadOnlyList<float>! reference) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.ElementarySymmetricPolynomial(System.Collections.Generic.IReadOnlyList<float>! values, int order) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.Factorial(int value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.GiniImpurity(System.Collections.Generic.IReadOnlyList<float>! probabilities) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.HellingerDistance(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.JensenShannonDivergence(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.KullbackLeiblerDivergence(System.Collections.Generic.IReadOnlyList<float>! probabilities, System.Collections.Generic.IReadOnlyList<float>! reference) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.LogGamma(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.LogSumExp(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.MutualInformation(Supprocom.MathBlocks.MathBlockMatrix! jointProbabilities) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.NonemptySubsetSums(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.NormalCdf(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.Normalize(System.Collections.Generic.IReadOnlyList<float>! weights) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.RegularizedIncompleteBeta(float x, float left, float right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.RenyiEntropy(System.Collections.Generic.IReadOnlyList<float>! probabilities, float order) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.ShannonEntropy(System.Collections.Generic.IReadOnlyList<float>! probabilities) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.Softmax(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.TotalVariationDistance(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockProbability.TsallisEntropy(System.Collections.Generic.IReadOnlyList<float>! probabilities, float order) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Absolute(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Add(float left, float right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.ArcCosine(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.ArcSine(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.ArcTangent(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.ArcTangent2(float y, float x) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.BinaryLogarithm(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Ceiling(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Clamp(float value, float lower, float upper) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.CommonLogarithm(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Cosine(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Cube(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.CubeRoot(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Divide(float left, float right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.ErrorFunction(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Exponential(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Floor(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.HyperbolicCosine(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.HyperbolicSine(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.HyperbolicTangent(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.InverseHyperbolicCosine(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.InverseHyperbolicSine(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.InverseHyperbolicTangent(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.LogOnePlus(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Logistic(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Logit(float probability) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Maximum(float left, float right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Minimum(float left, float right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Modulo(float value, float modulus) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Multiply(float left, float right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.NaturalLogarithm(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Negate(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.PositivePart(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Power(float value, float exponent) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Reciprocal(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Round(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Sign(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Sine(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Softplus(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Square(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.SquareRoot(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Subtract(float left, float right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Tangent(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockScalar.Truncate(float value) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.Autocorrelation(System.Collections.Generic.IReadOnlyList<float>! values, int lag) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.DistanceCorrelation(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.Histogram(System.Collections.Generic.IReadOnlyList<float>! values, System.Collections.Generic.IReadOnlyList<float>! boundaries) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.InterquartileRange(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.KendallTauB(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.LinearIntercept(System.Collections.Generic.IReadOnlyList<float>! x, System.Collections.Generic.IReadOnlyList<float>! y) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.LinearRSquared(System.Collections.Generic.IReadOnlyList<float>! x, System.Collections.Generic.IReadOnlyList<float>! y) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.LinearSlope(System.Collections.Generic.IReadOnlyList<float>! x, System.Collections.Generic.IReadOnlyList<float>! y) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.MedianAbsoluteDeviation(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.PearsonCorrelation(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.PopulationCovariance(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.PopulationExcessKurtosis(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.PopulationSkewness(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.PopulationStandardDeviation(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.PopulationVariance(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.RootMeanSquare(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.SampleCovariance(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.SampleStandardDeviation(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.SampleVariance(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.SpearmanCorrelation(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.TheilSenSlope(System.Collections.Generic.IReadOnlyList<float>! x, System.Collections.Generic.IReadOnlyList<float>! y) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.WeightedMean(System.Collections.Generic.IReadOnlyList<float>! values, System.Collections.Generic.IReadOnlyList<float>! weights) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStatistics.WeightedPopulationVariance(System.Collections.Generic.IReadOnlyList<float>! values, System.Collections.Generic.IReadOnlyList<float>! weights) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.Append(System.Collections.Generic.IReadOnlyList<float>! values, float value) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.AppendRow(Supprocom.MathBlocks.MathBlockMatrix! matrix, System.Collections.Generic.IReadOnlyList<float>! row) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.Column(Supprocom.MathBlocks.MathBlockMatrix! matrix, int column) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.ColumnSums(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.ComplexVector(System.Collections.Generic.IReadOnlyList<float>! real, System.Collections.Generic.IReadOnlyList<float>! imaginary) -> Supprocom.MathBlocks.MathBlockComplexValue[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.Diagonal(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.DiagonalMatrix(System.Collections.Generic.IReadOnlyList<float>! diagonal) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.DirectedAdjacencyFromGraph(Supprocom.MathBlocks.MathBlockGraph! graph) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.DirectedGraphFromAdjacency(Supprocom.MathBlocks.MathBlockMatrix! adjacency) -> Supprocom.MathBlocks.MathBlockGraph!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.Gather(System.Collections.Generic.IReadOnlyList<float>! values, System.Collections.Generic.IReadOnlyList<float>! indices) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.KroneckerProduct(Supprocom.MathBlocks.MathBlockMatrix! left, Supprocom.MathBlocks.MathBlockMatrix! right) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.Pair(float first, float second) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.PointSetFromMatrix(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> Supprocom.MathBlocks.MathBlockPointSet!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.PointSetToMatrix(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockPoint>! points) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.Prepend(float value, System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.Reshape(System.Collections.Generic.IReadOnlyList<float>! values, int rows, int columns) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.Row(Supprocom.MathBlocks.MathBlockMatrix! matrix, int row) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.RowSums(Supprocom.MathBlocks.MathBlockMatrix! matrix) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.StackRows(System.Collections.Generic.IReadOnlyList<float>! first, System.Collections.Generic.IReadOnlyList<float>! second) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.TrueIndices(System.Collections.Generic.IReadOnlyList<bool>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockStructure.Unique(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockTransport.AssignmentCost(Supprocom.MathBlocks.MathBlockMatrix! cost, System.Collections.Generic.IReadOnlyList<float>! assignment) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockTransport.CouplingCost(Supprocom.MathBlocks.MathBlockMatrix! coupling, Supprocom.MathBlocks.MathBlockMatrix! cost) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockTransport.EnergyDistance(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockTransport.MinimumAssignment(Supprocom.MathBlocks.MathBlockMatrix! cost) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockTransport.MonotoneCoupling(System.Collections.Generic.IReadOnlyList<float>! leftWeights, System.Collections.Generic.IReadOnlyList<float>! rightWeights) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockTransport.OrderedEarthMoverDistance(System.Collections.Generic.IReadOnlyList<float>! leftMass, System.Collections.Generic.IReadOnlyList<float>! rightMass) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockTransport.SinkhornCoupling(Supprocom.MathBlocks.MathBlockMatrix! cost, System.Collections.Generic.IReadOnlyList<float>! leftMass, System.Collections.Generic.IReadOnlyList<float>! rightMass, float regularization, int iterations) -> Supprocom.MathBlocks.MathBlockMatrix!
+*REMOVED*static Supprocom.MathBlocks.MathBlockTransport.UniformWasserstein(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right, float order) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockTransport.WeightedWasserstein1(System.Collections.Generic.IReadOnlyList<float>! leftLocations, System.Collections.Generic.IReadOnlyList<float>! leftWeights, System.Collections.Generic.IReadOnlyList<float>! rightLocations, System.Collections.Generic.IReadOnlyList<float>! rightWeights) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Absolute(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Add(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.AddScalar(System.Collections.Generic.IReadOnlyList<float>! values, float scalar) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.ArgMaximum(System.Collections.Generic.IReadOnlyList<float>! values) -> int
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.ArgMinimum(System.Collections.Generic.IReadOnlyList<float>! values) -> int
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Concatenate(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Convolution(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.CumulativeProduct(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.CumulativeSum(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Difference(System.Collections.Generic.IReadOnlyList<float>! values, int lag = 1) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Divide(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Dot(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Equal(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> bool[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Exponential(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.ExponentialMovingAverage(System.Collections.Generic.IReadOnlyList<float>! values, float alpha) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.GeometricMean(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.GreaterThan(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> bool[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.L1Norm(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.L2Norm(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.LessThan(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> bool[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Linspace(float start, float end, int count) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Maximum(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Mean(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Median(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Minimum(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Multiply(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.NaturalLogarithm(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.NormalizeL1(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.NormalizeL2(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.PositivePart(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Power(System.Collections.Generic.IReadOnlyList<float>! values, float exponent) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Product(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Quantile(System.Collections.Generic.IReadOnlyList<float>! values, float probability) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Rank(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Repeat(float value, int count) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Reverse(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.RollingMaximum(System.Collections.Generic.IReadOnlyList<float>! values, int width) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.RollingMean(System.Collections.Generic.IReadOnlyList<float>! values, int width) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.RollingMedian(System.Collections.Generic.IReadOnlyList<float>! values, int width) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.RollingMinimum(System.Collections.Generic.IReadOnlyList<float>! values, int width) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.RollingQuantile(System.Collections.Generic.IReadOnlyList<float>! values, int width, float probability) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.RollingStandardDeviation(System.Collections.Generic.IReadOnlyList<float>! values, int width) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.RollingSum(System.Collections.Generic.IReadOnlyList<float>! values, int width) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.RollingVariance(System.Collections.Generic.IReadOnlyList<float>! values, int width) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Scale(System.Collections.Generic.IReadOnlyList<float>! values, float scalar) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Select(System.Collections.Generic.IReadOnlyList<bool>! condition, System.Collections.Generic.IReadOnlyList<float>! whenTrue, System.Collections.Generic.IReadOnlyList<float>! whenFalse) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Sign(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Slice(System.Collections.Generic.IReadOnlyList<float>! values, int start, int length) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Sort(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Square(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.SquareRoot(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Standardize(System.Collections.Generic.IReadOnlyList<float>! values) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Subtract(System.Collections.Generic.IReadOnlyList<float>! left, System.Collections.Generic.IReadOnlyList<float>! right) -> float[]!
+*REMOVED*static Supprocom.MathBlocks.MathBlockVectorMath.Sum(System.Collections.Generic.IReadOnlyList<float>! values) -> float
+*REMOVED*static Supprocom.MathBlocks.MathBlocksWindowBatch.Evaluate(Supprocom.MathBlocks.MathBlockValue series, string! formIdentity, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>! parameters, System.Collections.Generic.IReadOnlyList<int>! widths, float fill) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>!
+*REMOVED*static Supprocom.MathBlocks.MathBlocksWindowBatch.Evaluate(Supprocom.MathBlocks.MathBlockValue series, string! formIdentity, System.Collections.Generic.IReadOnlyList<int>! widths, float fill) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>!
 *REMOVED*static Supprocom.MathBlocks.MathBlocksWindowBatch.EvaluateCUDA(Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker! worker, Supprocom.MathBlocks.MathBlockValue series, string! formIdentity, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>! parameters, System.Collections.Generic.IReadOnlyList<int>! widths, float fill) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>!
 *REMOVED*static Supprocom.MathBlocks.MathBlocksWindowBatch.EvaluateCUDA(Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker! worker, Supprocom.MathBlocks.MathBlockValue series, string! formIdentity, System.Collections.Generic.IReadOnlyList<int>! widths, float fill) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>!
+*REMOVED*static Supprocom.MathBlocks.MathBlocksWindowBatch.EvaluateWithValidity(string! formIdentity, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>! inputs) -> Supprocom.MathBlocks.MathBlockWindowBatchResult!
 *REMOVED*static Supprocom.MathBlocks.MathBlocksWindowBatch.EvaluateWithValidityCUDA(Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker! worker, string! formIdentity, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>! inputs) -> Supprocom.MathBlocks.MathBlockWindowBatchResult!
 *REMOVED*~override Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.Equals(object obj) -> bool
 *REMOVED*~override Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.ToString() -> string
+*REMOVED*~override Supprocom.MathBlocks.MathBlockFormulaSymbol.Equals(object obj) -> bool
+*REMOVED*~override Supprocom.MathBlocks.MathBlockFormulaSymbol.ToString() -> string
+*REMOVED*~override Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol.Equals(object obj) -> bool
+*REMOVED*~override Supprocom.MathBlocks.MathBlockOpenMathOperationSymbol.ToString() -> string
+Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.OperationRowSignature.get -> string!
+Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.OperationRowSignature.init -> void
+Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.WindowRunSignature.get -> string!
+Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.WindowRunSignature.init -> void
 Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.Deconstruct(out int Size, out int ScalarValueOffset, out int DataPointerOffset, out int ScratchPointerOffset, out int BooleanValueOffset, out int ValidOffset, out int RowsOffset, out int ColumnsOffset, out int CountOffset, out int CapacityOffset, out int ScratchBytesOffset) -> void
 Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.MathBlockCudaSlotAbi(int Size, int ScalarValueOffset, int DataPointerOffset, int ScratchPointerOffset, int BooleanValueOffset, int ValidOffset, int RowsOffset, int ColumnsOffset, int CountOffset, int CapacityOffset, int ScratchBytesOffset) -> void
 Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.ScratchBytesOffset.get -> int
 Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.ScratchBytesOffset.init -> void
 Supprocom.MathBlocks.Cuda.MathBlockCudaSlotDescriptor.ScratchBytes -> int
-Supprocom.MathBlocks.MathBlockFusedExpression.EvaluateCoreCLR(System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>! inputs, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>? validity, Supprocom.MathBlocks.MathBlockDomainOptions? domainOptions) -> Supprocom.MathBlocks.MathBlockFusedResult!
+Supprocom.MathBlocks.MathBlockBatchComparisonSide
+Supprocom.MathBlocks.MathBlockBatchComparisonSide.GreaterOrEqual = 0 -> Supprocom.MathBlocks.MathBlockBatchComparisonSide
+Supprocom.MathBlocks.MathBlockBatchComparisonSide.GreaterThan = 1 -> Supprocom.MathBlocks.MathBlockBatchComparisonSide
+Supprocom.MathBlocks.MathBlockBatchComparisonSide.LessOrEqual = 2 -> Supprocom.MathBlocks.MathBlockBatchComparisonSide
+Supprocom.MathBlocks.MathBlockBatchComparisonSide.LessThan = 3 -> Supprocom.MathBlocks.MathBlockBatchComparisonSide
+Supprocom.MathBlocks.MathBlockBatchEvaluator
+Supprocom.MathBlocks.MathBlockBatchEvaluator.EnsureCapacity(int rowCount, int stepCount) -> void
+Supprocom.MathBlocks.MathBlockBatchEvaluator.Evaluate(Supprocom.MathBlocks.MathBlockBatchFormula! formula, System.Collections.Generic.IReadOnlyList<float[]!>! columns, int rowCount, System.Span<float> values, System.Span<byte> validMask) -> int
+Supprocom.MathBlocks.MathBlockBatchEvaluator.Evaluate(Supprocom.MathBlocks.MathBlockBatchFormula! formula, System.ReadOnlySpan<System.ReadOnlyMemory<float>> columns, int rowCount, System.Span<float> values, System.Span<byte> validMask) -> int
+Supprocom.MathBlocks.MathBlockBatchEvaluator.Evaluate(Supprocom.MathBlocks.MathBlockBatchFormula! formula, System.ReadOnlySpan<System.ReadOnlyMemory<float>> columns, int rowCount, System.Span<float> values, System.Span<ulong> validBits) -> int
+Supprocom.MathBlocks.MathBlockBatchEvaluator.EvaluateBatch(System.ReadOnlySpan<Supprocom.MathBlocks.MathBlockBatchFormula!> formulas, System.ReadOnlySpan<System.ReadOnlyMemory<float>> columns, int rowCount, System.ReadOnlySpan<System.Memory<float>> outputValues, System.ReadOnlySpan<System.Memory<byte>> outputValidMasks, System.Span<int> validCounts) -> void
+Supprocom.MathBlocks.MathBlockBatchEvaluator.EvaluateBatchFireBits(System.ReadOnlySpan<Supprocom.MathBlocks.MathBlockBatchFormula!> formulas, System.ReadOnlySpan<System.ReadOnlyMemory<float>> columns, int rowCount, System.ReadOnlySpan<float> cutoffs, System.ReadOnlySpan<Supprocom.MathBlocks.MathBlockBatchComparisonSide> sides, System.ReadOnlySpan<System.Memory<ulong>> outputFireBits, System.Span<int> fireCounts) -> void
+Supprocom.MathBlocks.MathBlockBatchEvaluator.EvaluateFireBits(Supprocom.MathBlocks.MathBlockBatchFormula! formula, System.Collections.Generic.IReadOnlyList<float[]!>! columns, int rowCount, float cutoff, Supprocom.MathBlocks.MathBlockBatchComparisonSide side, System.Span<ulong> fireBits) -> int
+Supprocom.MathBlocks.MathBlockBatchEvaluator.EvaluateFireBits(Supprocom.MathBlocks.MathBlockBatchFormula! formula, System.ReadOnlySpan<System.ReadOnlyMemory<float>> columns, int rowCount, float cutoff, Supprocom.MathBlocks.MathBlockBatchComparisonSide side, System.Span<ulong> fireBits) -> int
+Supprocom.MathBlocks.MathBlockBatchEvaluator.MathBlockBatchEvaluator() -> void
+Supprocom.MathBlocks.MathBlockBatchEvaluator.MathBlockBatchEvaluator(int initialRowCapacity, int initialStepCapacity) -> void
+Supprocom.MathBlocks.MathBlockBatchFormula
+Supprocom.MathBlocks.MathBlockBatchFormula.HasWindowSteps.get -> bool
+Supprocom.MathBlocks.MathBlockBatchFormula.MathBlockBatchFormula(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockBatchStep>! steps) -> void
+Supprocom.MathBlocks.MathBlockBatchFormula.MathBlockBatchFormula(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockBatchStep>! steps, int resultStepIndex) -> void
+Supprocom.MathBlocks.MathBlockBatchFormula.MathBlockBatchFormula(System.ReadOnlySpan<Supprocom.MathBlocks.MathBlockBatchStep> steps) -> void
+Supprocom.MathBlocks.MathBlockBatchFormula.MathBlockBatchFormula(System.ReadOnlySpan<Supprocom.MathBlocks.MathBlockBatchStep> steps, int resultStepIndex) -> void
+Supprocom.MathBlocks.MathBlockBatchFormula.MaxColumnIndex.get -> int
+Supprocom.MathBlocks.MathBlockBatchFormula.ResultStepIndex.get -> int
+Supprocom.MathBlocks.MathBlockBatchFormula.StepCount.get -> int
+Supprocom.MathBlocks.MathBlockBatchFormula.Steps.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockBatchStep>!
+Supprocom.MathBlocks.MathBlockBatchStep
+Supprocom.MathBlocks.MathBlockBatchStep.ColumnIndex.get -> int
+Supprocom.MathBlocks.MathBlockBatchStep.Constant.get -> float
+Supprocom.MathBlocks.MathBlockBatchStep.Equals(Supprocom.MathBlocks.MathBlockBatchStep other) -> bool
+Supprocom.MathBlocks.MathBlockBatchStep.FirstOperand.get -> int
+Supprocom.MathBlocks.MathBlockBatchStep.Kind.get -> Supprocom.MathBlocks.MathBlockBatchStepKind
+Supprocom.MathBlocks.MathBlockBatchStep.Lag.get -> int
+Supprocom.MathBlocks.MathBlockBatchStep.MathBlockBatchStep() -> void
+Supprocom.MathBlocks.MathBlockBatchStep.MathBlockBatchStep(Supprocom.MathBlocks.MathBlockBatchStepKind kind, int columnIndex, int lag, string! operationIdentity, int firstOperand, int secondOperand, int thirdOperand, int windowWidth, float constant, float secondaryConstant) -> void
+Supprocom.MathBlocks.MathBlockBatchStep.OperationIdentity.get -> string!
+Supprocom.MathBlocks.MathBlockBatchStep.SecondOperand.get -> int
+Supprocom.MathBlocks.MathBlockBatchStep.SecondaryConstant.get -> float
+Supprocom.MathBlocks.MathBlockBatchStep.ThirdOperand.get -> int
+Supprocom.MathBlocks.MathBlockBatchStep.WindowWidth.get -> int
+Supprocom.MathBlocks.MathBlockBatchStepKind
+Supprocom.MathBlocks.MathBlockBatchStepKind.Column = 0 -> Supprocom.MathBlocks.MathBlockBatchStepKind
+Supprocom.MathBlocks.MathBlockBatchStepKind.Constant = 1 -> Supprocom.MathBlocks.MathBlockBatchStepKind
+Supprocom.MathBlocks.MathBlockBatchStepKind.Operation = 2 -> Supprocom.MathBlocks.MathBlockBatchStepKind
+Supprocom.MathBlocks.MathBlockCausality.Lagged = 6 -> Supprocom.MathBlocks.MathBlockCausality
+Supprocom.MathBlocks.MathBlockFormulaDiagnostic.Column.get -> int?
+Supprocom.MathBlocks.MathBlockFormulaDiagnostic.Line.get -> int?
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.InputTypes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockType>?
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.InputTypes.init -> void
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MaximumNodes.get -> int
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MaximumNodes.init -> void
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MaximumOutputs.get -> int
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MaximumOutputs.init -> void
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MaximumValueElements.get -> int
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MaximumValueElements.init -> void
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.OutputName.get -> string?
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.OutputName.init -> void
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.RequireCanonicalSource.get -> bool
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.RequireCanonicalSource.init -> void
+Supprocom.MathBlocks.MathBlockPairStatistic
+Supprocom.MathBlocks.MathBlockPairStatistic.LinearIntercept = 5 -> Supprocom.MathBlocks.MathBlockPairStatistic
+Supprocom.MathBlocks.MathBlockPairStatistic.LinearRSquared = 1 -> Supprocom.MathBlocks.MathBlockPairStatistic
+Supprocom.MathBlocks.MathBlockPairStatistic.LinearSlope = 4 -> Supprocom.MathBlocks.MathBlockPairStatistic
+Supprocom.MathBlocks.MathBlockPairStatistic.PearsonCorrelation = 0 -> Supprocom.MathBlocks.MathBlockPairStatistic
+Supprocom.MathBlocks.MathBlockPairStatistic.PopulationCovariance = 2 -> Supprocom.MathBlocks.MathBlockPairStatistic
+Supprocom.MathBlocks.MathBlockPairStatistic.SampleCovariance = 3 -> Supprocom.MathBlocks.MathBlockPairStatistic
+Supprocom.MathBlocks.MathBlockPairStatistic.SwappedLinearIntercept = 9 -> Supprocom.MathBlocks.MathBlockPairStatistic
+Supprocom.MathBlocks.MathBlockPairStatistic.SwappedLinearSlope = 8 -> Supprocom.MathBlocks.MathBlockPairStatistic
+Supprocom.MathBlocks.MathBlockPairStatistic.SwappedWeightedMean = 10 -> Supprocom.MathBlocks.MathBlockPairStatistic
+Supprocom.MathBlocks.MathBlockPairStatistic.SwappedWeightedPopulationVariance = 11 -> Supprocom.MathBlocks.MathBlockPairStatistic
+Supprocom.MathBlocks.MathBlockPairStatistic.WeightedMean = 6 -> Supprocom.MathBlocks.MathBlockPairStatistic
+Supprocom.MathBlocks.MathBlockPairStatistic.WeightedPopulationVariance = 7 -> Supprocom.MathBlocks.MathBlockPairStatistic
+Supprocom.MathBlocks.MathBlockProgramBuilder.Apply(string! identifier, int version, params int[]! inputs) -> int
+Supprocom.MathBlocks.MathBlockProgramBuilder.Apply(string! identifier, params int[]! inputs) -> int
+Supprocom.MathBlocks.MathBlockRegistry.Get(string! identifier) -> Supprocom.MathBlocks.MathBlockOperation!
+Supprocom.MathBlocks.MathBlockRegistry.Get(string! identifier, int version) -> Supprocom.MathBlocks.MathBlockOperation!
+Supprocom.MathBlocks.MathBlockRegressionCase.MathBlockRegressionCase(string! name, System.Collections.Generic.IEnumerable<Supprocom.MathBlocks.MathBlockValue>! inputs, Supprocom.MathBlocks.MathBlockValue expected) -> void
+Supprocom.MathBlocks.MathBlockRegressionCase.MathBlockRegressionCase(string! name, System.Collections.Generic.IEnumerable<Supprocom.MathBlocks.MathBlockValue>! inputs, Supprocom.MathBlocks.MathBlockValue expected, float tolerance) -> void
+Supprocom.MathBlocks.MathBlockSharedPairEvaluator
+Supprocom.MathBlocks.MathBlockSharedPairEvaluator.EnsureCapacity(int leftCount, int rightCount, int rowCount) -> void
+Supprocom.MathBlocks.MathBlockSharedPairEvaluator.EvaluatePairsToFireBits(Supprocom.MathBlocks.MathBlockSharedPairOperation operation, System.Collections.Generic.IReadOnlyList<float[]!>! leftChildren, System.Collections.Generic.IReadOnlyList<float[]!>! rightChildren, int rowCount, float cutoff, Supprocom.MathBlocks.MathBlockBatchComparisonSide side, System.ReadOnlySpan<System.Memory<ulong>> outputFireBits, System.Span<int> fireCounts) -> void
+Supprocom.MathBlocks.MathBlockSharedPairEvaluator.EvaluatePairsToFireBits(Supprocom.MathBlocks.MathBlockSharedPairOperation operation, System.ReadOnlySpan<System.ReadOnlyMemory<float>> leftChildren, System.ReadOnlySpan<System.ReadOnlyMemory<float>> rightChildren, int rowCount, System.ReadOnlySpan<float> cutoffs, System.ReadOnlySpan<Supprocom.MathBlocks.MathBlockBatchComparisonSide> sides, System.ReadOnlySpan<System.Memory<ulong>> outputFireBits, System.Span<int> fireCounts) -> void
+Supprocom.MathBlocks.MathBlockSharedPairEvaluator.EvaluatePairsToFireBits(Supprocom.MathBlocks.MathBlockSharedPairOperation operation, System.ReadOnlySpan<System.ReadOnlyMemory<float>> leftChildren, System.ReadOnlySpan<System.ReadOnlyMemory<float>> rightChildren, int rowCount, float cutoff, Supprocom.MathBlocks.MathBlockBatchComparisonSide side, System.ReadOnlySpan<System.Memory<ulong>> outputFireBits, System.Span<int> fireCounts) -> void
+Supprocom.MathBlocks.MathBlockSharedPairEvaluator.EvaluateWindowPairAll(System.ReadOnlySpan<float> first, System.ReadOnlySpan<float> second, int rowCount, int width, System.ReadOnlySpan<System.Memory<float>> outputs) -> void
+Supprocom.MathBlocks.MathBlockSharedPairEvaluator.MathBlockSharedPairEvaluator() -> void
+Supprocom.MathBlocks.MathBlockSharedPairOperation
+Supprocom.MathBlocks.MathBlockSharedPairOperation.Add = 0 -> Supprocom.MathBlocks.MathBlockSharedPairOperation
+Supprocom.MathBlocks.MathBlockSharedPairOperation.Divide = 3 -> Supprocom.MathBlocks.MathBlockSharedPairOperation
+Supprocom.MathBlocks.MathBlockSharedPairOperation.Equal = 8 -> Supprocom.MathBlocks.MathBlockSharedPairOperation
+Supprocom.MathBlocks.MathBlockSharedPairOperation.GreaterThan = 6 -> Supprocom.MathBlocks.MathBlockSharedPairOperation
+Supprocom.MathBlocks.MathBlockSharedPairOperation.LessThan = 7 -> Supprocom.MathBlocks.MathBlockSharedPairOperation
+Supprocom.MathBlocks.MathBlockSharedPairOperation.Maximum = 5 -> Supprocom.MathBlocks.MathBlockSharedPairOperation
+Supprocom.MathBlocks.MathBlockSharedPairOperation.Minimum = 4 -> Supprocom.MathBlocks.MathBlockSharedPairOperation
+Supprocom.MathBlocks.MathBlockSharedPairOperation.Multiply = 2 -> Supprocom.MathBlocks.MathBlockSharedPairOperation
+Supprocom.MathBlocks.MathBlockSharedPairOperation.Subtract = 1 -> Supprocom.MathBlocks.MathBlockSharedPairOperation
+Supprocom.MathBlocks.MathBlockType.MathBlockType(Supprocom.MathBlocks.MathBlockValueKind Kind, Supprocom.MathBlocks.MathBlockUnit Unit, int Rows, int Columns) -> void
+Supprocom.MathBlocks.MathBlockType.MathBlockType(Supprocom.MathBlocks.MathBlockValueKind kind, Supprocom.MathBlocks.MathBlockUnit unit) -> void
+Supprocom.MathBlocks.MathBlockType.MathBlockType(Supprocom.MathBlocks.MathBlockValueKind kind, Supprocom.MathBlocks.MathBlockUnit unit, int rows) -> void
+Supprocom.MathBlocks.MathBlockTypeRuleKind.MaskedWindowForm = 4 -> Supprocom.MathBlocks.MathBlockTypeRuleKind
+Supprocom.MathBlocks.MathBlockValue.ApproximatelyEquals(Supprocom.MathBlocks.MathBlockValue other) -> bool
+Supprocom.MathBlocks.MathBlockValue.ApproximatelyEquals(Supprocom.MathBlocks.MathBlockValue other, float tolerance) -> bool
+Supprocom.MathBlocks.MathRational.MathRational(int numerator) -> void
+Supprocom.MathBlocks.MathRational.MathRational(int numerator, int denominator) -> void
 const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.AbiVersion = 4 -> int
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.OperationRowSignature = "__device__ bool mathblocks_operation_row(int family, int opcode, float a, float b, float c, float fill, float* result)" -> string!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.WindowRunSignature = "__device__ void mathblocks_window_run(int opcode, const MathBlockSlot* const* inputs, int input_count, MathBlockSlot* output, int block, int blocks, int phase)" -> string!
 const Supprocom.MathBlocks.Cuda.MathBlockCudaSlotLayout.ScratchBytesOffset = 48 -> int
 const Supprocom.MathBlocks.Cuda.MathBlockCudaSlotLayout.Size = 56 -> int
 const Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.SchemaDefinition = "byte-order=little-endian\nslot=scalar:f32,valid:i32,data:u64,scratch:u64,boolean:i32,reserved:i32,rows:i32,columns:i32,count:i32,capacity:i32,scratch-bytes:i32,needed-scratch-units:i32\ninvalid=valid:0,count:0,payload:none\nscalar=slot.scalar:f32,payload:none,count:0,rows:0,columns:0\nboolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0\ncomplex=payload:[real:f32,imaginary:f32],count:1,rows:0,columns:0,capacity:at-least-1\nvector=payload:f32[count],rows:count,columns:1\nboolean-vector=payload:i32[count],rows:count,columns:1\nmatrix=payload:f32[rows*columns],count:rows*columns\ncomplex-vector=payload:[real:f32,imaginary:f32][count],rows:count,columns:1\ncomplex-matrix=payload:[real:f32,imaginary:f32][rows*columns],count:rows*columns\npoint-set=payload:[x:f32,y:f32][count],rows:count,columns:0\ngraph=payload:graph-edge[count],rows:vertex-count,columns:0\nrun-set=payload:run[count],rows:count,columns:0\nheader-count=static-matrix-product|complex-one|declared-capacity\nread-validity=valid-zero-is-invalid\ncapacity=count-must-not-exceed-capacity" -> string!
-Supprocom.MathBlocks.MathBlockCausality.Lagged = 6 -> Supprocom.MathBlocks.MathBlockCausality
-static Supprocom.MathBlocks.MathBlockCausalityInfo.Lagged(int lagInputIndex) -> Supprocom.MathBlocks.MathBlockCausalityInfo!
+override Supprocom.MathBlocks.MathBlockBatchStep.GetHashCode() -> int
 static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.CompileOptions.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.WriteHeader(nint arena, int slotOffset, ulong payloadPointer, ulong scratchPointer, int scratchBytes, int capacity, Supprocom.MathBlocks.MathBlockType type, bool valid) -> void
+static Supprocom.MathBlocks.MathBlockBatchEvaluator.RequiredBitsetWords(int rowCount) -> int
+static Supprocom.MathBlocks.MathBlockBatchStep.Binary(string! operationIdentity, int firstOperand, int secondOperand) -> Supprocom.MathBlocks.MathBlockBatchStep
+static Supprocom.MathBlocks.MathBlockBatchStep.FromColumn(int columnIndex) -> Supprocom.MathBlocks.MathBlockBatchStep
+static Supprocom.MathBlocks.MathBlockBatchStep.FromColumn(int columnIndex, int lag) -> Supprocom.MathBlocks.MathBlockBatchStep
+static Supprocom.MathBlocks.MathBlockBatchStep.FromConstant(float value) -> Supprocom.MathBlocks.MathBlockBatchStep
+static Supprocom.MathBlocks.MathBlockBatchStep.Ternary(string! operationIdentity, int firstOperand, int secondOperand, int thirdOperand) -> Supprocom.MathBlocks.MathBlockBatchStep
+static Supprocom.MathBlocks.MathBlockBatchStep.Unary(string! operationIdentity, int operand) -> Supprocom.MathBlocks.MathBlockBatchStep
+static Supprocom.MathBlocks.MathBlockBatchStep.UnaryWithScalar(string! operationIdentity, int operand, float scalar) -> Supprocom.MathBlocks.MathBlockBatchStep
+static Supprocom.MathBlocks.MathBlockBatchStep.UnusedIndex.get -> int
+static Supprocom.MathBlocks.MathBlockBatchStep.WindowBinary(string! operationIdentity, int firstOperand, int secondOperand, int windowWidth) -> Supprocom.MathBlocks.MathBlockBatchStep
+static Supprocom.MathBlocks.MathBlockBatchStep.WindowUnary(string! operationIdentity, int operand, int windowWidth) -> Supprocom.MathBlocks.MathBlockBatchStep
+static Supprocom.MathBlocks.MathBlockBatchStep.WindowUnaryWithScalar(string! operationIdentity, int operand, int windowWidth, float parameter) -> Supprocom.MathBlocks.MathBlockBatchStep
+static Supprocom.MathBlocks.MathBlockBatchStep.WindowUnaryWithTwoScalars(string! operationIdentity, int operand, int windowWidth, float firstParameter, float secondParameter) -> Supprocom.MathBlocks.MathBlockBatchStep
+static Supprocom.MathBlocks.MathBlockBatchStep.operator !=(Supprocom.MathBlocks.MathBlockBatchStep left, Supprocom.MathBlocks.MathBlockBatchStep right) -> bool
+static Supprocom.MathBlocks.MathBlockBatchStep.operator ==(Supprocom.MathBlocks.MathBlockBatchStep left, Supprocom.MathBlocks.MathBlockBatchStep right) -> bool
+static Supprocom.MathBlocks.MathBlockCausalityInfo.Lagged(int lagInputIndex) -> Supprocom.MathBlocks.MathBlockCausalityInfo!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.Export(Supprocom.MathBlocks.MathBlockProgram! program, Supprocom.MathBlocks.MathBlockFormulaFormat format, string? output = null) -> string!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.Import(string! source, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions? options = null) -> Supprocom.MathBlocks.MathBlockProgram!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryImport(string? source, out Supprocom.MathBlocks.MathBlockProgram? program, out Supprocom.MathBlocks.MathBlockFormulaDiagnostic? diagnostic, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions? options = null) -> bool
 static Supprocom.MathBlocks.MathBlockLimits.For(string! operationIdentity, Supprocom.MathBlocks.MathBlockDomainOptions? domain = null) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockLimit!>!
 static Supprocom.MathBlocks.MathBlockLimits.Resolve(Supprocom.MathBlocks.MathBlockDomainOptions? domain = null) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockLimit!>!
-const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.WindowRunSignature = "__device__ void mathblocks_window_run(int opcode, const MathBlockSlot* const* inputs, int input_count, MathBlockSlot* output, int block, int blocks, int phase)" -> string!
-Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.WindowRunSignature.get -> string!
-Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.WindowRunSignature.init -> void
+static Supprocom.MathBlocks.MathBlockSharedPairEvaluator.ComputeWindowPairSeries(System.ReadOnlySpan<float> values, System.Span<float> kept) -> int
+static Supprocom.MathBlocks.MathBlockSharedPairEvaluator.ComputeWindowPairValues(System.ReadOnlySpan<float> first, System.ReadOnlySpan<float> second, System.ReadOnlySpan<float> firstKept, System.ReadOnlySpan<float> secondKept, System.Span<float> values) -> void
+static Supprocom.MathBlocks.MathBlockSharedPairEvaluator.EvaluateWindowPairAll(System.ReadOnlySpan<float> first, System.ReadOnlySpan<float> second, int rowCount, int width, System.ReadOnlySpan<float> firstKeptSums, System.ReadOnlySpan<float> firstKeptVariances, System.ReadOnlySpan<float> secondKeptSums, System.ReadOnlySpan<float> secondKeptVariances, System.ReadOnlySpan<System.Memory<float>> outputs) -> void
+static Supprocom.MathBlocks.MathBlockSharedPairEvaluator.PrecomputeSeriesWindows(System.ReadOnlySpan<float> series, int rowCount, int width, System.Span<float> keptSums, System.Span<float> keptVariances) -> void
+static Supprocom.MathBlocks.MathBlockSharedPairEvaluator.RequiredBitsetWords(int rowCount) -> int
+static Supprocom.MathBlocks.MathBlockSharedPairEvaluator.WindowPairSeriesKeptCount.get -> int
+static Supprocom.MathBlocks.MathBlockSharedPairEvaluator.WindowPairStatisticCount.get -> int
+~override Supprocom.MathBlocks.MathBlockBatchStep.Equals(object obj) -> bool
+~override Supprocom.MathBlocks.MathBlockBatchStep.ToString() -> string
