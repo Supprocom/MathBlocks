@@ -12,12 +12,12 @@ internal static class MathBlockCudaValueCodecCorpus
     /// <summary>The version of the corpus table. It is part of the hashed material.</summary>
     public const string Version = "mathblocks-value-codec-corpus-v1";
 
-    private enum CorpusSentinelWord
+    private enum CorpusSentinelWord : uint
     {
-        DataHigh = 0x11223344,
-        DataLow = 0x55667788,
-        ScratchHigh = 0x01234567,
-        ScratchLow = unchecked((int)0x89ABCDEF)
+        DataHigh = 0x11223344u,
+        DataLow = 0x55667788u,
+        ScratchHigh = 0x01234567u,
+        ScratchLow = 0x89ABCDEFu
     }
 
     /// <summary>The payload pointer written into every slot, distinct from the scratch pointer and from zero.</summary>
