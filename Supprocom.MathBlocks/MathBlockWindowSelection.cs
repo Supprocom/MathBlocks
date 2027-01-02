@@ -25,10 +25,12 @@ internal static class MathBlockWindowSelection
 
         if (!valid.IsEmpty)
             valid[(width - 1)..count].Fill(true);
-        // UGG override: UGG3105
-        // Why: the caller asked for the validity rows only; they are already written.
         if (values.IsEmpty)
+        {
+            if (MathBlockEvents.Log.IsEnabled())
+                MathBlockEvents.Log.WorkSkipped(4);
             return;
+        }
 
         var deque = MathBlockWindowScratch.SelectionDeque(width);
         var head = 0;

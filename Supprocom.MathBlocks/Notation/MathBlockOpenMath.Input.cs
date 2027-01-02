@@ -1168,25 +1168,30 @@ internal static partial class MathBlockOpenMath
         private void StartElement(XmlReader reader)
         {
             var element = ReadElement(reader);
-            // UGG override: UGG3105
-            // Why: nothing is passed over: only the root element names the profile, and every element goes on below.
-            if (frames.Count == 0)
+            ElementFrame frame;
+            if (frames.TryPeek(out var parent))
+            {
+                // The node and output collections keep their symbol and one item more than the limit,
+                // which is enough to report it.
+                var limit = parent.IsProgram
+                    ? parent.ChildCount switch
+                    {
+                        ProgramNodesPosition => options.MaximumNodes,
+                        ProgramOutputsPosition => options.MaximumOutputs,
+                        _ => int.MaxValue
+                    }
+                    : int.MaxValue;
+                // UGG override: UGG7001
+                // Why: the program application is the first child of the root, so only the root is open above it.
+                var isProgram = frames.Count == 1 && parent.ChildCount == 0;
+                frame = new ElementFrame(element, isProgram, limit);
+            }
+            else
+            {
                 profile = SelectRootProfile(element, options.Profiles);
+                frame = new ElementFrame(element, false, int.MaxValue);
+            }
 
-            // The node and output collections keep their symbol and one item more than the limit,
-            // which is enough to report it.
-            var limit = frames.TryPeek(out var parent) && parent.IsProgram
-                ? parent.ChildCount switch
-                {
-                    ProgramNodesPosition => options.MaximumNodes,
-                    ProgramOutputsPosition => options.MaximumOutputs,
-                    _ => int.MaxValue
-                }
-                : int.MaxValue;
-            // UGG override: UGG7001
-            // Why: the program application is the first child of the root, so only the root is open above it.
-            var isProgram = frames.Count == 1 && parent is { ChildCount: 0 };
-            var frame = new ElementFrame(element, isProgram, limit);
             if (reader.IsEmptyElement)
                 CompleteElement(frame.ToElement());
             else

@@ -250,10 +250,12 @@ internal sealed class MathBlockElementwiseForm
             return;
         }
 
-        // UGG override: UGG3105
-        // Why: the vector inputs have no rows, so there are no output elements to compute or write.
         if (count <= 0)
+        {
+            if (MathBlockEvents.Log.IsEnabled())
+                MathBlockEvents.Log.WorkSkipped(3);
             return;
+        }
 
         if (anyInvalidScalar)
         {

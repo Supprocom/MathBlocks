@@ -281,11 +281,11 @@ internal static unsafe class MathBlockTheilSen
             return;
         }
 
-        // UGG override: UGG3105
-        // Why: nothing is passed over: the slopes above the bracket are tally[Slopes] less those below and inside, and the
-        // caller takes the slope from tally[Slopes].
         if (slope >= held[High])
+        {
+            MathBlockTrace.RecordSkip(5);
             return;
+        }
         int at = Find(slope, held, tally[Held]);
         tally[at]--;
         tally[Inside]--;

@@ -267,9 +267,17 @@ internal static class MathBlockSoftDouble
     public static int ToInt32(ulong a)
     {
         long v = ToInt64(a);
-        // UGG override: UGG3104
-        // Why: the saturating conversion of .NET 9 on x64, which this code reproduces bit for bit; a value outside int gives the nearest end.
-        return v > int.MaxValue ? int.MaxValue : (v < int.MinValue ? int.MinValue : (int)v);
+        if (v > int.MaxValue)
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordSaturation(1);
+            return int.MaxValue;
+        }
+        if (v < int.MinValue)
+        {
+            Supprocom.MathBlocks.MathBlockTrace.RecordSaturation(2);
+            return int.MinValue;
+        }
+        return (int)v;
     }
 
     // ---- rounding to an integral value (all keep the sign of a zero result; NaN gives the canonical NaN) ----
