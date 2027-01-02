@@ -2,7 +2,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Contains one imported OpenMath program, its profile, and its operation metadata.</summary>
 [System.Diagnostics.DebuggerDisplay("{Program.PlanNodes.Count} nodes, {Operations.Count} operations")]
-public sealed class MathBlockOpenMathImportResult
+internal sealed class MathBlockOpenMathImportResult
 {
     internal MathBlockOpenMathImportResult(
         MathBlockProgram program,

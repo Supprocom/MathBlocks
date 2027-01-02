@@ -4,7 +4,7 @@ using System.Xml;
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockOpenMath
+internal static partial class MathBlockOpenMath
 {
     private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
 

@@ -13,15 +13,15 @@ public sealed class MathBlockFormulaImportNumberFormTests(ITestOutputHelper outp
     private static float Cn(string attributes, string content)
     {
         var source = $"<math xmlns=\"{MathMl}\"><cn{attributes}>{content}</cn></math>";
-        var imported = MathBlockFormulaInterchange.Import(source, MathBlockFormulaFormat.ContentMathMl, new Dictionary<string, MathBlockType>(StringComparer.Ordinal), "result");
-        return imported.Program.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal))["result"].AsScalar();
+        var imported = MathBlockFormulaInterchange.Import(source, new MathBlockFormulaInterchangeOptions { InputTypes = new Dictionary<string, MathBlockType>(StringComparer.Ordinal), OutputName = "result" });
+        return imported.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal))["result"].AsScalar();
     }
 
     private static float Omi(string content)
     {
         var source = $"<OMOBJ xmlns=\"{OpenMath}\" version=\"2.0\"><OMI>{content}</OMI></OMOBJ>";
-        var imported = MathBlockFormulaInterchange.Import(source, MathBlockFormulaFormat.OpenMath, new Dictionary<string, MathBlockType>(StringComparer.Ordinal), "result");
-        return imported.Program.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal))["result"].AsScalar();
+        var imported = MathBlockFormulaInterchange.Import(source, new MathBlockFormulaInterchangeOptions { InputTypes = new Dictionary<string, MathBlockType>(StringComparer.Ordinal), OutputName = "result" });
+        return imported.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal))["result"].AsScalar();
     }
 
     private static int Bits(float value) => BitConverter.SingleToInt32Bits(value);

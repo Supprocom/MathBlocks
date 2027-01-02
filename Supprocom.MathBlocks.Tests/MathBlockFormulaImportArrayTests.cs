@@ -127,10 +127,11 @@ public sealed class MathBlockFormulaImportArrayTests
     // Imports each form, compares the result, and takes the export of the program through both formats and back.
     private static void Check(Node formula, Dictionary<string, MathBlockValue> inputs, MathBlockValueKind kind, params float[] expected)
     {
-        foreach (var (format, write) in Forms)
+        foreach (var (_, write) in Forms)
         {
             var source = write(formula);
-            var program = MathBlockFormulaInterchange.Import(source, format, Types(inputs), "result").Program;
+            var visibleOptions = new MathBlockFormulaInterchangeOptions { InputTypes = Types(inputs), OutputName = "result" };
+            var program = MathBlockFormulaInterchange.Import(source, visibleOptions);
             var result = program.Evaluate(inputs)["result"];
             Assert.True(result.IsValid, source + " " + result.InvalidReason);
             Assert.Equal(kind, result.Type.Kind);
@@ -140,11 +141,11 @@ public sealed class MathBlockFormulaImportArrayTests
                 Assert.InRange(actual[index], expected[index] - (Math.Abs(expected[index]) * 1e-6f) - 1e-6f, expected[index] + (Math.Abs(expected[index]) * 1e-6f) + 1e-6f);
             foreach (var exportFormat in new[] { MathBlockFormulaFormat.ContentMathMl, MathBlockFormulaFormat.OpenMath })
             {
-                var exported = MathBlockFormulaInterchange.Export(program, "result", exportFormat);
-                var again = MathBlockFormulaInterchange.Import(exported, exportFormat).Program;
+                var exported = MathBlockFormulaInterchange.Export(program, exportFormat, "result");
+                var again = MathBlockFormulaInterchange.Import(exported);
                 Assert.Equal(program.Fingerprint, again.Fingerprint);
                 Assert.Equal(Bits(result), Bits(again.Evaluate(inputs)["result"]));
-                var visible = MathBlockFormulaInterchange.Import(exported, exportFormat, Types(inputs), "result").Program;
+                var visible = MathBlockFormulaInterchange.Import(exported, visibleOptions);
                 Assert.Equal(Bits(result), Bits(visible.Evaluate(inputs)["result"]));
             }
         }
@@ -152,18 +153,18 @@ public sealed class MathBlockFormulaImportArrayTests
 
     private static void CheckInvalid(Node formula, Dictionary<string, MathBlockValue> inputs)
     {
-        foreach (var (format, write) in Forms)
+        foreach (var (_, write) in Forms)
         {
-            var program = MathBlockFormulaInterchange.Import(write(formula), format, Types(inputs), "result").Program;
+            var program = MathBlockFormulaInterchange.Import(write(formula), new MathBlockFormulaInterchangeOptions { InputTypes = Types(inputs), OutputName = "result" });
             Assert.False(program.Evaluate(inputs)["result"].IsValid, write(formula));
         }
     }
 
     private static void CheckRowCountMismatch(Node formula, Dictionary<string, MathBlockValue> inputs)
     {
-        foreach (var (format, write) in Forms)
+        foreach (var (_, write) in Forms)
         {
-            var program = MathBlockFormulaInterchange.Import(write(formula), format, Types(inputs), "result").Program;
+            var program = MathBlockFormulaInterchange.Import(write(formula), new MathBlockFormulaInterchangeOptions { InputTypes = Types(inputs), OutputName = "result" });
             var error = Assert.Throws<InvalidOperationException>(() => program.Evaluate(inputs));
             Assert.Equal("The input row counts must be equal.", error.Message);
         }
@@ -171,9 +172,9 @@ public sealed class MathBlockFormulaImportArrayTests
 
     private static void CheckRefused(Node formula, Dictionary<string, MathBlockValue> inputs, params string[] texts)
     {
-        foreach (var (format, write) in Forms)
+        foreach (var (_, write) in Forms)
         {
-            var failure = Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(write(formula), format, Types(inputs), "result"));
+            var failure = Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(write(formula), new MathBlockFormulaInterchangeOptions { InputTypes = Types(inputs), OutputName = "result" }));
             foreach (var text in texts)
                 Assert.Contains(text, failure.Message, StringComparison.Ordinal);
         }
@@ -266,9 +267,7 @@ public sealed class MathBlockFormulaImportArrayTests
     {
         var scalar = MathBlockFormulaInterchange.Import(
             Element(A("transc1", "sin", S)),
-            MathBlockFormulaFormat.ContentMathMl,
-            Types(Values(("s", Scalar(0f)))),
-            "result").Program;
+            new MathBlockFormulaInterchangeOptions { InputTypes = Types(Values(("s", Scalar(0f)))), OutputName = "result" });
         var nodes = new List<int>();
         foreach (var rows in new[] { 3, 300 })
         {
@@ -276,9 +275,7 @@ public sealed class MathBlockFormulaImportArrayTests
             var inputs = Values(("a", Matrix(rows, 2, entries)));
             var program = MathBlockFormulaInterchange.Import(
                 Element(A("transc1", "sin", A2)),
-                MathBlockFormulaFormat.ContentMathMl,
-                Types(inputs),
-                "result").Program;
+                new MathBlockFormulaInterchangeOptions { InputTypes = Types(inputs), OutputName = "result" });
             nodes.Add(program.PlanNodes.Count);
             var result = program.Evaluate(inputs)["result"];
             Assert.Equal(rows, result.AsMatrix().Rows);
@@ -300,9 +297,9 @@ public sealed class MathBlockFormulaImportArrayTests
     {
         var inputs = Values(("a", Matrix(3, 2, 1f, 4f, 9f, 16f, 25f, 36f)));
         var types = new Dictionary<string, MathBlockType>(StringComparer.Ordinal) { ["a"] = MathBlockType.Matrix() };
-        foreach (var (format, write) in Forms)
+        foreach (var (_, write) in Forms)
         {
-            var program = MathBlockFormulaInterchange.Import(write(A("arith1", "root", A2)), format, types, "result").Program;
+            var program = MathBlockFormulaInterchange.Import(write(A("arith1", "root", A2)), new MathBlockFormulaInterchangeOptions { InputTypes = types, OutputName = "result" });
             var result = program.Evaluate(inputs)["result"].AsMatrix();
             Assert.Equal(3, result.Rows);
             Assert.Equal(2, result.Columns);

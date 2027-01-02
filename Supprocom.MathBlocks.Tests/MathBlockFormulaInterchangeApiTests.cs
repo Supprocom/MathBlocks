@@ -1,50 +1,26 @@
-using System.Buffers;
 using System.Reflection;
 
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Contains regression tests for Math Block Formula Interchange Api Tests.</summary>
+/// <summary>Contains regression tests for the unified formula-interchange public API surface.</summary>
 public sealed class MathBlockFormulaInterchangeApiTests
 {
-    /// <summary>Verifies public apicontains the reviewed 050 surface.</summary>
+    /// <summary>Verifies public API contains the unified 3-method exchange surface.</summary>
     [Fact]
-    public void PublicAPIContainsTheReviewed050Surface()
+    public void PublicAPIContainsTheUnifiedExchangeSurface()
     {
         var methods = typeof(MathBlockFormulaInterchange)
             .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
             .Where(method => !method.IsSpecialName)
             .ToArray();
 
-        Assert.Equal(57, methods.Length);
+        Assert.Equal(3, methods.Length);
         Assert.Equal(
             new Dictionary<string, int>(StringComparer.Ordinal)
             {
-                ["Export"] = 2,
-                ["ExportUtf8"] = 2,
-                ["GetUtf8ByteCount"] = 2,
-                ["Import"] = 4,
-                ["ImportUtf8"] = 6,
-                ["Normalize"] = 2,
-                ["NormalizeUtf8"] = 2,
-                ["Read"] = 2,
-                ["ReadAsync"] = 2,
-                ["ReadUtf8"] = 2,
-                ["ReadUtf8Async"] = 2,
-                ["SelectProfile"] = 1,
-                ["TryGetOperation"] = 1,
-                ["TryGetOperationMapping"] = 1,
-                ["TryImport"] = 2,
-                ["TryImportUtf8"] = 4,
-                ["TryRead"] = 2,
-                ["TryReadUtf8"] = 2,
-                ["TryWriteUtf8"] = 2,
-                ["Validate"] = 2,
-                ["ValidateProgram"] = 2,
-                ["ValidateUtf8"] = 2,
-                ["Write"] = 2,
-                ["WriteAsync"] = 1,
-                ["WriteUtf8"] = 4,
-                ["WriteUtf8Async"] = 1
+                ["Export"] = 1,
+                ["Import"] = 1,
+                ["TryImport"] = 1
             },
             methods
                 .GroupBy(method => method.Name, StringComparer.Ordinal)
@@ -54,62 +30,28 @@ public sealed class MathBlockFormulaInterchangeApiTests
             "Export",
             typeof(string),
             typeof(MathBlockProgram),
-            typeof(string),
-            typeof(MathBlockFormulaFormat));
-        RequireMethod(
-            "Import",
-            typeof(MathBlockFormulaImportResult),
-            typeof(string),
-            typeof(MathBlockFormulaFormat));
-        RequireMethod(
-            "Import",
-            typeof(MathBlockFormulaImportResult),
-            typeof(string),
             typeof(MathBlockFormulaFormat),
-            typeof(IReadOnlyDictionary<string, MathBlockType>),
             typeof(string));
         RequireMethod(
-            "ImportUtf8",
-            typeof(MathBlockFormulaImportResult),
-            typeof(ReadOnlySpan<byte>),
-            typeof(MathBlockFormulaFormat));
+            "Import",
+            typeof(MathBlockProgram),
+            typeof(string),
+            typeof(MathBlockFormulaInterchangeOptions));
         RequireMethod(
-            "ImportUtf8",
-            typeof(MathBlockFormulaImportResult),
-            typeof(ReadOnlySequence<byte>),
-            typeof(MathBlockFormulaFormat));
-        RequireMethod(
-            "ImportUtf8",
-            typeof(MathBlockFormulaImportResult),
-            typeof(ReadOnlySpan<byte>),
-            typeof(MathBlockFormulaFormat),
-            typeof(IReadOnlyDictionary<string, MathBlockType>),
-            typeof(string));
-        RequireMethod(
-            "TryWriteUtf8",
+            "TryImport",
             typeof(bool),
-            typeof(MathBlockProgram),
             typeof(string),
-            typeof(MathBlockFormulaFormat),
-            typeof(Span<byte>),
-            typeof(int).MakeByRefType());
-        RequireMethod(
-            "ReadUtf8Async",
-            typeof(Task<MathBlockFormulaImportResult>),
-            typeof(Stream),
-            typeof(MathBlockFormulaFormat),
-            typeof(CancellationToken));
-        RequireMethod(
-            "ValidateProgram",
-            typeof(MathBlockFormulaValidationResult),
-            typeof(MathBlockProgram),
-            typeof(string),
-            typeof(MathBlockFormulaFormat));
+            typeof(MathBlockProgram).MakeByRefType(),
+            typeof(MathBlockFormulaDiagnostic).MakeByRefType(),
+            typeof(MathBlockFormulaInterchangeOptions));
+
+        Assert.Throws<ArgumentNullException>(() => MathBlockFormulaInterchange.Import(null!));
+        Assert.Throws<ArgumentNullException>(() => MathBlockFormulaInterchange.Export(null!, MathBlockFormulaFormat.OpenMath));
     }
 
-    /// <summary>Verifies public formula types are the reviewed set.</summary>
+    /// <summary>Verifies public formula types are the simplified minimal set.</summary>
     [Fact]
-    public void PublicFormulaTypesAreTheReviewedSet()
+    public void PublicFormulaTypesAreTheMinimalSet()
     {
         var names = typeof(MathBlockFormulaInterchange).Assembly
             .GetExportedTypes()
@@ -125,31 +67,16 @@ public sealed class MathBlockFormulaInterchangeApiTests
                 "MathBlockFormulaDiagnostic",
                 "MathBlockFormulaDiagnosticCode",
                 "MathBlockFormulaFormat",
-                "MathBlockFormulaImportAttempt",
-                "MathBlockFormulaImportResult",
                 "MathBlockFormulaInterchange",
-                "MathBlockFormulaInterchangeOptions",
-                "MathBlockFormulaMappingClassification",
-                "MathBlockFormulaMappingKind",
-                "MathBlockFormulaOperationMapping",
-                "MathBlockFormulaProfileArtifact",
-                "MathBlockFormulaProfileDescriptor",
-                "MathBlockFormulaSymbol",
-                "MathBlockFormulaValidationResult"
+                "MathBlockFormulaInterchangeOptions"
             ],
             names);
 
-        Type[] resultTypes =
-        [
-            typeof(MathBlockFormulaDiagnostic),
-            typeof(MathBlockFormulaImportAttempt),
-            typeof(MathBlockFormulaImportResult),
-            typeof(MathBlockFormulaOperationMapping),
-            typeof(MathBlockFormulaProfileArtifact),
-            typeof(MathBlockFormulaProfileDescriptor),
-            typeof(MathBlockFormulaValidationResult)
-        ];
-        Assert.All(resultTypes, type => Assert.Empty(type.GetConstructors()));
+        Assert.Empty(typeof(MathBlockFormulaDiagnostic).GetConstructors());
+        Assert.NotNull(typeof(MathBlockFormulaDiagnostic).GetProperty("Code"));
+        Assert.NotNull(typeof(MathBlockFormulaDiagnostic).GetProperty("Message"));
+        Assert.NotNull(typeof(MathBlockFormulaDiagnostic).GetProperty("Line"));
+        Assert.NotNull(typeof(MathBlockFormulaDiagnostic).GetProperty("Column"));
     }
 
     private static void RequireMethod(string name, Type returnType, params Type[] parameterTypes)

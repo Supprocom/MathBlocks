@@ -8,33 +8,33 @@ namespace Supprocom.MathBlocks;
 public static partial class MathBlockFormulaInterchange
 {
     /// <summary>Gets the supported OpenMath standard version.</summary>
-    public const string OpenMathVersion = "2.0";
+    internal const string OpenMathVersion = "2.0";
 
     /// <summary>Gets the normative Content MathML version.</summary>
-    public const string ContentMathMlVersion = "3.0";
+    internal const string ContentMathMlVersion = "3.0";
 
     /// <summary>Gets the formula-interchange profile version.</summary>
-    public const string ProfileVersion = "1";
+    internal const string ProfileVersion = "1";
 
     /// <summary>Gets the OpenMath XML media type.</summary>
-    public const string OpenMathMediaType = "application/openmath+xml";
+    internal const string OpenMathMediaType = "application/openmath+xml";
 
     /// <summary>Gets the Content MathML XML media type.</summary>
-    public const string ContentMathMlMediaType = "application/mathml-content+xml";
+    internal const string ContentMathMlMediaType = "application/mathml-content+xml";
 
     /// <summary>Gets the media type of the exact embedded Profile 1 annotation.</summary>
-    public const string ExactAnnotationMediaType =
+    internal const string ExactAnnotationMediaType =
         "application/vnd.supprocom.mathblocks.openmath-profile1+xml";
 
     /// <summary>Gets the official OpenMath content-dictionary base URI.</summary>
-    public const string OfficialContentDictionaryBase = "http://www.openmath.org/cd";
+    internal const string OfficialContentDictionaryBase = "http://www.openmath.org/cd";
 
     /// <summary>Gets the fixed formula-interchange content-dictionary base URI.</summary>
-    public const string ContentDictionaryBase =
+    internal const string ContentDictionaryBase =
         "https://raw.githubusercontent.com/Supprocom/MathBlocks/main/formula/v1";
 
     /// <summary>Gets the fixed formula-interchange content-dictionary-group URI.</summary>
-    public const string ContentDictionaryGroup =
+    internal const string ContentDictionaryGroup =
         ContentDictionaryBase + "/mathblocks_formula_profile1.cdg";
 
     private const string OutsideProfileKey = "MathBlocks.Formula.OutsideProfile";
@@ -51,28 +51,28 @@ public static partial class MathBlockFormulaInterchange
         new(() => Array.AsReadOnly(new[] { Profile1State.Value, Profile2State.Value, Profile3State.Value }));
 
     /// <summary>Gets the immutable, total Formula Interchange Profile 1 descriptor.</summary>
-    public static MathBlockFormulaProfileDescriptor Profile => Profile1State.Value;
+    internal static MathBlockFormulaProfileDescriptor Profile => Profile1State.Value;
 
     /// <summary>Gets the immutable, total Formula Interchange Profile 2 descriptor.</summary>
-    public static MathBlockFormulaProfileDescriptor Profile2 => Profile2State.Value;
+    internal static MathBlockFormulaProfileDescriptor Profile2 => Profile2State.Value;
 
     /// <summary>
     /// Gets the immutable, total Formula Interchange Profile 3 descriptor, which writes the standard's operator wherever it means exactly
     /// the same as the operation.
     /// </summary>
-    public static MathBlockFormulaProfileDescriptor Profile3 => Profile3State.Value;
+    internal static MathBlockFormulaProfileDescriptor Profile3 => Profile3State.Value;
 
     /// <summary>Gets every supported Formula Interchange profile in ascending version order.</summary>
-    public static IReadOnlyList<MathBlockFormulaProfileDescriptor> Profiles => ProfileList.Value;
+    internal static IReadOnlyList<MathBlockFormulaProfileDescriptor> Profiles => ProfileList.Value;
 
     /// <summary>Gets the total Profile 1 formula mapping for an exact standard operation instance.</summary>
-    public static bool TryGetOperationMapping(
+    internal static bool TryGetOperationMapping(
         MathBlockOperation? operation,
         out MathBlockFormulaOperationMapping? mapping) =>
         Profile.TryGetOperationMapping(operation, out mapping);
 
     /// <summary>Gets the exact standard operation for a Profile 1 formula symbol.</summary>
-    public static bool TryGetOperation(
+    internal static bool TryGetOperation(
         MathBlockFormulaSymbol symbol,
         out MathBlockOperation? operation) =>
         Profile.TryGetOperation(symbol, out operation);

@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Contains the Profile 1 export-validation result for one program.</summary>
 [DebuggerDisplay("IsValid = {IsValid}")]
-public sealed class MathBlockOpenMathProgramValidationResult
+internal sealed class MathBlockOpenMathProgramValidationResult
 {
     internal MathBlockOpenMathProgramValidationResult(
         bool isValid,

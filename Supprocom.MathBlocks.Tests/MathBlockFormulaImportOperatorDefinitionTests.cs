@@ -10,14 +10,16 @@ public sealed class MathBlockFormulaImportOperatorDefinitionTests
         var source = $"<math xmlns=\"{MathMlNamespace}\"><apply>{head}<ci>x</ci><ci>y</ci></apply></math>";
         var imported = MathBlockFormulaInterchange.Import(
             source,
-            MathBlockFormulaFormat.ContentMathMl,
-            new Dictionary<string, MathBlockType>(StringComparer.Ordinal)
+            new MathBlockFormulaInterchangeOptions
             {
-                ["x"] = MathBlockType.Scalar(),
-                ["y"] = MathBlockType.Scalar()
-            },
-            "result");
-        return imported.Program.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
+                InputTypes = new Dictionary<string, MathBlockType>(StringComparer.Ordinal)
+                {
+                    ["x"] = MathBlockType.Scalar(),
+                    ["y"] = MathBlockType.Scalar()
+                },
+                OutputName = "result"
+            });
+        return imported.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
         {
             ["x"] = MathBlockValue.Scalar(3f),
             ["y"] = MathBlockValue.Scalar(5f)
@@ -29,10 +31,12 @@ public sealed class MathBlockFormulaImportOperatorDefinitionTests
         var source = $"<math xmlns=\"{MathMlNamespace}\"><apply>{head}<ci>x</ci></apply></math>";
         var imported = MathBlockFormulaInterchange.Import(
             source,
-            MathBlockFormulaFormat.ContentMathMl,
-            new Dictionary<string, MathBlockType>(StringComparer.Ordinal) { ["x"] = MathBlockType.Scalar() },
-            "result");
-        return imported.Program.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
+            new MathBlockFormulaInterchangeOptions
+            {
+                InputTypes = new Dictionary<string, MathBlockType>(StringComparer.Ordinal) { ["x"] = MathBlockType.Scalar() },
+                OutputName = "result"
+            });
+        return imported.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
         {
             ["x"] = MathBlockValue.Scalar(3f)
         })["result"].AsScalar();

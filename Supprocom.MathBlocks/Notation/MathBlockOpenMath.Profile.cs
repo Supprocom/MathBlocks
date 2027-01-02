@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockOpenMath
+internal static partial class MathBlockOpenMath
 {
     private const int FirstProfileVersion = 1;
 
@@ -91,16 +91,16 @@ public static partial class MathBlockOpenMath
         MathBlockProgram program,
         Lazy<MathBlockOpenMathProfileDescriptor>[] profiles)
     {
-        MathBlockOpenMathProfileDescriptor? highest = null;
-        for (var index = 0; index < profiles.Length; index++)
+        var highest = profiles[0].Value;
+        if (FindOperationOutside(program, highest) < 0)
+            return highest;
+        for (var index = 1; index < profiles.Length; index++)
         {
             highest = profiles[index].Value;
             if (FindOperationOutside(program, highest) < 0)
                 return highest;
         }
-        // UGG override: UGG4003
-        // Why: the loop over the profiles runs at least once, so a profile has been tried.
-        throw OutsideProfile(program, highest!, true);
+        throw OutsideProfile(program, highest, true);
     }
 
     private static void RequireProfileOperations(

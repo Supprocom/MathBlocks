@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Describes the first authoritative OpenMath failure.</summary>
 [DebuggerDisplay("{Code}: {Message}")]
-public sealed class MathBlockOpenMathDiagnostic
+internal sealed class MathBlockOpenMathDiagnostic
 {
     internal MathBlockOpenMathDiagnostic(
         MathBlockOpenMathDiagnosticCode code,

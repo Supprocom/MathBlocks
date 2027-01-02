@@ -6,22 +6,24 @@ public sealed class MathBlockFormulaImportIntegerZeroTests
     private const string MathMlNamespace = "http://www.w3.org/1998/Math/MathML";
     private const string OpenMathNamespace = "http://www.openmath.org/OpenMath";
 
-    private static int Bits(MathBlockFormulaFormat format, string source)
+    private static int Bits(string source)
     {
         var imported = MathBlockFormulaInterchange.Import(
             source,
-            format,
-            new Dictionary<string, MathBlockType>(StringComparer.Ordinal),
-            "result");
-        var value = imported.Program.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal))["result"].AsScalar();
+            new MathBlockFormulaInterchangeOptions
+            {
+                InputTypes = new Dictionary<string, MathBlockType>(StringComparer.Ordinal),
+                OutputName = "result"
+            });
+        var value = imported.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal))["result"].AsScalar();
         return BitConverter.SingleToInt32Bits(value);
     }
 
     private static int MathMlBits(string cn) =>
-        Bits(MathBlockFormulaFormat.ContentMathMl, $"<math xmlns=\"{MathMlNamespace}\">{cn}</math>");
+        Bits($"<math xmlns=\"{MathMlNamespace}\">{cn}</math>");
 
     private static int OpenMathBits(string element) =>
-        Bits(MathBlockFormulaFormat.OpenMath, $"<OMOBJ xmlns=\"{OpenMathNamespace}\" version=\"2.0\">{element}</OMOBJ>");
+        Bits($"<OMOBJ xmlns=\"{OpenMathNamespace}\" version=\"2.0\">{element}</OMOBJ>");
 
     /// <summary>Verifies that an integer written with a minus sign and no value is the integer 0.</summary>
     [Theory]
@@ -75,11 +77,11 @@ public sealed class MathBlockFormulaImportIntegerZeroTests
         var program = builder.Output("result", constant).Build();
         foreach (var format in new[] { MathBlockFormulaFormat.OpenMath, MathBlockFormulaFormat.ContentMathMl })
         {
-            var source = MathBlockFormulaInterchange.Export(program, "result", format);
-            var imported = MathBlockFormulaInterchange.Import(source, format);
-            var value = imported.Program.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal))["result"].AsScalar();
+            var source = MathBlockFormulaInterchange.Export(program, format, "result");
+            var imported = MathBlockFormulaInterchange.Import(source);
+            var value = imported.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal))["result"].AsScalar();
             Assert.Equal(unchecked((int)0x80000000), BitConverter.SingleToInt32Bits(value));
-            Assert.Equal(program.Fingerprint, imported.Program.Fingerprint);
+            Assert.Equal(program.Fingerprint, imported.Fingerprint);
         }
     }
 }

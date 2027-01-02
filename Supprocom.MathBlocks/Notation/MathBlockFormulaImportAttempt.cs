@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Contains one nonthrowing formula import outcome.</summary>
 [DebuggerDisplay("Succeeded = {Succeeded}")]
-public sealed class MathBlockFormulaImportAttempt
+internal sealed class MathBlockFormulaImportAttempt
 {
     private MathBlockFormulaImportAttempt(
         MathBlockFormulaImportResult? result,

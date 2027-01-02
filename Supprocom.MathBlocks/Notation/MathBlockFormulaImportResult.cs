@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Contains one exact formula imported from a supported XML vocabulary.</summary>
-public sealed class MathBlockFormulaImportResult
+internal sealed class MathBlockFormulaImportResult
 {
     internal MathBlockFormulaImportResult(
         MathBlockOpenMathImportResult exactResult,

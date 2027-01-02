@@ -106,7 +106,7 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests(ITestOutputHelper ou
     private static string MathBlockOpenMathValueText(MathBlockValue value)
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        return MathBlockOpenMath.Export(builder.Output("value", builder.Constant(value)).Build());
+        return MathBlockFormulaInterchange.Export(builder.Output("value", builder.Constant(value)).Build(), MathBlockFormulaFormat.OpenMath);
     }
 
     private static string? Check(Term term, string label)
@@ -119,23 +119,19 @@ public sealed class MathBlockFormulaCatalogueRoundTripTests(ITestOutputHelper ou
                 var root = written.Add(term);
                 var program = written.Build(root);
                 var expected = Outcome(program, written.Values);
-                var fromText = MathBlockFormulaInterchange.Import(written.Text.ToString(), format, written.Types, "result").Program;
+                var fromText = MathBlockFormulaInterchange.Import(
+                    written.Text.ToString(),
+                    new MathBlockFormulaInterchangeOptions { InputTypes = written.Types, OutputName = "result" });
                 if (!string.Equals(program.Fingerprint, fromText.Fingerprint, StringComparison.Ordinal))
                     return $"{label}/{format}: the written formula imports to another program";
                 foreach (var exportFormat in Formats)
                 {
-                    var exported = MathBlockFormulaInterchange.Export(program, "result", exportFormat);
-                    var again = MathBlockFormulaInterchange.Import(exported, exportFormat).Program;
+                    var exported = MathBlockFormulaInterchange.Export(program, exportFormat, "result");
+                    var again = MathBlockFormulaInterchange.Import(exported);
                     if (!string.Equals(program.Fingerprint, again.Fingerprint, StringComparison.Ordinal))
                         return $"{label}/{exportFormat}: the export imports to another program";
                     if (!string.Equals(expected, Outcome(again, written.Values), StringComparison.Ordinal))
                         return $"{label}/{exportFormat}: the export imports with other bits";
-                    var exported3 = MathBlockFormulaInterchange.Export(program, "result", exportFormat, MathBlockFormulaInterchange.Profile3);
-                    var again3 = MathBlockFormulaInterchange.Import(exported3, exportFormat).Program;
-                    if (!string.Equals(program.Fingerprint, again3.Fingerprint, StringComparison.Ordinal))
-                        return $"{label}/{exportFormat}/profile3: the export imports to another program";
-                    if (!string.Equals(expected, Outcome(again3, written.Values), StringComparison.Ordinal))
-                        return $"{label}/{exportFormat}/profile3: the export imports with other bits";
                 }
             }
             catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or FormatException or NotSupportedException)

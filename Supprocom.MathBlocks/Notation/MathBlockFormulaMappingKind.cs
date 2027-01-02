@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Identifies how a MathBlocks operation is represented in a formula.</summary>
-public enum MathBlockFormulaMappingKind
+internal enum MathBlockFormulaMappingKind
 {
     /// <summary>No formula symbol mapping has been selected.</summary>
     None = 0,

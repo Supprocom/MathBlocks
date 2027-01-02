@@ -67,7 +67,9 @@ public sealed class MathBlockFormulaExportSymPyTests
                 : MathBlockValue.Vector([first, second]);
         }
         var types = values.ToDictionary(item => item.Key, item => item.Value.Type with { Rows = 0 }, StringComparer.Ordinal);
-        var program = MathBlockFormulaInterchange.Import(Formulas[index], MathBlockFormulaFormat.ContentMathMl, types, "result").Program;
+        var program = MathBlockFormulaInterchange.Import(
+            Formulas[index],
+            new MathBlockFormulaInterchangeOptions { InputTypes = types, OutputName = "result" });
         var result = program.Evaluate(values)["result"];
         Assert.True(result.IsValid, result.InvalidReason);
         float[] ours = string.Equals(kind, "numbers", StringComparison.Ordinal)
@@ -78,7 +80,7 @@ public sealed class MathBlockFormulaExportSymPyTests
             .Select(format => (
                 Format: format,
                 File: $"{kind}-{index:D2}.{(format == MathBlockFormulaFormat.OpenMath ? "openmath" : "mathml")}.xml",
-                Text: MathBlockFormulaInterchange.Export(program, "result", format, MathBlockFormulaInterchange.Profile3)))
+                Text: MathBlockFormulaInterchange.Export(program, format, "result")))
             .ToList();
         if (Environment.GetEnvironmentVariable("MATHBLOCKS_SYMPY_EXPORTS") is { Length: > 0 } target)
         {
@@ -90,9 +92,9 @@ public sealed class MathBlockFormulaExportSymPyTests
         var folder = Path.Combine(AppContext.BaseDirectory, "SymPy");
         var valuesPath = Path.Combine(folder, "values.json");
         using var saved = File.Exists(valuesPath) ? JsonDocument.Parse(File.ReadAllText(valuesPath)) : null;
-        foreach (var (format, file, exported) in exports)
+        foreach (var (_, file, exported) in exports)
         {
-            Assert.Equal(program.Fingerprint, MathBlockFormulaInterchange.Import(exported, format).Program.Fingerprint);
+            Assert.Equal(program.Fingerprint, MathBlockFormulaInterchange.Import(exported).Fingerprint);
             Assert.Equal(ours.Length, rows.Length);
             for (var element = 0; element < ours.Length; element++)
             {
@@ -188,6 +190,18 @@ public sealed class MathBlockFormulaExportSymPyTests
             {
                 "op.vector.repeat.v1" => operands[0],
                 "op.vector.length.v1" => double.NaN,
+                "op.scalar.square-root.v1" or "op.vector.square-root.v1" => Math.Sqrt((double)operands[0]),
+                "op.scalar.minimum.v1" or "op.vector.minimum.v1" => Math.Min((double)operands[0], (double)operands[1]),
+                "op.scalar.maximum.v1" or "op.vector.maximum.v1" => Math.Max((double)operands[0], (double)operands[1]),
+                "op.vector.add.v1" => (double)operands[0] + (double)operands[1],
+                "op.vector.subtract.v1" => (double)operands[0] - (double)operands[1],
+                "op.vector.multiply.v1" => (double)operands[0] * (double)operands[1],
+                "op.vector.divide.v1" => (double)operands[0] / (double)operands[1],
+                "op.vector.power.v1" => Math.Pow((double)operands[0], (double)operands[1]),
+                "op.vector.sine.v1" => Math.Sin((double)operands[0]),
+                "op.vector.exponential.v1" => Math.Exp((double)operands[0]),
+                "op.vector.natural-logarithm.v1" => Math.Log((double)operands[0]),
+                "op.vector.absolute.v1" => Math.Abs((double)operands[0]),
                 _ => throw new InvalidOperationException($"Unknown extension symbol '{dictionary}:{name}'.")
             };
         }

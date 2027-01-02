@@ -179,14 +179,6 @@ internal static class Program
     {
         try
         {
-            var profile = MathBlockFormulaInterchange.Profile;
-            Require(profile.Operations.Count == 335, "The formula profile must map 335 operations.");
-            Require(profile.Artifacts.Count == 9, "The formula profile must expose nine artifacts.");
-            Require(
-                profile.Operations.All(mapping =>
-                    mapping.Classification == MathBlockFormulaMappingClassification.DirectMapping),
-                "Every formula operation must have a direct mapping.");
-
             var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
             var left = builder.Constant(MathBlockValue.Scalar(1f));
             var right = builder.Constant(MathBlockValue.Scalar(2f));
@@ -194,31 +186,44 @@ internal static class Program
             var program = builder.Output("result", sum).Build();
             var emptyInputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal);
             var emptyBindings = new Dictionary<string, MathBlockType>(StringComparer.Ordinal);
+            var visibleOptions = new MathBlockFormulaInterchangeOptions
+            {
+                InputTypes = emptyBindings,
+                OutputName = "result"
+            };
+
+            var fullProgram = MathBlockFormulaInterchange.Export(
+                program,
+                MathBlockFormulaFormat.OpenMath);
+            var fullImported = MathBlockFormulaInterchange.Import(fullProgram);
+            Require(
+                string.Equals(fullImported.Fingerprint, program.Fingerprint, StringComparison.Ordinal),
+                "The full-program OpenMath round trip changed the program.");
+
             foreach (var format in new[]
                      {
                          MathBlockFormulaFormat.OpenMath,
                          MathBlockFormulaFormat.ContentMathMl
                      })
             {
-                var source = MathBlockFormulaInterchange.Export(program, "result", format);
-                var exact = MathBlockFormulaInterchange.Import(source, format);
-                var visible = MathBlockFormulaInterchange.Import(
-                    source,
-                    format,
-                    emptyBindings,
-                    "result");
+                var source = MathBlockFormulaInterchange.Export(program, format, "result");
+                var exact = MathBlockFormulaInterchange.Import(source);
                 Require(
-                    string.Equals(exact.Program.Fingerprint, program.Fingerprint, StringComparison.Ordinal),
+                    MathBlockFormulaInterchange.TryImport(source, out var tried, out var diagnostic) &&
+                    diagnostic is null &&
+                    string.Equals(tried.Fingerprint, program.Fingerprint, StringComparison.Ordinal),
+                    "The TryImport formula package round trip changed the program.");
+                var visible = MathBlockFormulaInterchange.Import(source, visibleOptions);
+                Require(
+                    string.Equals(exact.Fingerprint, program.Fingerprint, StringComparison.Ordinal),
                     "The exact formula package round trip changed the program.");
                 Require(
-                    visible.Program.Evaluate(emptyInputs)["result"].AsScalar() == 3f,
+                    visible.Evaluate(emptyInputs)["result"].AsScalar() == 3f,
                     "The visible formula package round trip changed the result.");
             }
 
             // These fixed tokens are CI evidence, not localized user-facing text.
 #pragma warning disable CA1303
-            Console.WriteLine("formula-operations=335");
-            Console.WriteLine("formula-artifacts=9");
             Console.WriteLine("formula-formats=2");
             Console.WriteLine("status=passed");
 #pragma warning restore CA1303

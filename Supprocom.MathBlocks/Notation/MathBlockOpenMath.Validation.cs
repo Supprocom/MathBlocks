@@ -2,7 +2,7 @@ using System.Buffers;
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockOpenMath
+internal static partial class MathBlockOpenMath
 {
     /// <summary>Validates a profile character document and its canonical state in that profile.</summary>
     public static MathBlockOpenMathValidationResult Validate(
@@ -11,9 +11,7 @@ public static partial class MathBlockOpenMath
     {
         var validationOptions = CreateValidationOptions(options);
         if (source is null)
-            // UGG override: UGG4003
-            // Why: a null source gives a failed attempt, which has a diagnostic.
-            return InvalidValidation(NullSourceAttempt().Diagnostic!);
+            return InvalidValidation(NullSourceDiagnostic());
         var attempt = TryImport(source, validationOptions);
         if (!attempt.Succeeded)
             return InvalidValidation(attempt.Diagnostic);
@@ -148,48 +146,6 @@ public static partial class MathBlockOpenMath
             .ConfigureAwait(false);
     }
 
-    /// <summary>Checks whether a supported profile can export a program.</summary>
-    public static MathBlockOpenMathProgramValidationResult ValidateProgram(
-        MathBlockProgram? program) => ValidateProgramCore(program, null);
-
-    /// <summary>Checks whether the specified profile can export a program.</summary>
-    public static MathBlockOpenMathProgramValidationResult ValidateProgram(
-        MathBlockProgram? program,
-        MathBlockOpenMathProfileDescriptor profile)
-    {
-        ArgumentNullException.ThrowIfNull(profile);
-        return ValidateProgramCore(program, profile);
-    }
-
-    private static MathBlockOpenMathProgramValidationResult ValidateProgramCore(
-        MathBlockProgram? program,
-        MathBlockOpenMathProfileDescriptor? profile)
-    {
-        if (program is null)
-        {
-            return new MathBlockOpenMathProgramValidationResult(
-                false,
-                new MathBlockOpenMathDiagnostic(
-                    MathBlockOpenMathDiagnosticCode.ProgramNull,
-                    "The MathBlocks program is null."));
-        }
-        // UGG override: UGG3103
-        // Why: the failure is returned: an invalid validation result with a diagnostic that carries the exception message.
-        try
-        {
-            _ = profile is null
-                ? GetUtf8ByteCount(program)
-                : GetUtf8ByteCount(program, profile);
-            return new MathBlockOpenMathProgramValidationResult(true, null);
-        }
-        catch (InvalidOperationException exception)
-        {
-            return new MathBlockOpenMathProgramValidationResult(
-                false,
-                CreateProgramDiagnostic(exception));
-        }
-    }
-
     private static MathBlockOpenMathValidationResult InvalidValidation(
         MathBlockOpenMathDiagnostic diagnostic) => new(
             false,
@@ -256,24 +212,5 @@ public static partial class MathBlockOpenMath
             MaximumOutputs = snapshot.MaximumOutputs,
             MaximumValueElements = snapshot.MaximumValueElements
         };
-    }
-
-    private static MathBlockOpenMathDiagnostic CreateProgramDiagnostic(
-        InvalidOperationException exception)
-    {
-        if (exception.Data.Contains(OutsideProfileKey))
-        {
-            return new MathBlockOpenMathDiagnostic(
-                MathBlockOpenMathDiagnosticCode.OperationOutsideProfile,
-                exception.Message,
-                nodeIndex: TryReadDiagnostic<int>(exception, DiagnosticNodeKey, out var node) ? node : null,
-                operationIdentifier: TryReadDiagnostic<string>(exception, DiagnosticOperationKey, out var operation) ? operation : null);
-        }
-        // UGG override: UGG3103
-        // Why: a failure that carries no code gets the general code; the diagnostic carries the message itself.
-        var code = TryReadDiagnostic<MathBlockOpenMathDiagnosticCode>(exception, DiagnosticCodeKey, out var found)
-            ? found
-            : MathBlockOpenMathDiagnosticCode.InvalidProgram;
-        return new MathBlockOpenMathDiagnostic(code, exception.Message);
     }
 }

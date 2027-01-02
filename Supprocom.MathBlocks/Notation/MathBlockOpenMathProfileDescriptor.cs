@@ -5,7 +5,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Describes one immutable MathBlocks OpenMath profile.</summary>
 [DebuggerDisplay("Profile {ProfileVersion}, {Operations.Count} operations")]
-public sealed class MathBlockOpenMathProfileDescriptor
+internal sealed class MathBlockOpenMathProfileDescriptor
 {
     private const string PublishedBase =
         "https://raw.githubusercontent.com/Supprocom/MathBlocks/main/openmath/v";

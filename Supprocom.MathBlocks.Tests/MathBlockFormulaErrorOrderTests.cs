@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
@@ -34,7 +32,11 @@ public sealed class MathBlockFormulaErrorOrderTests
     public void ADocumentErrorGivesItsCodeAndMessage(string fault, MathBlockFormulaDiagnosticCode code, string message)
     {
         foreach (var format in Enum.GetValues<MathBlockFormulaFormat>())
-            AssertDiagnostic(code, message, MathBlockFormulaInterchange.TryImport(Change(format, CreateDocument(format), fault), format).Diagnostic);
+        {
+            Assert.False(MathBlockFormulaInterchange.TryImport(Change(format, CreateDocument(format), fault), out var program, out var diagnostic));
+            Assert.Null(program);
+            AssertDiagnostic(code, message, diagnostic);
+        }
     }
 
     /// <summary>Verifies that of two errors the one that stands first in the document is reported.</summary>
@@ -49,7 +51,9 @@ public sealed class MathBlockFormulaErrorOrderTests
         foreach (var format in Enum.GetValues<MathBlockFormulaFormat>())
         {
             var document = Change(format, Change(format, CreateDocument(format), first), second);
-            AssertDiagnostic(code, message, MathBlockFormulaInterchange.TryImport(document, format).Diagnostic);
+            Assert.False(MathBlockFormulaInterchange.TryImport(document, out var program, out var diagnostic));
+            Assert.Null(program);
+            AssertDiagnostic(code, message, diagnostic);
         }
     }
 
@@ -63,57 +67,43 @@ public sealed class MathBlockFormulaErrorOrderTests
     public void WhatStandsBehindTheAnnotationIsSeen(string fault, MathBlockFormulaDiagnosticCode code, string message)
     {
         foreach (var format in Enum.GetValues<MathBlockFormulaFormat>())
-            AssertDiagnostic(code, message, MathBlockFormulaInterchange.TryImport(Change(format, CreateDocument(format), fault), format).Diagnostic);
+        {
+            Assert.False(MathBlockFormulaInterchange.TryImport(Change(format, CreateDocument(format), fault), out var program, out var diagnostic));
+            Assert.Null(program);
+            AssertDiagnostic(code, message, diagnostic);
+        }
     }
 
-    /// <summary>Verifies the codes and messages of missing, oversized and wrongly encoded sources.</summary>
+    /// <summary>Verifies the codes and messages of missing and oversized sources.</summary>
     [Fact]
     public void SourcesGiveTheirCodesAndMessages()
     {
         foreach (var format in Enum.GetValues<MathBlockFormulaFormat>())
         {
             var text = CreateDocument(format);
-            var bytes = Encoding.UTF8.GetBytes(text);
-            var malformed = bytes.ToArray();
-            malformed[10] = 0xFF;
 
+            Assert.False(MathBlockFormulaInterchange.TryImport(null, out _, out var nullDiagnostic));
             AssertDiagnostic(
                 MathBlockFormulaDiagnosticCode.SourceNull,
                 "The formula source is null.",
-                MathBlockFormulaInterchange.TryImport(null, format).Diagnostic);
+                nullDiagnostic);
+            Assert.False(MathBlockFormulaInterchange.TryImport(text, out _, out var limitDiagnostic, new() { MaximumDocumentCharacters = text.Length - 1 }));
             AssertDiagnostic(
                 MathBlockFormulaDiagnosticCode.DocumentCharacterLimitExceeded,
                 "The formula source exceeds the character limit.",
-                MathBlockFormulaInterchange.TryImport(text, format, new() { MaximumDocumentCharacters = text.Length - 1 }).Diagnostic);
-            AssertDiagnostic(
-                MathBlockFormulaDiagnosticCode.DocumentByteLimitExceeded,
-                "The formula source exceeds the byte limit.",
-                MathBlockFormulaInterchange.TryImportUtf8(bytes, format, new() { MaximumDocumentUtf8Bytes = bytes.Length - 1 }).Diagnostic);
-            AssertDiagnostic(
-                MathBlockFormulaDiagnosticCode.InvalidUtf8,
-                "The formula UTF-8 source is invalid.",
-                MathBlockFormulaInterchange.TryImportUtf8(malformed, format).Diagnostic);
+                limitDiagnostic);
         }
     }
 
-    /// <summary>Verifies the codes and messages of a missing program and of an unusable output name.</summary>
+    /// <summary>Verifies the errors of a missing program and of an unusable output name.</summary>
     [Fact]
-    public void ProgramsGiveTheirCodesAndMessages()
+    public void ProgramsGiveTheirErrors()
     {
         const MathBlockFormulaFormat format = MathBlockFormulaFormat.OpenMath;
         var program = CreateBuilder().Build();
-        AssertDiagnostic(
-            MathBlockFormulaDiagnosticCode.ProgramNull,
-            "The MathBlocks program is null.",
-            MathBlockFormulaInterchange.ValidateProgram(null, "sum", format).Diagnostic);
-        AssertDiagnostic(
-            MathBlockFormulaDiagnosticCode.InvalidOutputName,
-            "A canonical output name is required. (Parameter 'outputName')",
-            MathBlockFormulaInterchange.ValidateProgram(program, " sum", format).Diagnostic);
-        AssertDiagnostic(
-            MathBlockFormulaDiagnosticCode.MissingOutput,
-            "Program output 'none' is missing.",
-            MathBlockFormulaInterchange.ValidateProgram(program, "none", format).Diagnostic);
+        Assert.Throws<ArgumentNullException>(() => MathBlockFormulaInterchange.Export(null!, format, "sum"));
+        Assert.Throws<ArgumentException>(() => MathBlockFormulaInterchange.Export(program, format, " sum"));
+        Assert.Throws<KeyNotFoundException>(() => MathBlockFormulaInterchange.Export(program, format, "none"));
     }
 
     // The program x + 1 with the output "sum"; "two" gives a second output.
@@ -126,7 +116,7 @@ public sealed class MathBlockFormulaErrorOrderTests
     }
 
     private static string CreateDocument(MathBlockFormulaFormat format) =>
-        MathBlockFormulaInterchange.Export(CreateBuilder().Build(), "sum", format);
+        MathBlockFormulaInterchange.Export(CreateBuilder().Build(), format, "sum");
 
     private static string Change(MathBlockFormulaFormat format, string document, string fault)
     {
@@ -165,7 +155,7 @@ public sealed class MathBlockFormulaErrorOrderTests
     private static string ReplaceAnnotationText(string annotation, bool openMath, string closing)
     {
         var builder = CreateBuilder();
-        var exact = MathBlockOpenMath.Export(builder.Output("two", builder.Constant(MathBlockValue.Scalar(2f))).Build());
+        var exact = MathBlockFormulaInterchange.Export(builder.Output("two", builder.Constant(MathBlockValue.Scalar(2f))).Build(), MathBlockFormulaFormat.OpenMath);
         var escaped = exact
             .Replace("&", "&amp;", StringComparison.Ordinal)
             .Replace("<", "&lt;", StringComparison.Ordinal)

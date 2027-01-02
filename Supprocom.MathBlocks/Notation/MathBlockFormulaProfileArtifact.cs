@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Describes one embedded Formula Interchange profile artifact.</summary>
 [DebuggerDisplay("{PackagePath}, {Length} bytes")]
-public sealed class MathBlockFormulaProfileArtifact
+internal sealed class MathBlockFormulaProfileArtifact
 {
     private readonly byte[] content;
 

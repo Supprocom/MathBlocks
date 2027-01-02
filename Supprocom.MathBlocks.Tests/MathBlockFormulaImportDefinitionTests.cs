@@ -14,10 +14,8 @@ public sealed class MathBlockFormulaImportDefinitionTests
         };
         var imported = MathBlockFormulaInterchange.Import(
             $"<math xmlns=\"{MathMl}\"><apply>{head}<ci>x</ci><ci>y</ci></apply></math>",
-            MathBlockFormulaFormat.ContentMathMl,
-            bindings,
-            "result");
-        return imported.Program.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
+            new MathBlockFormulaInterchangeOptions { InputTypes = bindings, OutputName = "result" });
+        return imported.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
         {
             ["x"] = MathBlockValue.Scalar(3f),
             ["y"] = MathBlockValue.Scalar(5f)
@@ -73,9 +71,7 @@ public sealed class MathBlockFormulaImportDefinitionTests
         var bindings = new Dictionary<string, MathBlockType>(StringComparer.Ordinal) { ["x"] = MathBlockType.Scalar() };
         void Import(string definition) => _ = MathBlockFormulaInterchange.Import(
             $"<math xmlns=\"{MathMl}\"><apply>{Logarithm(definition)}<ci>x</ci></apply></math>",
-            MathBlockFormulaFormat.ContentMathMl,
-            bindings,
-            "result");
+            new MathBlockFormulaInterchangeOptions { InputTypes = bindings, OutputName = "result" });
 
         Import("http://www.openmath.org/cd/nums1#e");
         var failure = Assert.Throws<FormatException>(() => Import("http://www.openmath.org/cd/nums1#pi"));

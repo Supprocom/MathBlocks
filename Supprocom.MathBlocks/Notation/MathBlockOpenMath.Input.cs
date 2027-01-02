@@ -9,11 +9,11 @@ using Code = Supprocom.MathBlocks.MathBlockOpenMathDiagnosticCode;
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockOpenMath
+internal static partial class MathBlockOpenMath
 {
-    private const string DiagnosticLineKey = "MathBlocks.OpenMath.Line";
+    internal const string DiagnosticLineKey = "MathBlocks.OpenMath.Line";
     internal const string DiagnosticCodeKey = "MathBlocks.OpenMath.Code";
-    private const string DiagnosticColumnKey = "MathBlocks.OpenMath.Column";
+    internal const string DiagnosticColumnKey = "MathBlocks.OpenMath.Column";
     private const string DiagnosticPathKey = "MathBlocks.OpenMath.ProfilePath";
     private const string DiagnosticNodeKey = "MathBlocks.OpenMath.NodeIndex";
     private const string DiagnosticOperationKey = "MathBlocks.OpenMath.Operation";
@@ -265,10 +265,13 @@ public static partial class MathBlockOpenMath
         }
     }
 
-    private static MathBlockOpenMathImportAttempt NullSourceAttempt() =>
-        MathBlockOpenMathImportAttempt.Failure(new MathBlockOpenMathDiagnostic(
+    private static MathBlockOpenMathDiagnostic NullSourceDiagnostic() =>
+        new(
             MathBlockOpenMathDiagnosticCode.SourceNull,
-            "The OpenMath source is null."));
+            "The OpenMath source is null.");
+
+    private static MathBlockOpenMathImportAttempt NullSourceAttempt() =>
+        MathBlockOpenMathImportAttempt.Failure(NullSourceDiagnostic());
 
     private static MathBlockOpenMathImportResult ImportCharacters(
         string text,
@@ -550,12 +553,12 @@ public static partial class MathBlockOpenMath
     private static T? GetDiagnosticReference<T>(FormatException exception, string key)
         where T : class => TryReadDiagnostic<T>(exception, key, out var value) ? value : null;
 
-    private static int? GetDiagnosticInteger(FormatException exception, string key)
+    internal static int? GetDiagnosticInteger(FormatException exception, string key)
     {
         return TryReadDiagnostic<int>(exception, key, out var value) ? value : null;
     }
 
-    private static TException? FindInnerException<TException>(Exception exception)
+    internal static TException? FindInnerException<TException>(Exception exception)
         where TException : Exception
     {
         for (Exception? current = exception; current is not null; current = current.InnerException)
