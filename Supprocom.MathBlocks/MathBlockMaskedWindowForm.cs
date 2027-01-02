@@ -201,12 +201,30 @@ internal sealed class MathBlockMaskedWindowForm
             buffer[write++] = types[WidthIndex];
             if (withFill)
                 buffer[write] = types[WidthIndex + 2];
-            return liftedResolver(buffer);
+            return liftedResolver(buffer) with { Rows = ResolveMaskedRows(types) };
         }
         finally
         {
             MathBlockArityCache.Return(liftedTypeBuffers, buffer);
         }
+    }
+
+    private int ResolveMaskedRows(IReadOnlyList<MathBlockType> types)
+    {
+        var rows = 0;
+        var consistent = true;
+        for (var index = 0; index <= seriesCount; index++)
+        {
+            var length = types[index].Rows;
+            if (length > 0)
+            {
+                if (rows == 0)
+                    rows = length;
+                else if (rows != length)
+                    consistent = false;
+            }
+        }
+        return consistent ? rows : 0;
     }
 
     private MathBlockType ResolveFormType(IReadOnlyList<MathBlockType> types) =>
@@ -291,9 +309,7 @@ internal sealed class MathBlockMaskedWindowForm
 
         if (lifted.Kernel is MathBlockWindowPresentKernel kernel)
         {
-            // UGG override: UGG7001
-            // Why: a single-series present kernel takes a scalar parameter only when the lifted source has more than 1 input.
-            var parameter = lifted.SourceArity > 1 ? inputs[seriesCount + 1].AsScalar() : 0f;
+            var parameter = lifted.SourceArity > seriesCount ? inputs[seriesCount + 1].AsScalar() : 0f;
             kernel.RunPresent(inputs[0].AsVector().Span, parameter, presenceInts.AsSpan(0, count), width, maxMissing, fill, values, valid);
         }
         else if (lifted.Kernel is MathBlockWindowPresentSeriesKernel several)
@@ -349,10 +365,8 @@ internal sealed class MathBlockMaskedWindowForm
     {
         var validity = !valid.IsEmpty;
         var deque = GrowInt(ref dequeScratch, width);
-        // UGG override: UGG7001
-        // Why: validity mode never writes to values, so a 1-element scratch buffer only supplies a non-null pinnable address.
-        var dummyValues = values.IsEmpty ? GrowFloat(ref dummyFloatScratch, 1) : null;
-        var rowFlags = GrowInt(ref rowFlagsScratch, validity ? count : 1);
+        var dummyValues = values.IsEmpty ? GrowFloat(ref dummyFloatScratch, MathBlockSampleSizes.Single) : null;
+        var rowFlags = GrowInt(ref rowFlagsScratch, validity ? count : MathBlockSampleSizes.Single);
         fixed (float* x = series)
         fixed (int* mask = presenceInts)
         fixed (int* ring = deque)
