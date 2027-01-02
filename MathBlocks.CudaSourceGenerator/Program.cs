@@ -101,6 +101,25 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
     private static readonly string DomainPreludeDefaults =
         "// The default domain limits and no-op non-convergence recorders, so the generated source compiles on its own. A source built for domain\n// options (MathBlockCudaDeviceModule.GetSource) starts with its own definitions and the macro below, which skips this block.\n#ifndef MATHBLOCKS_DOMAIN_PRELUDE\nstatic __device__ __forceinline__ int mathblocks_limit_explicit_subset_size() { return 20; }\nstatic __device__ __forceinline__ int mathblocks_limit_state_count() { return 4096; }\nstatic __device__ __forceinline__ int mathblocks_limit_generated_vector_length() { return 1000000; }\nstatic __device__ __forceinline__ int mathblocks_limit_submodular_set_function_values() { return 4096; }\nstatic __device__ __forceinline__ int mathblocks_limit_shapley_coalition_values() { return 1048576; }\nstatic __device__ __forceinline__ int mathblocks_limit_choquet_player_count() { return 30; }\nstatic __device__ __forceinline__ int mathblocks_limit_maximal_minor_columns() { return 20; }\nstatic __device__ __forceinline__ int mathblocks_limit_totally_nonnegative_size() { return 8; }\nstatic __device__ __forceinline__ int mathblocks_limit_matrix_size() { return 4096; }\nstatic __device__ __forceinline__ int mathblocks_limit_iteration_count() { return 10000; }\nstatic __device__ __forceinline__ int mathblocks_limit_incomplete_beta_maximum_iterations() { return 256; }\nstatic __device__ __forceinline__ float mathblocks_limit_incomplete_beta_tolerance() { return 2E-06f; }\nstatic __device__ __forceinline__ int mathblocks_limit_incomplete_beta_policy() { return 0; }\nstatic __device__ __forceinline__ int mathblocks_limit_matrix_exponential_taylor_terms() { return 48; }\nstatic __device__ __forceinline__ int mathblocks_limit_cube_root_newton_steps() { return 3; }\nstatic __device__ __forceinline__ int mathblocks_limit_jacobi_policy() { return 0; }\nstatic __device__ __forceinline__ long long mathblocks_limit_jacobi_rotation_budget(int size) { return (long long)64 * size * size; }\nstatic __device__ __forceinline__ int mathblocks_limit_elementwise_source_count() { return 53; }\n__device__ unsigned long long mathblocks_nonconvergence_counts[1];\nstatic __device__ void mathblocks_nonconvergence_record_probability(int opcode) {}\nstatic __device__ void mathblocks_nonconvergence_record_elementwise(int opcode) {}\nstatic __device__ void mathblocks_nonconvergence_record_matrix(int opcode) {}\nstatic __device__ void mathblocks_nonconvergence_record_graph(int opcode) {}\n" + RowFunctions.ReplaceLineEndings("\n") + "\n#endif\n\n";
 
+    // Live-activatable device trace bitmask: null by default (single cached pointer check, zero writes).
+    // When a host binds an 8-word unsigned int buffer to mathblocks_device_trace_flags, each trace site
+    // atomically sets bit (site_id & 31) in word ((site_id >> 5) & 7).
+    private const string DeviceTracePrelude =
+        "#ifndef MATHBLOCKS_DEVICE_TRACE_DEFINED\n" +
+        "#define MATHBLOCKS_DEVICE_TRACE_DEFINED 1\n" +
+        "__device__ unsigned int* mathblocks_device_trace_flags = nullptr;\n" +
+        "static __device__ __forceinline__ void mathblocks_trace_record(int site_id)\n" +
+        "{\n" +
+        "    unsigned int* flags = mathblocks_device_trace_flags;\n" +
+        "    if (flags != nullptr)\n" +
+        "        atomicOr(&flags[(site_id >> 5) & 7], 1u << (site_id & 31));\n" +
+        "}\n" +
+        "static __device__ __forceinline__ void RecordBranch(int site_id) { mathblocks_trace_record(site_id); }\n" +
+        "static __device__ __forceinline__ void RecordLimit(int site_id, long long observed, long long limit) { (void)observed; (void)limit; mathblocks_trace_record(site_id); }\n" +
+        "static __device__ __forceinline__ void RecordSaturation(int site_id) { mathblocks_trace_record(site_id); }\n" +
+        "static __device__ __forceinline__ void RecordSkip(int site_id) { mathblocks_trace_record(site_id); }\n" +
+        "#endif\n\n";
+
     // Functions that one unit calls and a later unit defines.
     private const string ForwardDeclarations =
         "// Defined in the Statistics unit.\n" +
@@ -139,7 +158,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
             NewLine = "\n",
             SourceRoot = Path.GetFullPath(options.TranslationRoot)
         };
-        var fullSource = DomainPreludeDefaults + ForwardDeclarations + string.Concat(GenerateUnits(options, transpilationOptions)) + "\n" +
+        var fullSource = DomainPreludeDefaults + DeviceTracePrelude + ForwardDeclarations + string.Concat(GenerateUnits(options, transpilationOptions)) + "\n" +
                          GenerateDispatch(options, transpilationOptions);
         var fullBytes = Encoding.UTF8.GetBytes(fullSource);
         var fullHash = Convert.ToHexString(SHA256.HashData(fullBytes));
@@ -158,10 +177,11 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
     private static List<string> GenerateUnits(GeneratorOptions options, CudaTranspilationOptions transpilationOptions)
     {
         var generatedUnits = new List<string>(Units.Length);
+        var tracePath = Path.Combine(options.TranslationRoot, "Shared", "MathBlockTrace.cs");
         foreach (var unit in Units)
         {
-            // The SequencePath unit calls the masked core, the one source that CoreCLR also runs. It is a plain file of Supprocom.MathBlocks,
-            // free of any CSharp2CUDA type, transpiled together with the unit as the type rules are. Every other unit is one file, as before.
+            // Every unit links Shared/MathBlockTrace.cs alongside its module source (using TranspileFiles
+            // rather than CudaTranspiler.TranspileFile(unitPath, ...) so every unit shares the trace contract).
             var unitPath = Path.Combine(options.TranslationRoot, unit.SourceFile);
             // The Window unit does the same with the masked gather and the masked extreme (MathBlockMaskedGather.cs, MathBlockMaskedExtreme.cs).
             string[] coreFiles = string.Equals(unit.Name, "SequencePath", StringComparison.Ordinal) ? ["Masked/MathBlockMaskedWindow.cs"]
@@ -178,18 +198,20 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                 : string.Equals(unit.Name, "Probability", StringComparison.Ordinal) ? ["Probability/MathBlockStirling.cs", "Probability/MathBlockPoisson.cs",
                     "Probability/MathBlockBeta.cs", "Probability/MathBlockBinomial.cs"]
                 : [];
-            var result = coreFiles.Length > 0
-                ? CudaTranspiler.TranspileFiles(
-                    [unitPath, .. coreFiles.Select(coreFile => Path.Combine(options.TranslationRoot, "..", "..", "Supprocom.MathBlocks", "Core", coreFile)),
-                        // The card's bodies of shared functions whose CoreCLR form the translator does not map.
-                        .. string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockBitCount.cs"), Path.Combine(options.TranslationRoot, "Shared", "MathBlockWindowRoot.cs")]
-                        : string.Equals(unit.Name, "Scalar", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockSoftDoubleExternals.cs")]
-                        : string.Equals(unit.Name, "Statistics", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockSquareRoot.cs")]
-                        : string.Equals(unit.Name, "Probability", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockProbabilityCalls.cs")]
-                        : string.Equals(unit.Name, "Transport", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockReadOnlyAlias.cs")]
-                        : Array.Empty<string>()],
-                    options: transpilationOptions)
-                : CudaTranspiler.TranspileFile(unitPath, options: transpilationOptions);
+            var result = CudaTranspiler.TranspileFiles(
+                [
+                    unitPath,
+                    tracePath,
+                    .. coreFiles.Select(coreFile => Path.Combine(options.TranslationRoot, "..", "..", "Supprocom.MathBlocks", "Core", coreFile)),
+                    // The card's bodies of shared functions whose CoreCLR form the translator does not map.
+                    .. string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockBitCount.cs"), Path.Combine(options.TranslationRoot, "Shared", "MathBlockWindowRoot.cs")]
+                    : string.Equals(unit.Name, "Scalar", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockSoftDoubleExternals.cs")]
+                    : string.Equals(unit.Name, "Statistics", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockSquareRoot.cs")]
+                    : string.Equals(unit.Name, "Probability", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockProbabilityCalls.cs")]
+                    : string.Equals(unit.Name, "Transport", StringComparison.Ordinal) ? [Path.Combine(options.TranslationRoot, "Shared", "MathBlockReadOnlyAlias.cs")]
+                    : Array.Empty<string>()
+                ],
+                options: transpilationOptions);
             if (!result.Succeeded)
                 throw new InvalidOperationException(
                     $"{unit.Name} CUDA translation failed: {string.Join(Environment.NewLine, result.Diagnostics)}");
@@ -209,6 +231,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
         var result = CudaTranspiler.TranspileFiles(
             [
                 Path.Combine(options.TranslationRoot, "DeviceDispatchModule.cs"),
+                Path.Combine(options.TranslationRoot, "Shared", "MathBlockTrace.cs"),
                 Path.Combine(options.TranslationRoot, "..", "..", "Supprocom.MathBlocks", "Core", "Scratch", "MathBlockScratchRequirement.cs")
             ],
             options: transpilationOptions);
@@ -228,12 +251,16 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
     private static void GenerateTypeRules(GeneratorOptions options, CudaTranspilationOptions transpilationOptions)
     {
         var result = CudaTranspiler.TranspileFiles(
-            [Path.Combine(options.TranslationRoot, "TypeRuleUnit.cs"), Path.Combine(options.TranslationRoot, "TypeRuleDeviceUnit.cs")],
+            [
+                Path.Combine(options.TranslationRoot, "TypeRuleUnit.cs"),
+                Path.Combine(options.TranslationRoot, "TypeRuleDeviceUnit.cs"),
+                Path.Combine(options.TranslationRoot, "Shared", "MathBlockTrace.cs")
+            ],
             options: transpilationOptions);
         if (!result.Succeeded)
             throw new InvalidOperationException(
                 $"Type-rule CUDA translation failed: {string.Join(Environment.NewLine, result.Diagnostics)}");
-        var source = NormalizeLineEndings(result.Source);
+        var source = DeviceTracePrelude + NormalizeLineEndings(result.Source);
         WriteUnitEvidence(options.EvidenceRoot, "TypeRule", source);
         var sourceBytes = Encoding.UTF8.GetBytes(source);
         EnsureParentDirectory(options.GeneratedTypeRuleSource);
