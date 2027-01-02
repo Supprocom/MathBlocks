@@ -25,9 +25,18 @@ internal static class MathBlockWindowTermKernels
         for (var index = 0; index < series.Length; index++)
         {
             var value = series[index];
-            result[index] = value > 0f
-                ? value * MathBlockScalar.NaturalLogarithm(value)
-                : value == 0f ? 0f : float.NaN;
+            if (value > 0f)
+            {
+                var logarithm = MathBlockScalar.NaturalLogarithm(value);
+                var bits = MathBlockBits32.ToBits(value);
+                result[index] = bits < MathBlockBits32.ImplicitBit
+                    ? MathBlockWindowReductionKernel.ScaleDownFromDouble149((double)bits * logarithm)
+                    : value * logarithm;
+            }
+            else
+            {
+                result[index] = value == 0f ? 0f : float.NaN;
+            }
         }
     }
 
@@ -90,15 +99,24 @@ internal static class MathBlockWindowTermKernels
             Span<bool> valid)
         {
             var filled = MathBlockWindowPresentKernel.Present(series, present);
+            if (!MathBlockWindowReductionKernel.HasAnyAtLeastTinyLimit(filled))
+            {
+                MathBlockWindowSliceKernel.FillPrefix(series.Length, fill, values, valid);
+                return;
+            }
+
             var scratch = Terms(series.Length);
             EntropyTerms(filled, scratch);
             MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+            var lastNonTiny = MathBlockWindowReductionKernel.LastAtLeastTinyLimit(filled, width - 1);
             var slots = new MathBlockPresentSlots(present, width, maxMissing);
             for (var end = width - 1; end < series.Length; end++)
             {
+                if ((MathBlockBits32.ToBits(filled[end]) & MathBlockBits32.MagnitudeMask) >= MathBlockWindowReductionKernel.TinyLimitBits)
+                    lastNonTiny = end;
                 var start = end - width + 1;
                 var result = float.NaN;
-                if (slots.Next(end) != 0 && SumsToOneWithEntropy(filled.Slice(start, width), scratch.Slice(start, width), out var entropy))
+                if (slots.Next(end) != 0 && lastNonTiny >= start && SumsToOneWithEntropy(filled.Slice(start, width), scratch.Slice(start, width), out var entropy))
                     result = binary ? entropy / MathBlockProbability.NaturalLogTwo : entropy;
 
                 MathBlockWindowSliceKernel.StoreRow(end, result, fill, values, valid);
@@ -130,6 +148,12 @@ internal static class MathBlockWindowTermKernels
             }
 
             var filled = MathBlockWindowPresentKernel.Present(series, present);
+            if (!MathBlockWindowReductionKernel.HasAnyAtLeastTinyLimit(filled))
+            {
+                MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
+                return;
+            }
+
             var scratch = Terms(count);
             if (order == 1f)
             {
@@ -146,12 +170,15 @@ internal static class MathBlockWindowTermKernels
             }
 
             MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+            var lastNonTiny = MathBlockWindowReductionKernel.LastAtLeastTinyLimit(filled, width - 1);
             var slots = new MathBlockPresentSlots(present, width, maxMissing);
             for (var end = width - 1; end < count; end++)
             {
+                if ((MathBlockBits32.ToBits(filled[end]) & MathBlockBits32.MagnitudeMask) >= MathBlockWindowReductionKernel.TinyLimitBits)
+                    lastNonTiny = end;
                 var start = end - width + 1;
                 var result = float.NaN;
-                if (slots.Next(end) != 0)
+                if (slots.Next(end) != 0 && lastNonTiny >= start)
                 {
                     if (order == 1f)
                     {
@@ -516,7 +543,7 @@ internal static class MathBlockWindowTermKernels
                 if (value > maximum)
                 {
                     if (lowest < maximum && maximum > 0f)
-                        decline = Math.Max(decline, (maximum - lowest) / maximum);
+                        decline = Math.Max(decline, RelativeDecline(maximum, lowest));
                     maximum = value;
                     lowest = value;
                     if (value == 0f)
@@ -532,8 +559,21 @@ internal static class MathBlockWindowTermKernels
             }
 
             if (lowest < maximum && maximum > 0f)
-                decline = Math.Max(decline, (maximum - lowest) / maximum);
+                decline = Math.Max(decline, RelativeDecline(maximum, lowest));
             return decline;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static float RelativeDecline(float maximum, float lowest)
+        {
+            if (MathBlockBits32.ToBits(maximum) < MathBlockWindowReductionKernel.TinyLimitBits
+                && (MathBlockBits32.ToBits(lowest) & MathBlockBits32.MagnitudeMask) < MathBlockWindowReductionKernel.TinyLimitBits)
+            {
+                var scaledMax = MathBlockSimd.ScaleUp(maximum);
+                return (scaledMax - MathBlockSimd.ScaleUp(lowest)) / scaledMax;
+            }
+
+            return (maximum - lowest) / maximum;
         }
     }
 
