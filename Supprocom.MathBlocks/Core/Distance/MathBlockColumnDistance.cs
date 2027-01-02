@@ -17,6 +17,7 @@ namespace Supprocom.MathBlocks;
 // Three words: a moment, below 2^(4 L + 2 B): count^4 times the square of a distance, 2^152 at 33,554,208 rows.
 internal static unsafe class MathBlockColumnDistance
 {
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
     private struct PairExtremes
     {
         public float LowX;
@@ -25,12 +26,14 @@ internal static unsafe class MathBlockColumnDistance
         public float HighY;
     }
 
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
     private struct WordPair
     {
         public ulong Low;
         public ulong High;
     }
 
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
     private struct WordTriple
     {
         public ulong Low;

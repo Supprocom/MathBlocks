@@ -65,7 +65,7 @@ public sealed class MathBlockOpenMathTests
 
             Assert.Equal(program.Fingerprint, imported.Fingerprint);
             Assert.Equal(source, MathBlockFormulaInterchange.Export(imported, MathBlockFormulaFormat.OpenMath));
-            var opNode = Assert.Single(imported.PlanNodes.Where(node => node.Kind == MathBlockProgramNodeKind.Operation));
+            var opNode = Assert.Single(imported.PlanNodes, node => node.Kind == MathBlockProgramNodeKind.Operation);
             Assert.Equal(operation.Identity, opNode.OperationIdentity);
         }
     }

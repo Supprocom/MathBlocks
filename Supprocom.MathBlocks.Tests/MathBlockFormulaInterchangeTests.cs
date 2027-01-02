@@ -96,7 +96,7 @@ public sealed class MathBlockFormulaInterchangeTests
             Assert.Equal(5f, result["result"].AsScalar());
             Assert.Equal(
                 "scalar.add@1",
-                Assert.Single(imported.PlanNodes.Where(node => node.Kind == MathBlockProgramNodeKind.Operation)).OperationIdentity);
+                Assert.Single(imported.PlanNodes, node => node.Kind == MathBlockProgramNodeKind.Operation).OperationIdentity);
         }
     }
 

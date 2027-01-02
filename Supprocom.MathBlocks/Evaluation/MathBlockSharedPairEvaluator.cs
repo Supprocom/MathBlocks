@@ -11,7 +11,7 @@ namespace Supprocom.MathBlocks;
 public sealed unsafe class MathBlockSharedPairEvaluator
 {
     private static readonly int BitsPerWord = sizeof(ulong) * Vector256<float>.Count;
-    private static readonly int TileWords = sizeof(ulong);
+    private const int TileWords = sizeof(ulong);
     private static readonly int TileRows = TileWords * BitsPerWord;
 
     private ulong[] leftFiniteMasks = [];
