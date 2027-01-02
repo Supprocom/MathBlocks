@@ -216,14 +216,16 @@ public sealed class MathBlockWindowDistanceEstimateTests(ITestOutputHelper outpu
 
     /// <summary>Checks that version 1 is refused with a message that names version 2.</summary>
     [Theory]
-    [InlineData("window.statistics.distance-correlation")]
-    [InlineData("window-valid.statistics.distance-correlation")]
-    public void VersionOneIsRefused(string identifier)
+    [InlineData("window.statistics.distance-correlation@2")]
+    [InlineData("window-valid.statistics.distance-correlation@2")]
+    public void VersionOneIsRefused(string identity)
     {
+        ArgumentNullException.ThrowIfNull(identity);
+        var identifier = identity[..identity.IndexOf('@', StringComparison.Ordinal)];
         var refusal = Assert.Throws<KeyNotFoundException>(() => MathBlockCatalog.Standard.Get(identifier, 1));
 
         Assert.Contains("2", refusal.Message[refusal.Message.IndexOf("Available", StringComparison.Ordinal)..], StringComparison.Ordinal);
-        Assert.Equal($"{identifier}@2", MathBlockCatalog.Standard.Get(identifier, 2).Identity);
+        Assert.Equal(identity, MathBlockCatalog.Standard.Get(identifier, 2).Identity);
     }
 
     /// <summary>Checks, planning only, that a wide window needs no scratch.</summary>

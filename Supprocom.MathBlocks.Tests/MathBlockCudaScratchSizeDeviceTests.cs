@@ -23,7 +23,7 @@ public sealed class MathBlockCudaScratchSizeDeviceTests
         "information.conditional-mutual-information@1", "information.jensen-shannon@1", "information.mutual-information@1",
         "polynomial.elementary-symmetric@1", "path.dynamic-time-warping@1", "path.signature-level-three@1", "path.signature-level-two@1",
         "sequence.exponential-moving-average-masked@1", "sequence.exponential-moving-average-masked-valid@1", "transform.haar@1",
-        "statistics.covariance-matrix@1", "transport.minimum-assignment@1", "transport.sinkhorn-coupling@1",
+        "statistics.covariance-matrix@1", "transport.minimum-assignment@2", "transport.sinkhorn-coupling@1",
         "transport.uniform-wasserstein@1", "transport.weighted-wasserstein-1@1", "vector.geometric-mean@1", "vector.sort@1"
     ];
 
@@ -35,7 +35,10 @@ public sealed class MathBlockCudaScratchSizeDeviceTests
     {
         ArgumentException.ThrowIfNullOrEmpty(identity);
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var operation = MathBlockCatalog.Standard.Get(identity[..identity.LastIndexOf('@')]);
+        var separator = identity.LastIndexOf('@');
+        var operation = MathBlockCatalog.Standard.Get(
+            identity[..separator],
+            int.Parse(identity[(separator + 1)..], System.Globalization.CultureInfo.InvariantCulture));
         var checkedCases = 0;
         foreach (var regression in operation.RegressionCases)
         {

@@ -12,8 +12,8 @@ public sealed partial class MathBlockCudaWorkerTests
     /// <summary>Gets the sources of the pair order statistics test.</summary>
     public static TheoryData<string, int> PairOrderStatisticsSources => new()
     {
-        { "statistics.pseudomedian", StableSortRows },
-        { "statistics.theil-sen-slope", StableSortRows }
+        { "statistics.pseudomedian@2", StableSortRows },
+        { "statistics.theil-sen-slope@1", StableSortRows }
     };
 
     /// <summary>
@@ -27,10 +27,14 @@ public sealed partial class MathBlockCudaWorkerTests
     [Trait("Category", "CudaStableSort")]
     public async Task CUDAPairOrderStatisticsFinishInTimeAndMatchCoreCLRAsync(string source, int rows)
     {
+        ArgumentNullException.ThrowIfNull(source);
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var operation = MathBlockCatalog.Standard.Get(source, MathBlockWindowTestSupport.SourceVersion(source));
+        var separator = source.IndexOf('@', StringComparison.Ordinal);
+        var identifier = source[..separator];
+        var version = int.Parse(source[(separator + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+        var operation = MathBlockCatalog.Standard.Get(identifier, version);
         var failures = new List<string>();
-        foreach (var (name, inputs) in CreatePairOrderCases(source, rows))
+        foreach (var (name, inputs) in CreatePairOrderCases(identifier, rows))
         {
             var program = BuildSingleOperationProgram(MathBlockCatalog.Standard, operation, inputs);
             var named = inputs.Select((input, index) => (Name: $"input-{index}", Input: input))

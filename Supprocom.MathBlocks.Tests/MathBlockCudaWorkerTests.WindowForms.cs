@@ -236,7 +236,7 @@ public sealed partial class MathBlockCudaWorkerTests
             values[row] = random.Next(5) switch { 0 => -1f, 1 => 1f, _ => SignedZero() };
         if (string.Equals(source, "vector.quantile", StringComparison.Ordinal))
             return [MathBlockValue.Vector(values), MathBlockValue.Scalar(0.25f)];
-        if (string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal))
+        if (string.Equals(Form(source).Identity, "window.statistics.pseudomedian@2", StringComparison.Ordinal))
         {
             for (var row = 0; row < count; row++)
                 values[row] = SignedZero();
