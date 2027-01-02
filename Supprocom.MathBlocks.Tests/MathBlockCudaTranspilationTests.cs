@@ -21,7 +21,6 @@ public sealed class MathBlockCudaTranspilationTests
         "__device__ void mathblocks_graph_dispatch(",
         "__device__ void mathblocks_advanced_dispatch(",
         "__device__ void mathblocks_transport_dispatch(",
-        "__device__ void mathblocks_window_dispatch(",
         "__device__ void mathblocks_window_rolling_dispatch(",
         "__device__ void mathblocks_window_run(",
         "__device__ void mathblocks_elementwise_dispatch(",

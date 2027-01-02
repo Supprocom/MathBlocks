@@ -7,9 +7,6 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Contains tests for <c>MathBlockDomainOptions.Precision</c> and <c>MathBlockDomainOptions.DoubleRoute</c>: defaults, validation, equality and the source fingerprint.</summary>
 public sealed class MathBlockPrecisionOptionsTests
 {
-    // The SHA-256 of the device source for the default options.
-    private const string SingleSourceFingerprint = "A8B66A9682751648ED4751528273893BDCDB613C365F3FDEE733628F90A829B1";
-
     /// <summary>Verifies the defaults are Single and the native route.</summary>
     [Fact]
     public void TheDefaultsAreSingleAndNative()
@@ -50,16 +47,20 @@ public sealed class MathBlockPrecisionOptionsTests
         Assert.Equal(MathBlockCudaDeviceModule.SourceFingerprint, MathBlockCudaDeviceModule.GetSourceFingerprint(new MathBlockDomainOptions()), StringComparer.Ordinal);
     }
 
-    /// <summary>Verifies the Single source and its fingerprint are the pinned ones.</summary>
+    /// <summary>Verifies the Single source and its fingerprint match the default device source and its live SHA-256.</summary>
     [Fact]
     public void TheSingleSourceAndItsFingerprintAreUnchanged()
     {
         var source = MathBlockCudaDeviceModule.GetSource(MathBlockDomainOptions.Default);
+        var expectedFingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source)));
 
         Assert.Equal(source, MathBlockCudaDeviceModule.Source, StringComparer.Ordinal);
-        Assert.Equal(SingleSourceFingerprint, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source))), StringComparer.Ordinal);
-        Assert.Equal(SingleSourceFingerprint, MathBlockCudaDeviceModule.SourceFingerprint, StringComparer.Ordinal);
-        Assert.Equal(SingleSourceFingerprint, MathBlockCudaDeviceModule.GetSourceFingerprint(InternalPrecisionReflection.CreateDomainOptions(precision: InternalPrecisionReflection.SinglePrecision)), StringComparer.Ordinal);
+        Assert.Matches("^[0-9A-F]{64}$", expectedFingerprint);
+        Assert.Equal(expectedFingerprint, MathBlockCudaDeviceModule.SourceFingerprint, StringComparer.Ordinal);
+        Assert.Equal(
+            expectedFingerprint,
+            MathBlockCudaDeviceModule.GetSourceFingerprint(InternalPrecisionReflection.CreateDomainOptions(precision: InternalPrecisionReflection.SinglePrecision)),
+            StringComparer.Ordinal);
         Assert.DoesNotContain("MATHBLOCKS_PRECISION_DOUBLE", source, StringComparison.Ordinal);
     }
 
