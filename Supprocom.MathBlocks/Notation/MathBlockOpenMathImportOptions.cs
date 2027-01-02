@@ -1,22 +1,20 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Specifies resource and metadata rules for an OpenMath import.</summary>
+[UnnecessaryGuardGuard.Configuration]
 internal sealed class MathBlockOpenMathImportOptions
 {
     /// <summary>Gets the compatibility-preserving option set.</summary>
     public static MathBlockOpenMathImportOptions Default { get; } = new();
 
-    // UGG override: UGG7001
-    // Why: the longest .NET string (0x3FFFFFDF characters).
-    internal const int MaximumStringLength = 0x3FFFFFDF;
+    // The longest .NET string (0x3FFFFFDF characters).
+    internal const int MaximumStringLength = MathBlockOpenMath.MaximumStringLength;
 
     /// <summary>Gets the maximum number of decoded document characters. The range is 1 to 1,073,741,791, the longest .NET string.</summary>
-    public int MaximumDocumentCharacters { get; init; } =
-        MathBlockOpenMath.MaximumDocumentCharacters;
+    public int MaximumDocumentCharacters { get; init; } = 16 * 1024 * 1024;
 
     /// <summary>Gets the maximum number of source bytes. The range is 1 to 2,147,483,591, the longest .NET byte array.</summary>
-    public int MaximumDocumentBytes { get; init; } =
-        MathBlockOpenMath.MaximumDocumentUtf8Bytes;
+    public int MaximumDocumentBytes { get; init; } = 16 * 1024 * 1024 * 3 + 3;
 
     /// <summary>Gets the maximum number of program nodes.</summary>
     public int MaximumNodes { get; init; } = int.MaxValue;

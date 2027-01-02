@@ -405,9 +405,8 @@ internal static partial class MathBlockOpenMath
         }
     }
 
-    // UGG override: UGG7001
-    // Why: the bytes or characters that the OpenMath and formula readers take from their source at once; a longer source takes more reads.
-    internal const int ReadBufferSize = 4096;
+    // The bytes or characters that the OpenMath and formula readers take from their source at once; a longer source takes more reads.
+    internal static int ReadBufferSize => MathBlockBlockTuningOptions.Default.OpenMathReadBufferSize;
 
     // Four bytes tell a byte-order mark or a UTF-16/32 or EBCDIC start, so a byte limit below four is met before the encoding.
     private const int EncodingSignatureBytes = 4;

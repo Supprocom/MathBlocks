@@ -17,18 +17,13 @@ public static partial class MathBlockFormulaInterchange
 
     // One thing to write: a node of the program, a number, a symbol by itself or an application that is not a node.
     private sealed record FormulaPart(
-        int Node,
+        int? Node,
         float? Number = null,
         MathBlockFormulaSymbol? Symbol = null,
-        FormulaPart[]? Arguments = null)
-    {
-        // UGG override: UGG7001
-        // Why: sentinel outside valid non-negative program node indices, marking a part that is not a node.
-        internal const int NoNode = -1;
-    }
+        FormulaPart[]? Arguments = null);
 
     private static FormulaPart StandardSymbol(string dictionary, string name) =>
-        new(FormulaPart.NoNode, Symbol: new MathBlockFormulaSymbol(OfficialContentDictionaryBase, dictionary, name));
+        new(null, Symbol: new MathBlockFormulaSymbol(OfficialContentDictionaryBase, dictionary, name));
 
     /// <summary>The operator and the arguments that are written for an operation node.</summary>
     private static (MathBlockFormulaSymbol Symbol, FormulaPart[] Arguments) WrittenApplication(
@@ -55,13 +50,13 @@ public static partial class MathBlockFormulaInterchange
     private static FormulaPart[] StandardArguments(string identity, FormulaPart[] inputs) =>
         identity[..identity.LastIndexOf('@')] switch
         {
-            "scalar.square-root" or "vector.square-root" => [inputs[0], new FormulaPart(FormulaPart.NoNode, SquareRootDegree)],
-            "scalar.binary-logarithm" => [new FormulaPart(FormulaPart.NoNode, BinaryLogarithmBase), inputs[0]],
-            "scalar.common-logarithm" => [new FormulaPart(FormulaPart.NoNode, CommonLogarithmBase), inputs[0]],
+            "scalar.square-root" or "vector.square-root" => [inputs[0], new FormulaPart(null, SquareRootDegree)],
+            "scalar.binary-logarithm" => [new FormulaPart(null, BinaryLogarithmBase), inputs[0]],
+            "scalar.common-logarithm" => [new FormulaPart(null, CommonLogarithmBase), inputs[0]],
             "scalar.maximum" or "scalar.minimum" =>
                 [StandardSymbol("set1", "set") with { Arguments = inputs }],
             // The symbol takes the degree, the point and the data.
-            "statistics.raw-moment" => [inputs[1], new FormulaPart(FormulaPart.NoNode, 0f), inputs[0]],
+            "statistics.raw-moment" => [inputs[1], new FormulaPart(null, 0f), inputs[0]],
             "statistics.central-moment" => [inputs[1], StandardSymbol("s_data1", "mean"), inputs[0]],
             _ => inputs
         };

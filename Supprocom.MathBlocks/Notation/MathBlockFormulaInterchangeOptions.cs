@@ -4,6 +4,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Specifies size limits, canonicality, and optional explicit input type bindings for formula import.</summary>
 /// <remarks>Every default is the ceiling earlier versions fixed. A value above the real .NET limit it is bounded by throws <see cref="ArgumentOutOfRangeException"/> when an import receives the options.</remarks>
+[UnnecessaryGuardGuard.Configuration]
 public sealed class MathBlockFormulaInterchangeOptions
 {
     // The longest .NET string: 0x3FFFFFDF characters.
@@ -13,16 +14,16 @@ public sealed class MathBlockFormulaInterchangeOptions
     public static MathBlockFormulaInterchangeOptions Default { get; } = new();
 
     /// <summary>Gets the maximum number of decoded formula-document characters. The range is 1 to 1,073,741,791, the longest .NET string.</summary>
-    public int MaximumDocumentCharacters { get; init; } = MathBlockFormulaInterchange.MaximumDocumentCharacters;
+    public int MaximumDocumentCharacters { get; init; } = 6 * 16 * 1024 * 1024;
 
     /// <summary>Gets the maximum number of formula-document UTF-8 bytes. The range is 1 to 2,147,483,591, the longest .NET byte array.</summary>
-    internal int MaximumDocumentUtf8Bytes { get; init; } = MathBlockFormulaInterchange.MaximumDocumentUtf8Bytes;
+    internal int MaximumDocumentUtf8Bytes { get; init; } = 6 * 16 * 1024 * 1024 * 3 + 3;
 
     /// <summary>Gets the maximum number of buffered visible-expression elements. The range is 1 to 2,147,483,591, the longest .NET array.</summary>
-    public int MaximumExpressionElements { get; init; } = MathBlockFormulaInterchange.MaximumExpressionElements;
+    public int MaximumExpressionElements { get; init; } = 16 * 1024;
 
     /// <summary>Gets the maximum visible-expression nesting depth. The range is 1 to 2,147,483,591, the longest .NET array, because each level is a buffered element; the parser also needs one stack frame set per level, and an expression deeper than the stack allows is rejected as a <see cref="FormatException"/>.</summary>
-    public int MaximumExpressionDepth { get; init; } = MathBlockFormulaInterchange.MaximumExpressionDepth;
+    public int MaximumExpressionDepth { get; init; } = 256;
 
     /// <summary>Gets the maximum number of program nodes accepted during import.</summary>
     public int MaximumNodes { get; init; } = int.MaxValue;

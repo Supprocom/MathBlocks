@@ -14,25 +14,20 @@ namespace Supprocom.MathBlocks;
 public static partial class MathBlockFormulaInterchange
 {
     /// <summary>Gets the maximum accepted formula-document character count.</summary>
-    // UGG override: UGG7001
-    // Why: the published default formula-document limit, six times the OpenMath character limit; import options can raise it.
-    internal const int MaximumDocumentCharacters =
-        MathBlockOpenMath.MaximumDocumentCharacters * 6;
+    internal static int MaximumDocumentCharacters =>
+        MathBlockFormulaInterchangeOptions.Default.MaximumDocumentCharacters;
 
     /// <summary>Gets the maximum accepted UTF-8 formula-document byte count.</summary>
-    // UGG override: UGG7001
-    // Why: three UTF-8 bytes are the most one UTF-16 code unit takes, derived from the character limit.
-    internal const int MaximumDocumentUtf8Bytes = MaximumDocumentCharacters * 3 + 3;
+    internal static int MaximumDocumentUtf8Bytes =>
+        MathBlockFormulaInterchangeOptions.Default.MaximumDocumentUtf8Bytes;
 
     /// <summary>Gets the maximum number of buffered visible-expression elements.</summary>
-    // UGG override: UGG7001
-    // Why: the published limit on buffered expression elements.
-    internal const int MaximumExpressionElements = 16 * 1024;
+    internal static int MaximumExpressionElements =>
+        MathBlockFormulaInterchangeOptions.Default.MaximumExpressionElements;
 
     /// <summary>Gets the maximum visible-expression nesting depth.</summary>
-    // UGG override: UGG7001
-    // Why: the published limit on expression nesting depth.
-    internal const int MaximumExpressionDepth = 256;
+    internal static int MaximumExpressionDepth =>
+        MathBlockFormulaInterchangeOptions.Default.MaximumExpressionDepth;
 
     private const string OpenMathNamespace = "http://www.openmath.org/OpenMath";
     private const string MathMlNamespace = "http://www.w3.org/1998/Math/MathML";
@@ -1342,7 +1337,7 @@ public static partial class MathBlockFormulaInterchange
             }
 
             var part = frame.Part;
-            if (part.Node == FormulaPart.NoNode)
+            if (part.Node is not { } nodeIndex)
             {
                 if (part.Number is { } number)
                 {
@@ -1365,24 +1360,24 @@ public static partial class MathBlockFormulaInterchange
                 continue;
             }
 
-            if (emitted[part.Node])
+            if (emitted[nodeIndex])
             {
-                WriteReference(writer, part.Node, format);
+                WriteReference(writer, nodeIndex, format);
                 continue;
             }
-            emitted[part.Node] = true;
-            var node = nodes[part.Node];
+            emitted[nodeIndex] = true;
+            var node = nodes[nodeIndex];
             switch (node.Kind)
             {
                 case MathBlockProgramBuilder.NodeKind.Input:
-                    WriteVariable(writer, part.Node, node.InputName, format);
+                    WriteVariable(writer, nodeIndex, node.InputName, format);
                     break;
                 case MathBlockProgramBuilder.NodeKind.Constant:
-                    WriteValue(writer, selection.Profile, part.Node, node.Value, format);
+                    WriteValue(writer, selection.Profile, nodeIndex, node.Value, format);
                     break;
                 case MathBlockProgramBuilder.NodeKind.Operation:
-                    var (symbol, arguments) = WrittenApplication(selection, part.Node);
-                    WriteApplicationStart(writer, part.Node, format);
+                    var (symbol, arguments) = WrittenApplication(selection, nodeIndex);
+                    WriteApplicationStart(writer, nodeIndex, format);
                     WriteOperationSymbol(writer, selection.Profile, symbol, format);
                     PushArguments(frames, arguments);
                     break;
@@ -1395,7 +1390,7 @@ public static partial class MathBlockFormulaInterchange
 
     private static void PushArguments(Stack<ExpressionFrame> frames, FormulaPart[] arguments)
     {
-        frames.Push(new ExpressionFrame(new FormulaPart(FormulaPart.NoNode), true));
+        frames.Push(new ExpressionFrame(new FormulaPart(null), true));
         for (var index = arguments.Length - 1; index >= 0; index--)
             frames.Push(new ExpressionFrame(arguments[index], false));
     }

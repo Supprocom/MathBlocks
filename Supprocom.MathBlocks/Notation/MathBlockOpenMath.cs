@@ -20,15 +20,17 @@ internal static partial class MathBlockOpenMath
     /// <summary>Gets the canonical XML algorithm URI.</summary>
     public const string CanonicalizationAlgorithm = "http://www.w3.org/2006/12/xml-c14n11";
 
-    /// <summary>Gets the default maximum for decoded source characters; <see cref="MathBlockOpenMathImportOptions.MaximumDocumentCharacters"/> can raise it to the longest .NET string.</summary>
     // UGG override: UGG7001
-    // Why: the published default document limit; the import options raise it.
-    public const int MaximumDocumentCharacters = 16 * 1024 * 1024;
+    // Why: the longest .NET string (0x3FFFFFDF characters).
+    internal const int MaximumStringLength = 0x3FFFFFDF;
+
+    /// <summary>Gets the default maximum for decoded source characters; <see cref="MathBlockOpenMathImportOptions.MaximumDocumentCharacters"/> can raise it to the longest .NET string.</summary>
+    public static int MaximumDocumentCharacters =>
+        MathBlockOpenMathImportOptions.Default.MaximumDocumentCharacters;
 
     /// <summary>Gets the default maximum for UTF-8 source bytes; <see cref="MathBlockOpenMathImportOptions.MaximumDocumentBytes"/> can raise it to the longest .NET byte array.</summary>
-    // UGG override: UGG7001
-    // Why: derived from the character limit: at most three UTF-8 bytes per UTF-16 code unit.
-    public const int MaximumDocumentUtf8Bytes = MaximumDocumentCharacters * 3 + 3;
+    public static int MaximumDocumentUtf8Bytes =>
+        MathBlockOpenMathImportOptions.Default.MaximumDocumentBytes;
 
     /// <summary>Gets the fixed Profile 1 content dictionary base URI.</summary>
     public const string ContentDictionaryBase =
