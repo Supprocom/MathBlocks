@@ -22,6 +22,14 @@ public sealed class MathBlockTypeSignatureTests
     private static readonly FieldInfo LegacyResolverField =
         typeof(MathBlockOperation).GetField("typeResolver", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
+    private static readonly Action<Utf8JsonWriter> WriteJsonSignatures =
+        typeof(MathBlockTypeSignatures)
+            .GetMethod(
+                "WriteJson",
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic,
+                [typeof(Utf8JsonWriter)])!
+            .CreateDelegate<Action<Utf8JsonWriter>>();
+
     internal static MathBlockTypeResolver Legacy(MathBlockOperation operation) =>
         (MathBlockTypeResolver)LegacyResolverField.GetValue(operation)!;
 
@@ -182,7 +190,7 @@ public sealed class MathBlockTypeSignatureTests
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))
-            MathBlockTypeSignatures.WriteJson(writer);
+            WriteJsonSignatures(writer);
         using var document = JsonDocument.Parse(stream.ToArray());
         var root = document.RootElement;
 

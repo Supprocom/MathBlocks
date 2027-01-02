@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using Supprocom.MathBlocks.Cuda;
 using Xunit.Abstractions;
@@ -34,6 +35,14 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
 
     private static readonly string[] JsonFields =
         ["name", "operation", "kind", "device", "minimum", "maximum", "value", "unit", "option", "drivenBy", "rule"];
+
+    private static readonly Action<Utf8JsonWriter, IReadOnlyList<MathBlockLimit>> WriteJsonLimits =
+        typeof(MathBlockLimits)
+            .GetMethod(
+                "WriteJson",
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic,
+                [typeof(Utf8JsonWriter), typeof(IReadOnlyList<MathBlockLimit>)])!
+            .CreateDelegate<Action<Utf8JsonWriter, IReadOnlyList<MathBlockLimit>>>();
 
     /// <summary>Verifies every row has at least one record and every listed record exists.</summary>
     [Fact]
@@ -140,7 +149,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
     public void MaskedWindowWidthRecordsFollowTheirScratch()
     {
         var catalog = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
-        var scratch = catalog.GetMethod("ScratchDoubles", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        var scratch = catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
         var widths = MathBlockLimits.Resolve()
             .Where(limit => Named(limit, "cuda.window.maximum-width") &&
                 limit.Operation!.StartsWith("window-masked", StringComparison.Ordinal))
@@ -273,7 +282,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         var limits = MathBlockLimits.Resolve();
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))
-            MathBlockLimits.WriteJson(writer, limits);
+            WriteJsonLimits(writer, limits);
 
         using var document = JsonDocument.Parse(stream.ToArray());
         var array = document.RootElement;
@@ -300,7 +309,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
 
         using var again = new MemoryStream();
         using (var writer = new Utf8JsonWriter(again))
-            MathBlockLimits.WriteJson(writer, MathBlockLimits.Resolve());
+            WriteJsonLimits(writer, MathBlockLimits.Resolve());
         Assert.Equal(stream.ToArray(), again.ToArray());
     }
 
@@ -310,10 +319,10 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))
-            MathBlockLimits.WriteJson(writer, []);
+            WriteJsonLimits(writer, []);
 
         Assert.Equal("[]", System.Text.Encoding.UTF8.GetString(stream.ToArray()));
-        Assert.Throws<ArgumentNullException>(() => MathBlockLimits.WriteJson(null!, []));
+        Assert.Throws<ArgumentNullException>(() => WriteJsonLimits(null!, []));
     }
 
     private static bool Named(MathBlockLimit limit, string name) =>

@@ -29,18 +29,18 @@ public sealed partial class MathBlockScratchRuleTests
         {
             if (FamilyCase().Match(line) is { Success: true } familyCase)
             {
-                family = int.Parse(familyCase.Groups[1].Value, CultureInfo.InvariantCulture);
+                family = int.Parse(familyCase.Groups["family"].Value, CultureInfo.InvariantCulture);
             }
             else if (NameComment().Match(line) is { Success: true } name)
             {
-                var contract = MathBlockCudaDeviceModule.GetOperation(name.Groups[2].Value);
-                var opcode = int.Parse(name.Groups[1].Value, CultureInfo.InvariantCulture);
+                var contract = MathBlockCudaDeviceModule.GetOperation(name.Groups["identity"].Value);
+                var opcode = int.Parse(name.Groups["opcode"].Value, CultureInfo.InvariantCulture);
                 Assert.Equal((family, opcode), ((int)contract.Family, contract.Opcode));
                 named.Add(opcode);
             }
             else if (line.StartsWith("if (opcode", StringComparison.Ordinal))
             {
-                var tested = OpcodeCase().Matches(line).Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)).ToArray();
+                var tested = OpcodeCase().Matches(line).Select(match => int.Parse(match.Groups["opcode"].Value, CultureInfo.InvariantCulture)).ToArray();
                 Assert.Equal(tested, named);
                 checkedOpcodes += tested.Length;
                 named.Clear();
@@ -320,12 +320,12 @@ public sealed partial class MathBlockScratchRuleTests
         }
     }
 
-    [GeneratedRegex(@"^if \(family == (\d+)\)", RegexOptions.None, matchTimeoutMilliseconds: 5000)]
+    [GeneratedRegex(@"^if \(family == (?<family>\d+)\)", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 5000)]
     private static partial Regex FamilyCase();
 
-    [GeneratedRegex(@"^// (\d+) ([a-z0-9.-]+@\d+)$", RegexOptions.None, matchTimeoutMilliseconds: 5000)]
+    [GeneratedRegex(@"^// (?<opcode>\d+) (?<identity>[a-z0-9.-]+@\d+)$", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 5000)]
     private static partial Regex NameComment();
 
-    [GeneratedRegex(@"opcode == (\d+)", RegexOptions.None, matchTimeoutMilliseconds: 5000)]
+    [GeneratedRegex(@"opcode == (?<opcode>\d+)", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 5000)]
     private static partial Regex OpcodeCase();
 }

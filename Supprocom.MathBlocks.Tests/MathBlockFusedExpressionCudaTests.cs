@@ -209,9 +209,9 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
         }
         finally
         {
-            foreach (var pointer in CollectionsMarshal.AsSpan(buffers))
+            foreach (ref readonly var pointer in CollectionsMarshal.AsSpan(buffers))
                 _ = Driver.cuMemFree(pointer);
-            foreach (var pointer in CollectionsMarshal.AsSpan(host))
+            foreach (ref readonly var pointer in CollectionsMarshal.AsSpan(host))
                 Marshal.FreeHGlobal(pointer);
             if (module != IntPtr.Zero)
                 _ = Driver.cuModuleUnload(module);

@@ -70,7 +70,7 @@ static void CheckRoundTrip(MathBlockProgram program, MathBlockFormulaInterchange
         ];
         foreach (var outputName in program.Outputs.Keys)
         {
-            foreach (var format in formats)
+            foreach (ref readonly var format in formats)
             {
                 var exported = MathBlockFormulaInterchange.Export(program, format, outputName);
                 var imported = MathBlockFormulaInterchange.Import(exported, options);

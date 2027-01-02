@@ -232,7 +232,7 @@ internal static class MathBlockCudaFusedHarness
 
         public void Dispose()
         {
-            foreach (var pointer in CollectionsMarshal.AsSpan(pointers))
+            foreach (ref readonly var pointer in CollectionsMarshal.AsSpan(pointers))
                 _ = Driver.cuMemFree(pointer);
             pointers.Clear();
         }
