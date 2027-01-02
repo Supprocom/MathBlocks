@@ -45,7 +45,9 @@ public sealed partial class MathBlockResultShapeSourceTests
                     comparisons++;
                 // The count an edge or run list reports when it does not fit: one more than the capacity.
                 else if (!line.Contains("output->capacity == 2147483647", StringComparison.Ordinal) &&
-                         !line.EndsWith(": output->capacity + 1;", StringComparison.Ordinal))
+                         !line.EndsWith(": output->capacity + 1;", StringComparison.Ordinal) &&
+                         // Carrying an upstream input slot's missing element count when propagating invalidity (mathblocks_carried_amount).
+                         !line.Contains("input->needed_scratch_units == 0 && input->count > input->capacity", StringComparison.Ordinal))
                     failures.Add(Location(file, source, use.Index));
             }
         }

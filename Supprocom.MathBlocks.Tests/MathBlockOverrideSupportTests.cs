@@ -112,7 +112,7 @@ public sealed class MathBlockOverrideSupportTests
         void Source(string name, string operation, int version = 1) =>
             Assert.Equal($"window{operation}@{version}", identities[(int)sources.GetField(name, All)!.GetRawConstantValue()! * 2]);
 
-        Source("DistanceCorrelation", ".statistics.distance-correlation");
+        Source("DistanceCorrelation", ".statistics.distance-correlation", 2);
         Source("InterquartileRange", ".statistics.interquartile-range");
         Source("KendallTauB", ".statistics.kendall-tau-b");
         Source("LinearIntercept", ".statistics.linear-intercept");

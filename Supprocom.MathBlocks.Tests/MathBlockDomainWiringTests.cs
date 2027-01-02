@@ -268,8 +268,10 @@ public sealed class MathBlockDomainWiringTests
             Assert.EndsWith(generated, source, StringComparison.Ordinal);
         }
 
-        Assert.StartsWith("// MathBlocks domain limits", MathBlockCudaDeviceModule.ComposeSource("// consumer", changes[1].Options), StringComparison.Ordinal);
-        Assert.EndsWith("\n// consumer", MathBlockCudaDeviceModule.ComposeSource("// consumer", changes[1].Options), StringComparison.Ordinal);
+        var composed = MathBlockCudaDeviceModule.ComposeSource("// consumer", changes[1].Options);
+        Assert.StartsWith("// MathBlocks: this source does not compile with flush-to-zero on", composed, StringComparison.Ordinal);
+        Assert.Contains("// MathBlocks domain limits", composed, StringComparison.Ordinal);
+        Assert.EndsWith("\n// consumer", composed, StringComparison.Ordinal);
         Assert.Throws<ArgumentOutOfRangeException>(() => MathBlockCudaDeviceModule.GetSource(new MathBlockDomainOptions { MaximumStateCount = 0 }));
         Assert.Throws<ArgumentNullException>(() => MathBlockCudaDeviceModule.GetSource(null!));
     }

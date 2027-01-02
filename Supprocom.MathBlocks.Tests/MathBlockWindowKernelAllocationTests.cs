@@ -26,11 +26,17 @@ public sealed class MathBlockWindowKernelAllocationTests
     // The lift builds at least one array of Width floats (32 bytes plus a header) for each row on these forms.
     private const int LiftBytesPerRow = 16;
 
-    // The forms whose lift allocates per row by the plan: Dot's products (root-mean-square, l2-norm), the logarithm
-    // array (geometric-mean) and the result vector (standardize).
+    // The forms whose lift allocates per row by the plan: the logarithm array (geometric-mean) and the result vector
+    // (standardize). root-mean-square and l2-norm reuse MathBlockWindowScratch.Products on their span paths.
     private static readonly string[] AllocatingLiftForms =
     [
-        "statistics.root-mean-square", "vector.l2-norm", "vector.geometric-mean", "vector.standardize"
+        "vector.geometric-mean", "vector.standardize"
+    ];
+
+    // The forms whose direct lift reuses MathBlockWindowScratch.Products and allocates nothing per row beyond output.
+    private static readonly string[] ZeroAllocationLiftForms =
+    [
+        "statistics.root-mean-square", "vector.l2-norm"
     ];
 
     /// <summary>Gets the kernel forms, and path.total-variation, whose rows come from a row path of their own.</summary>
@@ -76,6 +82,17 @@ public sealed class MathBlockWindowKernelAllocationTests
                 failures.Add(string.Create(
                     CultureInfo.InvariantCulture,
                     $"{source}: the lift allocated {bytes} extra bytes for {LongRows - ShortRows} extra rows, expected at least {required}"));
+            }
+        }
+        var allowed = (long)(LongRows - ShortRows) * OutputBytesPerRow + SlackBytes;
+        foreach (var source in ZeroAllocationLiftForms)
+        {
+            var bytes = MeasureGrowth(DirectForm(source), source);
+            if (bytes > allowed)
+            {
+                failures.Add(string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{source}: the lift allocated {bytes} extra bytes for {LongRows - ShortRows} extra rows, expected at most {allowed}"));
             }
         }
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));

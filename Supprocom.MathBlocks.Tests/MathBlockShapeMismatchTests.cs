@@ -180,7 +180,8 @@ public sealed class MathBlockShapeMismatchTests
             ("statistics.linear-intercept@1", [two, three]),
             ("statistics.pearson-correlation@1", [two, three]),
             ("statistics.theil-sen-slope@1", [two, three]),
-            ("statistics.theil-sen-slope@1", [MathBlockValue.Vector([float.NaN, 1f]), MathBlockValue.Vector([])]),
+            ("statistics.theil-sen-slope@1", [two, MathBlockValue.Vector([])]),
+            ("statistics.theil-sen-slope@1", [MathBlockValue.Invalid(MathBlockType.Vector(), "non-finite"), MathBlockValue.Vector([])]),
             ("transport.ordered-earth-mover@1", [one, three]),
             ("transport.weighted-wasserstein-1@1", [two, one, MathBlockValue.Vector([3f]), MathBlockValue.Vector([0.5f])]),
             ("capacity.choquet-integral@1", [one, MathBlockValue.Vector([0f, 1f, 9f])]),
@@ -190,6 +191,7 @@ public sealed class MathBlockShapeMismatchTests
         ];
         foreach (var (identity, inputs) in refused)
             AssertRefused(identity, inputs);
+        _ = Assert.Throws<ArgumentException>(() => MathBlockValue.Vector([float.NaN, 1f]));
 
         Assert.Equal([1f, 2f], Evaluate("matrix.multiply-vector@1", square, two).AsVector().ToArray());
         Assert.Equal(2f, Evaluate("matrix.trace@1", square).AsScalar());

@@ -188,9 +188,12 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
         var type = typeof(MathBlockOperation).Assembly.GetType("Supprocom.MathBlocks.MathBlockWindowTheilSenSlopeKernel", throwOnError: true)!;
         var kernel = Activator.CreateInstance(type, nonPublic: true)!;
         var run = type.GetMethod("Run", BindingFlags.Instance | BindingFlags.NonPublic)!.CreateDelegate<Kernel>(kernel);
+        var computedVector = typeof(MathBlockValue)
+            .GetMethod("ComputedVector", BindingFlags.Static | BindingFlags.NonPublic)!
+            .CreateDelegate<Func<float[], MathBlockUnit, MathBlockValue>>();
         var values = new float[x.Length];
         var valid = new bool[x.Length];
-        run(null, [MathBlockValue.Vector(x), MathBlockValue.Vector(y)], x.Length, width, Sentinel, values, valid);
+        run(null, [computedVector(x, default), computedVector(y, default)], x.Length, width, Sentinel, values, valid);
         return (values, valid);
     }
 
