@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockComplex
+internal static partial class MathBlockComplex
 {
     /// <summary>Computes the <c>complex.divide@1</c> mathematical operation.</summary>
     public static Complex Divide(Complex left, Complex right)

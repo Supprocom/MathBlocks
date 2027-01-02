@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockStructure
+internal static partial class MathBlockStructure
 {
     /// <summary>Computes the <c>complex-vector.create@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
     public static Complex[] ComplexVector(IReadOnlyList<float> real, IReadOnlyList<float> imaginary)

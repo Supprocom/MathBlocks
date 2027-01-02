@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>capacity.is-submodular@1</c> mathematical operation.</summary>
     public static bool IsSubmodular(IReadOnlyList<float> setFunction)

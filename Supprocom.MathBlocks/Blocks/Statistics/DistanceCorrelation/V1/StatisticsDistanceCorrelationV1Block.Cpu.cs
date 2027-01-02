@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockStatistics
+internal static partial class MathBlockStatistics
 {
     /// <summary>Computes the <c>statistics.distance-correlation@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
     public static unsafe float DistanceCorrelation(IReadOnlyList<float> left, IReadOnlyList<float> right)

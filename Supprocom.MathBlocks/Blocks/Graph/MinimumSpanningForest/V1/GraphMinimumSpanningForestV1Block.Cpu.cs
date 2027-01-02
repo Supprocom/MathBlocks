@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockGraphMath
+internal static partial class MathBlockGraphMath
 {
     /// <summary>Computes the <c>graph.minimum-spanning-forest@1</c> mathematical operation.</summary>
     public static MathBlockGraph MinimumSpanningForest(MathBlockGraph graph)

@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockGraphMath
+internal static partial class MathBlockGraphMath
 {
     /// <summary>Computes the <c>graph.connected-component-count@1</c> mathematical operation.</summary>
     public static int ConnectedComponentCount(MathBlockGraph graph)

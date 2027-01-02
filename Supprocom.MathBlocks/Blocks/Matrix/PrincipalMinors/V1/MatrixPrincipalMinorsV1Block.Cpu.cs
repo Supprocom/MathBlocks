@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>matrix.principal-minors@1</c> mathematical operation. A matrix with fewer columns than rows is an <see cref="ArgumentException"/>.</summary>
     public static float[] PrincipalMinors(MathBlockMatrix matrix)

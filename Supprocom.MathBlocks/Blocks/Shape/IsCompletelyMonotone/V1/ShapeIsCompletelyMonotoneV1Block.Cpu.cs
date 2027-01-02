@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>shape.is-completely-monotone@1</c> mathematical operation.</summary>
     public static bool IsCompletelyMonotone(IReadOnlyList<float> values)
@@ -14,7 +14,7 @@ public static partial class MathBlockAdvanced
             for (var index = 0; index < differences.Length; index++)
                 if (sign * differences[index] < 0f)
                     return false;
-            differences = MathBlockVectorMath.Difference(differences);
+            differences = MathBlockVectorMath.Difference(differences, 1);
         }
 
         return true;

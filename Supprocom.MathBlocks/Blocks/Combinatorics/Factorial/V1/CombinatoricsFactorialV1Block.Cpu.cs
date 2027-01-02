@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockProbability
+internal static partial class MathBlockProbability
 {
     // UGG override: UGG7001
     // Why: 35! is the first factorial above the largest single (34! is about 2.95e38).

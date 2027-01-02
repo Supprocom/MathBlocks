@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     // The validity of sequence.maximum-over-offsets@1, row by row, from the same reach and availability rules as its values.
     internal static void MaximumOverOffsetsValidity(

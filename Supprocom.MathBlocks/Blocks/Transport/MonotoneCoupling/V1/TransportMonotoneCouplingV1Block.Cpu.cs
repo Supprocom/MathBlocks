@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockTransport
+internal static partial class MathBlockTransport
 {
     /// <summary>Computes the <c>transport.monotone-coupling@1</c> mathematical operation.</summary>
     public static MathBlockMatrix MonotoneCoupling(IReadOnlyList<float> leftWeights, IReadOnlyList<float> rightWeights)

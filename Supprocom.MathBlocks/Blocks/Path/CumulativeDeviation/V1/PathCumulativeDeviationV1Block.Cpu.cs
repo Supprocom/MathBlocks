@@ -2,7 +2,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Defines the Math Block Path contract.</summary>
-public static partial class MathBlockPath
+internal static partial class MathBlockPath
 {
     /// <summary>Computes the <c>path.cumulative-deviation@1</c> mathematical operation.</summary>
     public static float[] CumulativeDeviation(IReadOnlyList<float> values, float reference)

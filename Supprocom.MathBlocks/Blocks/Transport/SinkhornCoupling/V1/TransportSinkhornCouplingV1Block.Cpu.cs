@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockTransport
+internal static partial class MathBlockTransport
 {
     /// <summary>Computes the <c>transport.sinkhorn-coupling@1</c> mathematical operation. A mass that is read and missing is refused with an exception.</summary>
     public static MathBlockMatrix SinkhornCoupling(MathBlockMatrix cost, IReadOnlyList<float> leftMass, IReadOnlyList<float> rightMass, float regularization, int iterations)

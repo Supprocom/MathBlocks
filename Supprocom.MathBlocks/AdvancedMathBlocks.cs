@@ -2,7 +2,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Defines the Math Block Advanced contract.</summary>
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
 
     private static float[] ShapeEnvelope(IReadOnlyList<float> values, bool concave)

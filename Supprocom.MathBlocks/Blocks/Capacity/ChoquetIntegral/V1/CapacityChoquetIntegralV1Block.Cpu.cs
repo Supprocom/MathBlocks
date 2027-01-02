@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>capacity.choquet-integral@1</c> mathematical operation. A capacity that is too short is refused with an exception, and so are more than 30 values.</summary>
     public static float ChoquetIntegral(IReadOnlyList<float> values, IReadOnlyList<float> capacity)

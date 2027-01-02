@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockStatistics
+internal static partial class MathBlockStatistics
 {
     /// <summary>Computes the <c>statistics.histogram@1</c> mathematical operation.</summary>
     public static float[] Histogram(IReadOnlyList<float> values, IReadOnlyList<float> boundaries)

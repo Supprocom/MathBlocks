@@ -72,25 +72,25 @@ public static class MathBlockCudaDeviceModule
     /// <summary>Gets the byte stride of one row of the validity form <c>elementwise-valid.&lt;source&gt;</c> in a precision: an int32, 4 bytes, in both.</summary>
     internal static int GetElementwiseValidityElementBytes(MathBlockPrecision precision) => MathBlockElementLayout.For(precision).ValidityBytes;
     /// <summary>Gets the signature of <c>mathblocks_row_add</c>: a + b; see <see cref="RowFunctionSignatures"/>.</summary>
-    public const string RowAddSignature =
+    internal const string RowAddSignature =
         "static __device__ __forceinline__ bool mathblocks_row_add(float a, float b, float fill, float* result)";
     /// <summary>Gets the signature of <c>mathblocks_row_subtract</c>: a - b; see <see cref="RowFunctionSignatures"/>.</summary>
-    public const string RowSubtractSignature =
+    internal const string RowSubtractSignature =
         "static __device__ __forceinline__ bool mathblocks_row_subtract(float a, float b, float fill, float* result)";
     /// <summary>Gets the signature of <c>mathblocks_row_multiply</c>: a * b; see <see cref="RowFunctionSignatures"/>.</summary>
-    public const string RowMultiplySignature =
+    internal const string RowMultiplySignature =
         "static __device__ __forceinline__ bool mathblocks_row_multiply(float a, float b, float fill, float* result)";
     /// <summary>Gets the signature of <c>mathblocks_row_divide</c>: a / b; see <see cref="RowFunctionSignatures"/>.</summary>
-    public const string RowDivideSignature =
+    internal const string RowDivideSignature =
         "static __device__ __forceinline__ bool mathblocks_row_divide(float a, float b, float fill, float* result)";
     /// <summary>Gets the signature of <c>mathblocks_row_absolute</c>: |a|; see <see cref="RowFunctionSignatures"/>.</summary>
-    public const string RowAbsoluteSignature =
+    internal const string RowAbsoluteSignature =
         "static __device__ __forceinline__ bool mathblocks_row_absolute(float a, float fill, float* result)";
     /// <summary>Gets the signature of <c>mathblocks_row_square_root</c>: the square root of a; see <see cref="RowFunctionSignatures"/>.</summary>
-    public const string RowSquareRootSignature =
+    internal const string RowSquareRootSignature =
         "static __device__ __forceinline__ bool mathblocks_row_square_root(float a, float fill, float* result)";
     /// <summary>Gets the signature of <c>mathblocks_row_sum</c>: the sum of <c>values[0..count)</c> added left to right from 0.0 with the rule of <see cref="RowAddSignature"/>; it stops at the first invalid step, and a count of 0 gives 0.0; see <see cref="RowFunctionSignatures"/>.</summary>
-    public const string RowSumSignature =
+    internal const string RowSumSignature =
         "static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, int count, float fill, float* result)";
     /// <summary>Gets the signatures of the per-row functions <c>mathblocks_row_&lt;operation&gt;</c> of <see cref="Source"/>, separated by semicolons, in the order of the <c>Row...Signature</c> constants.</summary>
     /// <remarks>
@@ -118,10 +118,10 @@ public static class MathBlockCudaDeviceModule
     /// <c>__device__</c> variable, and it declares <c>mathblocks_square_root</c>, which the module's unit defines, so a relocatable consumer unit links to the
     /// module's definition. It is the same text the module source carries, and it does not depend on the domain options.
     /// </remarks>
-    public static string ConsumerRowFunctionSource { get; } = (MathBlockCudaFlushToZeroGuard.Text + MathBlockCudaDevicePrelude.RowFunctions).ReplaceLineEndings("\n");
+    internal static string ConsumerRowFunctionSource { get; } = (MathBlockCudaFlushToZeroGuard.Text + MathBlockCudaDevicePrelude.RowFunctions).ReplaceLineEndings("\n");
 
     /// <summary>Gets the SHA-256 fingerprint, in upper-case hexadecimal, of the UTF-8 bytes of <see cref="ConsumerRowFunctionSource"/>.</summary>
-    public static string ConsumerRowFunctionSourceFingerprint { get; } = MathBlockCudaContractHash.Create(ConsumerRowFunctionSource);
+    internal static string ConsumerRowFunctionSourceFingerprint { get; } = MathBlockCudaContractHash.Create(ConsumerRowFunctionSource);
     /// <summary>Gets the dispatch function name value.</summary>
     public const string DispatchFunctionName = "mathblocks_operation_dispatch";
     /// <summary>Gets the dispatch signature value.</summary>

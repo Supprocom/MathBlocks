@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     /// <summary>Computes the <c>vector.select@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
     public static float[] Select(IReadOnlyList<bool> condition, IReadOnlyList<float> whenTrue, IReadOnlyList<float> whenFalse)

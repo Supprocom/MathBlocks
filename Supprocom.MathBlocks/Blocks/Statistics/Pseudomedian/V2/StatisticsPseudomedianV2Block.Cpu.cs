@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>statistics.pseudomedian@2</c> mathematical operation.</summary>
     public static unsafe float Pseudomedian(IReadOnlyList<float> values)

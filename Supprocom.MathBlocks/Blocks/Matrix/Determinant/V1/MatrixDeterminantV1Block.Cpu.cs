@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockLinearAlgebra
+internal static partial class MathBlockLinearAlgebra
 {
     /// <summary>Computes the <c>matrix.determinant@1</c> mathematical operation. A matrix with fewer columns than rows is refused with an exception.</summary>
     public static float Determinant(MathBlockMatrix matrix)

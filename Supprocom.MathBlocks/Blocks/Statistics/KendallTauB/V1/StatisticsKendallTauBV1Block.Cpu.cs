@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockStatistics
+internal static partial class MathBlockStatistics
 {
     // UGG override: UGG7001
     // Why: the longest series whose working arrays are allocated on the stack; longer series use the heap with identical results.

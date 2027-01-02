@@ -2,7 +2,7 @@ using System.Buffers;
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     /// <summary>Computes the <c>vector.rank@1</c> mathematical operation.</summary>
     public static float[] Rank(IReadOnlyList<float> values)

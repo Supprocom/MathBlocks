@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>matrix.perron-vector@1</c> mathematical operation. A matrix with more columns than rows is refused with an exception.</summary>
     public static float[] PerronVector(MathBlockMatrix matrix, int iterations)

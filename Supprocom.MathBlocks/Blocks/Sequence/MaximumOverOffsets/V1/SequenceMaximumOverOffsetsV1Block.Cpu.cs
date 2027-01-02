@@ -4,7 +4,7 @@ using System.Runtime.Intrinsics;
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     // Row row of sequence.maximum-over-offsets@1: the maximum of x[row + start] .. x[row + end] from a start of negative infinity,
     // by scalar.maximum's rule (Math.Max), so the maximum of -0.0 and 0.0 is 0.0. The row is invalid when a row of the span is

@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockLinearAlgebra
+internal static partial class MathBlockLinearAlgebra
 {
     /// <summary>Computes the <c>matrix.rank@1</c> mathematical operation.</summary>
     public static int Rank(MathBlockMatrix matrix)

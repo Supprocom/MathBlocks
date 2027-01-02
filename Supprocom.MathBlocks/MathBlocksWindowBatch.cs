@@ -15,7 +15,7 @@ namespace Supprocom.MathBlocks;
 /// <para>Every result is bit-identical, including its type and invalid state, to evaluating the form's operation
 /// alone with the same inputs. Work that depends only on the series is done once per call.</para>
 /// </remarks>
-public static class MathBlocksWindowBatch
+internal static class MathBlocksWindowBatch
 {
     /// <summary>Evaluates a window form without scalar parameters at each width, on CoreCLR.</summary>
     /// <param name="series">The series input of the form.</param>

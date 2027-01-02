@@ -12,7 +12,7 @@ namespace Supprocom.MathBlocks;
 // lastUnavailable. For the sum, one L1-chunked branchless binary64 reset-on-unavailable prefix-sum and van Herk / Gil-Werman block min/max
 // sweep bounds every row's partial-sum excursion in O(1) time using hardware maxsd/minsd without branch mispredictions, evaluating the inline
 // sequential binary32 sum only for rows inside the exact rounding band around (2 - 2^-24) * 2^127.
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     // UGG override: UGG7001
     // Why: the chunk size of the parallel split; speed only, results do not depend on it.

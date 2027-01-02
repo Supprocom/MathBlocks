@@ -2,7 +2,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Defines the Math Block Linear Algebra contract.</summary>
-public static partial class MathBlockLinearAlgebra
+internal static partial class MathBlockLinearAlgebra
 {
     /// <summary>Computes the <c>matrix.add@1</c> mathematical operation. Matrices of different shapes are an <see cref="ArgumentException"/>.</summary>
     public static MathBlockMatrix Add(MathBlockMatrix left, MathBlockMatrix right)

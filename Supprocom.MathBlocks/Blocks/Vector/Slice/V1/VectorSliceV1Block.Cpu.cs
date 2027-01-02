@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     /// <summary>Computes the <c>vector.slice@1</c> mathematical operation.</summary>
     public static float[] Slice(IReadOnlyList<float> values, int start, int length)

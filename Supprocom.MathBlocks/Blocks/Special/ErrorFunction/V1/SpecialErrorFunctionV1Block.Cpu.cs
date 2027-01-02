@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockScalar
+internal static partial class MathBlockScalar
 {
     /// <summary>Computes the <c>special.error-function@1</c> mathematical operation.</summary>
     public static float ErrorFunction(float value)

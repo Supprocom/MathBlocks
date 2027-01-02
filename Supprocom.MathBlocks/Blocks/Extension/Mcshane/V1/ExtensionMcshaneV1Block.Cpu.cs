@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>extension.mcshane@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
     public static float[] McShaneExtension(IReadOnlyList<float> locations, IReadOnlyList<float> values, IReadOnlyList<float> queries, float lipschitz)

@@ -19,7 +19,7 @@ namespace Supprocom.MathBlocks;
 //
 // Values and running sums below MathBlockSimd.TinyLimit in magnitude are handled inline per row and per vector lane via MathBlockSimd.AddTinySafe and MathBlockSimd.SubtractTinySafe,
 // avoiding hardware subnormal assists without any whole-series switch while producing exact IEEE-754 binary32 bits.
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     private static readonly uint[] PrefixValidityPatterns = BuildPrefixValidityPatterns();
 

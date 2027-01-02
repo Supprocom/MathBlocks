@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>matrix.schur-complement@1</c> mathematical operation. A matrix that is not square is an <see cref="ArgumentException"/>.</summary>
     public static MathBlockMatrix SchurComplement(MathBlockMatrix matrix, int retainedSize)

@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>markov.entropy-production@1</c> mathematical operation. A matrix that is not square, or a distribution shorter than the number of rows, is refused with an exception.</summary>
     public static float EntropyProduction(MathBlockMatrix transition, IReadOnlyList<float> stationary)

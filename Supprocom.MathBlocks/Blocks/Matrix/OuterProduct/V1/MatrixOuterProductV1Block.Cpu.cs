@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockLinearAlgebra
+internal static partial class MathBlockLinearAlgebra
 {
     /// <summary>Computes the <c>matrix.outer-product@1</c> mathematical operation.</summary>
     public static MathBlockMatrix OuterProduct(IReadOnlyList<float> left, IReadOnlyList<float> right)

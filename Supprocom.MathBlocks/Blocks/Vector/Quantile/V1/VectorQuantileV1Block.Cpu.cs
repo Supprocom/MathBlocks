@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     /// <summary>Computes the <c>vector.quantile@1</c> mathematical operation.</summary>
     public static float Quantile(IReadOnlyList<float> values, float probability)

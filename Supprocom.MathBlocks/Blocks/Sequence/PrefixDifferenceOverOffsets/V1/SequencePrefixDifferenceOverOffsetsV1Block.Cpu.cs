@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks;
 // unavailable rows. Row t is the difference P[t + end + 1] - P[t + start] of the prefix of t's own segment. It is valid when
 // both ends lie in that segment, no unavailable row lies between them (U is equal at both ends) and the difference is
 // finite. The sum is never -0 (it starts at +0 and +0 absorbs -0), so adding 0 for an unavailable row leaves it unchanged.
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     // The result of one call: the values with the fill on unavailable rows, and the per-row validity. Reason is set, and the
     // rows are empty, when the whole call is invalid.

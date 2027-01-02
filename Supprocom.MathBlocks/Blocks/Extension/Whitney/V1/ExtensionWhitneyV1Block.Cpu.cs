@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>extension.whitney@1</c> mathematical operation. A missing value that is read is refused with an exception.</summary>
     public static float[] WhitneyExtension(IReadOnlyList<float> locations, IReadOnlyList<float> values, IReadOnlyList<float> queries, float lipschitz)

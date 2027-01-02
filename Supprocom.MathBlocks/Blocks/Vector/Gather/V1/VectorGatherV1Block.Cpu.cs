@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockStructure
+internal static partial class MathBlockStructure
 {
     /// <summary>Computes the <c>vector.gather@1</c> mathematical operation.</summary>
     public static float[] Gather(IReadOnlyList<float> values, IReadOnlyList<float> indices)

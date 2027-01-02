@@ -2,7 +2,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Defines the Math Block Polynomial contract.</summary>
-public static partial class MathBlockPolynomial
+internal static partial class MathBlockPolynomial
 {
     /// <summary>Computes the <c>polynomial.cubic-roots@1</c> mathematical operation.</summary>
     public static Complex[] CubicRoots(float constant, float linear, float quadratic, float leading)

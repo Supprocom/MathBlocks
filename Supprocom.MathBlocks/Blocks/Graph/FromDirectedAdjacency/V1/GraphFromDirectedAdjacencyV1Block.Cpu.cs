@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockStructure
+internal static partial class MathBlockStructure
 {
     /// <summary>Computes the <c>graph.from-directed-adjacency@1</c> mathematical operation. A nonzero entry that names a vertex beyond the rows is refused with an exception.</summary>
     public static MathBlockGraph DirectedGraphFromAdjacency(MathBlockMatrix adjacency)

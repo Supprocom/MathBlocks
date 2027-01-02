@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockScalar
+internal static partial class MathBlockScalar
 {
     /// <summary>Computes the <c>scalar.arc-tangent-2@1</c> mathematical operation.</summary>
     public static float ArcTangent2(float y, float x)

@@ -3,7 +3,7 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks;
 
 /// <summary>Holds the outputs of a fused expression, each output's row validity, and the invalid mask.</summary>
-public sealed class MathBlockFusedResult
+internal sealed class MathBlockFusedResult
 {
     internal MathBlockFusedResult(
         IReadOnlyDictionary<string, MathBlockValue> outputs,

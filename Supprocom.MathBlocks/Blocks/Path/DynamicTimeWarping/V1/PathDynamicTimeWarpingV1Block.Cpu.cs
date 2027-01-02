@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockPath
+internal static partial class MathBlockPath
 {
     /// <summary>Computes the <c>path.dynamic-time-warping@1</c> mathematical operation.</summary>
     public static float DynamicTimeWarpingDistance(IReadOnlyList<float> left, IReadOnlyList<float> right)

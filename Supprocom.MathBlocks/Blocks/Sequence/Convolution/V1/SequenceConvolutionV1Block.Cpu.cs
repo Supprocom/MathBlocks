@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>Defines the Math Block Vector Math contract.</summary>
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     /// <summary>Computes the <c>sequence.convolution@1</c> mathematical operation.</summary>
     public static float[] Convolution(IReadOnlyList<float> left, IReadOnlyList<float> right)

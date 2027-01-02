@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     /// <summary>Computes the <c>vector.add-scalar@1</c> mathematical operation.</summary>
     public static float[] AddScalar(IReadOnlyList<float> values, float scalar)

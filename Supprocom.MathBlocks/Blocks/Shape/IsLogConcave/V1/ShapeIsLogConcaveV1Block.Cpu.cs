@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>shape.is-log-concave@1</c> mathematical operation.</summary>
     public static bool IsLogConcave(IReadOnlyList<float> values)

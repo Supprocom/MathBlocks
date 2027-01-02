@@ -1,7 +1,7 @@
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockAdvanced
+internal static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>matrix.integer-power@1</c> mathematical operation. A shape whose products cannot be formed is refused with an exception.</summary>
     public static MathBlockMatrix MatrixPower(MathBlockMatrix matrix, int exponent)

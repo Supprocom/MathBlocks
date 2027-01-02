@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockGeometry
+internal static partial class MathBlockGeometry
 {
     /// <summary>Computes the <c>geometry.perimeter@1</c> mathematical operation.</summary>
     public static float Perimeter(IReadOnlyList<MathBlockPoint> polygon)

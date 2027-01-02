@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockProbability
+internal static partial class MathBlockProbability
 {
     /// <summary>Computes the <c>polynomial.elementary-symmetric@1</c> mathematical operation.</summary>
     public static float ElementarySymmetricPolynomial(IReadOnlyList<float> values, int order)

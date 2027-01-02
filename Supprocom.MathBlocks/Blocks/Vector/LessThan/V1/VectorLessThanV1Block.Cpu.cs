@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockVectorMath
+internal static partial class MathBlockVectorMath
 {
     /// <summary>Computes the <c>vector.less-than@1</c> mathematical operation. A right list shorter than the left one is an <see cref="IndexOutOfRangeException"/>, as in 0.7.4.</summary>
     public static bool[] LessThan(IReadOnlyList<float> left, IReadOnlyList<float> right)

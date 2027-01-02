@@ -27,7 +27,7 @@ namespace Supprocom.MathBlocks;
 /// input the node takes is not finite.
 /// </para>
 /// </remarks>
-public sealed class MathBlockFusedExpression
+internal sealed class MathBlockFusedExpression
 {
     // The most rows one CoreCLR task evaluates. Every row is independent and the invalid masks combine by bitwise or, so only speed depends on it.
     internal const int RowsPerTask = 8192;
@@ -257,13 +257,6 @@ public sealed class MathBlockFusedExpression
     /// <param name="inputs">The program inputs by name. Vector inputs that are valid have one common length.</param>
     /// <param name="validity">Optional BooleanVector validity inputs, keyed by vector input name, each as long as the vector inputs.</param>
     /// <returns>The outputs and each output's row validity.</returns>
-    // RS0027 wants the overload with optional parameters to have the most parameters. The 0.6.1 binary signature must keep its optional
-    // validity parameter, and the overload that adds the domain options takes them as a required parameter, so the rule is
-    // suppressed on this one method.
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "ApiDesign",
-        "RS0027:API with optional parameter(s) should have the most parameters amongst its public overloads",
-        Justification = "The 0.6.1 signature is binary-compatible API; the overload with the domain options has a required parameter so that it can not replace it.")]
     public MathBlockFusedResult EvaluateCoreCLR(
         IReadOnlyDictionary<string, MathBlockValue> inputs,
         IReadOnlyDictionary<string, MathBlockValue>? validity = null) =>
@@ -662,31 +655,31 @@ public sealed class MathBlockFusedExpression
         var nodes = program.Nodes;
         var types = new MathBlockType[nodes.Length];
         var reasons = new string?[nodes.Length];
-        var valid = new bool[nodes.Length];
         for (var index = 0; index < nodes.Length; index++)
         {
             var node = nodes[index];
             if (node.Kind != MathBlockProgramBuilder.NodeKind.Operation)
             {
                 types[index] = values[index].Type;
-                valid[index] = values[index].IsValid;
-                reasons[index] = values[index].InvalidReason;
+                if (!values[index].IsValid)
+                    reasons[index] = values[index].InvalidReason ?? "An input value is invalid.";
                 continue;
             }
 
             var argumentTypes = new MathBlockType[node.Inputs.Length];
-            var firstInvalid = -1;
+            string? firstInvalidReason = null;
             for (var argument = 0; argument < node.Inputs.Length; argument++)
             {
-                argumentTypes[argument] = types[node.Inputs[argument]];
-                if (firstInvalid < 0 && !valid[node.Inputs[argument]])
-                    firstInvalid = node.Inputs[argument];
+                var inputNode = node.Inputs[argument];
+                argumentTypes[argument] = types[inputNode];
+                if (firstInvalidReason is null && reasons[inputNode] is { } inputReason)
+                    firstInvalidReason = inputReason;
             }
             var resolved = node.AppliedOperation.ResolveOutputType(argumentTypes);
-            if (firstInvalid >= 0)
+            if (firstInvalidReason is not null)
             {
                 types[index] = resolved;
-                reasons[index] = reasons[firstInvalid] ?? "An input value is invalid.";
+                reasons[index] = firstInvalidReason;
                 continue;
             }
             types[index] = kinds[index] switch
@@ -700,9 +693,7 @@ public sealed class MathBlockFusedExpression
                 reasons[index] = kinds[index] == MathBlockFusedKind.Complex
                     ? "The complex vector result contains a nonfinite value."
                     : "The vector result contains a nonfinite value.";
-                continue;
             }
-            valid[index] = true;
         }
 
         var outputs = new Dictionary<string, MathBlockValue>(outputNodes.Length, StringComparer.Ordinal);
@@ -713,10 +704,8 @@ public sealed class MathBlockFusedExpression
             MathBlockValue output;
             if (nodes[node].Kind != MathBlockProgramBuilder.NodeKind.Operation)
                 output = values[node];
-            else if (!valid[node])
-                // UGG override: UGG4003
-                // Why: a node that is not valid got its reason in the pass above.
-                output = program.PlannedOutput(node, MathBlockValue.Invalid(types[node], reasons[node]!));
+            else if (reasons[node] is { } invalidReason)
+                output = program.PlannedOutput(node, MathBlockValue.Invalid(types[node], invalidReason));
             else if (columns[index].Numbers is { } numbers)
                 // CoreCLR's kernels have looked for values that are not finite; a caller's arrays are checked here.
                 output = computedHere
@@ -768,8 +757,7 @@ public sealed class MathBlockFusedExpression
         // The lift of an elementwise form or sibling; null otherwise.
         public MathBlockElementwiseForm? Lift { get; }
 
-        // UGG override: UGG4003
-        // Why: only an elementwise step is asked for its lift, and it is made with one.
-        public MathBlockElementwiseForm ElementwiseLift => Lift!;
+        public MathBlockElementwiseForm ElementwiseLift =>
+            Lift ?? throw new UnreachableException("Only an elementwise step has a lift.");
     }
 }

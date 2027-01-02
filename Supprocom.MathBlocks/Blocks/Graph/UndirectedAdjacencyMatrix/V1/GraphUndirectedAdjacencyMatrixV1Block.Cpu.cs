@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockGraphMath
+internal static partial class MathBlockGraphMath
 {
     /// <summary>Computes the <c>graph.undirected-adjacency-matrix@1</c> mathematical operation.</summary>
     public static MathBlockMatrix UndirectedAdjacencyMatrix(MathBlockGraph graph)

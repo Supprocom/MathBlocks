@@ -2,7 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockLinearAlgebra
+internal static partial class MathBlockLinearAlgebra
 {
     /// <summary>Computes the <c>matrix.inverse@1</c> mathematical operation. A matrix with fewer columns than rows is an <see cref="ArgumentException"/>.</summary>
     public static bool TryInverse(MathBlockMatrix matrix, [NotNullWhen(true)] out MathBlockMatrix? inverse)

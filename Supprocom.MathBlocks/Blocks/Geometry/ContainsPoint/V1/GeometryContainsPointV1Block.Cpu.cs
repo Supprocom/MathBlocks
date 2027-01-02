@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-public static partial class MathBlockGeometry
+internal static partial class MathBlockGeometry
 {
     /// <summary>Computes the <c>geometry.contains-point@1</c> mathematical operation.</summary>
     /// <exception cref="OverflowException">The abscissa where an edge crosses the point's horizontal line is not finite (an overflowing product).</exception>
