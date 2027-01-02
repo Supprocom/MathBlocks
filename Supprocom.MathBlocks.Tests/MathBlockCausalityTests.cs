@@ -360,7 +360,7 @@ public sealed class MathBlockCausalityTests
         Assert.Throws<ArgumentOutOfRangeException>(() => lagged.WarmUpRows(0));
 
         var rolling = MathBlockCatalog.Standard.Get("sequence.rolling-maximum");
-        var output = rolling.Evaluate(MathBlockValue.Vector([5f, 1f, 4f, 2f, 3f]), MathBlockValue.Scalar(3f));
+        var output = rolling.Evaluate([MathBlockValue.Vector([5f, 1f, 4f, 2f, 3f]), MathBlockValue.Scalar(3f)]);
         Assert.Equal(5 - rolling.Causality.WarmUpRows(3), output.AsVector().Count);
         Assert.Equal(new[] { 5f, 4f, 4f }, output.AsVector().ToArray());
     }

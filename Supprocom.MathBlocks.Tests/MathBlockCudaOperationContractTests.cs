@@ -81,14 +81,14 @@ public sealed class MathBlockCudaOperationContractTests
             Assert.True(contract.NativeBlockSize is 1u or 128u);
             Assert.Equal(64, contract.Fingerprint.Length);
             Assert.Equal(64, contract.PerformanceEvidenceFingerprint.Length);
-            Assert.NotEmpty(contract.OperandTypeRule);
-            Assert.NotEmpty(contract.OutputTypeRule);
-            Assert.NotEmpty(contract.UnitRule);
-            Assert.NotEmpty(contract.ShapeRule);
-            Assert.NotEmpty(contract.CapacityRule);
-            Assert.NotEmpty(contract.ScratchRule);
-            Assert.NotEmpty(contract.ValidityRule);
-            Assert.NotEmpty(contract.ExecutionRule);
+            Assert.NotEmpty(ReadContractRule(contract, "OperandTypeRule"));
+            Assert.NotEmpty(ReadContractRule(contract, "OutputTypeRule"));
+            Assert.NotEmpty(ReadContractRule(contract, "UnitRule"));
+            Assert.NotEmpty(ReadContractRule(contract, "ShapeRule"));
+            Assert.NotEmpty(ReadContractRule(contract, "CapacityRule"));
+            Assert.NotEmpty(ReadContractRule(contract, "ScratchRule"));
+            Assert.NotEmpty(ReadContractRule(contract, "ValidityRule"));
+            Assert.NotEmpty(ReadContractRule(contract, "ExecutionRule"));
 
             var contractCases = contract.GetContractCases();
             Assert.Equal(contract.RegressionCases.Count, contractCases.Count);
@@ -223,12 +223,13 @@ public sealed class MathBlockCudaOperationContractTests
         Assert.Equal(MathBlockCudaDeviceModule.ElementwiseRowSignature, abi.ElementwiseRowSignature);
         Assert.Equal(MathBlockCudaDeviceModule.OperationRowSignature, abi.OperationRowSignature);
         Assert.Equal(MathBlockCudaDeviceModule.WindowRunSignature, abi.WindowRunSignature);
-        Assert.Equal(MathBlockCudaSlotLayout.Size, abi.Slot.Size);
-        Assert.Equal(MathBlockCudaSlotLayout.CapacityOffset, abi.Slot.CapacityOffset);
-        Assert.Equal(MathBlockCudaGraphEdgeLayout.Size, abi.GraphEdge.Size);
-        Assert.Equal(MathBlockCudaGraphEdgeLayout.WeightOffset, abi.GraphEdge.WeightOffset);
-        Assert.Equal(MathBlockCudaRunLayout.Size, abi.Run.Size);
-        Assert.Equal(MathBlockCudaRunLayout.ValueOffset, abi.Run.ValueOffset);
+        Assert.Equal(56, MathBlockCudaSlotLayout.Size);
+        Assert.Equal(44, MathBlockCudaSlotLayout.CapacityOffset);
+        Assert.Equal(48, MathBlockCudaSlotLayout.ScratchBytesOffset);
+        Assert.Equal(12, MathBlockCudaGraphEdgeLayout.Size);
+        Assert.Equal(8, MathBlockCudaGraphEdgeLayout.WeightOffset);
+        Assert.Equal(12, MathBlockCudaRunLayout.Size);
+        Assert.Equal(8, MathBlockCudaRunLayout.ValueOffset);
         Assert.Equal(MathBlockCudaValueCodec.Schema, abi.ValueCodecSchema);
         Assert.Equal(
             MathBlockCudaValueCodec.ImplementationFingerprint,
@@ -240,14 +241,6 @@ public sealed class MathBlockCudaOperationContractTests
         AssertChanged(abi with { ElementwiseRowSignature = abi.ElementwiseRowSignature + " " });
         AssertChanged(abi with { OperationRowSignature = abi.OperationRowSignature + " " });
         AssertChanged(abi with { WindowRunSignature = abi.WindowRunSignature + " " });
-        AssertChanged(abi with
-        {
-            GraphEdge = abi.GraphEdge with { WeightOffset = checked(abi.GraphEdge.WeightOffset + 1) }
-        });
-        AssertChanged(abi with
-        {
-            Run = abi.Run with { ValueOffset = checked(abi.Run.ValueOffset + 1) }
-        });
         AssertChanged(abi with
         {
             ValueCodecSchema = abi.ValueCodecSchema with
@@ -366,6 +359,14 @@ public sealed class MathBlockCudaOperationContractTests
                 template.NativeBlockSize,
                 MathBlockCudaDeviceModule.SourceFingerprint
             ]));
+    }
+
+    private static string ReadContractRule(MathBlockCudaOperationContract contract, string propertyName)
+    {
+        var property = typeof(MathBlockCudaOperationContract).GetProperty(
+            propertyName,
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!;
+        return (string)property.GetValue(contract)!;
     }
 
     private static int PayloadCount(MathBlockValue value)

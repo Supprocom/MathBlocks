@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Reflection;
 using System.Text;
 using MathBlocks.ProfileGenerator;
 using Supprocom.MathBlocks;
@@ -39,7 +38,9 @@ while (index < options.Length)
             samples[optionName] = optionValue;
             break;
         case "--profile":
-            if (optionValue is not ("1" or "2") && !(formula && optionValue is "3"))
+            if (!string.Equals(optionValue, "1", StringComparison.Ordinal) &&
+                !string.Equals(optionValue, "2", StringComparison.Ordinal) &&
+                !(formula && string.Equals(optionValue, "3", StringComparison.Ordinal)))
             {
                 Console.Error.WriteLine($"The {label} version '{optionValue}' is not supported.");
                 return 2;
@@ -81,20 +82,18 @@ return 0;
 
 void WriteOpenMathSamples()
 {
-    var openMathType = ResolveInternalType("Supprocom.MathBlocks.MathBlockOpenMath");
-    var profileType = ResolveInternalType("Supprocom.MathBlocks.MathBlockOpenMathProfileDescriptor");
     if (samples.TryGetValue("--sample", out var samplePath))
     {
-        var profile = PublishedOpenMathProfile(openMathType);
-        WriteSample(samplePath, ExportOpenMath(openMathType, profileType, CreateSampleProgram(), profile));
+        WriteSample(
+            samplePath,
+            MathBlockFormulaInterchange.Export(CreateSampleProgram(), MathBlockFormulaFormat.OpenMath));
     }
     if (samples.TryGetValue("--catalog-sample", out var catalogSamplePath))
     {
-        var profile = PublishedOpenMathProfile(openMathType);
         var operations = OpenMathProfileArtifacts.Operations(profileVersion);
         WriteSample(
             catalogSamplePath,
-            ExportOpenMath(openMathType, profileType, CreateCatalogSampleProgram(operations), profile));
+            MathBlockFormulaInterchange.Export(CreateCatalogSampleProgram(operations), MathBlockFormulaFormat.OpenMath));
     }
 }
 
@@ -102,80 +101,9 @@ void WriteFormulaSamples()
 {
     var sample = CreateFormulaSampleProgram();
     if (samples.TryGetValue("--openmath-sample", out var openMathPath))
-        WriteFormulaSample(openMathPath, sample, MathBlockFormulaFormat.OpenMath);
+        WriteSample(openMathPath, MathBlockFormulaInterchange.Export(sample, MathBlockFormulaFormat.OpenMath, "result"));
     if (samples.TryGetValue("--mathml-sample", out var mathMlPath))
-        WriteFormulaSample(mathMlPath, sample, MathBlockFormulaFormat.ContentMathMl);
-}
-
-void WriteFormulaSample(string path, MathBlockProgram program, MathBlockFormulaFormat format)
-{
-    var profileType = ResolveInternalType("Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor");
-    var profile = PublishedFormulaProfile(profileVersion);
-    WriteSample(
-        path,
-        InvokeStringMethod(
-            typeof(MathBlockFormulaInterchange),
-            "Export",
-            [typeof(MathBlockProgram), typeof(string), typeof(MathBlockFormulaFormat), profileType],
-            [program, "result", format, profile]));
-}
-
-static object PublishedFormulaProfile(int version) => ReadStaticProperty(
-    typeof(MathBlockFormulaInterchange),
-    version switch
-    {
-        FormulaProfileArtifacts.FirstProfileVersion => "Profile",
-        FormulaProfileArtifacts.SecondProfileVersion => "Profile2",
-        FormulaProfileArtifacts.ThirdProfileVersion => "Profile3",
-        _ => throw new ArgumentOutOfRangeException(nameof(version))
-    });
-
-object PublishedOpenMathProfile(Type openMathType) => ReadStaticProperty(
-    openMathType,
-    profileVersion == OpenMathProfileArtifacts.FirstProfileVersion ? "Profile" : "Profile2");
-
-static string ExportOpenMath(Type openMathType, Type profileType, MathBlockProgram program, object profile) =>
-    InvokeStringMethod(
-        openMathType,
-        "Export",
-        [typeof(MathBlockProgram), profileType],
-        [program, profile]);
-
-static Type ResolveInternalType(string fullName) =>
-    typeof(MathBlockFormulaInterchange).Assembly.GetType(fullName, throwOnError: true) ??
-    throw new InvalidOperationException($"The type '{fullName}' was not found.");
-
-static object ReadStaticProperty(Type type, string name)
-{
-    const BindingFlags Flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
-    var property = type.GetProperty(name, Flags) ??
-        throw new InvalidOperationException($"The property '{type.FullName}.{name}' was not found.");
-    try
-    {
-        return property.GetValue(null) ??
-            throw new InvalidOperationException($"The property '{type.FullName}.{name}' returned null.");
-    }
-    catch (TargetInvocationException exception) when (exception.InnerException is not null)
-    {
-        throw exception.InnerException;
-    }
-}
-
-static string InvokeStringMethod(Type type, string name, Type[] parameterTypes, object[] arguments)
-{
-    const BindingFlags Flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
-    var method = type.GetMethod(name, Flags, parameterTypes) ??
-        throw new InvalidOperationException($"The method '{type.FullName}.{name}' was not found.");
-    try
-    {
-        var result = method.Invoke(null, arguments) ??
-            throw new InvalidOperationException($"The method '{type.FullName}.{name}' returned no document.");
-        return (string)result;
-    }
-    catch (TargetInvocationException exception) when (exception.InnerException is not null)
-    {
-        throw exception.InnerException;
-    }
+        WriteSample(mathMlPath, MathBlockFormulaInterchange.Export(sample, MathBlockFormulaFormat.ContentMathMl, "result"));
 }
 
 static MathBlockProgram CreateSampleProgram()
