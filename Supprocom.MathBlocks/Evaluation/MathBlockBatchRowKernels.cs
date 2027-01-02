@@ -501,7 +501,8 @@ internal static unsafe class MathBlockBatchRowKernels
         if (catalogKernel is null)
             throw new InvalidOperationException("Catalog elementwise step has no resolved row kernel.");
 
-        var isForm = MathBlockBatchTuningOptions.Default.CatalogRowIsForm;
+        var rowKind = CatalogRowKind.Form;
+        var isForm = rowKind == CatalogRowKind.Form;
         var allFinite = MathBlockSimd.AllFinite(first)
             && (arity < MathBlockSampleSizes.Pair || MathBlockSimd.AllFinite(second))
             && (arity < MathBlockSampleSizes.Triangle || MathBlockSimd.AllFinite(third));
@@ -553,6 +554,12 @@ internal static unsafe class MathBlockBatchRowKernels
                 }
             }
         }
+    }
+
+    private enum CatalogRowKind
+    {
+        Function,
+        Form
     }
 
     private interface IScalarUnaryOp
