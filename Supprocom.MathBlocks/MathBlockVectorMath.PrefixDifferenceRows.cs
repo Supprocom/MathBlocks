@@ -23,14 +23,18 @@ internal static partial class MathBlockVectorMath
 {
     private static readonly uint[] PrefixValidityPatterns = BuildPrefixValidityPatterns();
 
-    // The tile size of the prefix pass; speed only.
-    private const int PrefixTileRows = 1024;
     private const uint AllFourScaled = 0x0101_0101u;
-    // UGG override: UGG7001
-    // Why: 2^50 and 2^49, the thresholds of the scaled summation of tiny values.
-    private const float
-        ScaledTinyLimit = 562949953421312f,
-        HalfScaledTinyLimit = 281474976710656f;
+    private const ulong AllEightScaled = 0x0101_0101_0101_0101ul;
+    // One OS page of single-precision prefix entries per tile so scratch arrays stay L1-resident; speed only.
+    private static readonly int PrefixTileRows = Environment.SystemPageSize / sizeof(float);
+    private static readonly float
+        ScaledTinyLimit = MathBlockSimd.ScaleUp(MathBlockSimd.TinyLimit),
+        HalfScaledTinyLimit = ScaledTinyLimit / MathBlockSampleSizes.Pair,
+        TwoToThe23 = MathBlockBounds.UnitMaximum / (float.BitIncrement(MathBlockBounds.UnitMaximum) - MathBlockBounds.UnitMaximum);
+    private static readonly uint
+        SignMaskBits = BitConverter.SingleToUInt32Bits(-MathBlockBounds.UnitMaximum) ^ BitConverter.SingleToUInt32Bits(MathBlockBounds.UnitMaximum),
+        TinyLimitBits = BitConverter.SingleToUInt32Bits(MathBlockSimd.TinyLimit),
+        ExponentOneBits = BitConverter.SingleToUInt32Bits(MathBlockBounds.UnitMaximum) - BitConverter.SingleToUInt32Bits(MathBlockBounds.UnitMaximum / MathBlockSampleSizes.Pair);
 
     [ThreadStatic]
     private static float[]? prefixDiffScratch;
@@ -129,14 +133,13 @@ internal static partial class MathBlockVectorMath
 
         var outValues = result.IsEmpty ? Span<float>.Empty : result[..count];
         var outValid = valid.IsEmpty ? Span<bool>.Empty : valid[..count];
-        // UGG override: UGG3105
-        // Why: no row has its window inside the series: every row gets the fill and is marked invalid, which is the record.
         if (start < -(float)count || end >= count)
         {
             if (!outValues.IsEmpty)
                 outValues.Fill(fill);
             if (!outValid.IsEmpty)
                 outValid.Clear();
+            MathBlockTrace.RecordSkip(16);
             return;
         }
 
@@ -293,9 +296,6 @@ internal static partial class MathBlockVectorMath
             EighthTinyBits = (124u - 100u) << 23,
             TinyBits = (127u - 100u) << 23,
             ScaleExp = 149u << 23;
-        // UGG override: UGG7001
-        // Why: 2^23, from which every IEEE single is an integer.
-        const float TwoToThe23 = 8388608f;
         var signMask = Vector128.Create(0x7fff_ffff);
         var maxInt = Vector128.Create(int.MaxValue);
         var shiftedExpOne = Vector128.Create(int.MinValue + (int)ExpOneBits - 1);
@@ -303,70 +303,104 @@ internal static partial class MathBlockVectorMath
         var eighthTinyVec = Vector128.Create((int)EighthTinyBits);
         var tinyVec = Vector128.Create((int)TinyBits);
         var scaledLimitVec = Vector128.Create(ScaledTinyLimit);
+        var lanes = Vector128.Create(0, 1, 2, 3);
         while (row <= toRow - MathBlockSimd.BlockWidth)
         {
             var c4 = Vector128.LoadUnsafe(ref rowCounts, (nuint)row);
             var zeroCounts = Vector128.Equals(c4, Vector128<float>.Zero).AsInt32();
             var flagWord = MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref flags, row));
+            var flagInts = Vector128.WidenLower(Vector128.WidenLower(Vector128.CreateScalar(flagWord).AsByte())).AsInt32();
+            var unavailable = Vector128.Equals(flagInts, Vector128<int>.Zero);
             var v4 = Vector128.LoadUnsafe(ref inputValues, (nuint)row);
-            var vMasked = MaskAvailableValues(v4, flagWord);
+            var vMasked = (v4.AsInt32() & ~unavailable).AsSingle();
             var vAbs = vMasked.AsInt32() & signMask;
 
             if ((!scaledMode || Math.Abs(acc) >= TwoToThe23)
                 && Vector128.LessThan(vAbs + maxInt, shiftedExpOne) == Vector128<int>.Zero)
             {
                 var unscaledAcc = scaledMode ? BitConverter.UInt32BitsToSingle(BitConverter.SingleToUInt32Bits(acc) - ScaleExp) : acc;
-                var sVec = ComputeUnscaledPrefix4(unscaledAcc, vMasked, (~zeroCounts).AsSingle());
+                var noReset = zeroCounts == Vector128<int>.Zero;
+                var (sVec, s3) = noReset
+                    ? ComputeUnscaledPrefix4NoReset(unscaledAcc, vMasked)
+                    : ComputeUnscaledPrefix4(unscaledAcc, vMasked, (~zeroCounts).AsSingle());
                 var sShift = (sVec.AsInt32() & signMask) + maxInt;
+                var tinyLanes = Vector128.LessThan(sShift, shiftedTiny);
+                if (tinyLanes == Vector128<int>.Zero)
+                {
+                    sVec.StoreUnsafe(ref prefixRef, (nuint)(row + 1));
+                    Unsafe.WriteUnaligned(ref Unsafe.Add(ref scaledRef, row + 1), 0u);
+                    acc = s3;
+                    scaledMode = false;
+                    StoreSegmentAndGapFast4(ref segmentRef, ref gapRef, row, noReset, zeroCounts, ref number, unavailable, lanes, ref gap);
+                    row += MathBlockSimd.BlockWidth;
+                    continue;
+                }
+
                 if (Vector128.LessThan(sShift, shiftedExpOne) == Vector128<int>.Zero)
                 {
-                    StoreNormalOrTinyPrefix4(sVec, Vector128.LessThan(sShift, shiftedTiny), ref prefixRef, ref scaledRef, row, ref acc, ref scaledMode);
-                    StoreSegmentAndGapWithResets4(ref segmentRef, ref gapRef, row, zeroCounts, ref number, flagWord, ref gap);
+                    StoreTinyPrefix4(sVec, tinyLanes, ref prefixRef, ref scaledRef, row, ref acc, ref scaledMode);
+                    StoreSegmentAndGapFast4(ref segmentRef, ref gapRef, row, noReset, zeroCounts, ref number, unavailable, lanes, ref gap);
                     row += MathBlockSimd.BlockWidth;
                     continue;
                 }
             }
 
             var resetMask = zeroCounts.AsSingle().ExtractMostSignificantBits();
-            if (scaledMode && resetMask == 0u)
+            if (scaledMode && resetMask == 0u
+                && TryStepScaledNoReset4(vMasked, vAbs, eighthTinyVec, tinyVec, scaledLimitVec, ref prefixRef, ref scaledRef, row, ref acc))
             {
-                if (Vector128.Abs(Vector128.CreateScalarUnsafe(acc)).ToScalar() < HalfScaledTinyLimit
-                    && Vector128.LessThan(vAbs, eighthTinyVec) == Vector128<int>.AllBitsSet)
-                {
-                    acc = StoreScaled4Direct(ref prefixRef, ref scaledRef, row, acc, MathBlockSimd.ScaleUp(vMasked));
-                    StoreSegmentAndGap4(ref segmentRef, ref gapRef, row, number, flagWord, ref gap);
-                    row += MathBlockSimd.BlockWidth;
-                    continue;
-                }
-
-                if (Vector128.LessThan(vAbs, tinyVec) == Vector128<int>.AllBitsSet)
-                {
-                    var sv4 = MathBlockSimd.ScaleUp(vMasked);
-                    var sc0 = acc + sv4.GetElement(0);
-                    var sc1 = sc0 + sv4.GetElement(1);
-                    var sc2 = sc1 + sv4.GetElement(2);
-                    var sc3 = sc2 + sv4.GetElement(3);
-                    var scVec = Vector128.Create(sc0, sc1, sc2, sc3);
-                    if (Vector128.LessThan(Vector128.Abs(scVec), scaledLimitVec) == Vector128<float>.AllBitsSet)
-                    {
-                        scVec.StoreUnsafe(ref prefixRef, (nuint)(row + 1));
-                        Unsafe.WriteUnaligned(ref Unsafe.Add(ref scaledRef, row + 1), 0x0101_0101u);
-                        acc = sc3;
-                        StoreSegmentAndGap4(ref segmentRef, ref gapRef, row, number, flagWord, ref gap);
-                        row += MathBlockSimd.BlockWidth;
-                        continue;
-                    }
-                }
+                StoreSegmentAndGap4(ref segmentRef, ref gapRef, row, number, unavailable, lanes, ref gap);
+                row += MathBlockSimd.BlockWidth;
+                continue;
             }
 
             StepMaskedValuesWithResets4(vMasked, resetMask, ref prefixRef, ref scaledRef, row, ref acc, ref scaledMode);
-            StoreSegmentAndGapWithResets4(ref segmentRef, ref gapRef, row, zeroCounts, ref number, flagWord, ref gap);
+            StoreSegmentAndGapWithResets4(ref segmentRef, ref gapRef, row, zeroCounts, ref number, unavailable, lanes, ref gap);
             row += MathBlockSimd.BlockWidth;
         }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void StoreNormalOrTinyPrefix4(
+    private static bool TryStepScaledNoReset4(
+        Vector128<float> vMasked,
+        Vector128<int> vAbs,
+        Vector128<int> eighthTinyVec,
+        Vector128<int> tinyVec,
+        Vector128<float> scaledLimitVec,
+        ref float prefixRef,
+        ref byte scaledRef,
+        int row,
+        ref float acc)
+    {
+        if (Vector128.Abs(Vector128.CreateScalarUnsafe(acc)).ToScalar() < HalfScaledTinyLimit
+            && Vector128.LessThan(vAbs, eighthTinyVec) == Vector128<int>.AllBitsSet)
+        {
+            acc = StoreScaled4Direct(ref prefixRef, ref scaledRef, row, acc, MathBlockSimd.ScaleUp(vMasked));
+            return true;
+        }
+
+        if (Vector128.LessThan(vAbs, tinyVec) == Vector128<int>.AllBitsSet)
+        {
+            var sv4 = MathBlockSimd.ScaleUp(vMasked);
+            var sc0 = acc + sv4.GetElement(0);
+            var sc1 = sc0 + sv4.GetElement(1);
+            var sc2 = sc1 + sv4.GetElement(2);
+            var sc3 = sc2 + sv4.GetElement(3);
+            var scVec = Vector128.Create(sc0, sc1, sc2, sc3);
+            if (Vector128.LessThan(Vector128.Abs(scVec), scaledLimitVec) == Vector128<float>.AllBitsSet)
+            {
+                scVec.StoreUnsafe(ref prefixRef, (nuint)(row + 1));
+                Unsafe.WriteUnaligned(ref Unsafe.Add(ref scaledRef, row + 1), AllFourScaled);
+                acc = sc3;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void StoreTinyPrefix4(
         Vector128<float> sVec,
         Vector128<int> tinyLanes,
         ref float prefixRef,
@@ -375,18 +409,9 @@ internal static partial class MathBlockVectorMath
         ref float acc,
         ref bool scaledMode)
     {
-        if (tinyLanes == Vector128<int>.Zero)
-        {
-            sVec.StoreUnsafe(ref prefixRef, (nuint)(row + 1));
-            Unsafe.WriteUnaligned(ref Unsafe.Add(ref scaledRef, row + 1), 0u);
-            acc = sVec.GetElement(3);
-            scaledMode = false;
-            return;
-        }
-
         var stored = Vector128.ConditionalSelect(tinyLanes.AsSingle(), (sVec.AsUInt32() + Vector128.Create(149u << 23)).AsSingle(), sVec);
         stored.StoreUnsafe(ref prefixRef, (nuint)(row + 1));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref scaledRef, row + 1), (tinyLanes.AsSingle().ExtractMostSignificantBits() * 0x0020_4081u) & 0x0101_0101u);
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref scaledRef, row + 1), (tinyLanes.AsSingle().ExtractMostSignificantBits() * 0x0020_4081u) & AllFourScaled);
         acc = stored.GetElement(3);
         scaledMode = tinyLanes.GetElement(3) != 0;
     }
@@ -437,27 +462,39 @@ internal static partial class MathBlockVectorMath
         Unsafe.Add(ref prefixRef, row + 3) = sc2;
         var sc3 = sc2 + sv4.GetElement(3);
         Unsafe.Add(ref prefixRef, row + 4) = sc3;
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref scaledRef, row + 1), 0x0101_0101u);
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref scaledRef, row + 1), AllFourScaled);
         return sc3;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Vector128<float> MaskAvailableValues(Vector128<float> values, uint flagWord)
+    private static (Vector128<float> Vec, float Last) ComputeUnscaledPrefix4NoReset(float acc, Vector128<float> vMasked)
     {
-        var flagInts = Vector128.WidenLower(Vector128.WidenLower(Vector128.CreateScalar(flagWord).AsByte())).AsInt32();
-        return (values.AsInt32() & ~Vector128.Equals(flagInts, Vector128<int>.Zero)).AsSingle();
+        if (Sse.IsSupported)
+        {
+            var r0 = Sse.AddScalar(Vector128.CreateScalarUnsafe(acc), vMasked);
+            var r1 = Sse.AddScalar(r0, Sse.Shuffle(vMasked, vMasked, 0x55));
+            var r2 = Sse.AddScalar(r1, Sse.MoveHighToLow(vMasked, vMasked));
+            var r3 = Sse.AddScalar(r2, Sse.Shuffle(vMasked, vMasked, 0xFF));
+            return (Sse.MoveLowToHigh(Sse.UnpackLow(r0, r1), Sse.UnpackLow(r2, r3)), r3.ToScalar());
+        }
+
+        var s0 = acc + vMasked.GetElement(0);
+        var s1 = s0 + vMasked.GetElement(1);
+        var s2 = s1 + vMasked.GetElement(2);
+        var s3 = s2 + vMasked.GetElement(3);
+        return (Vector128.Create(s0, s1, s2, s3), s3);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Vector128<float> ComputeUnscaledPrefix4(float acc, Vector128<float> vMasked, Vector128<float> keepPrev)
+    private static (Vector128<float> Vec, float Last) ComputeUnscaledPrefix4(float acc, Vector128<float> vMasked, Vector128<float> keepPrev)
     {
         if (Sse.IsSupported)
         {
             var r0 = Sse.AddScalar(Sse.And(Vector128.CreateScalarUnsafe(acc), keepPrev), vMasked);
-            var r1 = Sse.AddScalar(Sse.And(r0, Vector128.Shuffle(keepPrev, Vector128.Create(1, 1, 1, 1))), Vector128.Shuffle(vMasked, Vector128.Create(1, 1, 1, 1)));
-            var r2 = Sse.AddScalar(Sse.And(r1, Vector128.Shuffle(keepPrev, Vector128.Create(2, 2, 2, 2))), Vector128.Shuffle(vMasked, Vector128.Create(2, 2, 2, 2)));
-            var r3 = Sse.AddScalar(Sse.And(r2, Vector128.Shuffle(keepPrev, Vector128.Create(3, 3, 3, 3))), Vector128.Shuffle(vMasked, Vector128.Create(3, 3, 3, 3)));
-            return Vector128.Create(r0.ToScalar(), r1.ToScalar(), r2.ToScalar(), r3.ToScalar());
+            var r1 = Sse.AddScalar(Sse.And(r0, Sse.Shuffle(keepPrev, keepPrev, 0x55)), Sse.Shuffle(vMasked, vMasked, 0x55));
+            var r2 = Sse.AddScalar(Sse.And(r1, Sse.MoveHighToLow(keepPrev, keepPrev)), Sse.MoveHighToLow(vMasked, vMasked));
+            var r3 = Sse.AddScalar(Sse.And(r2, Sse.Shuffle(keepPrev, keepPrev, 0xFF)), Sse.Shuffle(vMasked, vMasked, 0xFF));
+            return (Sse.MoveLowToHigh(Sse.UnpackLow(r0, r1), Sse.UnpackLow(r2, r3)), r3.ToScalar());
         }
 
         var k = keepPrev.AsInt32();
@@ -465,7 +502,25 @@ internal static partial class MathBlockVectorMath
         var s1 = BitConverter.Int32BitsToSingle(BitConverter.SingleToInt32Bits(s0) & k.GetElement(1)) + vMasked.GetElement(1);
         var s2 = BitConverter.Int32BitsToSingle(BitConverter.SingleToInt32Bits(s1) & k.GetElement(2)) + vMasked.GetElement(2);
         var s3 = BitConverter.Int32BitsToSingle(BitConverter.SingleToInt32Bits(s2) & k.GetElement(3)) + vMasked.GetElement(3);
-        return Vector128.Create(s0, s1, s2, s3);
+        return (Vector128.Create(s0, s1, s2, s3), s3);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void StoreSegmentAndGapFast4(
+        ref int segmentRef,
+        ref int gapRef,
+        int row,
+        bool noReset,
+        Vector128<int> zeroCounts,
+        ref int number,
+        Vector128<int> unavailable,
+        Vector128<int> lanes,
+        ref int gap)
+    {
+        if (noReset)
+            StoreSegmentAndGap4(ref segmentRef, ref gapRef, row, number, unavailable, lanes, ref gap);
+        else
+            StoreSegmentAndGapWithResets4(ref segmentRef, ref gapRef, row, zeroCounts, ref number, unavailable, lanes, ref gap);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -475,7 +530,8 @@ internal static partial class MathBlockVectorMath
         int row,
         Vector128<int> zeroCounts,
         ref int number,
-        uint flagWord,
+        Vector128<int> unavailable,
+        Vector128<int> lanes,
         ref int gap)
     {
         var segStep = -zeroCounts;
@@ -484,25 +540,29 @@ internal static partial class MathBlockVectorMath
         var segVec = Vector128.Create(number) + segStep;
         segVec.StoreUnsafe(ref segmentRef, (nuint)(row + 1));
         number = segVec.GetElement(3);
-        StoreGap4Branchless(ref gapRef, row, flagWord, ref gap);
+        StoreGap4Branchless(ref gapRef, row, unavailable, lanes, ref gap);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void StoreSegmentAndGap4(ref int segmentRef, ref int gapRef, int row, int number, uint flagWord, ref int gap)
+    private static void StoreSegmentAndGap4(
+        ref int segmentRef,
+        ref int gapRef,
+        int row,
+        int number,
+        Vector128<int> unavailable,
+        Vector128<int> lanes,
+        ref int gap)
     {
         Vector128.Create(number).StoreUnsafe(ref segmentRef, (nuint)(row + 1));
-        StoreGap4Branchless(ref gapRef, row, flagWord, ref gap);
+        StoreGap4Branchless(ref gapRef, row, unavailable, lanes, ref gap);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void StoreGap4Branchless(ref int gapRef, int row, uint flagWord, ref int gap)
+    private static void StoreGap4Branchless(ref int gapRef, int row, Vector128<int> unavailable, Vector128<int> lanes, ref int gap)
     {
-        var none = Vector128.Create(int.MinValue);
-        var flagInts = Vector128.WidenLower(Vector128.WidenLower(Vector128.CreateScalar(flagWord).AsByte())).AsInt32();
-        var tag = Vector128.ConditionalSelect(Vector128.Equals(flagInts, Vector128<int>.Zero), Vector128.Create(row) + Vector128.Create(0, 1, 2, 3), none);
-        tag = Vector128.ConditionalSelect(Vector128.Equals(tag, none), Vector128.Shuffle(tag, Vector128.Create(0, 0, 1, 2)), tag);
-        tag = Vector128.ConditionalSelect(Vector128.Equals(tag, none), Vector128.Shuffle(tag, Vector128.Create(0, 0, 0, 1)), tag);
-        tag = Vector128.ConditionalSelect(Vector128.Equals(tag, none), Vector128.Create(gap), tag);
+        var tag = Vector128.ConditionalSelect(unavailable, Vector128.Create(row) + lanes, Vector128.Create(gap));
+        tag = Vector128.Max(tag, Vector128.Shuffle(tag, Vector128.Create(0, 0, 1, 2)));
+        tag = Vector128.Max(tag, Vector128.Shuffle(tag, Vector128.Create(0, 0, 0, 1)));
         tag.StoreUnsafe(ref gapRef, (nuint)row);
         gap = tag.GetElement(3);
     }
@@ -553,25 +613,16 @@ internal static partial class MathBlockVectorMath
         ref float acc,
         ref bool scaledMode)
     {
-        // UGG override: UGG7001
-        // Why: IEEE single bit patterns of the sign, the magnitude and the exponent step.
-        const uint
-            SignMask = 0x8000_0000u,
-            TinyBits = (127u - 100u) << 23,
-            ExpOneBits = 1u << 23;
-        // UGG override: UGG7001
-        // Why: 2^23, from which every IEEE single is an integer.
-        const float TwoToThe23 = 8388608f;
-        var valAbs = BitConverter.SingleToUInt32Bits(val) & ~SignMask;
+        var valAbs = BitConverter.SingleToUInt32Bits(val) & ~SignMaskBits;
         if (valAbs != 0u)
         {
             if (!scaledMode)
             {
-                if (valAbs >= TinyBits)
+                if (valAbs >= TinyLimitBits)
                 {
                     var next = acc + val;
-                    var nextAbs = BitConverter.SingleToUInt32Bits(next) & ~SignMask;
-                    if (nextAbs != 0u && nextAbs < TinyBits)
+                    var nextAbs = BitConverter.SingleToUInt32Bits(next) & ~SignMaskBits;
+                    if (nextAbs != 0u && nextAbs < TinyLimitBits)
                     {
                         acc = MathBlockSimd.ScaleUp(next);
                         scaledMode = true;
@@ -586,11 +637,11 @@ internal static partial class MathBlockVectorMath
                     acc = MathBlockSimd.ScaleUp(val);
                     scaledMode = true;
                 }
-                else if (valAbs >= ExpOneBits)
+                else if (valAbs >= ExponentOneBits)
                 {
                     var next = acc + val;
-                    var nextAbs = BitConverter.SingleToUInt32Bits(next) & ~SignMask;
-                    if (nextAbs != 0u && nextAbs < TinyBits)
+                    var nextAbs = BitConverter.SingleToUInt32Bits(next) & ~SignMaskBits;
+                    if (nextAbs != 0u && nextAbs < TinyLimitBits)
                     {
                         acc = MathBlockSimd.ScaleUp(next);
                         scaledMode = true;
@@ -601,7 +652,7 @@ internal static partial class MathBlockVectorMath
                     }
                 }
             }
-            else if (valAbs < TinyBits)
+            else if (valAbs < TinyLimitBits)
             {
                 var nextScaled = acc + MathBlockSimd.ScaleUp(val);
                 if (nextScaled == 0f)
@@ -627,8 +678,8 @@ internal static partial class MathBlockVectorMath
             else
             {
                 var next = MathBlockSimd.AddTinySafe(MathBlockSimd.ScaleDown(acc), val);
-                var nextAbs = BitConverter.SingleToUInt32Bits(next) & ~SignMask;
-                if (nextAbs != 0u && nextAbs < TinyBits)
+                var nextAbs = BitConverter.SingleToUInt32Bits(next) & ~SignMaskBits;
+                if (nextAbs != 0u && nextAbs < TinyLimitBits)
                 {
                     acc = MathBlockSimd.ScaleUp(next);
                     scaledMode = true;
@@ -665,15 +716,37 @@ internal static partial class MathBlockVectorMath
         if (MathBlockSimd.UseBlocks && tileLast - tileFirst + 1 >= MathBlockSimd.BlockWidth)
         {
             if (outValid.IsEmpty)
-                row = PrefixRowsBlocks<ValuesOnly>(prefix, prefixScaled, segment, lastGap, outValues, default, row, tileLast - MathBlockSimd.BlockWidth + 1, start, end, lowReach, highReach, fill);
+                row = PrefixRowsBlocks<ValuesOnly>(prefix, prefixScaled, segment, lastGap, outValues, default, row, tileLast, start, end, lowReach, highReach, fill);
             else if (outValues.IsEmpty)
-                row = PrefixRowsBlocks<ValidOnly>(prefix, prefixScaled, segment, lastGap, default, outValid, row, tileLast - MathBlockSimd.BlockWidth + 1, start, end, lowReach, highReach, fill);
+                row = PrefixRowsBlocks<ValidOnly>(prefix, prefixScaled, segment, lastGap, default, outValid, row, tileLast, start, end, lowReach, highReach, fill);
             else
-                row = PrefixRowsBlocks<ValuesAndValid>(prefix, prefixScaled, segment, lastGap, outValues, outValid, row, tileLast - MathBlockSimd.BlockWidth + 1, start, end, lowReach, highReach, fill);
+                row = PrefixRowsBlocks<ValuesAndValid>(prefix, prefixScaled, segment, lastGap, outValues, outValid, row, tileLast, start, end, lowReach, highReach, fill);
         }
 
         if (row <= tileLast)
             PrefixRowsPassScalar(prefix, prefixScaled, segment, lastGap, outValues, outValid, row, tileLast, start, end, lowReach, highReach, fill);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector256<float> ComputePrefixDiff8(
+        Vector256<float> afterRaw,
+        Vector256<float> beforeRaw,
+        Vector256<int> continues,
+        ulong afterScWord,
+        ulong beforeScWord)
+    {
+        var beforeMasked = (beforeRaw.AsInt32() & continues).AsSingle();
+        if ((afterScWord | beforeScWord) == 0ul)
+            return afterRaw - beforeMasked;
+        if (afterScWord == AllEightScaled && beforeScWord == AllEightScaled)
+        {
+            var scaledDiff = afterRaw - beforeMasked;
+            return Vector256.Create(MathBlockSimd.ScaleDown(scaledDiff.GetLower()), MathBlockSimd.ScaleDown(scaledDiff.GetUpper()));
+        }
+
+        var lo = ComputePrefixDiff4(afterRaw.GetLower(), beforeRaw.GetLower(), continues.GetLower(), (uint)afterScWord, (uint)beforeScWord);
+        var hi = ComputePrefixDiff4(afterRaw.GetUpper(), beforeRaw.GetUpper(), continues.GetUpper(), (uint)(afterScWord >> 32), (uint)(beforeScWord >> 32));
+        return Vector256.Create(lo, hi);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -685,7 +758,6 @@ internal static partial class MathBlockVectorMath
         uint beforeScWord)
     {
         const uint ScaleExp = 149u << 23;
-        const float TwoToThe23 = 8388608f;
         var beforeMasked = (beforeRaw.AsInt32() & continues).AsSingle();
         if ((afterScWord | beforeScWord) == 0u)
             return afterRaw - beforeMasked;
@@ -713,7 +785,7 @@ internal static partial class MathBlockVectorMath
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static int PrefixRowsBlocks<TOutput>(
+    private static int PrefixRowsBlocks256<TOutput>(
         float[] prefix,
         byte[] prefixScaled,
         int[] segment,
@@ -729,6 +801,67 @@ internal static partial class MathBlockVectorMath
         float fill)
         where TOutput : struct, IPrefixOutput
     {
+        ref var prefixRef = ref MemoryMarshal.GetArrayDataReference(prefix);
+        ref var scaledRef = ref MemoryMarshal.GetArrayDataReference(prefixScaled);
+        ref var segmentRef = ref MemoryMarshal.GetArrayDataReference(segment);
+        ref var gapRef = ref MemoryMarshal.GetArrayDataReference(lastGap);
+        ref var resultRef = ref MemoryMarshal.GetReference(result);
+        ref var validRef = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(valid));
+        ref var patterns = ref MemoryMarshal.GetArrayDataReference(PrefixValidityPatterns);
+        var fillBlock = Vector256.Create(fill);
+        var exponent = Vector256.Create(0x7f80_0000u);
+        var lanes = Vector256.Create(0, 1, 2, 3, 4, 5, 6, 7);
+        for (; row <= lastBlock; row += Vector256<float>.Count)
+        {
+            var low = row + start;
+            var high1 = row + end + 1;
+            var after = Vector256.LoadUnsafe(ref prefixRef, (nuint)high1);
+            var beforeRaw = Vector256.LoadUnsafe(ref prefixRef, (nuint)low);
+            var continues = Vector256.Equals(Vector256.LoadUnsafe(ref segmentRef, (nuint)low), Vector256.LoadUnsafe(ref segmentRef, (nuint)(low + 1)));
+            var inRange = Vector256.Equals(Vector256.LoadUnsafe(ref segmentRef, (nuint)(row + lowReach + 1)), Vector256.LoadUnsafe(ref segmentRef, (nuint)(row + highReach + 1)))
+                & Vector256.LessThan(Vector256.LoadUnsafe(ref gapRef, (nuint)(row + end)), Vector256.Create(low) + lanes);
+            var afterSc = MathBlockFlagBytes.Read<ulong>(ref Unsafe.Add(ref scaledRef, high1));
+            var beforeSc = MathBlockFlagBytes.Read<ulong>(ref Unsafe.Add(ref scaledRef, low));
+            var difference = ComputePrefixDiff8(after, beforeRaw, continues, afterSc, beforeSc);
+            var finite = ~Vector256.Equals(difference.AsUInt32() & exponent, exponent);
+            var ok = (inRange.AsUInt32() & finite).AsSingle();
+            if (TOutput.WritesValues)
+                Vector256.ConditionalSelect(ok, difference, fillBlock).StoreUnsafe(ref resultRef, (nuint)row);
+            if (TOutput.WritesValid)
+            {
+                var mask = ok.ExtractMostSignificantBits();
+                var packed = ((ulong)Unsafe.Add(ref patterns, (int)(mask >> 4)) << 32) | Unsafe.Add(ref patterns, (int)(mask & 0xFu));
+                Unsafe.WriteUnaligned(ref Unsafe.Add(ref validRef, row), packed);
+            }
+        }
+
+        return row;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static int PrefixRowsBlocks<TOutput>(
+        float[] prefix,
+        byte[] prefixScaled,
+        int[] segment,
+        int[] lastGap,
+        Span<float> result,
+        Span<bool> valid,
+        int row,
+        int tileLast,
+        int start,
+        int end,
+        int lowReach,
+        int highReach,
+        float fill)
+        where TOutput : struct, IPrefixOutput
+    {
+        if (Vector256.IsHardwareAccelerated && BitConverter.IsLittleEndian && tileLast - row + 1 >= Vector256<float>.Count)
+        {
+            row = PrefixRowsBlocks256<TOutput>(
+                prefix, prefixScaled, segment, lastGap, result, valid, row, tileLast - Vector256<float>.Count + 1, start, end, lowReach, highReach, fill);
+        }
+
+        var lastBlock = tileLast - MathBlockSimd.BlockWidth + 1;
         ref var prefixRef = ref MemoryMarshal.GetArrayDataReference(prefix);
         ref var scaledRef = ref MemoryMarshal.GetArrayDataReference(prefixScaled);
         ref var segmentRef = ref MemoryMarshal.GetArrayDataReference(segment);
