@@ -261,7 +261,7 @@ public sealed class SequenceEquivalenceTests
         var counts = MathBlockValue.Vector([0f, 1f, 2f]);
         var form = MathBlockCudaDeviceModule.GetOperation(Form);
         var valid = MathBlockCudaDeviceModule.GetOperation(Valid);
-        Assert.True(form.EvaluateCoreCLR(series, flags, counts, MathBlockValue.Scalar(0f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(-1f)).IsValid);
+        Assert.True(form.EvaluateCoreCLR([series, flags, counts, MathBlockValue.Scalar(0f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(-1f)]).IsValid);
         MathBlockValue[][] unequal =
         [
             [series, MathBlockValue.BooleanVector([true, true]), counts, MathBlockValue.Scalar(0f), MathBlockValue.Scalar(1f)],

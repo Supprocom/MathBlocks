@@ -164,19 +164,19 @@ public sealed class MathBlockWindowFormTests
         var y = MathBlockValue.Vector([1f, 2f, 3f, 4f, 6f]);
         var pearson = MathBlockCatalog.Standard.Get("statistics.pearson-correlation");
 
-        var form = Form("statistics.pearson-correlation").Evaluate(x, y, MathBlockValue.Scalar(3f), MathBlockValue.Scalar(9f));
-        var validity = Validity("statistics.pearson-correlation").Evaluate(x, y, MathBlockValue.Scalar(3f));
+        var form = Form("statistics.pearson-correlation").Evaluate([x, y, MathBlockValue.Scalar(3f), MathBlockValue.Scalar(9f)]);
+        var validity = Validity("statistics.pearson-correlation").Evaluate([x, y, MathBlockValue.Scalar(3f)]);
 
-        Assert.False(pearson.Evaluate(MathBlockValue.Vector([1f, 1f, 1f]), MathBlockValue.Vector([1f, 2f, 3f])).IsValid);
+        Assert.False(pearson.Evaluate([MathBlockValue.Vector([1f, 1f, 1f]), MathBlockValue.Vector([1f, 2f, 3f])]).IsValid);
         var values = form.AsVector();
         Assert.Equal(9f, values[0]);
         Assert.Equal(9f, values[1]);
         Assert.Equal(9f, values[2]);
         Assert.Equal(
-            pearson.Evaluate(MathBlockValue.Vector([1f, 1f, 2f]), MathBlockValue.Vector([2f, 3f, 4f])).AsScalar(),
+            pearson.Evaluate([MathBlockValue.Vector([1f, 1f, 2f]), MathBlockValue.Vector([2f, 3f, 4f])]).AsScalar(),
             values[3]);
         Assert.Equal(
-            pearson.Evaluate(MathBlockValue.Vector([1f, 2f, 4f]), MathBlockValue.Vector([3f, 4f, 6f])).AsScalar(),
+            pearson.Evaluate([MathBlockValue.Vector([1f, 2f, 4f]), MathBlockValue.Vector([3f, 4f, 6f])]).AsScalar(),
             values[4]);
         Assert.Equal([false, false, false, true, true], validity.AsBooleanVector().ToArray());
     }
@@ -191,10 +191,10 @@ public sealed class MathBlockWindowFormTests
 
         Assert.Equal(
             [-1f, -1f, 0f, 1f, 0f, 2f],
-            Form("vector.arg-maximum").Evaluate(values, width, fill).AsVector().ToArray());
+            Form("vector.arg-maximum").Evaluate([values, width, fill]).AsVector().ToArray());
         Assert.Equal(
             [-1f, -1f, 1f, 0f, 2f, 1f],
-            Form("vector.arg-minimum").Evaluate(values, width, fill).AsVector().ToArray());
+            Form("vector.arg-minimum").Evaluate([values, width, fill]).AsVector().ToArray());
     }
 
     /// <summary>Verifies width one and width equal to the length are computed, and width beyond it is invalid.</summary>
@@ -206,17 +206,17 @@ public sealed class MathBlockWindowFormTests
         var mean = Form("vector.mean");
         var meanValidity = Validity("vector.mean");
 
-        Assert.Equal([4f, 1f, 3f, 2f], mean.Evaluate(values, MathBlockValue.Scalar(1f), fill).AsVector().ToArray());
-        Assert.Equal([0f, 0f, 0f, 2.5f], mean.Evaluate(values, MathBlockValue.Scalar(4f), fill).AsVector().ToArray());
+        Assert.Equal([4f, 1f, 3f, 2f], mean.Evaluate([values, MathBlockValue.Scalar(1f), fill]).AsVector().ToArray());
+        Assert.Equal([0f, 0f, 0f, 2.5f], mean.Evaluate([values, MathBlockValue.Scalar(4f), fill]).AsVector().ToArray());
         Assert.Equal(
             [false, false, false, true],
-            meanValidity.Evaluate(values, MathBlockValue.Scalar(4f)).AsBooleanVector().ToArray());
+            meanValidity.Evaluate([values, MathBlockValue.Scalar(4f)]).AsBooleanVector().ToArray());
         foreach (var width in new[] { 5f, 0f, -1f, 2.5f, 1e12f })
         {
-            Assert.False(mean.Evaluate(values, MathBlockValue.Scalar(width), fill).IsValid, $"width {width}");
-            Assert.False(meanValidity.Evaluate(values, MathBlockValue.Scalar(width)).IsValid, $"width {width}");
+            Assert.False(mean.Evaluate([values, MathBlockValue.Scalar(width), fill]).IsValid, $"width {width}");
+            Assert.False(meanValidity.Evaluate([values, MathBlockValue.Scalar(width)]).IsValid, $"width {width}");
         }
-        Assert.False(mean.Evaluate(MathBlockValue.Vector([]), MathBlockValue.Scalar(1f), fill).IsValid);
+        Assert.False(mean.Evaluate([MathBlockValue.Vector([]), MathBlockValue.Scalar(1f), fill]).IsValid);
     }
 
     /// <summary>Verifies unequal series lengths, invalid inputs and nonfinite fills give an invalid output.</summary>
@@ -228,16 +228,16 @@ public sealed class MathBlockWindowFormTests
         var width = MathBlockValue.Scalar(2f);
         var fill = MathBlockValue.Scalar(0f);
 
-        var unequal = Form("statistics.pearson-correlation").Evaluate(x, shorter, width, fill);
+        var unequal = Form("statistics.pearson-correlation").Evaluate([x, shorter, width, fill]);
         Assert.False(unequal.IsValid);
         Assert.Equal("The window series lengths differ.", unequal.InvalidReason);
-        Assert.False(Validity("statistics.pearson-correlation").Evaluate(x, shorter, width).IsValid);
-        Assert.False(Form("statistics.weighted-mean").Evaluate(x, shorter, width, fill).IsValid);
+        Assert.False(Validity("statistics.pearson-correlation").Evaluate([x, shorter, width]).IsValid);
+        Assert.False(Form("statistics.weighted-mean").Evaluate([x, shorter, width, fill]).IsValid);
         foreach (var nonfinite in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
-            Assert.False(Form("vector.sum").Evaluate(x, width, MathBlockValue.Scalar(nonfinite)).IsValid);
+            Assert.False(Form("vector.sum").Evaluate([x, width, MathBlockValue.Scalar(nonfinite)]).IsValid);
         var invalidInput = MathBlockValue.Invalid(MathBlockType.Vector(), "upstream");
-        Assert.False(Form("vector.sum").Evaluate(invalidInput, width, fill).IsValid);
-        Assert.False(Validity("vector.sum").Evaluate(invalidInput, width).IsValid);
+        Assert.False(Form("vector.sum").Evaluate([invalidInput, width, fill]).IsValid);
+        Assert.False(Validity("vector.sum").Evaluate([invalidInput, width]).IsValid);
     }
 
     /// <summary>Verifies the declared output types carry the source unit, the series length and the fill rule.</summary>
@@ -270,7 +270,7 @@ public sealed class MathBlockWindowFormTests
             Form("vector.mean").ResolveOutputType([MathBlockType.Scalar(unit), width, MathBlockType.Scalar(unit)]));
 
         var meters = MathBlockValue.Vector([1f, 2f, 4f], unit);
-        var result = Form("vector.mean").Evaluate(meters, MathBlockValue.Scalar(2f), MathBlockValue.Scalar(0f, unit));
+        var result = Form("vector.mean").Evaluate([meters, MathBlockValue.Scalar(2f), MathBlockValue.Scalar(0f, unit)]);
         Assert.Equal(MathBlockType.Vector(unit, 3), result.Type);
         Assert.Equal([0f, 1.5f, 3f], result.AsVector().ToArray());
     }

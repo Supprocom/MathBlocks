@@ -93,7 +93,7 @@ public sealed class MathBlockWindowStandardizeKernelTests
         for (var trial = 0; trial < 20_000; trial++)
         {
             var window = RandomWindow(random);
-            var expected = StandardizeOperation.Evaluate(MathBlockValue.Vector(window));
+            var expected = StandardizeOperation.Evaluate([MathBlockValue.Vector(window)]);
             var expectedValid = expected.IsValid;
             var valid = Last(window, out var last);
             if (valid != expectedValid || (valid && BitConverter.SingleToInt32Bits(last) != BitConverter.SingleToInt32Bits(expected.AsVector()[^1])))
@@ -116,7 +116,7 @@ public sealed class MathBlockWindowStandardizeKernelTests
         Assert.True(float.IsPositiveInfinity(maximum));
         Assert.True(float.IsPositiveInfinity(deviation));
         float[] nearOverflow = [3e38f, -3e38f, 3e38f, -3e38f, 1f];
-        var expected = StandardizeOperation.Evaluate(MathBlockValue.Vector(nearOverflow));
+        var expected = StandardizeOperation.Evaluate([MathBlockValue.Vector(nearOverflow)]);
         Assert.Equal(expected.IsValid, Last(nearOverflow, out var last));
         Assert.True(expected.IsValid);
         Assert.Equal(BitConverter.SingleToInt32Bits(expected.AsVector()[^1]), BitConverter.SingleToInt32Bits(last));
@@ -203,7 +203,7 @@ public sealed class MathBlockWindowStandardizeKernelTests
         ];
         foreach (var window in windows)
         {
-            var expected = StandardizeOperation.Evaluate(MathBlockValue.Vector(window)).AsVector();
+            var expected = StandardizeOperation.Evaluate([MathBlockValue.Vector(window)]).AsVector();
             Assert.True(Last(window, out var last));
             Assert.Equal(BitConverter.SingleToInt32Bits(expected[^1]), BitConverter.SingleToInt32Bits(last));
         }

@@ -87,9 +87,9 @@ public sealed class MathBlockSimdTests
         var add = MathBlockCatalog.Standard.Get("vector.add");
         var left = MathBlockValue.Vector([1f, 2f, 3f, 4f, 5f]);
         var right = MathBlockValue.Vector([1f, 2f]);
-        Assert.Throws<InvalidOperationException>(() => add.Evaluate(left, right));
-        Assert.Throws<InvalidOperationException>(() => add.Evaluate(MathBlockValue.Vector([1f, 2f]), MathBlockValue.Vector([1f, 2f, 3f])));
-        Assert.Equal([2f, 4f], add.Evaluate(MathBlockValue.Vector([1f, 2f]), MathBlockValue.Vector([1f, 2f])).AsVector().ToArray());
+        Assert.Throws<InvalidOperationException>(() => add.Evaluate([left, right]));
+        Assert.Throws<InvalidOperationException>(() => add.Evaluate([MathBlockValue.Vector([1f, 2f]), MathBlockValue.Vector([1f, 2f, 3f])]));
+        Assert.Equal([2f, 4f], add.Evaluate([MathBlockValue.Vector([1f, 2f]), MathBlockValue.Vector([1f, 2f])]).AsVector().ToArray());
     }
 
     /// <summary>Verifies the finiteness pass of a vector result finds a nonfinite value at every position and length.</summary>
@@ -101,7 +101,7 @@ public sealed class MathBlockSimdTests
         for (var length = 1; length <= 37; length++)
         {
             var ones = Enumerable.Repeat(1f, length).ToArray();
-            Assert.True(divide.Evaluate(MathBlockValue.Vector(ones), MathBlockValue.Vector(ones)).IsValid);
+            Assert.True(divide.Evaluate([MathBlockValue.Vector(ones), MathBlockValue.Vector(ones)]).IsValid);
             for (var position = 0; position < length; position++)
                 foreach (var numerator in numerators)
                 {
@@ -109,11 +109,11 @@ public sealed class MathBlockSimdTests
                     top[position] = numerator;
                     var bottom = (float[])ones.Clone();
                     bottom[position] = 0f;
-                    Assert.False(divide.Evaluate(MathBlockValue.Vector(top), MathBlockValue.Vector(bottom)).IsValid);
+                    Assert.False(divide.Evaluate([MathBlockValue.Vector(top), MathBlockValue.Vector(bottom)]).IsValid);
                 }
             var huge = Enumerable.Repeat(float.MaxValue, length).ToArray();
             var scale = MathBlockCatalog.Standard.Get("vector.scale", 1);
-            Assert.False(scale.Evaluate(MathBlockValue.Vector(huge), MathBlockValue.Scalar(2f)).IsValid);
+            Assert.False(scale.Evaluate([MathBlockValue.Vector(huge), MathBlockValue.Scalar(2f)]).IsValid);
         }
     }
 }

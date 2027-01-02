@@ -50,10 +50,10 @@ public sealed class MathBlockMaximumMinimumTests
     }
 
     private static float Maximum(float left, float right) =>
-        MaximumOperation.Evaluate(MathBlockValue.Scalar(left), MathBlockValue.Scalar(right)).AsScalar();
+        MaximumOperation.Evaluate([MathBlockValue.Scalar(left), MathBlockValue.Scalar(right)]).AsScalar();
 
     private static float Minimum(float left, float right) =>
-        MinimumOperation.Evaluate(MathBlockValue.Scalar(left), MathBlockValue.Scalar(right)).AsScalar();
+        MinimumOperation.Evaluate([MathBlockValue.Scalar(left), MathBlockValue.Scalar(right)]).AsScalar();
 
     private static Func<float, float, float> GetBinaryKernel(MathBlockOperation operation) =>
         (Func<float, float, float>)typeof(MathBlockOperation)

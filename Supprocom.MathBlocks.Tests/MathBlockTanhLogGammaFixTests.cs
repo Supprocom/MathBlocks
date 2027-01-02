@@ -185,9 +185,9 @@ public sealed class MathBlockTanhLogGammaFixTests(ITestOutputHelper output)
         Assert.Equal(1f, HyperbolicTangent(float.PositiveInfinity));
         Assert.Equal(-1f, HyperbolicTangent(float.NegativeInfinity));
         Assert.True(float.IsNaN(HyperbolicTangent(float.NaN)));
-        Assert.Equal(1f, MathBlockCatalog.Standard.Get("scalar.hyperbolic-tangent").Evaluate(MathBlockValue.Scalar(1000f)).AsScalar());
+        Assert.Equal(1f, MathBlockCatalog.Standard.Get("scalar.hyperbolic-tangent").Evaluate([MathBlockValue.Scalar(1000f)]).AsScalar());
         var form = MathBlockElementwiseTestSupport.Form("scalar.hyperbolic-tangent")
-            .Evaluate(MathBlockValue.Vector([1000f, -1000f, 0.5f]), MathBlockValue.Scalar(-777f)).AsVector().ToArray();
+            .Evaluate([MathBlockValue.Vector([1000f, -1000f, 0.5f]), MathBlockValue.Scalar(-777f)]).AsVector().ToArray();
         Assert.Equal(1f, form[0]);
         Assert.Equal(-1f, form[1]);
     }
@@ -247,7 +247,7 @@ public sealed class MathBlockTanhLogGammaFixTests(ITestOutputHelper output)
         // The poles stay invalid.
         foreach (var pole in new[] { 0f, -0f, -1f, -2f, -3f, -100f, -8_388_608f })
             Assert.True(float.IsNaN(LogGamma(pole)), $"pole {pole}");
-        Assert.False(MathBlockCatalog.Standard.Get("special.log-gamma").Evaluate(MathBlockValue.Scalar(-2f)).IsValid);
-        Assert.True(MathBlockCatalog.Standard.Get("special.log-gamma").Evaluate(MathBlockValue.Scalar(-2.5f)).IsValid);
+        Assert.False(MathBlockCatalog.Standard.Get("special.log-gamma").Evaluate([MathBlockValue.Scalar(-2f)]).IsValid);
+        Assert.True(MathBlockCatalog.Standard.Get("special.log-gamma").Evaluate([MathBlockValue.Scalar(-2.5f)]).IsValid);
     }
 }

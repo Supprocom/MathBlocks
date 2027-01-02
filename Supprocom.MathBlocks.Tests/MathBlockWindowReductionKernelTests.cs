@@ -171,19 +171,19 @@ public sealed class MathBlockWindowReductionKernelTests
         var vector = MathBlockValue.Vector(values);
         var quantile = MathBlockCatalog.Standard.Get("vector.quantile");
         // The stable sort keeps the zeros in input order (+0, -0, -0, +0), so sorted position 3 is +0.
-        var sorted = MathBlockCatalog.Standard.Get("vector.sort").Evaluate(vector).AsVector();
-        var median = MathBlockCatalog.Standard.Get("vector.median").Evaluate(vector).AsScalar();
+        var sorted = MathBlockCatalog.Standard.Get("vector.sort").Evaluate([vector]).AsVector();
+        var median = MathBlockCatalog.Standard.Get("vector.median").Evaluate([vector]).AsScalar();
 
         Assert.Equal(0, BitConverter.SingleToInt32Bits(sorted[3]));
         Assert.Equal(0, BitConverter.SingleToInt32Bits(median));
         Assert.Equal(
-            BitConverter.SingleToInt32Bits(quantile.Evaluate(vector, MathBlockValue.Scalar(0.5f)).AsScalar()),
+            BitConverter.SingleToInt32Bits(quantile.Evaluate([vector, MathBlockValue.Scalar(0.5f)]).AsScalar()),
             BitConverter.SingleToInt32Bits(median));
         Assert.Equal(
             BitConverter.SingleToInt32Bits(
-                quantile.Evaluate(vector, MathBlockValue.Scalar(0.75f)).AsScalar() -
-                quantile.Evaluate(vector, MathBlockValue.Scalar(0.25f)).AsScalar()),
-            BitConverter.SingleToInt32Bits(MathBlockCatalog.Standard.Get("statistics.interquartile-range").Evaluate(vector).AsScalar()));
+                quantile.Evaluate([vector, MathBlockValue.Scalar(0.75f)]).AsScalar() -
+                quantile.Evaluate([vector, MathBlockValue.Scalar(0.25f)]).AsScalar()),
+            BitConverter.SingleToInt32Bits(MathBlockCatalog.Standard.Get("statistics.interquartile-range").Evaluate([vector]).AsScalar()));
     }
 
     /// <summary>

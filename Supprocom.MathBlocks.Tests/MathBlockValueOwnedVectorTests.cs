@@ -48,15 +48,15 @@ public sealed class MathBlockValueOwnedVectorTests
         foreach (var identifier in new[] { "vector.sum", "vector.mean" })
         {
             var operation = MathBlockCatalog.Standard.Get(identifier);
-            var expected = operation.Evaluate(MathBlockValue.Vector(data));
-            var actual = operation.Evaluate(MathBlockValue.VectorOwned((float[])data.Clone(), default));
+            var expected = operation.Evaluate([MathBlockValue.Vector(data)]);
+            var actual = operation.Evaluate([MathBlockValue.VectorOwned((float[])data.Clone(), default)]);
             Assert.Equal(expected.IsValid, actual.IsValid);
             Assert.Equal(BitConverter.SingleToInt32Bits(expected.AsScalar()), BitConverter.SingleToInt32Bits(actual.AsScalar()));
         }
 
         var pearson = MathBlockCatalog.Standard.Get("statistics.pearson-correlation");
-        var left = pearson.Evaluate(MathBlockValue.Vector(data), MathBlockValue.Vector(other));
-        var right = pearson.Evaluate(MathBlockValue.VectorOwned((float[])data.Clone(), default), MathBlockValue.VectorOwned((float[])other.Clone(), default));
+        var left = pearson.Evaluate([MathBlockValue.Vector(data), MathBlockValue.Vector(other)]);
+        var right = pearson.Evaluate([MathBlockValue.VectorOwned((float[])data.Clone(), default), MathBlockValue.VectorOwned((float[])other.Clone(), default)]);
         Assert.Equal(BitConverter.SingleToInt32Bits(left.AsScalar()), BitConverter.SingleToInt32Bits(right.AsScalar()));
     }
 

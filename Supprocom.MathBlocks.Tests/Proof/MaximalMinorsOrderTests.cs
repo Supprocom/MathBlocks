@@ -39,7 +39,7 @@ public sealed class MaximalMinorsOrderTests
         var failures = new List<string>();
         foreach (var item in inputs)
         {
-            var expected = contract.EvaluateCoreCLR(item.Value);
+            var expected = contract.EvaluateCoreCLR([item.Value]);
             var actual = outputs[item.Key + "-minors"];
             if (!Same(expected, actual))
                 failures.Add($"{item.Key}: CoreCLR {Describe(expected)}; CUDA {Describe(actual)}");

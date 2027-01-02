@@ -237,12 +237,12 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
         // A valid vector holds finite values only: NaN and the infinities reach the operations as invalid scalars, and every row as one of the finite rows.
         var finiteRows = rows.Where(float.IsFinite).ToArray();
         var finiteValid = expectedValid.Where((_, row) => float.IsFinite(rows[row])).ToArray();
-        var form = Form(source).Evaluate(MathBlockValue.Vector(finiteRows), fill).AsVector().ToArray();
-        var flags = Validity(source).Evaluate(MathBlockValue.Vector(finiteRows)).AsBooleanVector().ToArray();
+        var form = Form(source).Evaluate([MathBlockValue.Vector(finiteRows), fill]).AsVector().ToArray();
+        var flags = Validity(source).Evaluate([MathBlockValue.Vector(finiteRows)]).AsBooleanVector().ToArray();
         for (var row = 0; row < rows.Length; row++)
         {
-            var scalar = operation.Evaluate(MathBlockValue.Scalar(rows[row]));
-            var dispatched = contract.EvaluateCoreCLR(MathBlockValue.Scalar(rows[row]));
+            var scalar = operation.Evaluate([MathBlockValue.Scalar(rows[row])]);
+            var dispatched = contract.EvaluateCoreCLR([MathBlockValue.Scalar(rows[row])]);
             Assert.Equal(expectedValid[row], scalar.IsValid);
             Assert.Equal(expectedValid[row], dispatched.IsValid);
             if (scalar.IsValid)
@@ -254,7 +254,7 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
             Assert.Equal(finiteValid[row], flags[row]);
             if (finiteValid[row])
                 Assert.Equal(
-                    BitConverter.SingleToInt32Bits(operation.Evaluate(MathBlockValue.Scalar(finiteRows[row])).AsScalar()),
+                    BitConverter.SingleToInt32Bits(operation.Evaluate([MathBlockValue.Scalar(finiteRows[row])]).AsScalar()),
                     BitConverter.SingleToInt32Bits(form[row]));
             else
                 Assert.Equal(-777f, form[row]);

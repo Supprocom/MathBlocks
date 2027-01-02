@@ -46,7 +46,7 @@ public sealed class MathBlockResidualRangeTests
     }
 
     private static float HodgeResidualNorm(MathBlockGraph graph, float[] potential) =>
-        MathBlockCatalog.Standard.Get("graph.hodge-residual-norm").Evaluate(MathBlockValue.Graph(graph), MathBlockValue.Vector(potential)).AsScalar();
+        MathBlockCatalog.Standard.Get("graph.hodge-residual-norm").Evaluate([MathBlockValue.Graph(graph), MathBlockValue.Vector(potential)]).AsScalar();
 
     /// <summary>Verifies the device gives the CoreCLR bits.</summary>
     [Fact]

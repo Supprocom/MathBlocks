@@ -100,7 +100,7 @@ public sealed class MathBlockScaleBTests
             object?[] arguments = [x, 0];
             var reduced = (float)ReduceExponentialMethod.Invoke(null, arguments)!;
             var expected = Reference(reduced, (int)arguments[1]!);
-            var actual = ExponentialOperation.Evaluate(MathBlockValue.Scalar(x)).AsScalar();
+            var actual = ExponentialOperation.Evaluate([MathBlockValue.Scalar(x)]).AsScalar();
             if (expected != 0f && expected < 1.1754943e-38f)
                 subnormal++;
             if (BitConverter.SingleToInt32Bits(expected) != BitConverter.SingleToInt32Bits(actual) && failures.Count < 20)

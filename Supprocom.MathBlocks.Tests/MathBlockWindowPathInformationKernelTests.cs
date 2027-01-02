@@ -135,13 +135,13 @@ public sealed class MathBlockWindowPathInformationKernelTests
         var invalid = MathBlockValue.Invalid(MathBlockType.Vector(), "upstream");
         var fill = MathBlockValue.Scalar(Sentinel);
         var form = Difference(
-            DirectForm(source).Evaluate(invalid, MathBlockValue.Scalar(2f), fill),
-            Form(source).Evaluate(invalid, MathBlockValue.Scalar(2f), fill));
+            DirectForm(source).Evaluate([invalid, MathBlockValue.Scalar(2f), fill]),
+            Form(source).Evaluate([invalid, MathBlockValue.Scalar(2f), fill]));
         var validity = Difference(
-            DirectValidity(source).Evaluate(invalid, MathBlockValue.Scalar(2f)),
-            Validity(source).Evaluate(invalid, MathBlockValue.Scalar(2f)));
+            DirectValidity(source).Evaluate([invalid, MathBlockValue.Scalar(2f)]),
+            Validity(source).Evaluate([invalid, MathBlockValue.Scalar(2f)]));
 
-        Assert.False(Form(source).Evaluate(invalid, MathBlockValue.Scalar(2f), fill).IsValid);
+        Assert.False(Form(source).Evaluate([invalid, MathBlockValue.Scalar(2f), fill]).IsValid);
         Assert.Null(form);
         Assert.Null(validity);
     }

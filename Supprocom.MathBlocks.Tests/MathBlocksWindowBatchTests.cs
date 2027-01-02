@@ -123,7 +123,7 @@ public sealed class MathBlocksWindowBatchTests
             var results = EvaluateBatch(series, identity, [2, 3], Sentinel);
             foreach (var (width, result) in new[] { 2, 3 }.Zip(results))
             {
-                var alone = Resolve(identity).Evaluate(series, MathBlockValue.Scalar(width), MathBlockValue.Scalar(Sentinel));
+                var alone = Resolve(identity).Evaluate([series, MathBlockValue.Scalar(width), MathBlockValue.Scalar(Sentinel)]);
                 Assert.Null(Difference(alone, result));
                 Assert.Equal("upstream", result.InvalidReason);
             }

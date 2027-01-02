@@ -68,10 +68,10 @@ public sealed class MathBlockRegressionRangeTests
     }
 
     private static float LinearSlope(float[] x, float[] y) =>
-        MathBlockCatalog.Standard.Get("statistics.linear-slope").Evaluate(MathBlockValue.Vector(x), MathBlockValue.Vector(y)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.linear-slope").Evaluate([MathBlockValue.Vector(x), MathBlockValue.Vector(y)]).AsScalar();
 
     private static float LinearIntercept(float[] x, float[] y) =>
-        MathBlockCatalog.Standard.Get("statistics.linear-intercept").Evaluate(MathBlockValue.Vector(x), MathBlockValue.Vector(y)).AsScalar();
+        MathBlockCatalog.Standard.Get("statistics.linear-intercept").Evaluate([MathBlockValue.Vector(x), MathBlockValue.Vector(y)]).AsScalar();
 
     /// <summary>Verifies each window of a series whose magnitude jumps takes its own scales.</summary>
     [Fact]

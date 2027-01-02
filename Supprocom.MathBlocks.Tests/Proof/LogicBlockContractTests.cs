@@ -37,9 +37,9 @@ public sealed class LogicBlockContractTests
         }
 
         var greater = MathBlockCudaDeviceModule.GetOperation("scalar.greater-than@1");
-        Assert.False(greater.EvaluateCoreCLR(MathBlockValue.Scalar(float.NaN), MathBlockValue.Scalar(1f)).IsValid);
-        Assert.False(greater.EvaluateCoreCLR(MathBlockValue.Scalar(1f), MathBlockValue.Scalar(float.PositiveInfinity)).IsValid);
-        Assert.True(greater.EvaluateCoreCLR(MathBlockValue.Scalar(1f), MathBlockValue.Scalar(-1f)).AsBoolean());
+        Assert.False(greater.EvaluateCoreCLR([MathBlockValue.Scalar(float.NaN), MathBlockValue.Scalar(1f)]).IsValid);
+        Assert.False(greater.EvaluateCoreCLR([MathBlockValue.Scalar(1f), MathBlockValue.Scalar(float.PositiveInfinity)]).IsValid);
+        Assert.True(greater.EvaluateCoreCLR([MathBlockValue.Scalar(1f), MathBlockValue.Scalar(-1f)]).AsBoolean());
     }
 
     /// <summary>

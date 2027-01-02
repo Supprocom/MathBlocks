@@ -83,13 +83,13 @@ public sealed class MathBlockWidthParityTests
             }
         }
 
-        var result = MathBlockCatalog.Standard.Get(identifier).Evaluate(
+        var result = MathBlockCatalog.Standard.Get(identifier).Evaluate([
             MathBlockValue.Vector(series),
             MathBlockValue.BooleanVector(available),
             MathBlockValue.Vector(Enumerable.Range(0, Rows).Select(row => (float)row)),
             MathBlockValue.Scalar(start),
             MathBlockValue.Scalar(end),
-            MathBlockValue.Scalar(Fill));
+            MathBlockValue.Scalar(Fill)]);
 
         Assert.True(result.IsValid, result.InvalidReason);
         Assert.Equal(Bits(expected), Bits(result.AsVector().ToArray()));
@@ -133,8 +133,8 @@ public sealed class MathBlockWidthParityTests
             ranks[index] = (less + 1f + lo) / 2f;
         }
 
-        var sort = MathBlockCatalog.Standard.Get("vector.sort").Evaluate(MathBlockValue.Vector(series));
-        var rank = MathBlockCatalog.Standard.Get("vector.rank").Evaluate(MathBlockValue.Vector(series));
+        var sort = MathBlockCatalog.Standard.Get("vector.sort").Evaluate([MathBlockValue.Vector(series)]);
+        var rank = MathBlockCatalog.Standard.Get("vector.rank").Evaluate([MathBlockValue.Vector(series)]);
 
         Assert.Equal(Bits(sorted), Bits(sort.AsVector().ToArray()));
         Assert.Equal(Bits(ranks), Bits(rank.AsVector().ToArray()));
