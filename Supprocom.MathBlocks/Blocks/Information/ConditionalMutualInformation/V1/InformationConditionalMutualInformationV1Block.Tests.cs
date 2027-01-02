@@ -3,8 +3,10 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Verifies the cases of <c>information.conditional-mutual-information@1</c> that go beyond the shared operation contract.</summary>
 public sealed class InformationConditionalMutualInformationV1BlockTests
 {
+    private static readonly MathBlockOperation Operation = MathBlockCatalog.Standard.Get("information.conditional-mutual-information", 1);
+
     /// <summary>
-    /// Checks that no condition states give 0 for any first and second counts. Each call runs on a background thread so that the test ends if the
+    /// Checks that no condition states return invalid quickly for any first and second counts. Each call runs on a background thread so that the test ends if the
     /// call does not.
     /// </summary>
     [Theory]
@@ -17,16 +19,20 @@ public sealed class InformationConditionalMutualInformationV1BlockTests
     [Trait("Category", "CostGuard")]
     public void NoConditionStatesGiveZero(int firstCount, int secondCount)
     {
-        var actual = float.NaN;
-        var thread = new Thread(() => actual = MathBlockProbability.ConditionalMutualInformation([], firstCount, secondCount, 0)) { IsBackground = true };
+        var actual = MathBlockValue.Scalar(0f);
+        var thread = new Thread(() => actual = Operation.Evaluate(
+            MathBlockValue.Vector(Array.Empty<float>()),
+            MathBlockValue.Scalar(firstCount),
+            MathBlockValue.Scalar(secondCount),
+            MathBlockValue.Scalar(0f))) { IsBackground = true };
         thread.Start();
         Assert.True(thread.Join(TimeSpan.FromSeconds(10)), $"({firstCount}, {secondCount}, 0) did not return.");
-        Assert.Equal(0, BitConverter.SingleToInt32Bits(actual));
+        Assert.False(actual.IsValid);
     }
 
     /// <summary>Checks that a missing list is refused before the counts are read.</summary>
     [Fact]
     [Trait("Category", "BlockContract")]
     public void AMissingListIsRefused() =>
-        Assert.Throws<ArgumentNullException>(() => MathBlockProbability.ConditionalMutualInformation(null!, 2, 2, 0));
+        Assert.Throws<ArgumentNullException>(() => Operation.Evaluate((IReadOnlyList<MathBlockValue>)null!));
 }

@@ -281,8 +281,7 @@ public sealed class MathBlockFixedCostProbabilityTests
         var (program, inputs) = MathBlockCudaDomainDeviceTests.Build(identity, inputValues);
 
         var coreclr = MathBlocksCoreCLRWorker.Shared.Execute(program, inputs)["result"];
-        using var compiled = new MathBlocksCUDAWorker().CompileWithOptions(program, MathBlocksCudaOptions.Default, inputs);
-        var cuda = compiled.Execute(inputs)["result"];
+        var cuda = MathBlockCudaHarness.Execute(program, inputs)["result"];
 
         Assert.True(MathBlockDomainWiringTests.Same(coreclr, cuda), $"{identity}: the device differs from CoreCLR.");
     }

@@ -1,5 +1,3 @@
-using Supprocom.MathBlocks.Cuda;
-
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
@@ -229,9 +227,8 @@ public sealed class MathBlockLongColumnTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var (program, inputs) = MathBlockCudaDomainDeviceTests.Build(identity, [.. columns.Select(column => MathBlockValue.Vector(column))]);
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, inputs);
         var coreclr = program.Evaluate(inputs)["result"];
-        var cuda = compiled.Execute(inputs)["result"];
+        var cuda = MathBlockCudaHarness.Execute(program, inputs)["result"];
 
         Assert.True(MathBlockDomainWiringTests.Same(coreclr, cuda), $"{identity} with {columns[0].Length} rows differs.");
     }

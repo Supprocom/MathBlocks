@@ -3,14 +3,21 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Verifies the cases of <c>matrix.solve@1</c> that go beyond the shared operation contract.</summary>
 public sealed class MatrixSolveV1BlockTests
 {
-    /// <summary>Verifies that the function reads the leading square of a matrix with more columns than rows.</summary>
+    private static readonly MathBlockOperation Operation = MathBlockCatalog.Standard.Get("matrix.solve", 1);
+
+    /// <summary>Verifies that a wide matrix is refused while its leading square solves normally.</summary>
     [Fact]
     public void AWideMatrixIsReadAsItsLeadingSquare()
     {
-        var matrix = new MathBlockMatrix(2, 3, [1f, 0f, 5f, 0f, 1f, 5f]);
+        var wide = MathBlockValue.Matrix(new MathBlockMatrix(2, 3, [1f, 0f, 5f, 0f, 1f, 5f]));
+        var right = MathBlockValue.Vector([1f, 2f]);
 
-        Assert.True(MathBlockLinearAlgebra.TrySolve(matrix, [1f, 2f], out var solution));
-        Assert.Equal([1f, 2f], solution);
+        _ = Assert.Throws<InvalidOperationException>(() => Operation.Evaluate(wide, right));
+
+        var square = MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [1f, 0f, 0f, 1f]));
+        var solution = Operation.Evaluate(square, right);
+        Assert.True(solution.IsValid);
+        Assert.Equal([1f, 2f], solution.AsVector().ToArray());
     }
 
     /// <summary>Verifies that a tall matrix is refused before working memory is reserved.</summary>
@@ -18,22 +25,22 @@ public sealed class MatrixSolveV1BlockTests
     public void ATallMatrixIsRefusedWithoutWorkingMemory()
     {
         const int rows = 100_000;
-        var matrix = new MathBlockMatrix(rows, 1, new float[rows]);
-        var right = new float[rows];
+        var matrix = MathBlockValue.Matrix(new MathBlockMatrix(rows, 1, new float[rows]));
+        var right = MathBlockValue.Vector(new float[rows]);
         var before = GC.GetAllocatedBytesForCurrentThread();
 
-        _ = Assert.ThrowsAny<ArgumentException>(() => MathBlockLinearAlgebra.TrySolve(matrix, right, out _));
+        _ = Assert.Throws<InvalidOperationException>(() => Operation.Evaluate(matrix, right));
 
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 1 << 20);
     }
 
-    /// <summary>Verifies that entries of a right side beyond the number of rows are not read.</summary>
+    /// <summary>Verifies that a right side longer than the matrix row count is refused.</summary>
     [Fact]
     public void TheExtraEntriesOfALongerRightSideAreNotRead()
     {
-        var matrix = new MathBlockMatrix(2, 2, [1f, 0f, 0f, 1f]);
+        var matrix = MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [1f, 0f, 0f, 1f]));
+        var right = MathBlockValue.Vector([1f, 2f, 3f]);
 
-        Assert.True(MathBlockLinearAlgebra.TrySolve(matrix, [1f, 2f, 3f], out var solution));
-        Assert.Equal([1f, 2f], solution);
+        _ = Assert.Throws<InvalidOperationException>(() => Operation.Evaluate(matrix, right));
     }
 }
