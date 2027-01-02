@@ -60,11 +60,16 @@ public readonly record struct MathBlockBatchStep
     /// <summary>Gets the secondary scalar or Boolean parameter of the step.</summary>
     public float SecondaryConstant { get; }
 
-    /// <summary>Creates a column-read step with an optional non-negative row lag.</summary>
+    /// <summary>Creates a zero-lag column-read step.</summary>
     /// <param name="columnIndex">The zero-based input column index.</param>
-    /// <param name="lag">The non-negative row lag (defaults to <c>0</c>).</param>
+    /// <returns>A column step reading <paramref name="columnIndex"/> with zero row lag.</returns>
+    public static MathBlockBatchStep FromColumn(int columnIndex) => FromColumn(columnIndex, 0);
+
+    /// <summary>Creates a column-read step with a non-negative row lag.</summary>
+    /// <param name="columnIndex">The zero-based input column index.</param>
+    /// <param name="lag">The non-negative row lag.</param>
     /// <returns>A column step reading <paramref name="columnIndex"/> at the specified lag.</returns>
-    public static MathBlockBatchStep FromColumn(int columnIndex, int lag = 0)
+    public static MathBlockBatchStep FromColumn(int columnIndex, int lag)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(columnIndex);
         ArgumentOutOfRangeException.ThrowIfNegative(lag);

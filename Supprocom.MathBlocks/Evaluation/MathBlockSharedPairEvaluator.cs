@@ -1,4 +1,3 @@
-using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 
@@ -71,7 +70,7 @@ public sealed unsafe class MathBlockSharedPairEvaluator
 
         for (var tileStart = 0; tileStart < rowCount; tileStart += TileRows)
         {
-            var tileLength = System.Math.Min(TileRows, rowCount - tileStart);
+            var tileLength = MathBlockPrimitives.Min(TileRows, rowCount - tileStart);
             var wordBase = tileStart / BitsPerWord;
             ComputeChildFiniteMasks(leftChildren, tileStart, tileLength, leftFiniteMasks);
             ComputeChildFiniteMasks(rightChildren, tileStart, tileLength, rightFiniteMasks);
@@ -346,7 +345,7 @@ public sealed unsafe class MathBlockSharedPairEvaluator
             centred += (a[index] - aMean) * (b[index] - bMean);
             var product = a[index] * b[index];
             var next = sum + product;
-            correction += Math.Abs(sum) >= Math.Abs(product)
+            correction += MathBlockPrimitives.Abs(sum) >= MathBlockPrimitives.Abs(product)
                 ? (sum - next) + product
                 : (product - next) + sum;
             sum = next;
@@ -729,7 +728,7 @@ public sealed unsafe class MathBlockSharedPairEvaluator
 
                     word &= pLMask[wordIdx] & pRMask[wordIdx];
                     pOut[wordIdx] = word;
-                    hits += BitOperations.PopCount(word);
+                    hits += MathBlockBatchRowKernels.PopCount(word);
                 }
             }
         }
@@ -770,7 +769,7 @@ public sealed unsafe class MathBlockSharedPairEvaluator
 
             word &= leftMask[wordIdx] & rightMask[wordIdx];
             outputWords[wordIdx] = word;
-            hits += BitOperations.PopCount(word);
+            hits += MathBlockBatchRowKernels.PopCount(word);
         }
 
         return hits;
@@ -800,7 +799,7 @@ public sealed unsafe class MathBlockSharedPairEvaluator
 
         word &= leftMask[fullWords] & rightMask[fullWords];
         outputWords[fullWords] = word;
-        return BitOperations.PopCount(word);
+        return MathBlockBatchRowKernels.PopCount(word);
     }
 
     private interface IPairOp
@@ -850,7 +849,7 @@ public sealed unsafe class MathBlockSharedPairEvaluator
                 Vector256.ConditionalSelect(Vector256.GreaterThan(a, b), b, tie));
         }
 
-        public static float ApplyScalar(float a, float b) => Math.Min(a, b);
+        public static float ApplyScalar(float a, float b) => MathBlockPrimitives.Min(a, b);
     }
 
     private readonly struct MaximumPairOp : IPairOp
@@ -864,7 +863,7 @@ public sealed unsafe class MathBlockSharedPairEvaluator
                 Vector256.ConditionalSelect(Vector256.LessThan(a, b), b, tie));
         }
 
-        public static float ApplyScalar(float a, float b) => Math.Max(a, b);
+        public static float ApplyScalar(float a, float b) => MathBlockPrimitives.Max(a, b);
     }
 
     private readonly struct GreaterThanPairOp : IPairOp

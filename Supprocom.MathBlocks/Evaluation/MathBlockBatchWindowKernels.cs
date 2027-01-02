@@ -718,10 +718,10 @@ internal static unsafe class MathBlockBatchWindowKernels
         if (sample)
         {
             var sampleVar = MathBlockStatistics.SampleVarianceFromPopulation(scaledVar, width);
-            return squareRoot ? Math.Sqrt(sampleVar) / scale : sampleVar / scale / scale;
+            return squareRoot ? MathBlockPrimitives.Sqrt(sampleVar) / scale : sampleVar / scale / scale;
         }
 
-        return squareRoot ? Math.Sqrt(scaledVar) / scale : scaledVar / scale / scale;
+        return squareRoot ? MathBlockPrimitives.Sqrt(scaledVar) / scale : scaledVar / scale / scale;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -1359,7 +1359,7 @@ internal static unsafe class MathBlockBatchWindowKernels
         return ScalarPairMoment(opCode, x, y, width);
     }
 
-    private static bool IsLost(float value, float scale) => value != 0f && Math.Abs(value * scale) < SmallestFactor;
+    private static bool IsLost(float value, float scale) => value != 0f && MathBlockPrimitives.Abs(value * scale) < SmallestFactor;
 
     private static float ScalarPairMoment(MathBlockBatchOpCode opCode, float* x, float* y, int width) => opCode switch
     {
@@ -1589,7 +1589,7 @@ internal static unsafe class MathBlockBatchWindowKernels
                     var covariance = (float)(xy - ((Int128)xStale * yStale) + ((Int128)xCentred * yCentred)) * Quarter / width;
                     var leftVariance = (float)(xx - ((Int128)xStale * xStale) + ((Int128)xCentred * xCentred)) * Quarter / width;
                     var rightVariance = (float)(yy - ((Int128)yStale * yStale) + ((Int128)yCentred * yCentred)) * Quarter / width;
-                    var value = covariance / (Math.Sqrt(leftVariance) * Math.Sqrt(rightVariance));
+                    var value = covariance / (MathBlockPrimitives.Sqrt(leftVariance) * MathBlockPrimitives.Sqrt(rightVariance));
                     dst[row] = float.IsFinite(value) ? value : quietNaN;
                 }
             }
@@ -1754,13 +1754,13 @@ internal static unsafe class MathBlockBatchWindowKernels
                 {
                     var difference = window[index] * scale - mean;
                     variance += difference * difference;
-                    var magnitude = Math.Abs(difference);
+                    var magnitude = MathBlockPrimitives.Abs(difference);
                     if (magnitude > maxNumerator)
                         maxNumerator = magnitude;
                 }
 
                 var checkedNumerator = float.IsNaN(variance) ? float.NaN : maxNumerator;
-                var deviation = Math.Sqrt(variance / width);
+                var deviation = MathBlockPrimitives.Sqrt(variance / width);
                 var last = (window[^MathBlockSampleSizes.Single] * scale - mean) / deviation;
                 dst[end] = MathBlockVectorMath.StandardizedFinite(checkedNumerator, deviation) && float.IsFinite(last) ? last : quietNaN;
             }
@@ -1772,7 +1772,7 @@ internal static unsafe class MathBlockBatchWindowKernels
     private static void RunAutocorrelation(ReadOnlySpan<float> src, int count, int width, float parameter, Span<float> dst)
     {
         var quietNaN = MathBlockBatchRowKernels.QuietNaN;
-        if (!(parameter == Math.Truncate(parameter) && parameter > 0f && parameter < width))
+        if (!(parameter == MathBlockPrimitives.Truncate(parameter) && parameter > 0f && parameter < width))
         {
             dst[..count].Fill(quietNaN);
         }
@@ -1841,7 +1841,7 @@ internal static unsafe class MathBlockBatchWindowKernels
             for (var index = start + MathBlockSampleSizes.Single; index <= end; index++)
             {
                 var diff = src[index] - src[index - MathBlockSampleSizes.Single];
-                sum += quadratic ? diff * diff : Math.Abs(diff);
+                sum += quadratic ? diff * diff : MathBlockPrimitives.Abs(diff);
             }
 
             dst[end] = float.IsFinite(sum) ? sum : quietNaN;
