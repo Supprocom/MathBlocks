@@ -12,9 +12,8 @@ internal static partial class MatrixMathBlocks
         var count = types[0].Rows;
         if (count == 0)
             return MathBlockType.Vector(length: count + 1);
-        if (count == MathBlockSampleSizes.Single)
-            return MathBlockType.Vector(length: count);
-        return MathBlockType.Vector(length: count - 1);
+        var reduced = count - 1;
+        return MathBlockType.Vector(length: reduced == 0 ? count : reduced);
     }
 
     private static MathBlockOperation CreatePolynomialDerivative() => MathBlockOperationFactory.CreateKernel("polynomial.derivative", DerivativeType, [MathBlockValue.Vector([1f, 2f, 3f])], MathBlockValue.Vector([2f, 6f]), performanceIterations: 32);
